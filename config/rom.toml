@@ -1,0 +1,8 @@
+game = "Gunstar Heroes"
+version = "USA"
+rom_path = "rom/Gunstar Heroes (USA).md"
+expected_sha256 = "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87"
+rom_size = 0x100000
+address_base = 0x000000
+cpu = "m68000"
+endianness = "big"

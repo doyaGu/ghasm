@@ -1,0 +1,8 @@
+# Addresses a reviewer has decided to keep numeric in source, with the reason.
+# `make literal-check` skips them.  An entry records a decision; it is not a
+# way to silence an unreviewed hit.  Add one only after the evidence shows that
+# the name the project already owns would mislead at the listed sites.
+
+[[address]]
+value = "0xFFFF8080"
+reason = "Reused scene-scratch union: bits 0/1 mean local terminal/transition behavior per object family, and Final Stage and Dice Palace use it as plain scratch."

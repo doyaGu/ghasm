@@ -1,0 +1,297 @@
+; Gunstar Heroes Z80 DAC/DPCM driver. This is the editable runtime source.
+; SjASM assembles it at Z80 address $0000; the 68000 stores the resulting image
+; in ROM at $0666B4 and copies the driver into Z80 RAM.
+; The final two regions are the driver's own high-nibble-first DPCM bank.
+; descriptors.json preserves the eight runtime records; seven unsigned 8-bit
+; mono WAVs provide the editable sample views. Their 16 kHz rate is for preview,
+; while descriptor +$0B retains the driver's exact delay value.
+; @module z80_driver $0666B4 $0685DC
+; @developer_asset assets/source/z80_pcm_bank/descriptors.json $06681F $06687F
+; @developer_asset assets/source/z80_pcm_bank/sample_06687F_066AEF.wav $06687F $066AEF
+; @developer_asset assets/source/z80_pcm_bank/sample_066AEF_0672CA.wav $066AEF $0672CA
+; @developer_asset assets/source/z80_pcm_bank/sample_0672CA_067941.wav $0672CA $067941
+; @developer_asset assets/source/z80_pcm_bank/sample_067941_067ACD.wav $067941 $067ACD
+; @developer_asset assets/source/z80_pcm_bank/sample_067ACD_067C1E.wav $067ACD $067C1E
+; @developer_asset assets/source/z80_pcm_bank/sample_067C1E_0680D1.wav $067C1E $0680D1
+; @developer_asset assets/source/z80_pcm_bank/sample_0680D1_0685DC.wav $0680D1 $0685DC
+
+
+; Z80-side view of the copied driver's hardware and shared control block.
+; The 68000-side addresses for the same $1FF6-$1FFF bytes are defined in
+; sound_driver_ram.inc.
+	org	0
+
+Z80Runtime_Ym2612Address0:	equ	$4000
+Z80Runtime_Ym2612Data0:		equ	$4001
+Z80Runtime_BankRegister:	equ	$6000
+Z80Runtime_StackTop:		equ	$1FF4
+Z80Runtime_RequestState:	equ	$1FF6
+Z80Runtime_CommandIndex:	equ	$1FF7
+Z80Runtime_ExternalBankPointer:	equ	$1FF8
+Z80Runtime_RepeatAccumulator:	equ	$1FFC
+Z80Runtime_DacBusy:		equ	$1FFD
+Z80Runtime_RepeatCount:		equ	$1FFE
+Z80Runtime_CommandMailbox:	equ	$1FFF
+
+z80DpcmFirstInternalCommand:	equ	$81
+z80DpcmInternalDescriptorCount:	equ	$08
+z80DpcmExternalCommandBias:	equ	$07
+z80DpcmInitialLevel:		equ	$80
+z80DpcmRepeatCountMask:		equ	$7F
+z80DpcmSourceOffset:		equ	$00	; word
+z80DpcmInitialLength:		equ	$02	; word
+z80DpcmRepeatCount:		equ	$04	; byte
+z80DpcmFlags:			equ	$05	; byte
+z80DpcmRepeatLength:		equ	$06	; word
+z80DpcmAlternateLength:		equ	$08	; word
+z80DpcmPlaybackDelay:		equ	$0B	; byte
+z80DpcmNonInterruptibleBit:	equ	7
+
+; @region z80_code z80_driver_init_0666B4 $0666B4 $0666D2
+; Reset entry owns the Z80 registers/stack and leaves interrupts disabled.
+; Only DAC busy is cleared: mailbox, request and repeat accumulator are not
+; initialized here. The loader must install the packed external pointer first.
+; A consumed mailbox does not restart its interrupted stream; a negative one
+; is selected again. Positive external request state can remain while polling,
+; so readiness-gated 68000 requests need a later global submission to recover.
+; Its low word is a Z80 window address; byte +2 supplies bank bits 1..8 and
+; byte +3 bit 7 supplies bank bit 0. Polling does not return to the 68000.
+
+Z80DpcmDriver_Initialize:
+	di
+	di
+	di
+	ld	sp,Z80Runtime_StackTop
+	xor	a
+	ld	(Z80Runtime_DacBusy),a
+	ld	a,(Z80Runtime_ExternalBankPointer+3)
+	rlca
+	ld	(Z80Runtime_BankRegister),a
+	ld	b,8h
+	ld	a,(Z80Runtime_ExternalBankPointer+2)
+Z80DpcmDriver_ProgramBankBits:
+	ld	(Z80Runtime_BankRegister),a
+	rrca
+	djnz	Z80DpcmDriver_ProgramBankBits
+	jr	Z80DpcmDriver_WaitForCommand
+
+; @region structured_data z80_mask_table_0666D2 $0666D2 $0666E2
+; Signed byte deltas, indexed by each nibble; the accumulator wraps modulo 256.
+
+Z80DpcmDeltaTable:
+	db	$00,$01,$02,$04,$08,$10,$20,$40,$80,$FF,$FE,$FC,$F8,$F0,$E0,$C0	; ROM 0666D2
+
+; @region z80_code z80_driver_dispatch_0666E2 $0666E2 $0666EC
+; Mailbox bit 7 publishes a command; nonnegative bytes keep this loop idle.
+; Playback leaves command-$81 in the mailbox and eventually polls again.
+Z80DpcmDriver_WaitForCommand:
+	ld	hl,Z80Runtime_CommandMailbox
+Z80DpcmDriver_PollCommand:
+	ld	a,(hl)
+	or	a
+	jp	p,Z80DpcmDriver_PollCommand
+	push	af
+	push	hl
+
+; @region z80_code z80_driver_main_0666EC $0666EC $06681F
+; PollCommand's stack holds the raw command AF and mailbox HL. Playback owns
+; both register sets, IX/IY and YM port 0; the two saved words are consumed.
+; $81..$88 select eight internal descriptors. $89..$9A select external 1..18;
+; external record 0 has no ordinary mailbox command. Selection has no bound
+; check; multiplication by 12 is byte-width, not an unrestricted word index.
+; Acknowledge request before decoding, enable DAC, start level $80 and emit high
+; then low nibble. Busy brackets initial enable and each decoded DAC write;
+; finish's DAC-disable write has no busy bracket. It is not a lifetime lock.
+; Mailbox preemption is checked after both nibbles unless descriptor flag 7 is
+; set. A replacement restarts level $80 without an intermediate DAC disable.
+; Finish disables DAC and preserves a negative request state for the next poll.
+Z80DpcmDriver_PlayCommand:
+	ld	a,80h
+	ld	(Z80Runtime_DacBusy),a
+	ld	hl,Z80Runtime_Ym2612Address0
+	ld	(hl),2Bh
+	inc	hl
+	ld	(hl),a
+	xor	a
+	ld	(Z80Runtime_DacBusy),a
+	dec	hl
+	ld	ix,Z80Runtime_RepeatAccumulator
+	ld	d,0h
+	exx
+	pop	hl
+	ld	(Z80Runtime_RequestState),a
+	pop	af
+	ld	(Z80Runtime_CommandIndex),a
+	sub	z80DpcmFirstInternalCommand
+	ld	(hl),a
+	ld	de,0h
+	ld	iy,Z80DpcmDescriptorTable
+	cp	z80DpcmInternalDescriptorCount
+	jr	c,Z80DpcmDriver_SelectDescriptor
+	ld	(Z80Runtime_CommandIndex),a
+	ld	(Z80Runtime_RequestState),a
+	ld	iy,(Z80Runtime_ExternalBankPointer)
+	ld	de,(Z80Runtime_ExternalBankPointer)
+	sub	z80DpcmExternalCommandBias
+Z80DpcmDriver_SelectDescriptor:
+	add	a,a
+	add	a,a
+	ld	c,a
+	add	a,a
+	add	a,c
+	ld	c,a
+	ld	b,0h
+	add	iy,bc
+	ld	e,(iy+z80DpcmSourceOffset)
+	ld	d,(iy+z80DpcmSourceOffset+1)
+	ld	a,(Z80Runtime_CommandIndex)
+	or	a
+	jp	m,Z80DpcmDriver_LoadDescriptor
+	ld	hl,(Z80Runtime_ExternalBankPointer)
+	add	hl,de
+	ex	de,hl
+Z80DpcmDriver_LoadDescriptor:
+	ld	c,(iy+z80DpcmInitialLength)
+	ld	b,(iy+z80DpcmInitialLength+1)
+	ld	a,(iy+z80DpcmRepeatCount)
+	ld	(Z80Runtime_RepeatCount),a
+	exx
+	ld	c,z80DpcmInitialLevel
+	exx
+Z80DpcmDriver_DecodeByte:
+	ld	hl,Z80Runtime_CommandMailbox
+	ld	a,(de)
+	and	0F0h
+	rrca
+	rrca
+	rrca
+	rrca
+	add	a,Z80DpcmDeltaTable
+	exx
+	ld	e,a
+	ld	a,(de)
+	add	a,c
+	ld	c,a
+	ld	a,80h
+	ld	(Z80Runtime_DacBusy),a
+	ld	b,(iy+z80DpcmPlaybackDelay)
+Z80DpcmDriver_WaitForHighNibbleDac:
+	bit	7h,(hl)
+	jr	nz,Z80DpcmDriver_WaitForHighNibbleDac
+	ld	(hl),2Ah
+	inc	hl
+	xor	a
+	ld	(hl),c
+	ld	(Z80Runtime_DacBusy),a
+	dec	hl
+Z80DpcmDriver_DelayAfterHighNibble:
+	djnz	Z80DpcmDriver_DelayAfterHighNibble
+	exx
+	ld	a,(de)
+	and	0Fh
+	add	a,Z80DpcmDeltaTable
+	exx
+	ld	e,a
+	ld	a,(de)
+	add	a,c
+	ld	c,a
+	ld	a,80h
+	ld	(Z80Runtime_DacBusy),a
+	ld	b,(iy+z80DpcmPlaybackDelay)
+Z80DpcmDriver_WaitForLowNibbleDac:
+	bit	7h,(hl)
+	jr	nz,Z80DpcmDriver_WaitForLowNibbleDac
+	ld	(hl),2Ah
+	inc	hl
+	xor	a
+	ld	(hl),c
+	ld	(Z80Runtime_DacBusy),a
+	dec	hl
+Z80DpcmDriver_DelayAfterLowNibble:
+	djnz	Z80DpcmDriver_DelayAfterLowNibble
+	exx
+	bit	z80DpcmNonInterruptibleBit,(iy+z80DpcmFlags)
+	jr	nz,Z80DpcmDriver_AdvanceSource
+	bit	7h,(hl)
+	jp	nz,Z80DpcmDriver_PollCommand
+Z80DpcmDriver_AdvanceSource:
+	inc	de
+	dec	bc
+	ld	a,c
+	or	b
+	jp	nz,Z80DpcmDriver_DecodeByte
+; Zero remaining count finishes. A negative byte captures the current level
+; and masks bit 7 before decrement; positive counts reuse the saved trailer
+; level, which reset does not initialize. $80 wraps through $FF on the first
+; decrement and captures again on the next pass. Both extra spans start at
+; external base + source offset + initial length: +$06 repeats that span,
+; +$08 supplies its final alternate length. They are not successive chunks.
+	ld	a,(Z80Runtime_RepeatCount)
+	or	a
+	jp	z,Z80DpcmDriver_Finish
+	exx
+	jp	p,Z80DpcmDriver_ContinueRepeat
+	and	z80DpcmRepeatCountMask
+	ld	(ix+0h),c
+Z80DpcmDriver_ContinueRepeat:
+	dec	a
+	ld	(Z80Runtime_RepeatCount),a
+	jr	z,Z80DpcmDriver_LoadAlternateSpan
+	ld	c,(ix+0h)
+	exx
+	ld	l,(iy+z80DpcmRepeatLength)
+	ld	h,(iy+z80DpcmRepeatLength+1)
+	ld	b,h
+	ld	c,l
+	ld	e,(iy+z80DpcmSourceOffset)
+	ld	d,(iy+z80DpcmSourceOffset+1)
+	ld	hl,(Z80Runtime_ExternalBankPointer)
+	add	hl,de
+	ld	e,(iy+z80DpcmInitialLength)
+	ld	d,(iy+z80DpcmInitialLength+1)
+	add	hl,de
+	ex	de,hl
+	jp	Z80DpcmDriver_DecodeByte
+Z80DpcmDriver_LoadAlternateSpan:
+	ld	c,(ix+0h)
+	exx
+	ld	c,(iy+z80DpcmAlternateLength)
+	ld	b,(iy+z80DpcmAlternateLength+1)
+	ld	l,(iy+z80DpcmInitialLength)
+	ld	h,(iy+z80DpcmInitialLength+1)
+	ld	e,(iy+z80DpcmSourceOffset)
+	ld	d,(iy+z80DpcmSourceOffset+1)
+	add	hl,de
+	ld	de,(Z80Runtime_ExternalBankPointer)
+	add	hl,de
+	ex	de,hl
+	jp	Z80DpcmDriver_DecodeByte
+Z80DpcmDriver_Finish:
+; Unlike enable/decode, this address/data pair never publishes busy. A 68000
+; bus holder can pause it here; it must not be treated as a lifetime interlock.
+	ld	hl,Z80Runtime_Ym2612Address0
+	ld	(hl),2Bh
+	inc	hl
+	ld	(hl),0h
+	ld	hl,Z80Runtime_RequestState
+	ld	a,(hl)
+	or	a
+	jp	m,Z80DpcmDriver_WaitForCommand
+	xor	a
+	ld	(hl),a
+	jp	Z80DpcmDriver_WaitForCommand
+
+; @region audio z80_pcm_descriptors_06681F $06681F $06687F
+; Eight 12-byte records selected by mailbox polling, not an interrupt handler.
+; Start/length are little-endian; delay zero means 256 DJNZ iterations.
+; Native repeat/flags/length extensions are zero; the repeat path always uses
+; the external base, even after an internal initial span. Byte +$0A is unread.
+
+Z80DpcmDescriptorTable:
+	incbin	"assets/generated/z80_pcm_bank/descriptors.bin",$000000,$000060
+
+; @region audio z80_pcm_samples_06687F $06687F $0685DC
+; Seven contiguous DPCM spans fill runtime $01CB-$1F27 with no gaps.
+Z80PcmSampleData:
+	incbin	"assets/generated/z80_pcm_bank/sample_data.bin",$000000,$001D5D
+

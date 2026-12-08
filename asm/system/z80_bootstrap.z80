@@ -1,0 +1,35 @@
+; Reset-time Z80 bootstrap copied by the 68000 from ROM $0002C4 to Z80 RAM $0000.
+; SjASM produces build/gas/z80_bootstrap.bin for the GNU boot module.
+; Clear $0026..$1FFF using an overlapping LDIR from one zero seed; the 38-byte
+; copied program at $0000..$0025 remains intact until the terminal write.
+; Zeroed stack words initialize both register banks, IX/IY, and final HL=SP=0.
+; I and R are explicitly cleared, but R advances with subsequent fetches.
+; DI / IM 1 precede replacing byte $0000 with JP (HL), which self-loops there.
+
+	org	0
+
+	xor	a
+	ld	bc,1FD9h
+	ld	de,0027h
+	ld	hl,0026h
+	ld	sp,hl
+	ld	(hl),a
+	ldir
+	pop	ix
+	pop	iy
+	ld	i,a
+	ld	r,a
+	pop	de
+	pop	hl
+	pop	af
+	ex	af,af'
+	exx
+	pop	bc
+	pop	de
+	pop	hl
+	pop	af
+	ld	sp,hl
+	di
+	im	1
+	ld	(hl),0E9h
+	jp	(hl)

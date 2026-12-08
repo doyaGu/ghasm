@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghasm"
+version = "1.0.0"
+description = "Byte-exact GNU M68K + SjASM disassembly of Gunstar Heroes (USA)"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,24 @@
+# Original and rebuilt ROM images (never commit or redistribute)
+/rom/
+/baserom/
+*.bin
+*.gen
+*.smd
+
+# Build and local asset outputs
+/build/
+/dist/
+/assets/extracted/*
+!/assets/extracted/.gitkeep
+/assets/source/*
+!/assets/source/README.md
+/assets/generated/
+
+# Python / OS
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.DS_Store
+
+!.gitkeep
