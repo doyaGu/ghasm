@@ -103,6 +103,7 @@
 
     .global SoundDriver_Update
     .global SoundDriver_Reload
+    .global SoundDriver_SyncHdPcmTable
     .global SoundDriver_UpdateChannels
     .global SoundMusicChannelRecordPointers
     .global Ym2612_ResetChannelParameters
@@ -171,6 +172,63 @@ SoundDriver_Update:
  */
 SoundDriver_Reload:
     jmp  SoundDriver_LoadZ80AndReset(pc)
+
+/* @input D0.b HD PCM table index: 0 global, 1..7 stage tables.
+ * @trash D0-D1 A0-A1
+ * @preserve D2-D7 A2-A6
+ * @effect Make the requested table resident in Z80 RAM $1400. A matching
+ *         cache returns at once; an unknown cache reads the Z80 tag byte. A
+ *         switch copies 256 bytes from HdPcmStageTables and pulses Z80 reset
+ *         so no descriptor is read half old, half new; playing PCM stops and
+ *         queued mailbox commands survive. Run from VBlank sound context only.
+ * @note Bus/DAC-idle retries have no bounded duration. A switch costs about
+ *       6,000 cycles and only happens when the game enters or leaves a stage.
+ */
+SoundDriver_SyncHdPcmTable:
+    move.b  (SoundHdPcmTableCache+SoundRamW).w, d1
+    beq.s  SoundHdPcm_ReadResidentTag
+    subq.b  #1, d1
+    cmp.b  d0, d1
+    beq.s  SoundHdPcm_Return
+    jsr  SoundZ80Bus_AcquireWhenDriverIdle(pc)
+    bra.s  SoundHdPcm_CopyTable
+SoundHdPcm_ReadResidentTag:
+    jsr  SoundZ80Bus_AcquireWhenDriverIdle(pc)
+    cmp.b  SoundZ80_HdPcmTableTag.l, d0
+    beq.s  SoundHdPcm_ReleaseBus
+SoundHdPcm_CopyTable:
+    moveq  #0, d1
+    move.b  d0, d1
+    lsl.w  #8, d1
+    lea.l  HdPcmStageTables.l, a0
+    adda.w  d1, a0
+    lea.l  SoundZ80_HdPcmDescriptorTable.l, a1
+    move.w  #SoundZ80_HdPcmTableBytes-1, d1
+SoundHdPcm_CopyLoop:
+    move.b  (a0)+, (a1)+
+    dbra  d1, SoundHdPcm_CopyLoop
+    move.w  #Z80_Reset_Assert, Z80_Reset.l
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    move.w  #Z80_Reset_Release, Z80_Reset.l
+SoundHdPcm_ReleaseBus:
+    move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
+    addq.b  #1, d0
+    move.b  d0, (SoundHdPcmTableCache+SoundRamW).w
+SoundHdPcm_Return:
+    rts
 
 /* @input Sound globals/queues and valid streams/resources in 24 scheduler slots.
  *        StopAll's inherited A3 cursor must satisfy its raw restore contract.

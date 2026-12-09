@@ -29,6 +29,9 @@
     .equ SoundAttenuationTransition, 0xFFF828
     .equ SoundAttenuationFmStep, 0xFFF829
     .equ SoundAttenuationPsgStep, 0xFFF82A
+    /* HD PCM resident-table cache: table index + 1, or 0 when unknown. Song
+     * loads and ResetAll clear it; the next sync rereads the Z80 table tag. */
+    .equ SoundHdPcmTableCache, 0xFFF82B
 
     .equ SoundPrimaryChannels, 0xFFF840
     .equ SoundMusicFmChannels, 0xFFF870

@@ -22,6 +22,10 @@ from tools.hd_pcm_pipeline import (  # noqa: E402
     EXPANSION_BANK_BASE,
     EXPANSION_BANK_SIZE,
     Z80_MIXER_SAMPLE_RATE,
+    STAGE_TABLE_BYTES,
+    STAGE_TABLE_COUNT,
+    STAGE_TABLE_REGION_BYTES,
+    STAGE_TABLE_TAG_OFFSET,
     HdPcmError,
     master_wav_to_signed_pcm8,
     pack_hd_pcm_bank,
@@ -58,7 +62,7 @@ class HdPcmPipelineTests(unittest.TestCase):
             src = Path(tmp) / "src"
             out = Path(tmp) / "out"
             src.mkdir()
-            # 36,000 samples @ Z80_MIXER_SAMPLE_RATE (> 32 KiB) forces Slot 1 into bank 0x21.
+            # Stage tables take the first 2 KiB; 36,000 samples then push Slot 1 into bank 0x21.
             long_sig = [0.6 * math.sin(2.0 * math.pi * 220.0 * i / Z80_MIXER_SAMPLE_RATE) for i in range(36000)]
             short_sig = [0.5 * math.sin(2.0 * math.pi * 660.0 * i / Z80_MIXER_SAMPLE_RATE) for i in range(640)]
             _write_test_wav(src / "long.wav", long_sig, Z80_MIXER_SAMPLE_RATE)
@@ -88,14 +92,14 @@ class HdPcmPipelineTests(unittest.TestCase):
             b0_lo, b0_hi, addr0, chunks0, ch0, _ = struct.unpack_from("<BBHHBB", desc, 0)
             self.assertEqual(b0_lo, EXPANSION_BANK_BASE >> 15)
             self.assertEqual(b0_hi, 0)
-            self.assertEqual(addr0, 0x8000)
+            self.assertEqual(addr0, 0x8000 | STAGE_TABLE_REGION_BYTES)
             self.assertEqual(chunks0, 36000 // CHUNK_BYTES)
             self.assertEqual(ch0, 0)
 
             b1_lo, b1_hi, addr1, chunks1, ch1, _ = struct.unpack_from("<BBHHBB", desc, 1 * DESCRIPTOR_BYTES)
             self.assertEqual(b1_lo, (EXPANSION_BANK_BASE >> 15) + 1)
             self.assertEqual(b1_hi, 0)
-            self.assertEqual(addr1, 0x8000 | (36000 & 0x7FFF))
+            self.assertEqual(addr1, 0x8000 | ((STAGE_TABLE_REGION_BYTES + 36000) & 0x7FFF))
             self.assertEqual(chunks1, 640 // CHUNK_BYTES)
             self.assertEqual(ch1, 0)
 
@@ -108,6 +112,77 @@ class HdPcmPipelineTests(unittest.TestCase):
             _, _, _, chunks30, _, _ = struct.unpack_from("<BBHHBB", desc, 30 * DESCRIPTOR_BYTES)
             self.assertEqual(chunks30, 0)
             self.assertEqual(bank[-16:], b"\xFF" * 16)
+            # Without stage_tables every bank table equals the global one, tagged by index.
+            for index in range(STAGE_TABLE_COUNT):
+                table = bank[index * STAGE_TABLE_BYTES:(index + 1) * STAGE_TABLE_BYTES]
+                self.assertEqual(table[STAGE_TABLE_TAG_OFFSET], index)
+                self.assertEqual(table[:STAGE_TABLE_TAG_OFFSET], desc[:STAGE_TABLE_TAG_OFFSET])
+            self.assertEqual(desc[STAGE_TABLE_TAG_OFFSET], 0)
+
+    def _stage_manifest(self, src: Path, stage_tables: dict, *, global_slot12: bool = False) -> None:
+        sig_a = [0.5 * math.sin(2.0 * math.pi * 440.0 * i / Z80_MIXER_SAMPLE_RATE) for i in range(640)]
+        sig_b = [0.5 * math.sin(2.0 * math.pi * 880.0 * i / Z80_MIXER_SAMPLE_RATE) for i in range(960)]
+        _write_test_wav(src / "a.wav", sig_a, Z80_MIXER_SAMPLE_RATE)
+        _write_test_wav(src / "b.wav", sig_b, Z80_MIXER_SAMPLE_RATE)
+        manifest = {
+            "target_sample_rate": Z80_MIXER_SAMPLE_RATE,
+            "expansion_bank_base": "0x100000",
+            "expansion_bank_size": 0x10000,
+            "cues": [
+                {"slot": 0, "name": "kick", "channel": "drum", "wav": "a.wav", "gain": 0.8},
+                {"slot": 12, "name": "shot", "channel": "sfx", "wav": "a.wav", "gain": 0.8,
+                 **({"global": True} if global_slot12 else {})},
+            ],
+            "stage_tables": stage_tables,
+        }
+        (src / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def test_stage_tables_override_only_their_stage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = Path(tmp) / "src", Path(tmp) / "out"
+            src.mkdir()
+            self._stage_manifest(src, {
+                "dice_palace": [{"slot": 0, "name": "heavy_kick", "channel": "drum", "wav": "b.wav", "gain": 0.8}],
+                "final_stage": [{"slot": 13, "name": "boss_line", "channel": "voice", "wav": "b.wav", "gain": 0.8}],
+            })
+            desc_path, bank_path = pack_hd_pcm_bank(src, out, auto_generate=False)
+            desc, bank = desc_path.read_bytes(), bank_path.read_bytes()
+
+            def table(index: int) -> bytes:
+                return bank[index * STAGE_TABLE_BYTES:(index + 1) * STAGE_TABLE_BYTES]
+
+            def slot(data: bytes, n: int) -> tuple:
+                return struct.unpack_from("<BBHHBB", data, n * DESCRIPTOR_BYTES)
+
+            self.assertEqual(table(0), desc)
+            dice, final = table(4), table(7)  # StageSelection $0C and $18
+            self.assertNotEqual(slot(dice, 0)[:4], slot(desc, 0)[:4])
+            self.assertEqual(slot(dice, 0)[3], 960 // CHUNK_BYTES)
+            self.assertEqual(slot(dice, 12), slot(desc, 12))
+            self.assertEqual(slot(final, 13)[3:5], (960 // CHUNK_BYTES, 2))
+            self.assertEqual(slot(desc, 13)[3], 0)
+            # b.wav is mastered once and shared by both stage tables.
+            self.assertEqual(slot(dice, 0)[:3], slot(final, 13)[:3])
+            for index in (1, 2, 3, 5, 6):
+                self.assertEqual(table(index)[:STAGE_TABLE_TAG_OFFSET], desc[:STAGE_TABLE_TAG_OFFSET])
+            self.assertEqual([table(i)[STAGE_TABLE_TAG_OFFSET] for i in range(STAGE_TABLE_COUNT)],
+                             list(range(STAGE_TABLE_COUNT)))
+
+    def test_stage_tables_reject_invalid_overrides(self) -> None:
+        cases = [
+            ({"moon_base": []}, False),
+            ({"dice_palace": [{"slot": 12, "channel": "sfx", "wav": "b.wav"}]}, True),
+            ({"dice_palace": [{"slot": 3, "channel": "sfx", "wav": "b.wav"}]}, False),
+            ({"dice_palace": [{"slot": 14, "channel": "drum", "wav": "b.wav"}]}, False),
+            ({"dice_palace": [{"slot": 31, "channel": "sfx", "wav": "b.wav"}]}, False),
+        ]
+        for stage_tables, global_slot12 in cases:
+            with self.subTest(stage_tables=stage_tables), tempfile.TemporaryDirectory() as tmp:
+                src, out = Path(tmp) / "src", Path(tmp) / "out"
+                src.mkdir()
+                self._stage_manifest(src, stage_tables, global_slot12=global_slot12)
+                with self.assertRaises(HdPcmError):
+                    pack_hd_pcm_bank(src, out, auto_generate=False)
 
     def test_pack_bank_rejects_overflow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
