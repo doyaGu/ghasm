@@ -51,6 +51,9 @@
     .equ TextPlane_RowStride, 0x80
     .equ TextRenderer_AtomicSR, 0x2700
     .equ TextRenderer_ReturnSR, 0x2300
+    .equ TextRenderer_VCounter, 0xC00008
+    .equ TextRenderer_VBlankFirstLine, 0xE0
+    .equ TextRenderer_SafeFirstLine, 2
 
 /* @input A5.l text-script record; phase is 0 or 4, request is reset/zero or
  *           a positive aligned byte offset into a 44-pointer language table
@@ -194,9 +197,26 @@ TextRenderer_Run:
  * Row-clear callbacks set 2 for their continuous stores and leave it installed.
  * No DMA enqueue. Callback register/SR obligations belong to the token loop.
  */
+    bsr.s  TextRenderer_WaitPastFrameTop
     move.w  #TextRenderer_AtomicSR, sr
     bsr.s  TextRenderer_ConsumeNextToken
     move.w  #TextRenderer_ReturnSR, sr
+    rts
+/*
+ * Keep the masked section out of VBlank and display lines 0-1. Letterboxed
+ * story scenes chain H-Ints from line 0: the line-0 handler must reload
+ * register 10 before line 1, or every later H-Int (display on/off) lands
+ * 31 lines early for one frame. Vanilla reached this point at lines 5-19;
+ * faster object passes reach it in late VBlank, so wait for line 2. V counter
+ * $E0-$FF is VBlank in NTSC and PAL; PAL's $00-$02/$CA-$DF tail is far from
+ * line 0. Clobbers D0 only; ConsumeNextToken reloads it.
+ */
+TextRenderer_WaitPastFrameTop:
+    move.b  TextRenderer_VCounter.l, d0
+    cmpi.b  #TextRenderer_VBlankFirstLine, d0
+    bcc.s  TextRenderer_WaitPastFrameTop
+    cmpi.b  #TextRenderer_SafeFirstLine, d0
+    bcs.s  TextRenderer_WaitPastFrameTop
     rts
 TextRenderer_ConsumeNextToken:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
