@@ -125,6 +125,12 @@
     .equ HScrollCell_RowCount, 28
     .equ HScrollLine_VisibleWords, 0x01C0
     .equ SpriteSat_MaxEntries, 80
+    .equ HudWindow_FullWords, 0x0028
+    .equ HudWindow_HalfWords, 0x0014
+    .equ HudWindow_HalfBytes, 0x0028
+    .equ HudWindow_ScoreWords, 0x0009
+    .equ HudWindow_ScoreOffset, 0x000A
+    .equ HudRefresh_ScoreMask, 0x02
 
 /* Length-prefixed ROM sources copied into the shared level-4 handler address.
  * Derived from each overlay section's load address (LMA) at link time. */
@@ -206,8 +212,7 @@ VBlankDma_SatLengthReady:
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
     tst.b  DisplayUpdatesEnabled.w
-    bne.w  VBlankDma_UploadPaletteBuffer
-    move.w  #VDP_AutoIncrement_2, (a0)
+    bne.s  VBlankDma_UploadPaletteBuffer
     move.l  #VDP_Command_WriteCRAM_0000, (a0)
     lea.l  VDP_Data.l, a1
     move.w  PaletteFadeColor.w, d1
@@ -218,9 +223,8 @@ VBlankDma_SatLengthReady:
 VBlankDma_FillPaletteLoop:
     move.l  d1, (a1)
     dbra  d0, VBlankDma_FillPaletteLoop
-    bra.w  VBlankDma_DrainQueuedCommands
+    bra.s  VBlankDma_DrainQueuedCommands
 VBlankDma_UploadPaletteBuffer:
-    move.w  #VDP_AutoIncrement_2, (a0)
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0040), (a0)
     move.w  #VDP_DmaSourceLowCommand(CurrentPaletteBuffer), (a0)
     move.w  #VDP_DmaSourceMidCommand(CurrentPaletteBuffer), (a0)
@@ -232,7 +236,7 @@ VBlankDma_DrainQueuedCommands:
     lea.l  VdpDmaQueue_EmptyCursor.w, a2
     movea.w  VdpDmaQueue_Cursor.w, a3
     cmpa.w  a2, a3
-    beq.w  VBlank_CheckPlayerHudWindowDirty
+    beq.s  VBlank_CheckPlayerHudWindowDirty
 VBlankDma_CommandLoop:
     move.l  (a3)+, (a0)
     move.l  (a3)+, (a0)
@@ -246,41 +250,109 @@ VBlankDma_CommandLoop:
     move.w  a3, VdpDmaStaging_Cursor.w
 VBlank_CheckPlayerHudWindowDirty:
 /*
- * Any nonzero player HUD-update byte
- * requests an upload of the complete shared 40x3 Window-plane shadow.
+ * Split P1/P2 HUD Window DMA: upload only the dirty player's 20-column half
+ * (or only the 9-word Row-1 score span when HudRefresh_ScoreBit is the sole
+ * dirty flag), falling back to full 40x3 when both players are dirty.
  */
-    tst.b  Player1HudUpdateFlags.w
-    bne.w  VBlank_UploadPlayerHudWindow
-    tst.b  Player2HudUpdateFlags.w
+    move.b  Player1HudUpdateFlags.w, d0
+    bne.w  VBlank_HudP1Dirty
+    move.b  Player2HudUpdateFlags.w, d1
     beq.w  VBlank_AfterPlayerHudWindow
-VBlank_UploadPlayerHudWindow:
-/*
- * $FFFFB200..$FFFFB24F -> Window row 0 at VRAM $D000 (40 words).
- */
+    /* Only P2 dirty: cols 20..39 (+$28), or 9-word score span (+$32) if score-only. */
+    clr.b  Player2HudUpdateFlags.w
     move.w  #VDP_AutoIncrement_2, (a0)
-    move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
+    cmpi.b  #HudRefresh_ScoreMask, d1
+    bne.s  VBlank_UploadHudP2Half
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_ScoreWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0x50+HudWindow_HalfBytes+HudWindow_ScoreOffset), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0x50+HudWindow_HalfBytes+HudWindow_ScoreOffset), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow1+HudWindow_HalfBytes+HudWindow_ScoreOffset), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    bra.w  VBlank_AfterPlayerHudWindow
+VBlank_UploadHudP2Half:
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+HudWindow_HalfBytes), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+HudWindow_HalfBytes), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow0+HudWindow_HalfBytes), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0x50+HudWindow_HalfBytes), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0x50+HudWindow_HalfBytes), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow1+HudWindow_HalfBytes), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0xA0+HudWindow_HalfBytes), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0xA0+HudWindow_HalfBytes), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow2+HudWindow_HalfBytes), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    bra.w  VBlank_AfterPlayerHudWindow
+VBlank_HudP1Dirty:
+    tst.b  Player2HudUpdateFlags.w
+    bne.w  VBlank_UploadPlayerHudWindow
+    /* Only P1 dirty: cols 0..19, or 9-word score span (+$0A) if score-only. */
+    clr.b  Player1HudUpdateFlags.w
+    move.w  #VDP_AutoIncrement_2, (a0)
+    cmpi.b  #HudRefresh_ScoreMask, d0
+    bne.s  VBlank_UploadHudP1Half
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_ScoreWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0x50+HudWindow_ScoreOffset), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0x50+HudWindow_ScoreOffset), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow1+HudWindow_ScoreOffset), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    bra.w  VBlank_AfterPlayerHudWindow
+VBlank_UploadHudP1Half:
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
     move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow), (a0)
     move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow), (a0)
     move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow0), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-/*
- * $FFFFB250..$FFFFB29F -> Window row 1 at VRAM $D080.
- */
-    move.w  #VDP_AutoIncrement_2, (a0)
-    move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
     move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0x50), (a0)
     move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0x50), (a0)
     move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow1), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0xA0), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0xA0), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow2), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    bra.s  VBlank_AfterPlayerHudWindow
+VBlank_UploadPlayerHudWindow:
 /*
- * $FFFFB2A0..$FFFFB2EF -> Window row 2 at VRAM $D100.
+ * Both players dirty: full 40x3 Window-plane upload ($D000/$D080/$D100).
  */
     move.w  #VDP_AutoIncrement_2, (a0)
-    move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_FullWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow0), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_FullWords), (a0)
+    move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0x50), (a0)
+    move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0x50), (a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow1), VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_FullWords), (a0)
     move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0xA0), (a0)
     move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0xA0), (a0)
     move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
@@ -300,7 +372,6 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+10*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    move.w  #VDP_AutoIncrement_2, (a0)
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
     move.w  #VDP_DmaSourceLowCommand(SEGALogoPlaneLayoutBuffer+SEGALogo_PlaneRowStride), (a0)
     move.w  #VDP_DmaSourceMidCommand(SEGALogoPlaneLayoutBuffer+SEGALogo_PlaneRowStride), (a0)
@@ -308,7 +379,6 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+11*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    move.w  #VDP_AutoIncrement_2, (a0)
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
     move.w  #VDP_DmaSourceLowCommand(SEGALogoPlaneLayoutBuffer+2*SEGALogo_PlaneRowStride), (a0)
     move.w  #VDP_DmaSourceMidCommand(SEGALogoPlaneLayoutBuffer+2*SEGALogo_PlaneRowStride), (a0)
@@ -316,7 +386,6 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+12*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    move.w  #VDP_AutoIncrement_2, (a0)
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
     move.w  #VDP_DmaSourceLowCommand(SEGALogoPlaneLayoutBuffer+3*SEGALogo_PlaneRowStride), (a0)
     move.w  #VDP_DmaSourceMidCommand(SEGALogoPlaneLayoutBuffer+3*SEGALogo_PlaneRowStride), (a0)
@@ -352,24 +421,20 @@ VBlankDma_ReleaseBusAndAcknowledge:
 
 VdpRegisters_FlushCached:
     lea  VDP_Control.l, a0
-    move.w  VdpRegisterCache_Mode2Command.w, (a0)
-    move.w  VdpRegisterCache_PlaneACommand.w, (a0)
-    move.w  VdpRegisterCache_WindowCommand.w, (a0)
-    move.w  VdpRegisterCache_PlaneBCommand.w, (a0)
-    move.w  VdpRegisterCache_SpriteTableCommand.w, (a0)
-    move.w  VdpRegisterCache_Register6Command.w, (a0)
-    move.w  VdpRegisterCache_BackdropCommand.w, (a0)
-    move.w  VdpRegisterCache_Register8Command.w, (a0)
-    move.w  VdpRegisterCache_Register9Command.w, (a0)
-    move.w  VdpRegisterCache_HIntCounterCommand.w, (a0)
-    move.w  VdpRegisterCache_Mode3Command.w, (a0)
-    move.w  VdpRegisterCache_Mode4Command.w, (a0)
-    move.w  VdpRegisterCache_HScrollTableCommand.w, (a0)
-    move.w  VdpRegisterCache_Register14Command.w, (a0)
-    move.w  VdpRegisterCache_AutoIncrementCommand.w, (a0)
-    move.w  VdpRegisterCache_PlaneSizeCommand.w, (a0)
-    move.w  VdpRegisterCache_WindowHPosCommand.w, (a0)
-    move.w  VdpRegisterCache_WindowVPosCommand.w, (a0)
+    move.l  a1, -(a7)
+    lea  VdpRegisterCache_Mode2Command.w, a1
+    /* Flush contiguous R1..R18 as 9 longword pairs (-76 cyc/frame vs 18x abs.w);
+     * preserves full restore for HIntRam_StoryDisplaySplit / HVScrollSequence. */
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    move.l  (a1)+, (a0)
+    movea.l  (a7)+, a1
     rts
 
 /*
@@ -383,7 +448,7 @@ VdpRegisters_FlushCached:
 VdpRegister0_ApplyCached:
     move.w  VdpRegisterCache_Mode1Command.w, d0
     tst.b  DisplayUpdatesEnabled.w
-    bne.w  VdpRegister0_Write
+    bne.s  VdpRegister0_Write
     bclr  #VDP_Mode1_HIntEnabledBit, d0
 VdpRegister0_Write:
     move.w  d0, VDP_Control.l
