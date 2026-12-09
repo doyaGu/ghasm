@@ -58,6 +58,8 @@
     .equ Placement_InhibitBitA, 6
     .equ Placement_InhibitBitB, 5
     .equ ObjectRecordClear_BaseDbraSeed, ObjectRecordSize/32-1
+    .equ ObjectPool_QuadBytes, ObjectRecordSize*4
+    .equ ObjectPool_QuadLimit, MainObjectPoolEnd-ObjectPool_QuadBytes
 
 /*
  * Negative RuntimeControlFlags freezes the pass. Otherwise process placements,
@@ -130,7 +132,8 @@ ObjectPool_BeginMainRecordPool:
     lea.l  MainObjectPoolStart.w, a5
 ObjectPool_UpdateMainRecordLoop:
     move.w  recType(a5), d0
-    beq.s  ObjectPool_AdvanceMainRecord
+    beq.s  ObjectPool_SkipEmpty
+ObjectPool_DispatchActive:
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
@@ -162,6 +165,37 @@ ObjectPool_AdvanceMainRecord:
 ObjectPool_ClearMainRecord:
     bsr.w  ObjectRecord_ClearBaseFields
     bra.s  ObjectPool_AdvanceMainRecord
+/* Fast 4-slot OR-word empty-slot skipper: 0 extra cycles on active slots,
+ * 19.5 cyc/slot across empty runs (vs 44 cyc/slot), exact ascending order. */
+ObjectPool_SkipEmpty:
+    lea.l  ObjectRecordSize(a5), a5
+    cmpa.w  #ObjectPool_QuadLimit, a5
+    bhi.s  ObjectPool_SkipTailCheck
+ObjectPool_SkipEmptyQuad:
+    move.w  recType(a5), d0
+    or.w  ObjectRecordSize(a5), d0
+    or.w  (2*ObjectRecordSize)(a5), d0
+    or.w  (3*ObjectRecordSize)(a5), d0
+    bne.s  ObjectPool_SkipFindInQuad
+    lea.l  ObjectPool_QuadBytes(a5), a5
+    cmpa.w  #ObjectPool_QuadLimit, a5
+    bls.s  ObjectPool_SkipEmptyQuad
+ObjectPool_SkipTailCheck:
+    cmpa.w  #MainObjectPoolEnd, a5
+    bcs.w  ObjectPool_UpdateMainRecordLoop
+    rts
+ObjectPool_SkipFindInQuad:
+    move.w  recType(a5), d0
+    bne.w  ObjectPool_DispatchActive
+    lea.l  ObjectRecordSize(a5), a5
+    move.w  recType(a5), d0
+    bne.w  ObjectPool_DispatchActive
+    lea.l  ObjectRecordSize(a5), a5
+    move.w  recType(a5), d0
+    bne.w  ObjectPool_DispatchActive
+    lea.l  ObjectRecordSize(a5), a5
+    move.w  recType(a5), d0
+    bra.w  ObjectPool_DispatchActive
 
 /*
  * Install the primary stage-list head. No maintained-source caller currently

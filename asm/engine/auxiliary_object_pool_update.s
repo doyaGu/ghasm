@@ -33,38 +33,80 @@
  * @note Handlers must preserve A5 and return with balanced stack; no CCR result.
  *       Negative RuntimeControlFlags skips the pass and preserves all registers.
  */
+    .equ AuxCull_MinX, 0x70
+    .equ AuxCull_Width, 0x160
+    .equ AuxCull_MinY, 0x40
+    .equ AuxCull_Height, 0x130
+    .equ AuxPool_QuadBytes, ObjectRecordSize*4
+    .equ AuxPool_QuadLimit, MainObjectPoolStart-AuxPool_QuadBytes
+
 AuxiliaryRecordPools_Update:
     tst.b  RuntimeControlFlags.w
     bmi.s  AuxiliaryRecordPool_Return
     lea.l  AuxiliaryObjectPoolsStart.w, a5
 AuxiliaryRecordPool_Loop:
     move.w  recType(a5), d0
-    beq.s  AuxiliaryRecordPool_NextSlot
+    beq.s  AuxiliaryRecordPool_SkipEmpty
+AuxiliaryRecordPool_DispatchActive:
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-    btst  #RecControl_RetireBit, recRenderState(a5)
+/* Cache render-state high byte once; check retire and cull before publishing. */
+    move.b  recRenderState(a5), d0
+    andi.b  #(1<<RecControl_RetireBit|1<<RecControl_CullOutsideExtendedBoundsBit), d0
+    beq.s  AuxiliaryRecordPool_Publish
+    subq.b  #(1<<RecControl_CullOutsideExtendedBoundsBit), d0
     bne.s  AuxiliaryRecordPool_ClearSlot
+    move.w  recScreenX(a5), d0
+    subi.w  #AuxCull_MinX, d0
+    cmpi.w  #AuxCull_Width, d0
+    bhi.s  AuxiliaryRecordPool_ClearSlot
+    move.w  recScreenY(a5), d0
+    subi.w  #AuxCull_MinY, d0
+    cmpi.w  #AuxCull_Height, d0
+    bhi.s  AuxiliaryRecordPool_ClearSlot
+AuxiliaryRecordPool_Publish:
     movea.w  ActiveRecordListCursor.w, a0
     move.w  a5, (a0)+
     move.w  a0, ActiveRecordListCursor.w
-    btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
-    beq.s  AuxiliaryRecordPool_NextSlot
-    move.w  recScreenX(a5), d0
-    subi.w  #0x70, d0
-    cmpi.w  #0x160, d0
-    bhi.s  AuxiliaryRecordPool_ClearSlot
-    move.w  recScreenY(a5), d0
-    subi.w  #0x40, d0
-    cmpi.w  #0x130, d0
-    bls.s  AuxiliaryRecordPool_NextSlot
-AuxiliaryRecordPool_ClearSlot:
-    jsr  ObjectRecord_ClearBaseFields.l
 AuxiliaryRecordPool_NextSlot:
     lea.l  ObjectRecordSize(a5), a5
     cmpa.w  #MainObjectPoolStart, a5
     bcs.s  AuxiliaryRecordPool_Loop
 AuxiliaryRecordPool_Return:
     rts
+AuxiliaryRecordPool_ClearSlot:
+    jsr  ObjectRecord_ClearBaseFields.l
+    bra.s  AuxiliaryRecordPool_NextSlot
+/* Fast 4-slot OR-word empty-slot skipper across the 22-slot auxiliary window. */
+AuxiliaryRecordPool_SkipEmpty:
+    lea.l  ObjectRecordSize(a5), a5
+    cmpa.w  #AuxPool_QuadLimit, a5
+    bhi.s  AuxiliaryRecordPool_SkipTailCheck
+AuxiliaryRecordPool_SkipEmptyQuad:
+    move.w  recType(a5), d0
+    or.w  ObjectRecordSize(a5), d0
+    or.w  (2*ObjectRecordSize)(a5), d0
+    or.w  (3*ObjectRecordSize)(a5), d0
+    bne.s  AuxiliaryRecordPool_SkipFindInQuad
+    lea.l  AuxPool_QuadBytes(a5), a5
+    cmpa.w  #AuxPool_QuadLimit, a5
+    bls.s  AuxiliaryRecordPool_SkipEmptyQuad
+AuxiliaryRecordPool_SkipTailCheck:
+    cmpa.w  #MainObjectPoolStart, a5
+    bcs.w  AuxiliaryRecordPool_Loop
+    rts
+AuxiliaryRecordPool_SkipFindInQuad:
+    move.w  recType(a5), d0
+    bne.w  AuxiliaryRecordPool_DispatchActive
+    lea.l  ObjectRecordSize(a5), a5
+    move.w  recType(a5), d0
+    bne.w  AuxiliaryRecordPool_DispatchActive
+    lea.l  ObjectRecordSize(a5), a5
+    move.w  recType(a5), d0
+    bne.w  AuxiliaryRecordPool_DispatchActive
+    lea.l  ObjectRecordSize(a5), a5
+    move.w  recType(a5), d0
+    bra.w  AuxiliaryRecordPool_DispatchActive
