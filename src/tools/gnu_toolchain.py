@@ -981,6 +981,15 @@ def _render_pad_section(index: int, lma_expr: str, size: int) -> tuple[str, list
     ]
 
 
+# CachedSpritePiece sources go directly from ROM to VRAM in a single VDP DMA.
+_CACHED_SPRITE_TILE_BANKS = {
+    ".rom.resource.stage14_linked_player_sprite_tile_resources",
+    ".rom.resource.shared_cached_sprite_tile_bank_a",
+    ".rom.resource.shared_cached_sprite_tile_bank_b",
+    ".rom.resource.shared_cached_sprite_tile_bank_c",
+}
+
+
 def _group_linker_script(
     specs: tuple[GnuModuleSpec, ...],
     *,
@@ -1129,6 +1138,14 @@ def _group_linker_script(
                     )
                 )
                 lma_expr = "__dpcm_bank_lma"
+            if placement.section in _CACHED_SPRITE_TILE_BANKS:
+                bank = placement.section
+                # Keep the current start if the last byte fits. Otherwise move
+                # the bank as a unit so frame pointers and DMA counts stay intact.
+                lma_expr = (
+                    f"((({lma_expr}) & 0x1FFFF) + SIZEOF({bank}) <= 0x20000 "
+                    f"? ({lma_expr}) : ALIGN(({lma_expr}), 0x20000))"
+                )
             if placement.vma == placement.lma:
                 rendered_placements.extend(
                     (
@@ -1138,6 +1155,12 @@ def _group_linker_script(
                         "  }",
                     )
                 )
+                if placement.section in _CACHED_SPRITE_TILE_BANKS:
+                    rendered_placements.append(
+                        f"  ASSERT((ADDR({bank}) >> 17) == "
+                        f"((ADDR({bank}) + SIZEOF({bank}) - 1) >> 17), "
+                        f'"{bank} crosses a 128 KiB VDP DMA source boundary")'
+                    )
                 if placement.section in {".rom.vectors", ".rom.header"}:
                     rendered_placements.append(
                         f"  ASSERT(ADDR({placement.section}) == "

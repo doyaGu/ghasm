@@ -63,6 +63,7 @@
     .equ SpriteBucket_Heads, SpriteRendererPriorityBucketHeads
     .equ SpriteBucket_Tails, SpriteRendererPriorityBucketHeads+SpritePriority_Buckets
     .equ SpriteBucket_InitSentinel, SpriteBucket_Tails+(SpritePriority_Buckets*2)
+    .equ SpriteBucket_ClippedMagic, 0x5343
     .equ SpriteBucket_InitMagic, 0x5352
     .equ SpriteBucket_TailOffsetMask, 0x7E
     .equ SpriteBucket_EmptyTailBase, (SpriteBucket_Heads+(SpriteSat_EntryBytes-SpriteSat_LinkByte))&0xFFFF
@@ -441,6 +442,17 @@ SpriteRenderer_BeginFrame:
     bne.s  SpriteRenderer_BeginFrame_FullReset
     cmpi.w  #SpriteBucket_InitMagic, SpriteBucket_InitSentinel.w
     beq.s  SpriteRenderer_BeginFrame_BucketsClean
+    cmpi.w  #SpriteBucket_ClippedMagic, SpriteBucket_InitSentinel.w
+    bne.s  SpriteRenderer_BeginFrame_FullReset
+    /* EndFrame already reset the tails. Later buckets may have written back
+     * into earlier dummy heads; the tile residency shadows are still valid. */
+    lea.l  SpriteBucket_Heads.w, a0
+    moveq  #(SpritePriority_Buckets/4)-1, d2
+SpriteRenderer_BeginFrame_ClearClippedHeads:
+    clr.l  (a0)+
+    dbra  d2, SpriteRenderer_BeginFrame_ClearClippedHeads
+    move.w  #SpriteBucket_InitMagic, SpriteBucket_InitSentinel.w
+    bra.s  SpriteRenderer_BeginFrame_BucketsClean
 SpriteRenderer_BeginFrame_FullReset:
     lea.l  SpriteBucket_Heads.w, a0
     moveq  #0x0, d0
@@ -620,6 +632,13 @@ SpriteRenderer_EmitSingle_XZero:
     addq.w  #0x1, d5
     bra.s  SpriteRenderer_EmitSingle_WriteX
 
+/* Truncation keeps the old tail. It can still point into the head table:
+ * EndFrame may relink an already-cleaned head through that dummy tail.
+ * Reclear the heads on the next BeginFrame in this uncommon case. */
+SpriteRenderer_TruncatedMapping:
+    move.w  #SpriteBucket_ClippedMagic, SpriteBucket_InitSentinel.w
+    rts
+
 /*
  * A4 six-byte pieces: attributes/final.w, size/link.w, signed Y.b, signed X.b.
  * XOR record palette/flip/priority, then add base tile as a full word; no clamp.
@@ -639,8 +658,6 @@ SpriteRenderer_EmitSingle_XZero:
  *       through the loop. No stream bound check; upper SR unchanged, CCR/X variable.
  */
 SpriteRenderer_EmitPackedPieces6Byte:
-    cmpi.b  #SpriteSat_MaxEntries, d4
-    bge.w  SpriteRenderer_Packed6_Return
     move.w  recTileAttributes(a5), d7
     move.w  d7, d2
     andi.w  #VDP_TileAttributeMask, d7
@@ -657,6 +674,8 @@ SpriteRenderer_Packed6_SelectFlipPath:
     movea.w  d0, a1
     movea.w  SpriteBucket_Tails(a1), a0
     move.b  d4, SpriteSat_LinkByte-SpriteSat_EntryBytes(a0)
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    bge.w  SpriteRenderer_TruncatedMapping
     btst  #VDP_TileVFlipBit, d7
     bne.w  SpriteRenderer_Packed6_VFlip
     btst  #VDP_TileHFlipBit, d7
@@ -695,9 +714,9 @@ SpriteRenderer_Packed6_NF_XWrite:
     bcs.s  SpriteRenderer_Packed6_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_Packed6_NoFlipLoop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_Packed6_Done:
     move.w  a3, SpriteBucket_Tails(a1)
-SpriteRenderer_Packed6_Return:
     rts
 SpriteRenderer_Packed6_NF_YOob:
     clr.w  d0
@@ -751,8 +770,7 @@ SpriteRenderer_Packed6_HF_XWrite:
     bcs.s  SpriteRenderer_Packed6_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_Packed6_HFlipLoop
-    move.w  a3, SpriteBucket_Tails(a1)
-    rts
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_Packed6_HF_YOob:
     clr.w  d0
     bra.s  SpriteRenderer_Packed6_HF_YWrite
@@ -823,6 +841,7 @@ SpriteRenderer_Packed6_XReady:
     bcs.s  SpriteRenderer_Packed6_VDone
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_Packed6_VLoop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_Packed6_VDone:
     move.w  a3, SpriteBucket_Tails(a1)
     rts
@@ -848,8 +867,6 @@ SpriteRenderer_Packed6_VDone:
  *       No stream bound check; upper SR unchanged, CCR/X variable.
  */
 SpriteRenderer_EmitCachedPiecesRecordAttributes:
-    cmpi.b  #SpriteSat_MaxEntries, d4
-    bge.w  SpriteRenderer_CachedRecordAttributes_Return
     move.w  recTileAttributes(a5), d7
     move.w  d7, d2
     andi.w  #VDP_TileAttributeMask, d7
@@ -866,6 +883,8 @@ SpriteRenderer_CachedRecordAttributes_SelectFlipPath:
     movea.w  d0, a1
     movea.w  SpriteBucket_Tails(a1), a0
     move.b  d4, SpriteSat_LinkByte-SpriteSat_EntryBytes(a0)
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    bge.w  SpriteRenderer_TruncatedMapping
     btst  #VDP_TileHFlipBit, d7
     bne.s  SpriteRenderer_CachedRecordAttributes_HFlip
     lea.l  SpriteRenderer_CachedRecordAttributes_WriteX(pc), a0
@@ -930,15 +949,13 @@ SpriteRenderer_CachedRecordAttributes_XReady:
     bcs.s  SpriteRenderer_CachedRecordAttributes_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedRecordAttributes_Loop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedRecordAttributes_Done:
     move.w  a3, SpriteBucket_Tails(a1)
-SpriteRenderer_CachedRecordAttributes_Return:
     rts
 
 /* Cache-hit fast path: skips recCachedTileSourceList writes, splits V=0 H=0/H=1 loops. */
 SpriteRenderer_EmitCachedPiecesRecordAttributes_Hit:
-    cmpi.b  #SpriteSat_MaxEntries, d4
-    bge.w  SpriteRenderer_CachedRecHit_Return
     move.w  recTileAttributes(a5), d7
     move.w  d7, d2
     andi.w  #VDP_TileAttributeMask, d7
@@ -955,6 +972,8 @@ SpriteRenderer_CachedRecHit_SelectFlipPath:
     movea.w  d0, a1
     movea.w  SpriteBucket_Tails(a1), a0
     move.b  d4, SpriteSat_LinkByte-SpriteSat_EntryBytes(a0)
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    bge.w  SpriteRenderer_TruncatedMapping
     btst  #VDP_TileVFlipBit, d7
     bne.w  SpriteRenderer_CachedRecHit_VFlip
     btst  #VDP_TileHFlipBit, d7
@@ -994,9 +1013,9 @@ SpriteRenderer_CachedRecHit_NF_XWrite:
     bcs.s  SpriteRenderer_CachedRecHit_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedRecHit_NoFlipLoop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedRecHit_Done:
     move.w  a3, SpriteBucket_Tails(a1)
-SpriteRenderer_CachedRecHit_Return:
     rts
 SpriteRenderer_CachedRecHit_NF_YOob:
     clr.w  d0
@@ -1051,8 +1070,7 @@ SpriteRenderer_CachedRecHit_HF_XWrite:
     bcs.s  SpriteRenderer_CachedRecHit_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedRecHit_HFlipLoop
-    move.w  a3, SpriteBucket_Tails(a1)
-    rts
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedRecHit_HF_YOob:
     clr.w  d0
     bra.s  SpriteRenderer_CachedRecHit_HF_YWrite
@@ -1124,6 +1142,7 @@ SpriteRenderer_CachedRecHit_XReady:
     bcs.s  SpriteRenderer_CachedRecHit_VDone
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedRecHit_VLoop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedRecHit_VDone:
     move.w  a3, SpriteBucket_Tails(a1)
     rts
@@ -1147,8 +1166,6 @@ SpriteRenderer_CachedRecHit_VDone:
  *       Upper SR unchanged; CCR/X variable.
  */
 SpriteRenderer_EmitCachedPiecesPreservePalette:
-    cmpi.b  #SpriteSat_MaxEntries, d4
-    bge.w  SpriteRenderer_CachedPreservePalette_Return
     move.w  recTileAttributes(a5), d7
     move.w  d7, d2
     andi.w  #VDP_TileAttributeMask, d7
@@ -1165,6 +1182,8 @@ SpriteRenderer_CachedPreservePalette_SelectFlipPath:
     movea.w  d0, a1
     movea.w  SpriteBucket_Tails(a1), a0
     move.b  d4, SpriteSat_LinkByte-SpriteSat_EntryBytes(a0)
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    bge.w  SpriteRenderer_TruncatedMapping
     btst  #VDP_TileHFlipBit, d7
     bne.s  SpriteRenderer_CachedPreservePalette_HFlip
     lea.l  SpriteRenderer_CachedPreservePalette_WriteX(pc), a0
@@ -1229,15 +1248,13 @@ SpriteRenderer_CachedPreservePalette_XReady:
     bcs.s  SpriteRenderer_CachedPreservePalette_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedPreservePalette_Loop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedPreservePalette_Done:
     move.w  a3, SpriteBucket_Tails(a1)
-SpriteRenderer_CachedPreservePalette_Return:
     rts
 
 /* Cache-hit fast path: skips recCachedTileSourceList writes, splits V=0 H=0/H=1 loops. */
 SpriteRenderer_EmitCachedPiecesPreservePalette_Hit:
-    cmpi.b  #SpriteSat_MaxEntries, d4
-    bge.w  SpriteRenderer_CachedPalHit_Return
     move.w  recTileAttributes(a5), d7
     move.w  d7, d2
     andi.w  #VDP_TileAttributeMask, d7
@@ -1254,6 +1271,8 @@ SpriteRenderer_CachedPalHit_SelectFlipPath:
     movea.w  d0, a1
     movea.w  SpriteBucket_Tails(a1), a0
     move.b  d4, SpriteSat_LinkByte-SpriteSat_EntryBytes(a0)
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    bge.w  SpriteRenderer_TruncatedMapping
     btst  #VDP_TileVFlipBit, d7
     bne.w  SpriteRenderer_CachedPalHit_VFlip
     btst  #VDP_TileHFlipBit, d7
@@ -1293,9 +1312,9 @@ SpriteRenderer_CachedPalHit_NF_XWrite:
     bcs.s  SpriteRenderer_CachedPalHit_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedPalHit_NoFlipLoop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedPalHit_Done:
     move.w  a3, SpriteBucket_Tails(a1)
-SpriteRenderer_CachedPalHit_Return:
     rts
 SpriteRenderer_CachedPalHit_NF_YOob:
     clr.w  d0
@@ -1350,8 +1369,7 @@ SpriteRenderer_CachedPalHit_HF_XWrite:
     bcs.s  SpriteRenderer_CachedPalHit_Done
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedPalHit_HFlipLoop
-    move.w  a3, SpriteBucket_Tails(a1)
-    rts
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedPalHit_HF_YOob:
     clr.w  d0
     bra.s  SpriteRenderer_CachedPalHit_HF_YWrite
@@ -1423,6 +1441,7 @@ SpriteRenderer_CachedPalHit_XReady:
     bcs.s  SpriteRenderer_CachedPalHit_VDone
     cmpi.b  #SpriteSat_MaxEntries, d4
     blt.s  SpriteRenderer_CachedPalHit_VLoop
+    bra.w  SpriteRenderer_TruncatedMapping
 SpriteRenderer_CachedPalHit_VDone:
     move.w  a3, SpriteBucket_Tails(a1)
     rts

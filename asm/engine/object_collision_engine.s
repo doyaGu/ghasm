@@ -547,74 +547,30 @@ ObjectCollision_Classify_NextRecord:
 ObjectCollision_Classify_Return:
     rts
 
-/*
- * Stable in-place insertion sort on short RAM record pointers by signed
- * recPrimaryBoundsLeft. Uses zero extra RAM; fast-paths already-ordered items.
- * @input A0.l list base
- * @input D0.w element count (must be >= 2)
- * @trash D0 D1 D2 A1 A2 A4 A5 (preserves A0, A3, D3-D7)
- */
-ObjectCollision_SortPrimaryByLeft:
+/* The sweep's prefix cursor needs both lists in ascending signed-left order.
+ * Hit arbitration uses publication order, so check the lists without moving
+ * any record. Return LT on the first inversion; both counts are at least two.
+ * A0/A1: subject/target list; D6/D7: counts. Trashes D0-D3/A0/A4. */
+ObjectCollision_CheckSweepOrder:
+    move.w  d6, d0
+    moveq  #recPrimaryBoundsLeft, d1
+    bsr.s  ObjectCollision_CheckListOrder
+    blt.s  ObjectCollision_CheckOrderReturn
+    movea.l  a1, a0
+    move.w  d7, d0
+    moveq  #recSecondaryBoundsLeft, d1
+ObjectCollision_CheckListOrder:
     subq.w  #0x2, d0
-    lea.l  2(a0), a1
-ObjectCollision_SortPri_Outer:
-    move.w  (a1)+, d1
-    movea.w  d1, a5
-    move.w  recPrimaryBoundsLeft(a5), d2
-    movea.w  -4(a1), a4
-    cmp.w  recPrimaryBoundsLeft(a4), d2
-    bge.s  ObjectCollision_SortPri_Next
-    lea.l  -2(a1), a2
-    move.w  a4, (a2)
-    subq.l  #0x2, a2
-ObjectCollision_SortPri_Inner:
-    cmpa.l  a0, a2
-    bls.s  ObjectCollision_SortPri_Insert
-    movea.w  -2(a2), a4
-    cmp.w  recPrimaryBoundsLeft(a4), d2
-    bge.s  ObjectCollision_SortPri_Insert
-    move.w  a4, (a2)
-    subq.l  #0x2, a2
-    bra.s  ObjectCollision_SortPri_Inner
-ObjectCollision_SortPri_Insert:
-    move.w  d1, (a2)
-ObjectCollision_SortPri_Next:
-    dbra  d0, ObjectCollision_SortPri_Outer
-    rts
-
-/*
- * Stable in-place insertion sort on short RAM record pointers by signed
- * recSecondaryBoundsLeft. Uses zero extra RAM; fast-paths already-ordered items.
- * @input A0.l list base
- * @input D0.w element count (must be >= 2)
- * @trash D0 D1 D2 A1 A2 A4 A5 (preserves A0, A3, D3-D7)
- */
-ObjectCollision_SortSecondaryByLeft:
-    subq.w  #0x2, d0
-    lea.l  2(a0), a1
-ObjectCollision_SortSec_Outer:
-    move.w  (a1)+, d1
-    movea.w  d1, a5
-    move.w  recSecondaryBoundsLeft(a5), d2
-    movea.w  -4(a1), a4
-    cmp.w  recSecondaryBoundsLeft(a4), d2
-    bge.s  ObjectCollision_SortSec_Next
-    lea.l  -2(a1), a2
-    move.w  a4, (a2)
-    subq.l  #0x2, a2
-ObjectCollision_SortSec_Inner:
-    cmpa.l  a0, a2
-    bls.s  ObjectCollision_SortSec_Insert
-    movea.w  -2(a2), a4
-    cmp.w  recSecondaryBoundsLeft(a4), d2
-    bge.s  ObjectCollision_SortSec_Insert
-    move.w  a4, (a2)
-    subq.l  #0x2, a2
-    bra.s  ObjectCollision_SortSec_Inner
-ObjectCollision_SortSec_Insert:
-    move.w  d1, (a2)
-ObjectCollision_SortSec_Next:
-    dbra  d0, ObjectCollision_SortSec_Outer
+    movea.w  (a0)+, a4
+    move.w  (a4,d1.w), d2
+ObjectCollision_CheckNextLeft:
+    movea.w  (a0)+, a4
+    move.w  (a4,d1.w), d3
+    cmp.w  d2, d3
+    blt.s  ObjectCollision_CheckOrderReturn
+    exg  d2, d3
+    dbra  d0, ObjectCollision_CheckNextLeft
+ObjectCollision_CheckOrderReturn:
     rts
 
 /*
@@ -633,6 +589,10 @@ ObjectCollision_TestDamageList0AgainstList3:
     cmpi.w  #0x3, d6
     blt.s  ObjectCollision_D03_Unsorted
     cmpi.w  #0x4, d7
+    blt.s  ObjectCollision_D03_Unsorted
+    lea.l  ObjectCollisionList0.w, a0
+    lea.l  ObjectCollisionList3.w, a1
+    bsr.w  ObjectCollision_CheckSweepOrder
     bge.s  ObjectCollision_D03_Sorted
 ObjectCollision_D03_Unsorted:
     subq.w  #0x1, d6
@@ -677,13 +637,6 @@ ObjectCollision_D03_UnsortedResolveHit:
     bra.s  ObjectCollision_D03_UnsortedNextSubject
 
 ObjectCollision_D03_Sorted:
-    /* Neither List0 nor List3 is read after this pass; sort both in place. */
-    move.w  d6, d0
-    lea.l  ObjectCollisionList0.w, a0
-    bsr.w  ObjectCollision_SortPrimaryByLeft
-    move.w  d7, d0
-    lea.l  ObjectCollisionList3.w, a0
-    bsr.w  ObjectCollision_SortSecondaryByLeft
     subq.w  #0x1, d6
     subq.w  #0x1, d7
     move.w  d7, d5
@@ -802,18 +755,20 @@ ObjectCollision_D03_ContinueTarget:
 /* List 2 subjects receive list 1 damage. First accepted target reserves both
    records, transfers owner and attack tags, then subtracts the damage word.
    Unlike 0/3, this pass has no fixed-player exception or damage reduction.
-   ObjectCollisionList2 must remain in ascending record-address order for
-   Chaser round-robin target selection, so sorted subjects use the already-dead
-   ObjectCollisionList6 buffer instead of sorting List2 in place. */
+   Both passes retain the list order published by the classifier. */
 ObjectCollision_TestDamageList2AgainstList1:
     move.w  ObjectCollisionList2Count.w, d6
-    beq.s  ObjectCollision_D21_Return
+    beq.w  ObjectCollision_D21_Return
     move.w  ObjectCollisionList1Count.w, d7
     beq.s  ObjectCollision_D21_Return
     cmpi.w  #0x2, d6
     blt.s  ObjectCollision_D21_Unsorted
     cmpi.w  #0x4, d7
-    bge.s  ObjectCollision_D21_PrepareSorted
+    blt.s  ObjectCollision_D21_Unsorted
+    lea.l  ObjectCollisionList2.w, a0
+    lea.l  ObjectCollisionList1.w, a1
+    bsr.w  ObjectCollision_CheckSweepOrder
+    bge.s  ObjectCollision_D21_Sorted
 ObjectCollision_D21_Unsorted:
     subq.w  #0x1, d6
     subq.w  #0x1, d7
@@ -857,40 +812,18 @@ ObjectCollision_D21_UnsortedHit:
     bsr.w  ObjectCollision_D21_ApplyHit
     bra.s  ObjectCollision_D21_UnsortedNextSubject
 
-ObjectCollision_D21_PrepareSorted:
-    lea.l  ObjectCollisionList2.w, a0
-    lea.l  ObjectCollisionList6.w, a1
-    subq.w  #0x1, d6
-    moveq  #0x0, d4
-ObjectCollision_D21_FilterLoop:
-    movea.w  (a0)+, a4
-    move.b  recCollisionStatus(a4), d0
-    andi.b  #(1<<CollisionStatus_Damage2SubjectBit|1<<CollisionStatus_MutualSubjectBit), d0
-    bne.s  ObjectCollision_D21_FilterNext
-    btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a4)
-    bne.s  ObjectCollision_D21_FilterNext
-    move.w  a4, (a1)+
-    addq.w  #0x1, d4
-ObjectCollision_D21_FilterNext:
-    dbra  d6, ObjectCollision_D21_FilterLoop
-    move.w  d4, d6
-    beq.s  ObjectCollision_D21_Return
-    cmpi.w  #0x2, d6
-    blt.w  ObjectCollision_D21_SingleFiltered
-    move.w  d6, d0
-    lea.l  ObjectCollisionList6.w, a0
-    bsr.w  ObjectCollision_SortPrimaryByLeft
-    move.w  d7, d0
-    lea.l  ObjectCollisionList1.w, a0
-    bsr.w  ObjectCollision_SortSecondaryByLeft
+ObjectCollision_D21_Sorted:
     subq.w  #0x1, d6
     subq.w  #0x1, d7
     move.w  d7, d5
     lea.l  ObjectCollisionList1.w, a2
-    lea.l  ObjectCollisionList6.w, a0
+    lea.l  ObjectCollisionList2.w, a0
 ObjectCollision_D21_SortedSubjectLoop:
     movea.w  (a0)+, a4
-    btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a4)
+    move.b  recCollisionStatus(a4), d0
+    andi.b  #(1<<CollisionStatus_Damage2SubjectBit|1<<CollisionStatus_MutualSubjectBit), d0
+    bne.s  ObjectCollision_D21_SortedNextSubject
+    btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a4)
     bne.s  ObjectCollision_D21_SortedNextSubject
     move.w  recPrimaryBoundsLeft(a4), d2
     move.w  recPrimaryBoundsRight(a4), d3
@@ -936,13 +869,6 @@ ObjectCollision_D21_SortedNextSubject:
 ObjectCollision_D21_SortedHit:
     bsr.s  ObjectCollision_D21_ApplyHit
     bra.s  ObjectCollision_D21_SortedNextSubject
-ObjectCollision_D21_SingleFiltered:
-    subq.w  #0x1, d6
-    subq.w  #0x1, d7
-    move.w  d7, d5
-    lea.l  ObjectCollisionList1.w, a2
-    lea.l  ObjectCollisionList6.w, a0
-    bra.w  ObjectCollision_D21_UnsortedSubjectLoop
 
 ObjectCollision_D21_ApplyHit:
     bset  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a4)

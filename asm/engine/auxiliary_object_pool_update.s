@@ -53,12 +53,15 @@ AuxiliaryRecordPool_DispatchActive:
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-/* Cache render-state high byte once; check retire and cull before publishing. */
+/* A later handler may reuse a culled slot through its published address. */
     move.b  recRenderState(a5), d0
-    andi.b  #(1<<RecControl_RetireBit|1<<RecControl_CullOutsideExtendedBoundsBit), d0
-    beq.s  AuxiliaryRecordPool_Publish
-    subq.b  #(1<<RecControl_CullOutsideExtendedBoundsBit), d0
+    btst  #RecControl_RetireBit, d0
     bne.s  AuxiliaryRecordPool_ClearSlot
+    movea.w  ActiveRecordListCursor.w, a0
+    move.w  a5, (a0)+
+    move.w  a0, ActiveRecordListCursor.w
+    btst  #RecControl_CullOutsideExtendedBoundsBit, d0
+    beq.s  AuxiliaryRecordPool_NextSlot
     move.w  recScreenX(a5), d0
     subi.w  #AuxCull_MinX, d0
     cmpi.w  #AuxCull_Width, d0
@@ -67,10 +70,6 @@ AuxiliaryRecordPool_DispatchActive:
     subi.w  #AuxCull_MinY, d0
     cmpi.w  #AuxCull_Height, d0
     bhi.s  AuxiliaryRecordPool_ClearSlot
-AuxiliaryRecordPool_Publish:
-    movea.w  ActiveRecordListCursor.w, a0
-    move.w  a5, (a0)+
-    move.w  a0, ActiveRecordListCursor.w
 AuxiliaryRecordPool_NextSlot:
     lea.l  ObjectRecordSize(a5), a5
     cmpa.w  #MainObjectPoolStart, a5

@@ -64,6 +64,27 @@ class BuildTest(unittest.TestCase):
             self.assertNotIn("--pad-before", gas)
             self.assertEqual(commands[-1][1], "tools/gas_build.py")
 
+    @unittest.skipUnless(shutil.which("m68k-elf-as") and shutil.which("m68k-elf-ld"),
+                         "requires GNU m68k binutils")
+    def test_relocated_sprite_bank_stays_in_one_dma_window(self):
+        from tools.gnu_toolchain import GnuModuleSpec, _group_linker_script
+
+        bank = ".rom.resource.shared_cached_sprite_tile_bank_b"
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            source = work / "tiles.s"
+            source.write_text(f'.section {bank},"a"\n.space 512\n', encoding="ascii")
+            subprocess.run(["m68k-elf-as", "-o", "tiles.o", source], cwd=work, check=True)
+            for start, expected in ((0x1FE00, 0x1FE00), (0x1FE02, 0x20000),
+                                    (0x20000, 0x20000), (0x20200, 0x20200)):
+                with self.subTest(start=start):
+                    spec = GnuModuleSpec(source, bank, start, 512)
+                    script = _group_linker_script((spec,), relocatable=True)
+                    script += f'ASSERT(ADDR({bank}) == {expected}, "bad placement")\n'
+                    (work / "test.ld").write_text(script, encoding="ascii")
+                    subprocess.run(["m68k-elf-ld", "-T", "test.ld", "-o", "tiles.elf",
+                                    "tiles.o"], cwd=work, check=True)
+
     def test_relocatable_linker_script_aligns_dpcm_bank_across_32k_boundary(self):
         sys.path.insert(0, str(ROOT / "src"))
         from tools.gnu_toolchain import GnuModuleSpec, _group_linker_script

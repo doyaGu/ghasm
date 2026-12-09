@@ -4,7 +4,7 @@ Performance-optimized, strictly equivalent GNU M68K (`gas`) + SjASM Z80 disassem
 
 This branch preserves vanilla gameplay, logic, RNG, audio, and visual output while reducing 68000 CPU load, VBlank DMA bandwidth, and loading stalls across heavy scenes (such as Stage 5 and boss transitions). For the unmodified, byte-exact `1,048,576`-byte USA ROM match (SHA-256 `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87` via `python build.py verify`), use the **`main`** branch.
 
-- **Relocatable offline ROM build**: `1,046,252` bytes (`-2,324` bytes vs original, `RomEnd=0x0FF6EB`) with automatic 32 KiB Z80 DPCM bank alignment
+- **Relocatable offline ROM build**: `1,047,982` bytes (`-594` bytes vs original, `RomEnd=0x0FFDAD`) with automatic bank placement for Z80 DPCM (32 KiB) and cached sprite DMA (128 KiB)
 - **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`
 - **Copyright-safe build-time pre-baking**: Golden Silver's `7,680`-byte scale series is generated locally from your extracted tiles into gitignored `assets/generated/golden_silver_scale_series.bin` (zero copyrighted bytes in Git)
 - **Relocation verified**: `python build.py reloc` builds a valid shifted ROM with updated header `RomEnd` and `Checksum`
@@ -74,7 +74,7 @@ python build.py public-check
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
 python build.py import-assets
 
-# 3. Assemble the relocatable perf ROM offline (1,046,252 bytes, RomEnd=0x0FF6EB)
+# 3. Assemble the relocatable perf ROM offline (1,047,982 bytes, RomEnd=0x0FFDAD)
 #    Also auto-generates assets/generated/golden_silver_scale_series.bin locally
 python build.py build
 
@@ -105,14 +105,16 @@ assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`
 - **Code size & branch tuning**: Shrunk `9,204` short branches (`.w` to `.s`) and removed `212` redundant `PC+NOP` paddings (`-18,832` bytes of code before targeted fast paths), preserving all indexed 4-byte `bra.w` dispatch tables and fixed-size H-Int overlays.
 - **VDP, DMA & VBlank**: Combined Z80 bus hold across VBlank DMA flush and controller polling; partial SAT DMA (`4 * N` words when `1 <= N < 80`, falling back to full 80 entries for direct SAT writers and skipped render frames); Line-mode HScroll trim (`1,024` to `896` B) and Cell-mode 28-row HScroll packing with `$8F20` stride DMA (`-912` B/frame, restoring `R15=2`); longword-packed 18-register VDP cache flush (`9 x move.l`); per-player HUD half-width (`120` B) and score-only (`18` B) dirty split; register-packed unrolled 4x4 tilemap DMA enqueue; per-piece cached sprite DMA deduplication (`P1`/`P2`/`A800`); Flying Battleship Finale 2P projection fall-through fix plus dirty-flip coalesced strip DMA (`32` to `4` row DMAs, skipping unchanged frames).
 - **Sprite rendering**: Repacked the 64 priority buckets in place inside `$FFFFBE04..$FFFFBF03` into contiguous 64-byte `Heads`, 64-word `Tails`, and an init sentinel so `EndFrame` cleans active buckets in-place and `BeginFrame` skips re-clearing in 46 cycles; split non-VFlip (`H=0`/`H=1`) tight loops across packed and cached-hit piece emitters.
-- **Collision, terrain & math**: X-axis insertion sort and sweep-and-prune for `List2x1` (preserving `ObjectCollisionList2` order for Chaser targeting) and `List0x3`; H-Int-off `A6` fast path with split AABB writers and shift-chain list dispatch (falling back to the H-Int-safe path whenever H-Int is enabled); specialized multi-point terrain probes; 1P fast path in `DeltaToNearerPlayer`; bit-exact 3-tier reciprocal lookup table in `Angle_FromDeltaXY` (`den = 2..329`, 0 mismatches across the full 16-bit signed domain); zero-amplitude early-out in `MotionWave_BuildNextChunk`.
-- **Object pools, motion & scrolling**: Publish-before-cull fix and 4-slot `OR.W` empty-slot skipping in main and auxiliary object pools; specialized `CameraDeltaY == 0` and stationary-camera loops in `Gameplay_ApplyRecordMotion`; map-scroll tile-boundary crossing guards, trimmed VScroll, unrolled HScroll, `move.l` foreground column expansion, and `GatherForegroundColumn` off-by-one fix; Stage 5 palette/HScroll dirty guards and Articulated Giant Soldier / Pinky Roader hot-loop tightenings.
+- **Collision, terrain & math**: `List2x1` and `List0x3` resolve hits in publication order. Dense lists already ordered by left edge use X-axis sweep-and-prune; H-Int-off `A6` fast path with split AABB writers and shift-chain list dispatch (falling back to the H-Int-safe path whenever H-Int is enabled); specialized multi-point terrain probes; 1P fast path in `DeltaToNearerPlayer`; bit-exact 3-tier reciprocal lookup table in `Angle_FromDeltaXY` (`den = 2..329`, 0 mismatches across the full 16-bit signed domain); zero-amplitude early-out in `MotionWave_BuildNextChunk`.
+- **Object pools, motion & scrolling**: Main and auxiliary object pools skip four empty slots at a time with `OR.W` and publish live slots before bounds culling so same-frame reuse remains visible; specialized `CameraDeltaY == 0` and stationary-camera loops in `Gameplay_ApplyRecordMotion`; map-scroll tile-boundary crossing guards, trimmed VScroll, unrolled HScroll, `move.l` foreground column expansion, and `GatherForegroundColumn` off-by-one fix; Stage 5 palette/HScroll dirty guards and Articulated Giant Soldier / Pinky Roader hot-loop tightenings.
 - **Resource decompression & boss pre-bake**: Register-hoisted bitstream and byte-token LZ decoders plus display-off `16 KiB` chunking in `CommandHandler_CopyToVdp`; build-time pre-baking of Golden Silver's `7,680`-byte scale series (`32` to `1`) placed in pre-DPCM alignment slack (`0` net ROM growth) and uploaded via synchronous 512-byte VDP DMA chunks, alongside 4-mode hoisted `TileResampler` loops for runtime callers.
-- **Audio & PAL VBlank**: Z80 DPCM single-read byte cache (exact `7,976`-byte driver size), 68000 sound Work RAM `.w` addressing, 128-word `FmNotePitchTable` replacing `divu.w #12`, and `tst.b (a0); bmi.s` YM2612 busy polling; skipping the PAL `0x0300` (`7,702`-cycle) bottom-border CRAM-dot delay on overflow/loading VBlanks (`VBlankFullUpdateReady == 0`) while keeping it on normal PAL DMA frames.
+- **Audio & PAL VBlank**: Original `7,976`-byte Z80 DPCM driver and DAC write timing, 68000 sound Work RAM `.w` addressing, 128-word `FmNotePitchTable` replacing `divu.w #12`, and `tst.b (a0); bmi.s` YM2612 busy polling; skipping the PAL `0x0300` (`7,702`-cycle) bottom-border CRAM-dot delay on overflow/loading VBlanks (`VBlankFullUpdateReady == 0`) while keeping it on normal PAL DMA frames.
 
 ## Verified Headless MAME Benchmarks
 
-Measured in headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
+A seeded Roadway replay in NTSC MAME compared this build with the USA ROM. The two matched player state, position, vitality, score, camera coordinates and RNG on all 3,600 game updates. The original took six extra VBlanks between the first and last update. This build took one. The previous perf build (`4e7c54b`) took zero and diverged on 513 updates.
+
+The table records measurements from the earlier perf build, before the collision-order, sprite DMA, SAT, pool, and DPCM corrections. It used headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
 
 | Scenario | Metric | Vanilla | `perf` | Delta |
 |---|---|---|---|---|
