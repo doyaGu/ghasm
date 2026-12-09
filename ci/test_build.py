@@ -199,6 +199,33 @@ class BuildTest(unittest.TestCase):
             )
             self.assertEqual((destination / "mixed.s").read_bytes(), source)
 
+    def test_bulk_bank_header_accepts_moved_directory_with_matching_basename(self):
+        from tools import resource_pipeline as rp
+
+        bank = SimpleNamespace(
+            module_source="asm/data/sprites/shared_cached_sprite_tile_bank_a.asm",
+            segments=(object(),),
+        )
+        base_doc = {
+            "format": "raw-tiles-v1",
+            "module": "asm/data/shared_cached_sprite_tile_bank_a.asm",
+            "atlas": "tiles.png",
+            "atlas_columns": rp.BULK_GRAPHICS_ATLAS_COLUMNS,
+            "preview_palette": [f"0x{word:04X}" for word in rp.TILE_INDEX_PREVIEW_PALETTE],
+            "streams": [{"name": "entry_0"}],
+        }
+        streams = rp._validate_bulk_bank_header(
+            Path("bank.json"), base_doc, bank, format_name="raw-tiles-v1"
+        )
+        self.assertEqual(streams, base_doc["streams"])
+
+        for bad_module in ("asm/data/sprites/other_bank.asm", None, 123):
+            bad_doc = {**base_doc, "module": bad_module}
+            with self.assertRaises(rp.ResourcePipelineError):
+                rp._validate_bulk_bank_header(
+                    Path("bank.json"), bad_doc, bank, format_name="raw-tiles-v1"
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
