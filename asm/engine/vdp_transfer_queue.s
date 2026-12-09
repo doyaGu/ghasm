@@ -393,7 +393,7 @@ HexPlaceValues:
  */
 VdpDmaQueue_Append4x4Block:
     movem.l  d0-d2/a0-a1, -(a7)
-    bra.w  VdpDmaQueue_Append4x4Rows
+    bra.s  VdpDmaQueue_Append4x4Rows
 
 /*
  * @input D0.l even source as Append4x4Block
@@ -429,48 +429,80 @@ VdpDmaQueue_Append4x4BlockWithShadow:
     move.l  (a1)+, (a0)
 VdpDmaQueue_Append4x4Rows:
     movea.w  VdpDmaQueue_Cursor.w, a0
-    move.w  #0x83, -(a0)
+    /* Pack destination command in d1.l: (dest_hi << 16) | 0x0083. */
     move.w  d1, d2
     andi.w  #0x2000, d2
-    andi.w  #0xFFF, d1
+    andi.w  #0x0FFF, d1
     or.w  d2, d1
     ori.w  #VDP_CommandFirstWord_Write, d1
-    move.w  d1, -(a0)
+    swap  d1
+    move.w  #0x0083, d1
+    /* Pack DMA source registers and fixed length in registers to eliminate
+     * per-row queue read-modify-write memory traffic (unrolled 4 rows):
+     *   a1.l = LengthHigh|LengthLow (0x94009304)
+     *   d2.l = AutoIncrement2|SourceHigh (0x8F0297xx)
+     *   d0.l = SourceMid|SourceLow (0x96xx95xx) */
+    movea.l  #VDP_DmaLengthCommands_HighLow(TilemapBlock_RowWords), a1
     andi.l  #0xFFFFFF, d0
     lsr.l  #0x1, d0
-    move.w  #VDP_RegCommand_DmaSourceLow, d1
-    move.b  d0, d1
-    move.w  d1, -(a0)
+    move.l  #(VDP_AutoIncrement_2<<16)|VDP_RegCommand_DmaSourceHigh, d2
+    swap  d0
+    move.b  d0, d2
+    clr.w  d0
     lsr.l  #0x8, d0
-    move.w  #VDP_RegCommand_DmaSourceMid, d1
-    move.b  d0, d1
-    move.w  d1, -(a0)
-    lsr.l  #0x8, d0
-    move.w  #VDP_RegCommand_DmaSourceHigh, d1
-    move.b  d0, d1
-    move.w  d1, -(a0)
-    move.w  #VDP_AutoIncrement_2, -(a0)
-    move.l  #VDP_DmaLengthCommands_HighLow(TilemapBlock_RowWords), -(a0)
-    move.w  #(TilemapBlock_Rows-2), d2
-VdpDmaQueue_AppendNext4x4Row:
-/* Reverse fill: copy destination, middle/low and high source from the previous
- * row. A0 then points at new-record +SourceHigh until the six-byte prefix lands.
- */
-    move.l  VdpMapDmaRecord_Destination(a0), -(a0)
-    addi.w  #GameVram_NameTableRowBytes, (a0)
-    move.l  (VdpMapDmaRecord_SourceMiddle+4)(a0), -(a0)
-    move.w  (VdpMapDmaRecord_SourceHigh+8)(a0), -(a0)
-    addi.b  #TilemapBlock_RowWords, (VdpMapDmaRecord_SourceLowValue-VdpMapDmaRecord_SourceHigh)(a0)
-    bcc.w  VdpDmaQueue_Finish4x4Row
-    addq.b  #0x1, (VdpMapDmaRecord_SourceMiddleValue-VdpMapDmaRecord_SourceHigh)(a0)
-    bcc.w  VdpDmaQueue_Finish4x4Row
-    addq.b  #0x1, (VdpMapDmaRecord_SourceHighValue-VdpMapDmaRecord_SourceHigh)(a0)
-VdpDmaQueue_Finish4x4Row:
-    move.w  #VDP_AutoIncrement_2, -(a0)
-    move.l  #VDP_DmaLengthCommands_HighLow(TilemapBlock_RowWords), -(a0)
-    dbra  d2, VdpDmaQueue_AppendNext4x4Row
+    lsr.w  #0x8, d0
+    ori.l  #(VDP_RegCommand_DmaSourceMid<<16)|VDP_RegCommand_DmaSourceLow, d0
+    /* Row 0 */
+    move.l  d1, -(a0)
+    move.l  d0, -(a0)
+    move.l  d2, -(a0)
+    move.l  a1, -(a0)
+    /* Row 1 */
+    addi.l  #(GameVram_NameTableRowBytes<<16), d1
+    addq.b  #TilemapBlock_RowWords, d0
+    bcs.s  VdpDmaQueue_Row1Carry
+VdpDmaQueue_Row1Write:
+    move.l  d1, -(a0)
+    move.l  d0, -(a0)
+    move.l  d2, -(a0)
+    move.l  a1, -(a0)
+    /* Row 2 */
+    addi.l  #(GameVram_NameTableRowBytes<<16), d1
+    addq.b  #TilemapBlock_RowWords, d0
+    bcs.s  VdpDmaQueue_Row2Carry
+VdpDmaQueue_Row2Write:
+    move.l  d1, -(a0)
+    move.l  d0, -(a0)
+    move.l  d2, -(a0)
+    move.l  a1, -(a0)
+    /* Row 3 */
+    addi.l  #(GameVram_NameTableRowBytes<<16), d1
+    addq.b  #TilemapBlock_RowWords, d0
+    bcs.s  VdpDmaQueue_Row3Carry
+VdpDmaQueue_Row3Write:
+    move.l  d1, -(a0)
+    move.l  d0, -(a0)
+    move.l  d2, -(a0)
+    move.l  a1, -(a0)
     move.w  a0, VdpDmaQueue_Cursor.w
     movem.l  (a7)+, d0-d2/a0-a1
+    rts
+VdpDmaQueue_Row1Carry:
+    bsr.s  VdpDmaQueue_PropagateSourceCarry
+    bra.s  VdpDmaQueue_Row1Write
+VdpDmaQueue_Row2Carry:
+    bsr.s  VdpDmaQueue_PropagateSourceCarry
+    bra.s  VdpDmaQueue_Row2Write
+VdpDmaQueue_Row3Carry:
+    bsr.s  VdpDmaQueue_PropagateSourceCarry
+    bra.s  VdpDmaQueue_Row3Write
+VdpDmaQueue_PropagateSourceCarry:
+    swap  d0
+    addq.b  #0x1, d0
+    bcc.s  VdpDmaQueue_PropagateSourceCarryDone
+    addq.b  #0x1, d2
+VdpDmaQueue_PropagateSourceCarryDone:
+    swap  d0
     rts
 
 /*

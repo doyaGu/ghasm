@@ -368,20 +368,23 @@ MotionWave_Begin:
  * Q14 sine * amplitude >> 6, with negative truncation toward -infinity.
  * Preserve ALL GP registers, including incoming D0. N=1 means pending;
  * eighth call returns N=0,Z=0,V=C=0. Do not call again after completion.
- * Zero amplitude instead attempts 161 longword writes to SineTable in ROM,
- * not the work buffer; progress stays unchanged, Z=1,N=0. Preserve this
- * original anomaly; no cartridge-write success is assumed.
+ * Zero amplitude returns immediately with progress unchanged and NZVC=$4
+ * (Z=1, N=0, entering X retained), avoiding 161 useless writes to ROM.
  * @input MotionWave_Progress.w sequential $00..$E0 in steps of $20
  * @input MotionWave_CenterPointer.l even writable center; amplitude from Begin
  * @preserve D0-D7 A0-A6
  * @output CCR $09 while pending; $00 on the eighth nonzero-amplitude call
- * @effect Writes motion-wave RAM and advances progress; zero amplitude instead
- *         attempts ROM writes with no progress advance. No VDP/queue submission.
+ * @effect Writes motion-wave RAM and advances progress; zero amplitude returns
+ *         immediately with no progress advance. No VDP/queue submission.
  * @note Nonzero X=0: progress ADD clears it; the final endpoint shift also
  *       clears it. Zero-amplitude NZVC=$4, entering X retained.
  *       Upper SR retained and stack balanced; no call after completion.
  */
 MotionWave_BuildNextChunk:
+    tst.w   MotionWave_Amplitude.w
+    bne.s   MotionWave_BuildNextChunk_NonZero
+    rts
+MotionWave_BuildNextChunk_NonZero:
     movem.l  d0-d2/a0-a3, -(a7)
     movea.l  #SineTableFromTrough, a0
     moveq  #0, d0
@@ -394,11 +397,10 @@ MotionWave_BuildNextChunk:
     adda.l  d0, a2
     movea.l  a2, a3
     cmpi.w  #0x80, d0
-    bmi.w  MotionWave_BuildNextChunk_ReadAmplitude
+    bmi.s  MotionWave_BuildNextChunk_ReadAmplitude
     suba.l  #MotionWave_CycleBytes, a3
 MotionWave_BuildNextChunk_ReadAmplitude:
     move.w  MotionWave_Amplitude.w, d1
-    beq.w  MotionWave_BuildNextChunk_HandleZeroAmplitude
     move.w  #MotionWave_ChunkLastSample, d2
 MotionWave_BuildNextChunk_WriteSymmetricSamplesLoop:
     move.w  (a0)+, d0
@@ -410,22 +412,13 @@ MotionWave_BuildNextChunk_WriteSymmetricSamplesLoop:
     dbra  d2, MotionWave_BuildNextChunk_WriteSymmetricSamplesLoop
     addi.w  #MotionWave_ChunkProgressBytes, MotionWave_Progress.w
     cmpi.w  #MotionWave_BuildCompleteProgress, MotionWave_Progress.w
-    bmi.w  MotionWave_BuildNextChunk_Return
+    bmi.s  MotionWave_BuildNextChunk_Return
     move.w  (a0)+, d0
     muls.w  d1, d0
     asr.l  #MotionWave_SampleScaleShift, d0
     move.w  d0, -(a1)
     move.w  #0x1, d0
 MotionWave_BuildNextChunk_Return:
-    movem.l  (a7)+, d0-d2/a0-a3
-    rts
-MotionWave_BuildNextChunk_HandleZeroAmplitude:
-    movea.l  #SineTable, a0
-    move.w  #0xa0, d0
-    moveq  #0, d1
-MotionWave_BuildNextChunk_ClearZeroAmplitudeLoop:
-    move.l  d1, (a0)+
-    dbra  d0, MotionWave_BuildNextChunk_ClearZeroAmplitudeLoop
     movem.l  (a7)+, d0-d2/a0-a3
     rts
 

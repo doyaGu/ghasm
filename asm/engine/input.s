@@ -18,6 +18,7 @@
     .section .rom.input,"ax",@progbits
     .global ControllerInput_Initialize
     .global ControllerInput_PollBoth
+    .global ControllerInput_PollBoth_BusHeld
     .global SoundCommandQueue_Enqueue
 
     .include "../gnu/hardware/z80.inc"
@@ -54,8 +55,10 @@ ControllerInput_PollBoth:
 ControllerInput_WaitForZ80Bus:
     btst    #Z80_BusRequest_GrantedBit,Z80_BusRequest.l
     bne.s   ControllerInput_WaitForZ80Bus
-    bsr.w   Controller1_Poll
-    bsr.w   Controller2_Poll
+/* Entry for callers (VBlankInterrupt) that already hold the Z80 bus; releases on exit. */
+ControllerInput_PollBoth_BusHeld:
+    bsr.s   Controller1_Poll
+    bsr.s   Controller2_Poll
     move.w  #Z80_BusRequest_Release,Z80_BusRequest.l
 ControllerInput_WaitForZ80Release:
     btst    #Z80_BusRequest_GrantedBit,Z80_BusRequest.l

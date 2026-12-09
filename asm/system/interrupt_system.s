@@ -53,6 +53,7 @@
     .section .rom.interrupt_system.head,"ax",@progbits
 
     .global VBlank_FlushDmaQueue
+    .global VBlank_FlushDmaQueue_KeepBus
     .global VdpRegisters_FlushCached
     .global VdpRegister0_ApplyCached
     .global PaletteTransition_Update
@@ -114,6 +115,17 @@
     .equ HIntBufferedVScroll_CopyLongwords, 28
     .equ HIntStory_LowerRegionVScrollBias, 0x68
 
+    /* Unused Work RAM windows (zeroed on every screen init):
+     * - $FFFFF768: 1-frame SAT entry count published by SpriteRenderer_EndFrame.
+     * - $FFFFE800/$FFFFE840: 28-word Plane A/B cell-mode HScroll DMA pack buffers. */
+    .equ SpriteRendererDmaEntryCount, VdpControlCommandScratch+0x68
+    .equ HScrollCellPackPlaneA, HScrollDefaultBuffer+0x400
+    .equ HScrollCellPackPlaneB, HScrollDefaultBuffer+0x440
+    .equ VDP_AutoIncrement_32, VDP_RegisterValue(VDP_Reg_AutoIncrement, 0x20)
+    .equ HScrollCell_RowCount, 28
+    .equ HScrollLine_VisibleWords, 0x01C0
+    .equ SpriteSat_MaxEntries, 80
+
 /* Length-prefixed ROM sources copied into the shared level-4 handler address.
  * Derived from each overlay section's load address (LMA) at link time. */
     .extern HIntRamImage_VScrollPlaneA_Source
@@ -143,6 +155,21 @@ VBlank_FlushDmaQueue:
 VBlank_ProcessVdpDma:
     move.w  sr, -(a7)
     move.w  #0x2700, sr
+    bsr.s  VBlank_FlushDmaQueue_KeepBus
+    move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
+VBlankDma_WaitForZ80Release:
+    btst  #Z80_BusRequest_GrantedBit, Z80_BusRequest.l
+    beq.s  VBlankDma_WaitForZ80Release
+    move.w  (a7)+, sr
+    clr.b  CommandDmaTransferPending.w
+    rts
+
+/*
+ * Fast VBlank entry (caller already masks interrupts at SR=$2700): acquires the
+ * Z80 bus once and leaves it held on return so ControllerInput_PollBoth_BusHeld
+ * can poll both pads and release the bus in a single handshake.
+ */
+VBlank_FlushDmaQueue_KeepBus:
     move.w  #Z80_BusRequest_Take, Z80_BusRequest.l
 VBlankDma_WaitForZ80Bus:
     btst  #Z80_BusRequest_GrantedBit, Z80_BusRequest.l
@@ -152,7 +179,26 @@ VBlankDma_WaitForZ80Bus:
     bset  #VDP_Mode2_DmaEnabledBit, d0
     move.w  d0, (a0)
     move.w  #VDP_AutoIncrement_2, (a0)
-    move.l  #VDP_DmaLengthCommands_LowHigh(0x0140), (a0)
+    /* Partial SAT DMA: transfer only emitted entries when SpriteRenderer_EndFrame
+     * published a 1..79 count; fall back to full 80 entries (0x0140 words) for
+     * direct SAT writers (e.g. Treasure/Sega logos) or skipped render frames. */
+    moveq  #0, d0
+    move.b  SpriteRendererDmaEntryCount.w, d0
+    beq.s  VBlankDma_FullSatLength
+    clr.b  SpriteRendererDmaEntryCount.w
+    cmpi.w  #SpriteSat_MaxEntries, d0
+    bcs.s  VBlankDma_SatLengthReady
+VBlankDma_FullSatLength:
+    move.w  #SpriteSat_MaxEntries, d0
+VBlankDma_SatLengthReady:
+    add.w  d0, d0
+    add.w  d0, d0
+    move.w  #VDP_RegCommand_DmaLengthLow, d1
+    move.b  d0, d1
+    move.w  d1, (a0)
+    lsr.w  #8, d0
+    ori.w  #VDP_RegCommand_DmaLengthHigh, d0
+    move.w  d0, (a0)
     move.w  #VDP_DmaSourceLowCommand(SpriteAttributeBuffer), (a0)
     move.w  #VDP_DmaSourceMidCommand(SpriteAttributeBuffer), (a0)
     move.w  #VDP_DmaSourceHigh_WorkRam, (a0)
@@ -278,16 +324,13 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+13*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-/* Release the Z80 bus, then clear the producer-visible pending latch. */
+/* Restore default auto-increment=2 (after optional Cell-mode $8F20 HScroll DMA),
+ * disable VDP DMA, clear pending latch, and return with Z80 bus still held. */
 VBlankDma_ReleaseBusAndAcknowledge:
+    move.w  #VDP_AutoIncrement_2, (a0)
     move.w  VdpRegisterCache_Mode2Command.w, d0
     bclr  #VDP_Mode2_DmaEnabledBit, d0
     move.w  d0, (a0)
-    move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
-VBlankDma_WaitForZ80Release:
-    btst  #Z80_BusRequest_GrantedBit, Z80_BusRequest.l
-    beq.s  VBlankDma_WaitForZ80Release
-    move.w  (a7)+, sr
     clr.b  CommandDmaTransferPending.w
     rts
 
@@ -671,10 +714,59 @@ PaletteWhite_ContinueReturn:
  */
 VdpDmaQueue_EnqueueHScrollTable:
     movea.w  VdpDmaQueue_Cursor.w, a0
-    move.l  #0x70000083, -(a0)
+    move.b  VdpRegisterCache_ScrollModeValue.w, d0
+    btst  #VDP_HScroll_ModeBit1, d0
+    beq.w  HScrollDma_WholePlane
+    btst  #VDP_HScroll_ModeBit0, d0
+    bne.w  HScrollDma_LineMode
+    /* Cell mode (R11 & 3 == 2): pack the 28 visible Plane A/B cell words from
+     * stride-0x20 source rows into two contiguous 56-byte buffers and enqueue
+     * two 28-word DMAs using auto-increment 0x20 ($8F20) -- saves 912 B/frame. */
+    movem.l  a1-a2, -(a7)
+    movea.l  HScrollDmaSource.w, a1
+    lea.l  HScrollCellPackPlaneA.w, a2
+    moveq  #6, d0
+HScrollDma_PackCellLoop:
+    move.w  (a1), (a2)
+    move.w  2(a1), 0x40(a2)
+    move.w  0x20(a1), 2(a2)
+    move.w  0x22(a1), 0x42(a2)
+    move.w  0x40(a1), 4(a2)
+    move.w  0x42(a1), 0x44(a2)
+    move.w  0x60(a1), 6(a2)
+    move.w  0x62(a1), 0x46(a2)
+    lea.l  0x80(a1), a1
+    addq.w  #8, a2
+    dbra  d0, HScrollDma_PackCellLoop
+    movem.l  (a7)+, a1-a2
+    /* Record 1: Plane B (28 words -> VRAM $F002, stride 0x20). */
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_HScrollTable+2), -(a0)
+    move.w  #VDP_DmaSourceLowCommand(HScrollCellPackPlaneB), -(a0)
+    move.w  #VDP_DmaSourceMidCommand(HScrollCellPackPlaneB), -(a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, -(a0)
+    move.w  #VDP_AutoIncrement_32, -(a0)
+    move.l  #VDP_DmaLengthCommands_HighLow(HScrollCell_RowCount), -(a0)
+    /* Record 2: Plane A (28 words -> VRAM $F000, stride 0x20). */
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_HScrollTable), -(a0)
+    move.w  #VDP_DmaSourceLowCommand(HScrollCellPackPlaneA), -(a0)
+    move.w  #VDP_DmaSourceMidCommand(HScrollCellPackPlaneA), -(a0)
+    move.w  #VDP_DmaSourceHigh_WorkRam, -(a0)
+    move.w  #VDP_AutoIncrement_32, -(a0)
+    move.l  #VDP_DmaLengthCommands_HighLow(HScrollCell_RowCount), -(a0)
+    move.w  a0, VdpDmaQueue_Cursor.w
+    rts
+HScrollDma_LineMode:
+    /* Line mode (R11 & 3 == 3): 224 visible line pairs (0x01C0 words = 896 B). */
+    move.l  #VDP_DmaLengthCommands_HighLow(HScrollLine_VisibleWords), d1
+    bra.s  HScrollDma_BuildSingleRecord
+HScrollDma_WholePlane:
+    move.l  #VDP_DmaLengthCommands_HighLow(0x0002), d1
+HScrollDma_BuildSingleRecord:
+    move.l  #VDP_Command_DmaWriteVRAM(GameVram_HScrollTable), -(a0)
     move.l  HScrollDmaSource.w, d0
     andi.l  #0xFFFFFF, d0
     lsr.l  #0x1, d0
+    move.l  d1, -(a7)
     move.w  #VDP_RegCommand_DmaSourceLow, d1
     move.b  d0, d1
     move.w  d1, -(a0)
@@ -687,13 +779,7 @@ VdpDmaQueue_EnqueueHScrollTable:
     move.b  d0, d1
     move.w  d1, -(a0)
     move.w  #VDP_AutoIncrement_2, -(a0)
-    btst.b  #VDP_HScroll_ModeBit1, VdpRegisterCache_ScrollModeValue.w
-    bne.w  HScrollDma_UseFullTable
-    move.l  #VDP_DmaLengthCommands_HighLow(0x0002), -(a0)
-    bra.w  HScrollDma_Commit
-HScrollDma_UseFullTable:
-    move.l  #VDP_DmaLengthCommands_HighLow(0x0200), -(a0)
-HScrollDma_Commit:
+    move.l  (a7)+, -(a0)
     move.w  a0, VdpDmaQueue_Cursor.w
     rts
 

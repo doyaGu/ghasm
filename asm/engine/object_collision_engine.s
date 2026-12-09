@@ -58,7 +58,7 @@
  */
 ObjectCollision_RunFrame:
     tst.b  RuntimeControlFlags.w
-    bpl.w  ObjectCollision_RunFrame_Active
+    bpl.s  ObjectCollision_RunFrame_Active
     rts
 ObjectCollision_RunFrame_Active:
     bsr.w  ObjectCollision_BuildListsAndBounds
@@ -79,15 +79,15 @@ ObjectCollision_BuildListsAndBounds:
     move.l  #ObjectCollisionList6, d6
     move.l  #ObjectCollisionList7, d7
     lea.l  Player1Record.w, a5
-    move.w  #0x0, d1
-    bsr.w  ObjectCollision_ClassifyAndComputeBounds
+    moveq  #0x0, d1
+    bsr.s  ObjectCollision_ClassifyAndComputeBounds
     lea.l  Player2Record.w, a5
-    move.w  #0x0, d1
-    bsr.w  ObjectCollision_ClassifyAndComputeBounds
+    moveq  #0x0, d1
+    bsr.s  ObjectCollision_ClassifyAndComputeBounds
     lea.l  AuxiliaryObjectRecord.w, a5
-    move.w  #0x0, d1
-    bsr.w  ObjectCollision_ClassifyAndComputeBounds
-    bsr.w  ObjectCollision_AppendDynamicRecords
+    moveq  #0x0, d1
+    bsr.s  ObjectCollision_ClassifyAndComputeBounds
+    bsr.s  ObjectCollision_AppendDynamicRecords
     subi.w  #ObjectCollisionList0, d4
     lsr.w  #0x1, d4
     move.w  d4, ObjectCollisionList0Count.w
@@ -128,38 +128,42 @@ ObjectCollision_ClassifyAndComputeBounds:
     /* Zero membership preserves old status and both boxes. Otherwise only
        status is cleared here; solid-face flags and contact links survive.
        D1's low word is the DBRA counter, parked high while its byte holds
-       membership. Only the box families actually selected are recomputed. */
+       membership. D0[23:16] caches the tile-attribute high byte (H/V flip
+       at bits 19/20) across all .b/.w operations in this record. */
     move.b  recCollisionMembership(a5), d0
     beq.w  ObjectCollision_Classify_NextRecord
     clr.b  recCollisionStatus(a5)
     swap  d1
     move.b  d0, d1
+    move.b  recTileAttributes(a5), d0
+    swap  d0
+    move.b  d1, d0
     move.w  recScreenX(a5), d2
     move.w  recScreenY(a5), d3
     andi.b  #CollisionPrimaryListMask, d0
     beq.w  ObjectCollision_ClassifyOddLists
-    btst  #CollisionList0Bit, d0
-    beq.w  ObjectCollision_Classify_CheckList2
+    /* CollisionList0Bit is bit 7, already reflected in N from andi.b above. */
+    bpl.s  ObjectCollision_Classify_CheckList2
     exg  d4, a0
     move.w  a5, (a0)+
     exg  d4, a0
 ObjectCollision_Classify_CheckList2:
-    btst  #0x5, d0
-    beq.w  ObjectCollision_Classify_CheckList4
+    btst  #CollisionList2Bit, d0
+    beq.s  ObjectCollision_Classify_CheckList4
     move.w  a5, (a1)+
 ObjectCollision_Classify_CheckList4:
-    btst  #0x3, d0
-    beq.w  ObjectCollision_Classify_CheckList6
+    btst  #CollisionList4Bit, d0
+    beq.s  ObjectCollision_Classify_CheckList6
     move.w  a5, (a3)+
 ObjectCollision_Classify_CheckList6:
-    btst  #0x1, d0
-    beq.w  ObjectCollision_ComputePrimaryHorizontalBounds
+    btst  #CollisionList6Bit, d0
+    beq.s  ObjectCollision_ComputePrimaryHorizontalBounds
     exg  d6, a0
     move.w  a5, (a0)+
     exg  d6, a0
 ObjectCollision_ComputePrimaryHorizontalBounds:
-    btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  ObjectCollision_PrimaryHorizontalUnflipped
+    btst  #(16+VDP_TileHFlipHighByteBit), d0
+    beq.s  ObjectCollision_PrimaryHorizontalUnflipped
     move.b  recPrimaryBoundsLocalRight(a5), d0
     ext.w  d0
     neg.w  d0
@@ -170,7 +174,7 @@ ObjectCollision_ComputePrimaryHorizontalBounds:
     neg.w  d0
     add.w  d2, d0
     move.w  d0, recPrimaryBoundsRight(a5)
-    bra.w  ObjectCollision_ComputePrimaryVerticalBounds
+    bra.s  ObjectCollision_ComputePrimaryVerticalBounds
 ObjectCollision_PrimaryHorizontalUnflipped:
     move.b  recPrimaryBoundsLocalLeft(a5), d0
     ext.w  d0
@@ -181,8 +185,8 @@ ObjectCollision_PrimaryHorizontalUnflipped:
     add.w  d2, d0
     move.w  d0, recPrimaryBoundsRight(a5)
 ObjectCollision_ComputePrimaryVerticalBounds:
-    btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.w  ObjectCollision_PrimaryVerticalUnflipped
+    btst  #(16+VDP_TileVFlipHighByteBit), d0
+    beq.s  ObjectCollision_PrimaryVerticalUnflipped
     move.b  recPrimaryBoundsLocalBottom(a5), d0
     ext.w  d0
     neg.w  d0
@@ -193,7 +197,7 @@ ObjectCollision_ComputePrimaryVerticalBounds:
     neg.w  d0
     add.w  d3, d0
     move.w  d0, recPrimaryBoundsBottom(a5)
-    bra.w  ObjectCollision_ClassifyOddLists
+    bra.s  ObjectCollision_ClassifyOddLists
 ObjectCollision_PrimaryVerticalUnflipped:
     move.b  recPrimaryBoundsLocalTop(a5), d0
     ext.w  d0
@@ -206,28 +210,28 @@ ObjectCollision_PrimaryVerticalUnflipped:
 ObjectCollision_ClassifyOddLists:
     andi.b  #CollisionSecondaryListMask, d1
     beq.w  ObjectCollision_Classify_RestoreCounter
-    btst  #0x6, d1
-    beq.w  ObjectCollision_Classify_CheckList3
+    btst  #CollisionList1Bit, d1
+    beq.s  ObjectCollision_Classify_CheckList3
     move.w  a5, (a0)+
 ObjectCollision_Classify_CheckList3:
-    btst  #0x4, d1
-    beq.w  ObjectCollision_Classify_CheckList5
+    btst  #CollisionList3Bit, d1
+    beq.s  ObjectCollision_Classify_CheckList5
     move.w  a5, (a2)+
 ObjectCollision_Classify_CheckList5:
-    btst  #0x2, d1
-    beq.w  ObjectCollision_Classify_CheckList7
+    btst  #CollisionList5Bit, d1
+    beq.s  ObjectCollision_Classify_CheckList7
     exg  d5, a0
     move.w  a5, (a0)+
     exg  d5, a0
 ObjectCollision_Classify_CheckList7:
-    btst  #0x0, d1
-    beq.w  ObjectCollision_ComputeSecondaryHorizontalBounds
+    btst  #CollisionList7Bit, d1
+    beq.s  ObjectCollision_ComputeSecondaryHorizontalBounds
     exg  d7, a0
     move.w  a5, (a0)+
     exg  d7, a0
 ObjectCollision_ComputeSecondaryHorizontalBounds:
-    btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  ObjectCollision_SecondaryHorizontalUnflipped
+    btst  #(16+VDP_TileHFlipHighByteBit), d0
+    beq.s  ObjectCollision_SecondaryHorizontalUnflipped
     move.b  recSecondaryBoundsLocalRight(a5), d1
     ext.w  d1
     neg.w  d1
@@ -238,7 +242,7 @@ ObjectCollision_ComputeSecondaryHorizontalBounds:
     neg.w  d1
     add.w  d2, d1
     move.w  d1, recSecondaryBoundsRight(a5)
-    bra.w  ObjectCollision_ComputeSecondaryVerticalBounds
+    bra.s  ObjectCollision_ComputeSecondaryVerticalBounds
 ObjectCollision_SecondaryHorizontalUnflipped:
     move.b  recSecondaryBoundsLocalLeft(a5), d1
     ext.w  d1
@@ -249,8 +253,8 @@ ObjectCollision_SecondaryHorizontalUnflipped:
     add.w  d2, d1
     move.w  d1, recSecondaryBoundsRight(a5)
 ObjectCollision_ComputeSecondaryVerticalBounds:
-    btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.w  ObjectCollision_SecondaryVerticalUnflipped
+    btst  #(16+VDP_TileVFlipHighByteBit), d0
+    beq.s  ObjectCollision_SecondaryVerticalUnflipped
     move.b  recSecondaryBoundsLocalBottom(a5), d1
     ext.w  d1
     neg.w  d1
@@ -261,7 +265,7 @@ ObjectCollision_ComputeSecondaryVerticalBounds:
     neg.w  d1
     add.w  d3, d1
     move.w  d1, recSecondaryBoundsBottom(a5)
-    bra.w  ObjectCollision_Classify_RestoreCounter
+    bra.s  ObjectCollision_Classify_RestoreCounter
 ObjectCollision_SecondaryVerticalUnflipped:
     move.b  recSecondaryBoundsLocalTop(a5), d1
     ext.w  d1
@@ -277,6 +281,77 @@ ObjectCollision_Classify_NextRecord:
     dbra  d1, ObjectCollision_ClassifyDynamicLoop
 ObjectCollision_Classify_Return:
     rts
+
+/*
+ * Stable in-place insertion sort on short RAM record pointers by signed
+ * recPrimaryBoundsLeft. Uses zero extra RAM; fast-paths already-ordered items.
+ * @input A0.l list base
+ * @input D0.w element count (must be >= 2)
+ * @trash D0 D1 D2 A1 A2 A4 A5 (preserves A0, A3, D3-D7)
+ */
+ObjectCollision_SortPrimaryByLeft:
+    subq.w  #0x2, d0
+    lea.l  2(a0), a1
+ObjectCollision_SortPri_Outer:
+    move.w  (a1)+, d1
+    movea.w  d1, a5
+    move.w  recPrimaryBoundsLeft(a5), d2
+    movea.w  -4(a1), a4
+    cmp.w  recPrimaryBoundsLeft(a4), d2
+    bge.s  ObjectCollision_SortPri_Next
+    lea.l  -2(a1), a2
+    move.w  a4, (a2)
+    subq.l  #0x2, a2
+ObjectCollision_SortPri_Inner:
+    cmpa.l  a0, a2
+    bls.s  ObjectCollision_SortPri_Insert
+    movea.w  -2(a2), a4
+    cmp.w  recPrimaryBoundsLeft(a4), d2
+    bge.s  ObjectCollision_SortPri_Insert
+    move.w  a4, (a2)
+    subq.l  #0x2, a2
+    bra.s  ObjectCollision_SortPri_Inner
+ObjectCollision_SortPri_Insert:
+    move.w  d1, (a2)
+ObjectCollision_SortPri_Next:
+    dbra  d0, ObjectCollision_SortPri_Outer
+    rts
+
+/*
+ * Stable in-place insertion sort on short RAM record pointers by signed
+ * recSecondaryBoundsLeft. Uses zero extra RAM; fast-paths already-ordered items.
+ * @input A0.l list base
+ * @input D0.w element count (must be >= 2)
+ * @trash D0 D1 D2 A1 A2 A4 A5 (preserves A0, A3, D3-D7)
+ */
+ObjectCollision_SortSecondaryByLeft:
+    subq.w  #0x2, d0
+    lea.l  2(a0), a1
+ObjectCollision_SortSec_Outer:
+    move.w  (a1)+, d1
+    movea.w  d1, a5
+    move.w  recSecondaryBoundsLeft(a5), d2
+    movea.w  -4(a1), a4
+    cmp.w  recSecondaryBoundsLeft(a4), d2
+    bge.s  ObjectCollision_SortSec_Next
+    lea.l  -2(a1), a2
+    move.w  a4, (a2)
+    subq.l  #0x2, a2
+ObjectCollision_SortSec_Inner:
+    cmpa.l  a0, a2
+    bls.s  ObjectCollision_SortSec_Insert
+    movea.w  -2(a2), a4
+    cmp.w  recSecondaryBoundsLeft(a4), d2
+    bge.s  ObjectCollision_SortSec_Insert
+    move.w  a4, (a2)
+    subq.l  #0x2, a2
+    bra.s  ObjectCollision_SortSec_Inner
+ObjectCollision_SortSec_Insert:
+    move.w  d1, (a2)
+ObjectCollision_SortSec_Next:
+    dbra  d0, ObjectCollision_SortSec_Outer
+    rts
+
 /*
  * List 0 subjects receive list 3 damage. Link-only targets consume their own
  * bit-4 slot but let the subject continue searching, even when it is immune.
@@ -287,46 +362,132 @@ ObjectCollision_Classify_Return:
  */
 ObjectCollision_TestDamageList0AgainstList3:
     move.w  ObjectCollisionList0Count.w, d6
-    beq.w  ObjectCollision_DamageList0AgainstList3_Return
-    subq.w  #0x1, d6
+    beq.s  ObjectCollision_D03_Return
     move.w  ObjectCollisionList3Count.w, d7
-    beq.w  ObjectCollision_DamageList0AgainstList3_Return
+    beq.s  ObjectCollision_D03_Return
+    cmpi.w  #0x3, d6
+    blt.s  ObjectCollision_D03_Unsorted
+    cmpi.w  #0x4, d7
+    bge.s  ObjectCollision_D03_Sorted
+ObjectCollision_D03_Unsorted:
+    subq.w  #0x1, d6
     subq.w  #0x1, d7
     move.w  d7, d5
     lea.l  ObjectCollisionList3.w, a2
     lea.l  ObjectCollisionList0.w, a0
-ObjectCollision_DamageList0AgainstList3_SubjectLoop:
+ObjectCollision_D03_UnsortedSubjectLoop:
     movea.w  (a0)+, a4
-    btst  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a4)
-    bne.w  ObjectCollision_DamageList0AgainstList3_NextSubject
-    btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a4)
-    bne.w  ObjectCollision_DamageList0AgainstList3_NextSubject
+    move.b  recCollisionStatus(a4), d0
+    andi.b  #(1<<CollisionStatus_Damage0SubjectBit|1<<CollisionStatus_MutualSubjectBit), d0
+    bne.s  ObjectCollision_D03_UnsortedNextSubject
     move.w  d5, d7
     move.w  recPrimaryBoundsTop(a4), d0
     move.w  recPrimaryBoundsBottom(a4), d1
     move.w  recPrimaryBoundsLeft(a4), d2
     move.w  recPrimaryBoundsRight(a4), d3
     movea.l  a2, a1
-ObjectCollision_DamageList0AgainstList3_TargetLoop:
+ObjectCollision_D03_UnsortedTargetLoop:
     movea.w  (a1)+, a5
     cmp.w  recSecondaryBoundsLeft(a5), d3
-    blt.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    blt.s  ObjectCollision_D03_UnsortedNextTarget
     cmp.w  recSecondaryBoundsBottom(a5), d0
-    bgt.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    bgt.s  ObjectCollision_D03_UnsortedNextTarget
     cmp.w  recSecondaryBoundsRight(a5), d2
-    bgt.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    bgt.s  ObjectCollision_D03_UnsortedNextTarget
     cmp.w  recSecondaryBoundsTop(a5), d1
-    blt.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    blt.s  ObjectCollision_D03_UnsortedNextTarget
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    bne.s  ObjectCollision_D03_UnsortedNextTarget
     cmpa.w  a4, a5
-    beq.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    bne.s  ObjectCollision_D03_UnsortedResolveHit
+ObjectCollision_D03_UnsortedNextTarget:
+    dbra  d7, ObjectCollision_D03_UnsortedTargetLoop
+ObjectCollision_D03_UnsortedNextSubject:
+    dbra  d6, ObjectCollision_D03_UnsortedSubjectLoop
+ObjectCollision_D03_Return:
+    rts
+ObjectCollision_D03_UnsortedResolveHit:
+    bsr.w  ObjectCollision_D03_ResolveHit
+    beq.s  ObjectCollision_D03_UnsortedNextTarget
+    bra.s  ObjectCollision_D03_UnsortedNextSubject
+
+ObjectCollision_D03_Sorted:
+    /* Neither List0 nor List3 is read after this pass; sort both in place. */
+    move.w  d6, d0
+    lea.l  ObjectCollisionList0.w, a0
+    bsr.w  ObjectCollision_SortPrimaryByLeft
+    move.w  d7, d0
+    lea.l  ObjectCollisionList3.w, a0
+    bsr.w  ObjectCollision_SortSecondaryByLeft
+    subq.w  #0x1, d6
+    subq.w  #0x1, d7
+    move.w  d7, d5
+    lea.l  ObjectCollisionList3.w, a2
+    lea.l  ObjectCollisionList0.w, a0
+ObjectCollision_D03_SortedSubjectLoop:
+    movea.w  (a0)+, a4
+    move.b  recCollisionStatus(a4), d0
+    andi.b  #(1<<CollisionStatus_Damage0SubjectBit|1<<CollisionStatus_MutualSubjectBit), d0
+    bne.s  ObjectCollision_D03_SortedNextSubject
+    move.w  recPrimaryBoundsLeft(a4), d2
+    move.w  recPrimaryBoundsRight(a4), d3
+    /* Advance monotonic prefix cursor past consumed or strictly-left targets;
+       stop at the first unconsumed target with right >= subj.left so wide
+       targets are never skipped for later subjects. */
+ObjectCollision_D03_AdvancePrefix:
+    movea.w  (a2), a5
+    btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
+    bne.s  ObjectCollision_D03_DropPrefix
+    cmp.w  recSecondaryBoundsRight(a5), d2
+    ble.s  ObjectCollision_D03_PrefixReady
+ObjectCollision_D03_DropPrefix:
+    addq.l  #0x2, a2
+    subq.w  #0x1, d5
+    bpl.s  ObjectCollision_D03_AdvancePrefix
+    rts
+ObjectCollision_D03_PrefixReady:
+    cmp.w  recSecondaryBoundsLeft(a5), d3
+    blt.s  ObjectCollision_D03_SortedNextSubject
+    move.w  recPrimaryBoundsTop(a4), d0
+    move.w  recPrimaryBoundsBottom(a4), d1
+    move.w  d5, d7
+    lea.l  2(a2), a1
+    bra.s  ObjectCollision_D03_SortedTestY
+ObjectCollision_D03_SortedTargetLoop:
+    movea.w  (a1)+, a5
+    cmp.w  recSecondaryBoundsLeft(a5), d3
+    blt.s  ObjectCollision_D03_SortedNextSubject
+    cmp.w  recSecondaryBoundsRight(a5), d2
+    bgt.s  ObjectCollision_D03_SortedNextTarget
+    btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
+    bne.s  ObjectCollision_D03_SortedNextTarget
+ObjectCollision_D03_SortedTestY:
+    cmp.w  recSecondaryBoundsBottom(a5), d0
+    bgt.s  ObjectCollision_D03_SortedNextTarget
+    cmp.w  recSecondaryBoundsTop(a5), d1
+    blt.s  ObjectCollision_D03_SortedNextTarget
+    cmpa.w  a4, a5
+    bne.s  ObjectCollision_D03_SortedResolveHit
+ObjectCollision_D03_SortedNextTarget:
+    dbra  d7, ObjectCollision_D03_SortedTargetLoop
+ObjectCollision_D03_SortedNextSubject:
+    dbra  d6, ObjectCollision_D03_SortedSubjectLoop
+    rts
+ObjectCollision_D03_SortedResolveHit:
+    bsr.s  ObjectCollision_D03_ResolveHit
+    beq.s  ObjectCollision_D03_SortedNextTarget
+    bra.s  ObjectCollision_D03_SortedNextSubject
+
+/* Resolve a confirmed List0 x List3 overlap.
+ * @output Z=1 continue target loop for current subject; Z=0 end subject search
+ * @trash D4 */
+ObjectCollision_D03_ResolveHit:
     btst  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
-    beq.w  ObjectCollision_DamageList0AgainstList3_ApplyHit
+    beq.s  ObjectCollision_D03_ApplyHit
     cmpa.w  #Player1Record, a5
-    beq.w  ObjectCollision_DamageList0AgainstList3_ApplyHit
+    beq.s  ObjectCollision_D03_ApplyHit
     cmpa.w  #Player2Record, a5
-    beq.w  ObjectCollision_DamageList0AgainstList3_ApplyHit
+    beq.s  ObjectCollision_D03_ApplyHit
     move.w  a4, recCollisionLink40(a5)
     move.w  a5, recCollisionLink42(a4)
     bset  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
@@ -335,10 +496,11 @@ ObjectCollision_DamageList0AgainstList3_TargetLoop:
     andi.b  #CollisionPolicy_OwnerMask, d4
     andi.b  #CollisionPolicy_KeepNonOwnerMask, recCollisionPolicy(a5)
     or.b  d4, recCollisionPolicy(a5)
-    bra.w  ObjectCollision_DamageList0AgainstList3_NextTarget
-ObjectCollision_DamageList0AgainstList3_ApplyHit:
+    moveq  #0x0, d4
+    rts
+ObjectCollision_D03_ApplyHit:
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a4)
-    bne.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    bne.s  ObjectCollision_D03_ContinueTarget
     move.w  a4, recCollisionLink40(a5)
     move.w  a5, recCollisionLink42(a4)
     bset  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
@@ -350,69 +512,174 @@ ObjectCollision_DamageList0AgainstList3_ApplyHit:
     andi.b  #CollisionPolicy_KeepNonReceivedTagMask, recCollisionPolicy(a4)
     or.b  d4, recCollisionPolicy(a4)
     tst.w  recVitality(a4)
-    bmi.w  ObjectCollision_DamageList0AgainstList3_NextSubject
+    bmi.s  ObjectCollision_D03_EndSubject
     move.w  recDamage(a5), d4
-    beq.w  ObjectCollision_DamageList0AgainstList3_NextSubject
+    beq.s  ObjectCollision_D03_EndSubject
     cmpa.w  #Player1Record, a4
-    beq.w  ObjectCollision_DamageList0AgainstList3_CheckPlayerReduction
+    beq.s  ObjectCollision_D03_CheckPlayerReduction
     cmpa.w  #Player2Record, a4
-    bne.w  ObjectCollision_DamageList0AgainstList3_SubtractVitality
-ObjectCollision_DamageList0AgainstList3_CheckPlayerReduction:
+    bne.s  ObjectCollision_D03_SubtractVitality
+ObjectCollision_D03_CheckPlayerReduction:
     cmpi.w  #ObjectSelector_LinkedPlayerOrbitingPartner, recType(a4)
-    beq.w  ObjectCollision_DamageList0AgainstList3_NextTarget
+    beq.s  ObjectCollision_D03_ContinueTarget
     tst.b  playerSurfaceInputProtocol(a4)
-    bpl.w  ObjectCollision_DamageList0AgainstList3_SubtractVitality
+    bpl.s  ObjectCollision_D03_SubtractVitality
     asr.w  #0x1, d4
-ObjectCollision_DamageList0AgainstList3_SubtractVitality:
+ObjectCollision_D03_SubtractVitality:
     sub.w  d4, recVitality(a4)
-    bra.w  ObjectCollision_DamageList0AgainstList3_NextSubject
-ObjectCollision_DamageList0AgainstList3_NextTarget:
-    dbra  d7, ObjectCollision_DamageList0AgainstList3_TargetLoop
-ObjectCollision_DamageList0AgainstList3_NextSubject:
-    dbra  d6, ObjectCollision_DamageList0AgainstList3_SubjectLoop
-ObjectCollision_DamageList0AgainstList3_Return:
+ObjectCollision_D03_EndSubject:
+    moveq  #0x1, d4
     rts
+ObjectCollision_D03_ContinueTarget:
+    moveq  #0x0, d4
+    rts
+
 /* List 2 subjects receive list 1 damage. First accepted target reserves both
    records, transfers owner and attack tags, then subtracts the damage word.
-   Unlike 0/3, this pass has no fixed-player exception or damage reduction. */
+   Unlike 0/3, this pass has no fixed-player exception or damage reduction.
+   ObjectCollisionList2 must remain in ascending record-address order for
+   Chaser round-robin target selection, so sorted subjects use the already-dead
+   ObjectCollisionList6 buffer instead of sorting List2 in place. */
 ObjectCollision_TestDamageList2AgainstList1:
     move.w  ObjectCollisionList2Count.w, d6
-    beq.w  ObjectCollision_DamageList2AgainstList1_Return
-    subq.w  #0x1, d6
+    beq.s  ObjectCollision_D21_Return
     move.w  ObjectCollisionList1Count.w, d7
-    beq.w  ObjectCollision_DamageList2AgainstList1_Return
+    beq.s  ObjectCollision_D21_Return
+    cmpi.w  #0x2, d6
+    blt.s  ObjectCollision_D21_Unsorted
+    cmpi.w  #0x4, d7
+    bge.s  ObjectCollision_D21_PrepareSorted
+ObjectCollision_D21_Unsorted:
+    subq.w  #0x1, d6
     subq.w  #0x1, d7
     move.w  d7, d5
     lea.l  ObjectCollisionList1.w, a2
     lea.l  ObjectCollisionList2.w, a0
-ObjectCollision_DamageList2AgainstList1_SubjectLoop:
+ObjectCollision_D21_UnsortedSubjectLoop:
     movea.w  (a0)+, a4
-    btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a4)
-    bne.w  ObjectCollision_DamageList2AgainstList1_NextSubject
-    btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a4)
-    bne.w  ObjectCollision_DamageList2AgainstList1_NextSubject
+    move.b  recCollisionStatus(a4), d0
+    andi.b  #(1<<CollisionStatus_Damage2SubjectBit|1<<CollisionStatus_MutualSubjectBit), d0
+    bne.s  ObjectCollision_D21_UnsortedNextSubject
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a4)
-    bne.w  ObjectCollision_DamageList2AgainstList1_NextSubject
+    bne.s  ObjectCollision_D21_UnsortedNextSubject
     move.w  d5, d7
     move.w  recPrimaryBoundsTop(a4), d0
     move.w  recPrimaryBoundsBottom(a4), d1
     move.w  recPrimaryBoundsLeft(a4), d2
     move.w  recPrimaryBoundsRight(a4), d3
     movea.l  a2, a1
-ObjectCollision_DamageList2AgainstList1_TargetLoop:
+ObjectCollision_D21_UnsortedTargetLoop:
     movea.w  (a1)+, a5
     cmp.w  recSecondaryBoundsRight(a5), d2
-    bgt.w  ObjectCollision_DamageList2AgainstList1_NextTarget
+    bgt.s  ObjectCollision_D21_UnsortedNextTarget
     cmp.w  recSecondaryBoundsTop(a5), d1
-    blt.w  ObjectCollision_DamageList2AgainstList1_NextTarget
+    blt.s  ObjectCollision_D21_UnsortedNextTarget
     cmp.w  recSecondaryBoundsLeft(a5), d3
-    blt.w  ObjectCollision_DamageList2AgainstList1_NextTarget
+    blt.s  ObjectCollision_D21_UnsortedNextTarget
     cmp.w  recSecondaryBoundsBottom(a5), d0
-    bgt.w  ObjectCollision_DamageList2AgainstList1_NextTarget
+    bgt.s  ObjectCollision_D21_UnsortedNextTarget
     btst  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
-    bne.w  ObjectCollision_DamageList2AgainstList1_NextTarget
+    bne.s  ObjectCollision_D21_UnsortedNextTarget
     cmpa.w  a4, a5
-    beq.w  ObjectCollision_DamageList2AgainstList1_NextTarget
+    bne.s  ObjectCollision_D21_UnsortedHit
+ObjectCollision_D21_UnsortedNextTarget:
+    dbra  d7, ObjectCollision_D21_UnsortedTargetLoop
+ObjectCollision_D21_UnsortedNextSubject:
+    dbra  d6, ObjectCollision_D21_UnsortedSubjectLoop
+ObjectCollision_D21_Return:
+    rts
+ObjectCollision_D21_UnsortedHit:
+    bsr.w  ObjectCollision_D21_ApplyHit
+    bra.s  ObjectCollision_D21_UnsortedNextSubject
+
+ObjectCollision_D21_PrepareSorted:
+    lea.l  ObjectCollisionList2.w, a0
+    lea.l  ObjectCollisionList6.w, a1
+    subq.w  #0x1, d6
+    moveq  #0x0, d4
+ObjectCollision_D21_FilterLoop:
+    movea.w  (a0)+, a4
+    move.b  recCollisionStatus(a4), d0
+    andi.b  #(1<<CollisionStatus_Damage2SubjectBit|1<<CollisionStatus_MutualSubjectBit), d0
+    bne.s  ObjectCollision_D21_FilterNext
+    btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a4)
+    bne.s  ObjectCollision_D21_FilterNext
+    move.w  a4, (a1)+
+    addq.w  #0x1, d4
+ObjectCollision_D21_FilterNext:
+    dbra  d6, ObjectCollision_D21_FilterLoop
+    move.w  d4, d6
+    beq.s  ObjectCollision_D21_Return
+    cmpi.w  #0x2, d6
+    blt.w  ObjectCollision_D21_SingleFiltered
+    move.w  d6, d0
+    lea.l  ObjectCollisionList6.w, a0
+    bsr.w  ObjectCollision_SortPrimaryByLeft
+    move.w  d7, d0
+    lea.l  ObjectCollisionList1.w, a0
+    bsr.w  ObjectCollision_SortSecondaryByLeft
+    subq.w  #0x1, d6
+    subq.w  #0x1, d7
+    move.w  d7, d5
+    lea.l  ObjectCollisionList1.w, a2
+    lea.l  ObjectCollisionList6.w, a0
+ObjectCollision_D21_SortedSubjectLoop:
+    movea.w  (a0)+, a4
+    btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a4)
+    bne.s  ObjectCollision_D21_SortedNextSubject
+    move.w  recPrimaryBoundsLeft(a4), d2
+    move.w  recPrimaryBoundsRight(a4), d3
+ObjectCollision_D21_AdvancePrefix:
+    movea.w  (a2), a5
+    btst  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
+    bne.s  ObjectCollision_D21_DropPrefix
+    cmp.w  recSecondaryBoundsRight(a5), d2
+    ble.s  ObjectCollision_D21_PrefixReady
+ObjectCollision_D21_DropPrefix:
+    addq.l  #0x2, a2
+    subq.w  #0x1, d5
+    bpl.s  ObjectCollision_D21_AdvancePrefix
+    rts
+ObjectCollision_D21_PrefixReady:
+    cmp.w  recSecondaryBoundsLeft(a5), d3
+    blt.s  ObjectCollision_D21_SortedNextSubject
+    move.w  recPrimaryBoundsTop(a4), d0
+    move.w  recPrimaryBoundsBottom(a4), d1
+    move.w  d5, d7
+    lea.l  2(a2), a1
+    bra.s  ObjectCollision_D21_SortedTestY
+ObjectCollision_D21_SortedTargetLoop:
+    movea.w  (a1)+, a5
+    cmp.w  recSecondaryBoundsLeft(a5), d3
+    blt.s  ObjectCollision_D21_SortedNextSubject
+    cmp.w  recSecondaryBoundsRight(a5), d2
+    bgt.s  ObjectCollision_D21_SortedNextTarget
+    btst  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
+    bne.s  ObjectCollision_D21_SortedNextTarget
+ObjectCollision_D21_SortedTestY:
+    cmp.w  recSecondaryBoundsTop(a5), d1
+    blt.s  ObjectCollision_D21_SortedNextTarget
+    cmp.w  recSecondaryBoundsBottom(a5), d0
+    bgt.s  ObjectCollision_D21_SortedNextTarget
+    cmpa.w  a4, a5
+    bne.s  ObjectCollision_D21_SortedHit
+ObjectCollision_D21_SortedNextTarget:
+    dbra  d7, ObjectCollision_D21_SortedTargetLoop
+ObjectCollision_D21_SortedNextSubject:
+    dbra  d6, ObjectCollision_D21_SortedSubjectLoop
+    rts
+ObjectCollision_D21_SortedHit:
+    bsr.s  ObjectCollision_D21_ApplyHit
+    bra.s  ObjectCollision_D21_SortedNextSubject
+ObjectCollision_D21_SingleFiltered:
+    subq.w  #0x1, d6
+    subq.w  #0x1, d7
+    move.w  d7, d5
+    lea.l  ObjectCollisionList1.w, a2
+    lea.l  ObjectCollisionList6.w, a0
+    bra.w  ObjectCollision_D21_UnsortedSubjectLoop
+
+ObjectCollision_D21_ApplyHit:
     bset  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a4)
     bset  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
     move.w  a4, recCollisionLink40(a5)
@@ -427,93 +694,89 @@ ObjectCollision_DamageList2AgainstList1_TargetLoop:
     andi.b  #CollisionPolicy_KeepNonOwnerMask, recCollisionPolicy(a4)
     or.b  d4, recCollisionPolicy(a4)
     tst.w  recVitality(a4)
-    bmi.w  ObjectCollision_DamageList2AgainstList1_NextSubject
+    bmi.s  ObjectCollision_D21_ApplyHitReturn
     move.w  recDamage(a5), d4
     sub.w  d4, recVitality(a4)
-    bra.w  ObjectCollision_DamageList2AgainstList1_NextSubject
-ObjectCollision_DamageList2AgainstList1_NextTarget:
-    dbra  d7, ObjectCollision_DamageList2AgainstList1_TargetLoop
-ObjectCollision_DamageList2AgainstList1_NextSubject:
-    dbra  d6, ObjectCollision_DamageList2AgainstList1_SubjectLoop
-ObjectCollision_DamageList2AgainstList1_Return:
+ObjectCollision_D21_ApplyHitReturn:
     rts
+
 /* Pair each eligible list-6 subject with the first free list-7 target. Mutual
    bits exclude both roles on later searches. Only a non-player subject gains
    the owner bit when the target is a fixed player; no vitality changes. */
 ObjectCollision_TestMutualContacts:
     move.w  ObjectCollisionList6Count.w, d6
-    beq.w  ObjectCollision_Mutual_Return
+    beq.s  ObjectCollision_Mutual_Return
     subq.w  #0x1, d6
     move.w  ObjectCollisionList7Count.w, d7
-    beq.w  ObjectCollision_Mutual_Return
+    beq.s  ObjectCollision_Mutual_Return
     subq.w  #0x1, d7
     move.w  d7, d5
-    move.w  #ObjectCollisionList7, d4
+    lea.l  ObjectCollisionList7.w, a2
     lea.l  ObjectCollisionList6.w, a0
 ObjectCollision_Mutual_SubjectLoop:
     movea.w  (a0)+, a4
-    btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a4)
-    bne.w  ObjectCollision_Mutual_NextSubject
-    btst  #CollisionStatus_MutualTargetBit, recCollisionStatus(a4)
-    bne.w  ObjectCollision_Mutual_NextSubject
+    move.b  recCollisionStatus(a4), d0
+    andi.b  #(1<<CollisionStatus_MutualSubjectBit|1<<CollisionStatus_MutualTargetBit), d0
+    bne.s  ObjectCollision_Mutual_NextSubject
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a4)
-    bne.w  ObjectCollision_Mutual_NextSubject
+    bne.s  ObjectCollision_Mutual_NextSubject
     move.w  d5, d7
     move.w  recPrimaryBoundsTop(a4), d0
     move.w  recPrimaryBoundsBottom(a4), d1
     move.w  recPrimaryBoundsLeft(a4), d2
     move.w  recPrimaryBoundsRight(a4), d3
-    movea.w  d4, a1
+    movea.l  a2, a1
 ObjectCollision_Mutual_TargetLoop:
     movea.w  (a1)+, a5
     cmp.w  recSecondaryBoundsRight(a5), d2
-    bgt.w  ObjectCollision_Mutual_NextTarget
+    bgt.s  ObjectCollision_Mutual_NextTarget
     cmp.w  recSecondaryBoundsTop(a5), d1
-    blt.w  ObjectCollision_Mutual_NextTarget
+    blt.s  ObjectCollision_Mutual_NextTarget
     cmp.w  recSecondaryBoundsLeft(a5), d3
-    blt.w  ObjectCollision_Mutual_NextTarget
+    blt.s  ObjectCollision_Mutual_NextTarget
     cmp.w  recSecondaryBoundsBottom(a5), d0
-    bgt.w  ObjectCollision_Mutual_NextTarget
-    btst  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    bne.w  ObjectCollision_Mutual_NextTarget
-    btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    bne.w  ObjectCollision_Mutual_NextTarget
+    bgt.s  ObjectCollision_Mutual_NextTarget
+    move.b  recCollisionStatus(a5), d4
+    andi.b  #(1<<CollisionStatus_MutualSubjectBit|1<<CollisionStatus_MutualTargetBit), d4
+    bne.s  ObjectCollision_Mutual_NextTarget
     cmpa.w  a4, a5
-    beq.w  ObjectCollision_Mutual_NextTarget
-    bset  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a4)
-    bset  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    move.w  a4, recCollisionLink40(a5)
-    move.w  a5, recCollisionLink42(a4)
-    cmpa.w  #Player1Record, a4
-    beq.w  ObjectCollision_Mutual_NextSubject
-    cmpa.w  #Player2Record, a4
-    beq.w  ObjectCollision_Mutual_NextSubject
-    cmpa.w  #Player1Record, a5
-    bne.w  ObjectCollision_Mutual_CheckPlayer2
-    andi.b  #CollisionPolicy_KeepNonOwnerMask, recCollisionPolicy(a4)
-    ori.b  #1<<CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a4)
-    bra.w  ObjectCollision_Mutual_NextSubject
-ObjectCollision_Mutual_CheckPlayer2:
-    cmpa.w  #Player2Record, a5
-    bne.w  ObjectCollision_Mutual_NextSubject
-    andi.b  #CollisionPolicy_KeepNonOwnerMask, recCollisionPolicy(a4)
-    ori.b  #1<<CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a4)
-    bra.w  ObjectCollision_Mutual_NextSubject
+    bne.s  ObjectCollision_Mutual_ResolveHit
 ObjectCollision_Mutual_NextTarget:
     dbra  d7, ObjectCollision_Mutual_TargetLoop
 ObjectCollision_Mutual_NextSubject:
     dbra  d6, ObjectCollision_Mutual_SubjectLoop
 ObjectCollision_Mutual_Return:
     rts
+ObjectCollision_Mutual_ResolveHit:
+    bset  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a4)
+    bset  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
+    move.w  a4, recCollisionLink40(a5)
+    move.w  a5, recCollisionLink42(a4)
+    cmpa.w  #Player1Record, a4
+    beq.s  ObjectCollision_Mutual_NextSubject
+    cmpa.w  #Player2Record, a4
+    beq.s  ObjectCollision_Mutual_NextSubject
+    cmpa.w  #Player1Record, a5
+    bne.s  ObjectCollision_Mutual_CheckPlayer2
+    andi.b  #CollisionPolicy_KeepNonOwnerMask, recCollisionPolicy(a4)
+    ori.b  #1<<CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a4)
+    bra.s  ObjectCollision_Mutual_NextSubject
+ObjectCollision_Mutual_CheckPlayer2:
+    cmpa.w  #Player2Record, a5
+    bne.s  ObjectCollision_Mutual_NextSubject
+    andi.b  #CollisionPolicy_KeepNonOwnerMask, recCollisionPolicy(a4)
+    ori.b  #1<<CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a4)
+    bra.s  ObjectCollision_Mutual_NextSubject
+
 /* Every inclusive 4/5 overlap invokes its response and sets broad-phase bits,
    even when the response declines a face. Cached D0..D3 search bounds remain
    the original snapshot through all targets; response may move the record. */
 ObjectCollision_TestSolidContacts:
     move.w  ObjectCollisionList4Count.w, d6
-    beq.w  ObjectCollision_Solid_Return
+    beq.s  ObjectCollision_Solid_Return
     subq.w  #0x1, d6
     move.w  ObjectCollisionList5Count.w, d7
-    beq.w  ObjectCollision_Solid_Return
+    beq.s  ObjectCollision_Solid_Return
     subq.w  #0x1, d7
     move.w  d7, d5
     move.w  #ObjectCollisionList5, d4
@@ -521,21 +784,21 @@ ObjectCollision_TestSolidContacts:
 ObjectCollision_Solid_SubjectLoop:
     movea.w  (a0)+, a5
     move.w  d5, d7
-    bsr.w  ObjectCollision_LoadSubjectBoundsByMode
+    bsr.s  ObjectCollision_LoadSubjectBoundsByMode
     movea.w  d4, a1
 ObjectCollision_Solid_TargetLoop:
     movea.w  (a1)+, a4
     cmp.w  recSecondaryBoundsRight(a4), d2
-    bgt.w  ObjectCollision_Solid_NextTarget
+    bgt.s  ObjectCollision_Solid_NextTarget
     cmp.w  recSecondaryBoundsTop(a4), d1
-    blt.w  ObjectCollision_Solid_NextTarget
+    blt.s  ObjectCollision_Solid_NextTarget
     cmp.w  recSecondaryBoundsLeft(a4), d3
-    blt.w  ObjectCollision_Solid_NextTarget
+    blt.s  ObjectCollision_Solid_NextTarget
     cmp.w  recSecondaryBoundsBottom(a4), d0
-    bgt.w  ObjectCollision_Solid_NextTarget
+    bgt.s  ObjectCollision_Solid_NextTarget
     cmpa.w  a4, a5
-    beq.w  ObjectCollision_Solid_NextTarget
-    bsr.w  ObjectCollision_ResolveSolidContactByMode
+    beq.s  ObjectCollision_Solid_NextTarget
+    bsr.s  ObjectCollision_ResolveSolidContactByMode
     bset  #CollisionStatus_SolidTargetBit, recCollisionStatus(a4)
     bset  #CollisionStatus_SolidSubjectBit, recCollisionStatus(a5)
 ObjectCollision_Solid_NextTarget:
@@ -562,7 +825,6 @@ ObjectCollision_LoadCustomSubjectBounds:
 
 ObjectCollision_ResolveSolidContactByMode:
     lea.l  ObjectCollision_SolidContactResolverTable(pc), a2
-    nop
     adda.w  recCollisionBoundsMode(a5), a2
     jmp  (a2)
 ObjectCollision_SolidContactResolverTable:
@@ -576,9 +838,9 @@ ObjectCollision_SolidContactResolverTable:
 ObjectCollision_ResolveStandardSolidContact:
     movea.l  d0, a2
     btst  #SolidFace_TopBit, recSolidSideMask(a4)
-    bne.w  ObjectCollision_Solid_SelectAxis
+    bne.s  ObjectCollision_Solid_SelectAxis
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
-    bne.w  ObjectCollision_Solid_SelectAxis
+    bne.s  ObjectCollision_Solid_SelectAxis
     btst  #SolidFace_LeftBit, recSolidSideMask(a4)
     beq.w  ObjectCollision_Solid_ResolveRight
     btst  #SolidFace_RightBit, recSolidSideMask(a4)
@@ -594,17 +856,17 @@ ObjectCollision_Solid_SelectAxis:
     cmp.w  recSecondaryBoundsLeft(a4), d0
     blt.w  ObjectCollision_Solid_ResolveLeft
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
-    beq.w  ObjectCollision_Solid_CheckTopContact
+    beq.s  ObjectCollision_Solid_CheckTopContact
     btst  #SolidFace_TopBit, recSolidSideMask(a4)
-    beq.w  ObjectCollision_Solid_CheckBottomContact
+    beq.s  ObjectCollision_Solid_CheckBottomContact
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a4), d0
-    bgt.w  ObjectCollision_Solid_CheckBottomContact
+    bgt.s  ObjectCollision_Solid_CheckBottomContact
 ObjectCollision_Solid_CheckTopContact:
     btst  #SolidFace_TopBit, recSolidSideMask(a4)
     beq.w  ObjectCollision_SolidResponseReturn
     tst.b  recSolidSideMask(a4)
-    bmi.w  ObjectCollision_Solid_ResolveTop
+    bmi.s  ObjectCollision_Solid_ResolveTop
     move.w  recPrimaryBoundsBottom(a5), d0
     subq.w  #0x8, d0
     cmp.w  recSecondaryBoundsTop(a4), d0
@@ -626,7 +888,7 @@ ObjectCollision_Solid_CheckBottomContact:
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
     beq.w  ObjectCollision_SolidResponseReturn
     tst.b  recSolidSideMask(a4)
-    bmi.w  ObjectCollision_Solid_ResolveBottom
+    bmi.s  ObjectCollision_Solid_ResolveBottom
     move.w  recPrimaryBoundsTop(a5), d0
     addq.w  #0x8, d0
     cmp.w  recSecondaryBoundsBottom(a4), d0
@@ -643,13 +905,13 @@ ObjectCollision_Solid_ResolveBottom:
     add.l  d0, recScreenX(a5)
     move.l  recMotionY(a4), d0
     add.l  d0, recScreenY(a5)
-    bra.w  ObjectCollision_SolidResponseReturn
+    bra.s  ObjectCollision_SolidResponseReturn
 ObjectCollision_Solid_ResolveLeft:
     /* Deliberate asymmetry: left requires a negative mask, right does not. */
     btst  #SolidFace_LeftBit, recSolidSideMask(a4)
-    beq.w  ObjectCollision_SolidResponseReturn
+    beq.s  ObjectCollision_SolidResponseReturn
     tst.b  recSolidSideMask(a4)
-    bpl.w  ObjectCollision_SolidResponseReturn
+    bpl.s  ObjectCollision_SolidResponseReturn
     move.w  recSecondaryBoundsLeft(a4), d0
     sub.w  recPrimaryBoundsRight(a5), d0
     add.w  d0, recScreenX(a5)
@@ -661,10 +923,10 @@ ObjectCollision_Solid_ResolveLeft:
     add.l  d0, recScreenX(a5)
     move.l  recMotionY(a4), d0
     add.l  d0, recScreenY(a5)
-    bra.w  ObjectCollision_SolidResponseReturn
+    bra.s  ObjectCollision_SolidResponseReturn
 ObjectCollision_Solid_ResolveRight:
     btst  #SolidFace_RightBit, recSolidSideMask(a4)
-    beq.w  ObjectCollision_SolidResponseReturn
+    beq.s  ObjectCollision_SolidResponseReturn
     move.w  recSecondaryBoundsRight(a4), d0
     sub.w  recPrimaryBoundsLeft(a5), d0
     add.w  d0, recScreenX(a5)

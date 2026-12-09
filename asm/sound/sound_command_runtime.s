@@ -109,6 +109,8 @@
 
     .equ YmB4_StereoMask, 0xC0
     .equ YmB0_AlgorithmMask, 0x7
+    /* Sign-extension bias converting positive 24-bit $FFF800+ symbols to .w. */
+    .equ SoundRamW, -0x1000000
 
 /* @input D5.w Zero-extended sequence command $E0..$FF.
  * @input A4 Operand cursor, immediately after the command byte.
@@ -257,7 +259,7 @@ SoundCommand_SetPitchBias:
     rts
 
 SoundCommand_SetGlobalFieldF803:
-    move.b  (a4)+, 0xFFF803.l
+    move.b  (a4)+, (0xFFF803+SoundRamW).w
     rts
 
 /*
@@ -342,7 +344,7 @@ SoundCommand_SetGateDuration:
  * uses E9; retain this raw behavior rather than assuming intended D1R offsets.
  */
 SoundCommand_ConfigureFmAmplitudeModulation:
-    movea.l  SoundMusicInstrumentTable.l, a1
+    movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     beq.s  SoundCommand_AmplitudeModulationTableReady
     movea.l  sndInstrumentTableBase(a5), a1
 SoundCommand_AmplitudeModulationTableReady:
@@ -385,8 +387,8 @@ FmDecay1RateRegisterOrder:
 #include "../gnu/hardware.inc"
 
 SoundCommand_SetGlobalFieldsF801F802:
-    move.b  (a4), SoundTempoReload.l
-    move.b  (a4)+, SoundTempoCounter.l
+    move.b  (a4), (SoundTempoReload+SoundRamW).w
+    move.b  (a4)+, (SoundTempoCounter+SoundRamW).w
     rts
 
 /* @input A4 One global request byte (not a per-channel command opcode).
@@ -399,7 +401,7 @@ SoundCommand_SetGlobalFieldsF801F802:
  *       Does not dispatch immediately or change current request priority.
  */
 SoundCommand_QueueGlobalRequest:
-    move.b  (a4)+, SoundRequestQueue.l
+    move.b  (a4)+, (SoundRequestQueue+SoundRamW).w
     rts
 
 /*
@@ -435,12 +437,12 @@ SoundCommand_SetFmInstrument:
     move.b  d0, sndFmInstrumentId(a5)
     btst  #sndFlagSuppressedBit, sndFlags(a5)
     bne.w  FmChannel_LoadInstrument_Return
-    movea.l  SoundMusicInstrumentTable.l, a1
-    tst.b  SoundEffectContext.l
+    movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
+    tst.b  (SoundEffectContext+SoundRamW).w
     beq.s  FmChannel_LoadInstrument
     movea.l  sndInstrumentTableBase(a5), a1
     bmi.s  FmChannel_LoadInstrument
-    movea.l  SoundEffectInstrumentTable.l, a1
+    movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
 
 /* @input D0.w 0..$8000 selects that zero-based table index, within caller's table;
  *             $8001..$FFFF selects the base entry after the signed decrement test.
@@ -520,13 +522,12 @@ FmChannel_ApplyTotalLevels:
     bne.s  FmTotalLevels_Return
     moveq  #0, d0
     move.b  sndFmInstrumentId(a5), d0
-    movea.l  SoundMusicInstrumentTable.l, a1
-    tst.b  SoundEffectContext.l
+    movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
+    tst.b  (SoundEffectContext+SoundRamW).w
     beq.s  FmTotalLevels_TableReady
     movea.l  sndInstrumentTableBase(a5), a1
-    tst.b  SoundEffectContext.l
     bmi.s  FmTotalLevels_TableReady
-    movea.l  SoundEffectInstrumentTable.l, a1
+    movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
 FmTotalLevels_TableReady:
     subq.w  #0x1, d0
     bmi.s  FmTotalLevels_PrepareCarriers
@@ -624,16 +625,16 @@ SoundCommand_EndChannelAndRestoreOverride:
     bclr  #sndFlagHoldBit, sndFlags(a5)
     tst.b  sndChannelControl(a5)
     bmi.s  SoundCommand_EndPsgChannel
-    tst.b  SoundDpcmUpdateActive.l
+    tst.b  (SoundDpcmUpdateActive+SoundRamW).w
     bmi.w  SoundCommand_EndChannelReturn
     jsr  FmChannel_KeyOffIfAllowed(pc)
     bra.s  SoundCommand_RestoreOverriddenChannel
 SoundCommand_EndPsgChannel:
     jsr  PsgChannel_KeyOff(pc)
 SoundCommand_RestoreOverriddenChannel:
-    tst.b  SoundEffectContext.l
+    tst.b  (SoundEffectContext+SoundRamW).w
     bpl.w  SoundCommand_EndChannelReturn
-    clr.b  SoundPriority.l
+    clr.b  (SoundPriority+SoundRamW).w
     moveq  #0, d0
     move.b  sndChannelControl(a5), d0
     bmi.s  SoundCommand_MapOverriddenPsgChannel
@@ -641,10 +642,10 @@ SoundCommand_RestoreOverriddenChannel:
     movea.l  a5, a3
     cmpi.b  #SoundChannel_Fm4, d0
     bne.s  SoundCommand_MapOverriddenFmChannel
-    tst.b  SoundSpecialFmChannel.l
+    tst.b  (SoundSpecialFmChannel+SoundRamW).w
     bpl.s  SoundCommand_MapOverriddenFmChannel
-    lea.l  SoundSpecialFmChannel.l, a5
-    movea.l  SoundEffectInstrumentTable.l, a1
+    lea.l  (SoundSpecialFmChannel+SoundRamW).w, a5
+    movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
     bra.s  SoundCommand_RestoreFmChannel
 SoundCommand_MapOverriddenFmChannel:
     subq.b  #0x2, d0
@@ -652,7 +653,7 @@ SoundCommand_MapOverriddenFmChannel:
     movea.l  (a0, d0.w), a5
     tst.b  sndFlags(a5)
     bpl.s  SoundCommand_FinishFmRestore
-    movea.l  SoundMusicInstrumentTable.l, a1
+    movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
 SoundCommand_RestoreFmChannel:
     bclr  #sndFlagSuppressedBit, sndFlags(a5)
     bset  #sndFlagReleasedBit, sndFlags(a5)
@@ -662,14 +663,14 @@ SoundCommand_FinishFmRestore:
     movea.l  a3, a5
     cmpi.b  #SoundChannel_Fm3, sndChannelControl(a5)
     bne.s  SoundCommand_EndChannelReturn
-    tst.b  SoundYmTimerSequenceActive.l
+    tst.b  (SoundYmTimerSequenceActive+SoundRamW).w
     bne.s  SoundCommand_EndChannelReturn
     moveq  #0, d1
     moveq  #39, d0
     jsr  Ym2612_WritePort0Register(pc)
     bra.s  SoundCommand_EndChannelReturn
 SoundCommand_MapOverriddenPsgChannel:
-    lea.l  SoundSpecialPsgChannel.l, a0
+    lea.l  (SoundSpecialPsgChannel+SoundRamW).w, a0
     tst.b  sndFlags(a0)
     bpl.s  SoundCommand_SelectPsgRestoreTable
     cmpi.b  #0xE0, d0
@@ -823,11 +824,11 @@ SoundCommand_DisablePitchSequence:
  * Finish by writing YM mode register $27=$40. No selector bounds check.
  */
 SoundCommand_ConfigureYmTimerSequence:
-    lea.l  SoundYmTimerEffectState.l, a0
-    tst.b  SoundEffectContext.l
+    lea.l  (SoundYmTimerEffectState+SoundRamW).w, a0
+    tst.b  (SoundEffectContext+SoundRamW).w
     bne.s  SoundCommand_YmTimerStateSelected
-    lea.l  SoundYmTimerMusicState.l, a0
-    move.b  #0x80, SoundYmTimerSequenceActive.l
+    lea.l  (SoundYmTimerMusicState+SoundRamW).w, a0
+    move.b  #0x80, (SoundYmTimerSequenceActive+SoundRamW).w
 SoundCommand_YmTimerStateSelected:
     moveq  #Sound_Ch3FrequencyCount-1, d0
 SoundCommand_YmTimerCopyLoop:
@@ -900,7 +901,7 @@ SoundCommandFF_SwapChannelState:
     move.b  (a4)+, d0
     beq.s  SoundCommandFF_RestorePass
     movea.l  a5, a3
-    lea.l  SoundPrimaryChannels.l, a5
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a5
     btst  #sndFlagActiveBit, sndFlags(a5)
     beq.s  SoundCommandFF_BeginDeactivateFm
     bclr  #sndFlagActiveBit, sndFlags(a5)
@@ -937,7 +938,7 @@ SoundCommandFF_DeactivateComplete:
  */
 SoundCommandFF_RestorePass:
     movea.l  a5, a3
-    lea.l  SoundPrimaryChannels.l, a5
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a5
     btst  #sndFlagSwapStateBit, sndFlags(a5)
     beq.s  SoundCommandFF_BeginRestoreFm
     bset  #sndFlagActiveBit, sndFlags(a5)
@@ -975,7 +976,7 @@ SoundCommandFF_RestoreComplete:
  * including inactive ones. Effect/special banks keep their own multipliers.
  */
 SoundCommandFF_BroadcastChannelByte:
-    lea.l  SoundPrimaryChannels.l, a0
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a0
     move.b  (a4)+, d0
     moveq  #sndRecordSize, d1
     moveq  #Sound_PrimaryChannelCount-1, d2
@@ -991,11 +992,11 @@ SoundCommandFF_BroadcastLoop:
  * that raw stream-cursor behavior is retained. The scheduler applies state 1.
  */
 SoundCommandFF_ArmRequest:
-    cmpi.b  #Sound_AttenuationLatched, SoundAttenuationTransition.l
+    cmpi.b  #Sound_AttenuationLatched, (SoundAttenuationTransition+SoundRamW).w
     beq.w  SoundCommandFF_ArmRequestReturn
-    move.b  #Sound_AttenuationApply, SoundAttenuationTransition.l
-    move.b  (a4)+, SoundAttenuationFmStep.l
-    move.b  (a4)+, SoundAttenuationPsgStep.l
+    move.b  #Sound_AttenuationApply, (SoundAttenuationTransition+SoundRamW).w
+    move.b  (a4)+, (SoundAttenuationFmStep+SoundRamW).w
+    move.b  (a4)+, (SoundAttenuationPsgStep+SoundRamW).w
 SoundCommandFF_ArmRequestReturn:
     rts
 
@@ -1005,7 +1006,7 @@ SoundCommandFF_ArmRequestReturn:
  * step bytes themselves are unchanged.
  */
 SoundCommandFF_SignalRequest:
-    move.b  #Sound_AttenuationReverse, SoundAttenuationTransition.l
+    move.b  #Sound_AttenuationReverse, (SoundAttenuationTransition+SoundRamW).w
     rts
 
 /*

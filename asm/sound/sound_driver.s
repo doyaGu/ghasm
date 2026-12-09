@@ -145,6 +145,8 @@
     .equ YmB4_StereoCenter, 0xC0
     .equ SoundYm_Port1Bit, 2
     .equ Psg_AttenSilenceMask, 0x1F
+    /* Sign-extension bias converting positive 24-bit $FFF800+ symbols to .w. */
+    .equ SoundRamW, -0x1000000
 
 /* @input Sound globals, queues and 24 channel slots; valid streams/resources.
  * @trash D0-D7 A0-A5
@@ -185,13 +187,13 @@ SoundDriver_Reload:
  *       populate only two slots. Indexed downstream bounds remain incomplete.
  */
 SoundDriver_UpdateChannels:
-    clr.b  SoundEffectContext.l
-    tst.b  SoundPaused.l
+    clr.b  (SoundEffectContext+SoundRamW).w
+    tst.b  (SoundPaused+SoundRamW).w
     bne.w  SoundPause_Update
     jsr  SoundAttenuationTransition_Update(pc)
     jsr  SoundTempo_DelayActiveChannels(pc)
     jsr  SoundFade_Update(pc)
-    tst.l  SoundRequestQueue.l
+    tst.l  (SoundRequestQueue+SoundRamW).w
     beq.s  SoundDriver_UpdateChannelBanks
     jsr  SoundCommand_SelectHighestPriorityRequest(pc)
 SoundDriver_UpdateChannelBanks:
@@ -201,12 +203,12 @@ SoundDriver_UpdateChannelBanks:
  * 3 PSG streams. Song headers install the first record plus five FM slots,
  * so the sixth FM slot is normally inactive for a song.
  */
-    lea.l  SoundPrimaryChannels.l, a5
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a5
     tst.b  sndFlags(a5)
     bpl.s  SoundDriver_BeginMusicFmPass
     jsr  DpcmChannel_Update(pc)
 SoundDriver_BeginMusicFmPass:
-    clr.b  SoundDpcmUpdateActive.l
+    clr.b  (SoundDpcmUpdateActive+SoundRamW).w
     moveq  #Sound_MusicFmChannelCount-1, d7
 SoundDriver_MusicFmLoop:
     adda.w  #sndRecordSize, a5
@@ -225,7 +227,7 @@ SoundDriver_MusicPsgLoop:
 SoundDriver_NextMusicPsg:
     dbra  d7, SoundDriver_MusicPsgLoop
 SoundDriver_BeginEffectFmPass:
-    move.b  #Sound_ContextEffect, SoundEffectContext.l
+    move.b  #Sound_ContextEffect, (SoundEffectContext+SoundRamW).w
     moveq  #Sound_EffectFmChannelCount-1, d7
 SoundDriver_EffectFmLoop:
     adda.w  #sndRecordSize, a5
@@ -244,7 +246,7 @@ SoundDriver_EffectPsgLoop:
 SoundDriver_NextEffectPsg:
     dbra  d7, SoundDriver_EffectPsgLoop
 SoundDriver_BeginSpecialPass:
-    move.b  #Sound_ContextSpecial, SoundEffectContext.l
+    move.b  #Sound_ContextSpecial, (SoundEffectContext+SoundRamW).w
     moveq  #Sound_SpecialSchedulerSlotCount-1, d7
 SoundDriver_SpecialChannelLoop:
     adda.w  #sndRecordSize, a5
@@ -275,7 +277,7 @@ SoundDriver_NextSpecialChannel:
 DpcmChannel_Update:
     subq.b  #0x1, sndDurationCounter(a5)
     bne.s  DpcmChannel_Return
-    move.b  #0x80, SoundDpcmUpdateActive.l
+    move.b  #0x80, (SoundDpcmUpdateActive+SoundRamW).w
     movea.l  sndStreamCursor(a5), a4
 DpcmChannel_ReadEvent:
     moveq  #0, d5
@@ -397,27 +399,19 @@ FmChannel_SetEventDuration:
  * @trash D0 D5-D6 A0
  * @preserve D1-D4 D7 A1-A6
  * @effect $80 sets released/zero base and commits immediately. Other notes
- *         decode (note-$80+transpose)&$7F using DIVU 12: remainder is F-number,
- *         quotient modulo eight is octave bits. Nonrest does not commit yet.
+ *         decode (note-$80+transpose)&$7F via FmNotePitchTable: exact
+ *         F-number[n%12] | (((n/12)&7)<<11). Nonrest does not commit yet.
  * @note SP balanced; upper SR retained. Nonrest X=0, NZ follows base, VC=0;
- *       rest CCR depends on commit/hold/sweep. D6 upper word survives nonrest.
+ *       rest CCR depends on commit/hold/sweep. D6 survives nonrest.
  */
 FmChannel_DecodeNoteFrequency:
     subi.b  #SoundEvent_FmNoteOrigin, d5
     beq.s  FmChannel_CommitRestEvent
     add.b  sndTranspose(a5), d5
-    andi.l  #SoundEvent_PitchIndexMask, d5
-    divu.w  #0xC, d5
-    swap  d5
-    lsl.w  #0x1, d5
-    lea.l  .LGasPcTarget_066468(pc), a0
-    move.w  (a0, d5.w), d6
-    swap  d5
-    andi.w  #0x7, d5
-    moveq  #11, d0
-    lsl.w  d0, d5
-    or.w  d5, d6
-    move.w  d6, sndBasePitch(a5)
+    andi.w  #SoundEvent_PitchIndexMask, d5
+    add.w  d5, d5
+    lea.l  FmNotePitchTable(pc), a0
+    move.w  (a0, d5.w), sndBasePitch(a5)
     rts
 
 /*
@@ -573,7 +567,7 @@ FmChannel_WritePitchIfAllowed:
     btst  #sndFlagSuppressedBit, sndFlags(a5)
     bne.w  FmChannel_PitchWriteReturn
     jsr  SoundChannel_ComputeEffectivePitch(pc)
-    tst.b  SoundYmTimerSequenceActive.l
+    tst.b  (SoundYmTimerSequenceActive+SoundRamW).w
     beq.s  FmChannel_WriteStandardFrequency
     cmpi.b  #SoundChannel_Fm3, sndChannelControl(a5)
     beq.w  FmChannel_WriteSpecialModeFrequencies
@@ -678,10 +672,10 @@ FmPitchSequence_AddScale:
 
 FmChannel_WriteSpecialModeFrequencies:
     lea.l  Ch3FrequencyRegisters(pc), a1
-    lea.l  SoundYmTimerMusicState.l, a2
-    tst.b  SoundEffectContext.l
+    lea.l  (SoundYmTimerMusicState+SoundRamW).w, a2
+    tst.b  (SoundEffectContext+SoundRamW).w
     beq.s  FmCh3_SelectTimerState
-    lea.l  SoundYmTimerEffectState.l, a2
+    lea.l  (SoundYmTimerEffectState+SoundRamW).w, a2
 FmCh3_SelectTimerState:
     moveq  #Sound_Ch3FrequencyCount-1, d5
     jsr  SoundZ80Bus_AcquireWhenDriverIdle(pc)
@@ -863,9 +857,9 @@ SoundPause_KeyOffFmLoop:
     move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
     bra.w  PsgChannels_SilenceAll
 SoundPause_Resume:
-    clr.b  SoundPaused.l
+    clr.b  (SoundPaused+SoundRamW).w
     moveq  #sndRecordSize, d3
-    lea.l  SoundPrimaryChannels.l, a5
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a5
     moveq  #Sound_MusicFmChannelCount, d4 /* DAC record plus six FM slots */
     jsr  SoundZ80Bus_AcquireWhenDriverIdle(pc)
 SoundPause_RestoreMusicFmLoop:
@@ -879,7 +873,7 @@ SoundPause_RestoreMusicFmLoop:
 SoundPause_NextMusicFm:
     adda.w  d3, a5
     dbra  d4, SoundPause_RestoreMusicFmLoop
-    lea.l  SoundEffectFmChannels.l, a5
+    lea.l  (SoundEffectFmChannels+SoundRamW).w, a5
     moveq  #Sound_EffectFmChannelCount-1, d4
 SoundPause_RestoreEffectFmLoop:
     btst  #sndFlagActiveBit, sndFlags(a5)
@@ -892,7 +886,7 @@ SoundPause_RestoreEffectFmLoop:
 SoundPause_NextEffectFm:
     adda.w  d3, a5
     dbra  d4, SoundPause_RestoreEffectFmLoop
-    lea.l  SoundSpecialFmChannel.l, a5
+    lea.l  (SoundSpecialFmChannel+SoundRamW).w, a5
     btst  #sndFlagActiveBit, sndFlags(a5)
     beq.s  SoundPause_ReleaseBusAndReturn
     btst  #sndFlagSuppressedBit, sndFlags(a5)
@@ -916,8 +910,8 @@ SoundPause_ReleaseBusAndReturn:
  */
 SoundCommand_SelectHighestPriorityRequest:
     lea.l  SoundCommandPriorities(pc), a0
-    lea.l  SoundRequestQueue.l, a1
-    move.b  SoundPriority.l, d3
+    lea.l  (SoundRequestQueue+SoundRamW).w, a1
+    move.b  (SoundPriority+SoundRamW).w, d3
     moveq  #Sound_RequestSlotCount-1, d4
 SoundCommand_ScanRequestLoop:
     move.b  (a1), d0
@@ -930,12 +924,12 @@ SoundCommand_ScanRequestLoop:
     cmp.b  d3, d2
     bcs.s  SoundCommand_NextRequest
     move.b  d2, d3
-    move.b  d1, SoundPendingCommand.l
+    move.b  d1, (SoundPendingCommand+SoundRamW).w
 SoundCommand_NextRequest:
     dbra  d4, SoundCommand_ScanRequestLoop
     tst.b  d3
     bmi.s  SoundCommand_RequestScanReturn
-    move.b  d3, SoundPriority.l
+    move.b  d3, (SoundPriority+SoundRamW).w
 SoundCommand_RequestScanReturn:
     rts
 
@@ -969,9 +963,9 @@ SoundCommand_RequestScanReturn:
  */
 SoundCommand_DispatchPending:
     moveq  #0, d7
-    move.b  SoundPendingCommand.l, d7
+    move.b  (SoundPendingCommand+SoundRamW).w, d7
     beq.w  SoundDriver_LoadZ80AndReset
-    move.b  #Sound_CommandIdle, SoundPendingCommand.l
+    move.b  #Sound_CommandIdle, (SoundPendingCommand+SoundRamW).w
     cmpi.b  #Sound_CommandIdle, d7
     beq.s  SoundCommand_DispatchReturn
     bcs.w  SoundDriver_ResetAll
@@ -1054,9 +1048,9 @@ SoundCommand_LoadSong:
     moveq  #0, d0
     move.w  (a4), d0
     add.l  a4, d0
-    move.l  d0, SoundMusicInstrumentTable.l
-    move.b  SoundSongHeader_TempoOffset(a4), SoundTempoReload.l
-    move.b  SoundSongHeader_TempoOffset(a4), SoundTempoCounter.l
+    move.l  d0, (SoundMusicInstrumentTable+SoundRamW).w
+    move.b  SoundSongHeader_TempoOffset(a4), (SoundTempoReload+SoundRamW).w
+    move.b  SoundSongHeader_TempoOffset(a4), (SoundTempoCounter+SoundRamW).w
     moveq  #0, d1
     movea.l  a4, a3
     addq.w  #SoundSongHeader_Size, a4
@@ -1069,7 +1063,7 @@ SoundCommand_LoadSong:
     move.b  SoundSongHeader_TempoMultiplierOffset(a3), d4
     moveq  #sndRecordSize, d6
     move.b  #0x1, d5
-    lea.l  SoundPrimaryChannels.l, a1
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a1
     lea.l  .LGasPcTarget_065DDA(pc), a2
 SoundSong_InitNonPsgLoop:
     move.b  d3, sndFlags(a1)
@@ -1105,7 +1099,7 @@ SoundSong_BeginPsgInit:
     move.b  SoundSongHeader_PsgChannelCountOffset(a3), d7
     beq.s  SoundSong_ApplyEffectOverrides
     subq.b  #0x1, d7
-    lea.l  SoundMusicPsgChannels.l, a1
+    lea.l  (SoundMusicPsgChannels+SoundRamW).w, a1
     lea.l  SongPsgChannelInitBytes(pc), a2
 SoundSong_InitPsgLoop:
     /* Six-byte SoundSongPsgDescriptor: common stream/state prefix, then
@@ -1125,7 +1119,7 @@ SoundSong_InitPsgLoop:
     adda.w  d6, a1
     dbra  d7, SoundSong_InitPsgLoop
 SoundSong_ApplyEffectOverrides:
-    lea.l  SoundEffectFmChannels.l, a1
+    lea.l  (SoundEffectFmChannels+SoundRamW).w, a1
     moveq  #Sound_EffectChannelCount-1, d7
 SoundSong_EffectOverrideLoop:
     tst.b  sndFlags(a1)
@@ -1145,15 +1139,15 @@ SoundSong_ResolveOverrideTarget:
 SoundSong_NextEffectOverride:
     adda.w  d6, a1
     dbra  d7, SoundSong_EffectOverrideLoop
-    tst.w  SoundSpecialFmChannel.l
+    tst.w  (SoundSpecialFmChannel+SoundRamW).w
     bpl.s  SoundSong_CheckSpecialPsgOverride
-    bset  #sndFlagSuppressedBit, SoundMusicFm4.l
+    bset  #sndFlagSuppressedBit, (SoundMusicFm4+SoundRamW).w
 SoundSong_CheckSpecialPsgOverride:
-    tst.w  SoundSpecialPsgChannel.l
+    tst.w  (SoundSpecialPsgChannel+SoundRamW).w
     bpl.s  SoundSong_SilencePrimaryChannels
-    bset  #sndFlagSuppressedBit, SoundMusicPsg3.l
+    bset  #sndFlagSuppressedBit, (SoundMusicPsg3+SoundRamW).w
 SoundSong_SilencePrimaryChannels:
-    lea.l  SoundMusicFmChannels.l, a5
+    lea.l  (SoundMusicFmChannels+SoundRamW).w, a5
     moveq  #Sound_MusicFmChannelCount-1, d4
 SoundSong_KeyOffFmLoop:
     jsr  FmChannel_KeyOffIfAllowed(pc)
@@ -1164,7 +1158,7 @@ SoundSong_KeyOffPsgLoop:
     jsr  PsgChannel_KeyOff(pc)
     adda.w  d6, a5
     dbra  d4, SoundSong_KeyOffPsgLoop
-    btst  #sndFlagSuppressedBit, SoundMusicPsg3.l
+    btst  #sndFlagSuppressedBit, (SoundMusicPsg3+SoundRamW).w
     bne.s  SoundSong_LoadReturn
     move.b  #0xFF, VDP_PSG.l
 SoundSong_LoadReturn:
@@ -1229,7 +1223,7 @@ SoundEffect_InitDescriptorLoop:
     bra.s  SoundEffect_TargetResolved
 SoundEffect_MapPsgTarget:
     lsr.w  #0x3, d3
-    lea.l  SoundMusicChannelRecordPointers.l, a5
+    lea.l  SoundMusicChannelRecordPointers(pc), a5
     movea.l  (a5, d3.w), a5
     bset  #sndFlagSuppressedBit, sndFlags(a5)
     cmpi.b  #0xC0, d4
@@ -1261,13 +1255,13 @@ SoundEffect_ClearTargetRecord:
     move.b  #YmB4_StereoCenter, sndYmB4Value(a5)
 SoundEffect_NextDescriptor:
     dbra  d7, SoundEffect_InitDescriptorLoop
-    tst.b  SoundEffectFm2.l
+    tst.b  (SoundEffectFm2+SoundRamW).w
     bpl.s  SoundEffect_CheckPsgOverride
-    bset  #sndFlagSuppressedBit, SoundSpecialFmChannel.l
+    bset  #sndFlagSuppressedBit, (SoundSpecialFmChannel+SoundRamW).w
 SoundEffect_CheckPsgOverride:
-    tst.b  SoundEffectPsg3.l
+    tst.b  (SoundEffectPsg3+SoundRamW).w
     bpl.s  SoundEffect_LoadReturn
-    bset  #sndFlagSuppressedBit, SoundSpecialPsgChannel.l
+    bset  #sndFlagSuppressedBit, (SoundSpecialPsgChannel+SoundRamW).w
 SoundEffect_LoadReturn:
     rts
 
@@ -1323,7 +1317,7 @@ SoundCommand_LoadThirdBankEntry_Unreachable:
     moveq  #0, d0
     move.w  (a1)+, d0
     add.l  a3, d0
-    move.l  d0, SoundEffectInstrumentTable.l
+    move.l  d0, (SoundEffectInstrumentTable+SoundRamW).w
     move.b  (a1)+, d5
     move.b  (a1)+, d7
     subq.b  #0x1, d7
@@ -1343,12 +1337,12 @@ SoundCommand_LoadThirdBankEntry_Unreachable:
 SoundThirdBank_InitDescriptorLoop:
     move.b  SoundEffectDescriptor_ChannelControl(a1), d4
     bmi.s  SoundThirdBank_MapPsgTarget
-    bset  #sndFlagSuppressedBit, SoundMusicFm4.l
-    lea.l  SoundSpecialFmChannel.l, a5
+    bset  #sndFlagSuppressedBit, (SoundMusicFm4+SoundRamW).w
+    lea.l  (SoundSpecialFmChannel+SoundRamW).w, a5
     bra.s  SoundThirdBank_TargetResolved
 SoundThirdBank_MapPsgTarget:
-    bset  #sndFlagSuppressedBit, SoundMusicPsg3.l
-    lea.l  SoundSpecialPsgChannel.l, a5
+    bset  #sndFlagSuppressedBit, (SoundMusicPsg3+SoundRamW).w
+    lea.l  (SoundSpecialPsgChannel+SoundRamW).w, a5
 SoundThirdBank_TargetResolved:
     movea.l  a5, a2
     moveq  #sndRecordSize/4-1, d0
@@ -1369,13 +1363,13 @@ SoundThirdBank_ClearTargetRecord:
     move.b  #YmB4_StereoCenter, sndYmB4Value(a5)
 SoundThirdBank_NextDescriptor:
     dbra  d7, SoundThirdBank_InitDescriptorLoop
-    tst.b  SoundEffectFm2.l
+    tst.b  (SoundEffectFm2+SoundRamW).w
     bpl.s  SoundThirdBank_CheckPsgOverride
-    bset  #sndFlagSuppressedBit, SoundSpecialFmChannel.l
+    bset  #sndFlagSuppressedBit, (SoundSpecialFmChannel+SoundRamW).w
 SoundThirdBank_CheckPsgOverride:
-    tst.b  SoundEffectPsg3.l
+    tst.b  (SoundEffectPsg3+SoundRamW).w
     bpl.s  SoundThirdBank_LoadReturn
-    bset  #sndFlagSuppressedBit, SoundSpecialPsgChannel.l
+    bset  #sndFlagSuppressedBit, (SoundSpecialPsgChannel+SoundRamW).w
     ori.b  #0x1F, d4
     move.b  d4, VDP_PSG.l
     bchg  #0x5, d4
@@ -1406,11 +1400,11 @@ SoundChannelPointers_Unreferenced:
  *       voice-ID load; restore follows LoadInstrument's raw word-index behavior.
  */
 SoundEffects_StopAllAndRestoreMusic:
-    clr.b  SoundPriority.l
+    clr.b  (SoundPriority+SoundRamW).w
     moveq  #39, d0
     moveq  #0, d1
     jsr  Ym2612_WritePort0Register(pc)
-    lea.l  SoundEffectFmChannels.l, a5
+    lea.l  (SoundEffectFmChannels+SoundRamW).w, a5
     moveq  #5, d6
 SoundEffects_RestoreLoop:
     tst.b  sndFlags(a5)
@@ -1422,10 +1416,10 @@ SoundEffects_RestoreLoop:
     jsr  FmChannel_KeyOffIfAllowed(pc)
     cmpi.b  #0x4, d3
     bne.s  SoundEffects_MapFmMusicChannel
-    tst.b  SoundSpecialFmChannel.l
+    tst.b  (SoundSpecialFmChannel+SoundRamW).w
     bpl.s  SoundEffects_MapFmMusicChannel
-    lea.l  SoundSpecialFmChannel.l, a5
-    movea.l  SoundEffectInstrumentTable.l, a1
+    lea.l  (SoundSpecialFmChannel+SoundRamW).w, a5
+    movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
     bra.s  SoundEffects_RestoreFmChannel
 SoundEffects_MapFmMusicChannel:
     subq.b  #0x2, d3
@@ -1433,7 +1427,7 @@ SoundEffects_MapFmMusicChannel:
     lea.l  SoundMusicChannelRecordPointers(pc), a0
     movea.l  a5, a3
     movea.l  (a0, d3.w), a5
-    movea.l  SoundMusicInstrumentTable.l, a1
+    movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
 SoundEffects_RestoreFmChannel:
     bclr  #sndFlagSuppressedBit, sndFlags(a5)
     bset  #sndFlagReleasedBit, sndFlags(a5)
@@ -1443,7 +1437,7 @@ SoundEffects_RestoreFmChannel:
     bra.s  SoundEffects_NextRestoreChannel
 SoundEffects_RestorePsgChannel:
     jsr  PsgChannel_KeyOff(pc)
-    lea.l  SoundSpecialPsgChannel.l, a0
+    lea.l  (SoundSpecialPsgChannel+SoundRamW).w, a0
     cmpi.b  #0xE0, d3
     beq.s  SoundEffects_RestoreMappedPsg
     cmpi.b  #0xC0, d3
@@ -1472,30 +1466,30 @@ SoundEffects_NextRestoreChannel:
  *       CCR and final A5 depend on the last PSG restore path.
  */
 SoundEffects_StopSpecialChannelsAndRestoreMusic:
-    lea.l  SoundSpecialFmChannel.l, a5
+    lea.l  (SoundSpecialFmChannel+SoundRamW).w, a5
     tst.b  sndFlags(a5)
     bpl.s  SoundEffects_RestoreSpecialPsg
     bclr  #sndFlagActiveBit, sndFlags(a5)
     btst  #sndFlagSuppressedBit, sndFlags(a5)
     bne.s  SoundEffects_RestoreSpecialPsg
     jsr  FmChannel_KeyOff(pc)
-    lea.l  SoundMusicFm4.l, a5
+    lea.l  (SoundMusicFm4+SoundRamW).w, a5
     bclr  #sndFlagSuppressedBit, sndFlags(a5)
     bset  #sndFlagReleasedBit, sndFlags(a5)
     tst.b  sndFlags(a5)
     bpl.s  SoundEffects_RestoreSpecialPsg
-    movea.l  SoundMusicInstrumentTable.l, a1
+    movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     move.b  sndFmInstrumentId(a5), d0
     jsr  FmChannel_LoadInstrument(pc)
 SoundEffects_RestoreSpecialPsg:
-    lea.l  SoundSpecialPsgChannel.l, a5
+    lea.l  (SoundSpecialPsgChannel+SoundRamW).w, a5
     tst.b  sndFlags(a5)
     bpl.s  SoundEffects_RestoreReturn
     bclr  #sndFlagActiveBit, sndFlags(a5)
     btst  #sndFlagSuppressedBit, sndFlags(a5)
     bne.s  SoundEffects_RestoreReturn
     jsr  PsgChannel_WriteKeyOff(pc)
-    lea.l  SoundMusicPsg3.l, a5
+    lea.l  (SoundMusicPsg3+SoundRamW).w, a5
     bclr  #sndFlagSuppressedBit, sndFlags(a5)
     bset  #sndFlagReleasedBit, sndFlags(a5)
     tst.b  sndFlags(a5)
@@ -1507,9 +1501,9 @@ SoundEffects_RestoreReturn:
     rts
 SoundFade_Begin:
     jsr  SoundEffects_StopSpecialChannelsAndRestoreMusic(pc)
-    move.b  #Sound_FadeCountdownReload, SoundFadeStepCounter.l
-    move.b  #Sound_FadeStepCount, SoundFadeFramesRemaining.l
-    clr.b  SoundPrimaryChannels.l
+    move.b  #Sound_FadeCountdownReload, (SoundFadeStepCounter+SoundRamW).w
+    move.b  #Sound_FadeStepCount, (SoundFadeFramesRemaining+SoundRamW).w
+    clr.b  (SoundPrimaryChannels+SoundRamW).w
     rts
 
 /*
@@ -1531,18 +1525,18 @@ SoundFade_Begin:
  */
 SoundFade_Update:
     moveq  #0, d0
-    move.b  SoundFadeFramesRemaining.l, d0
+    move.b  (SoundFadeFramesRemaining+SoundRamW).w, d0
     beq.s  SoundFade_Return
-    move.b  SoundFadeStepCounter.l, d0
+    move.b  (SoundFadeStepCounter+SoundRamW).w, d0
     beq.s  SoundFade_AdvanceStep
-    subq.b  #0x1, SoundFadeStepCounter.l
+    subq.b  #0x1, (SoundFadeStepCounter+SoundRamW).w
 SoundFade_Return:
     rts
 SoundFade_AdvanceStep:
-    subq.b  #0x1, SoundFadeFramesRemaining.l
+    subq.b  #0x1, (SoundFadeFramesRemaining+SoundRamW).w
     beq.w  SoundDriver_ResetAll
-    move.b  #Sound_FadeCountdownReload, SoundFadeStepCounter.l
-    lea.l  SoundMusicFmChannels.l, a5
+    move.b  #Sound_FadeCountdownReload, (SoundFadeStepCounter+SoundRamW).w
+    lea.l  (SoundMusicFmChannels+SoundRamW).w, a5
     moveq  #5, d7
 SoundFade_FmLoop:
     tst.b  sndFlags(a5)
@@ -1587,12 +1581,12 @@ SoundFade_NextPsg:
  *       returns D0=$30, D1=$FFFF, A0=SoundEffectFmChannels (end of primary bank).
  */
 SoundTempo_DelayActiveChannels:
-    tst.b  SoundTempoReload.l
+    tst.b  (SoundTempoReload+SoundRamW).w
     beq.s  SoundTempo_Return
-    subq.b  #0x1, SoundTempoCounter.l
+    subq.b  #0x1, (SoundTempoCounter+SoundRamW).w
     bne.s  SoundTempo_Return
-    move.b  SoundTempoReload.l, SoundTempoCounter.l
-    lea.l  SoundPrimaryChannels.l, a0
+    move.b  (SoundTempoReload+SoundRamW).w, (SoundTempoCounter+SoundRamW).w
+    lea.l  (SoundPrimaryChannels+SoundRamW).w, a0
     moveq  #sndRecordSize, d0
     moveq  #Sound_PrimaryChannelCount-1, d1
 SoundTempo_ChannelLoop:
@@ -1675,12 +1669,12 @@ SoundDriver_ResetAll:
     moveq  #39, d0
     moveq  #0, d1
     jsr  Ym2612_WritePort0Register(pc)
-    movea.l  #SoundWorkRamBase, a0
+    lea.l  (SoundWorkRamBase+SoundRamW).w, a0
     move.w  #Sound_FullResetClearBytes/4-1, d0
 SoundDriver_ClearWorkRamLoop:
     clr.l  (a0)+
     dbra  d0, SoundDriver_ClearWorkRamLoop
-    move.b  #Sound_CommandIdle, SoundPendingCommand.l
+    move.b  #Sound_CommandIdle, (SoundPendingCommand+SoundRamW).w
     jsr  Ym2612_SilenceAllChannels(pc)
     bra.w  PsgChannels_SilenceAll
 
@@ -1700,14 +1694,14 @@ SoundDriver_ResetPreservingPriority:
     moveq  #39, d0
     moveq  #0, d1
     jsr  Ym2612_WritePort0Register(pc)
-    movea.l  #SoundWorkRamBase, a0
-    move.b  SoundPriority.l, d1
+    lea.l  (SoundWorkRamBase+SoundRamW).w, a0
+    move.b  (SoundPriority+SoundRamW).w, d1
     move.w  #Sound_PriorityResetClearBytes/4-1, d0
 SoundDriver_ClearPreservedWorkRamLoop:
     clr.l  (a0)+
     dbra  d0, SoundDriver_ClearPreservedWorkRamLoop
-    move.b  d1, SoundPriority.l
-    move.b  #Sound_CommandIdle, SoundPendingCommand.l
+    move.b  d1, (SoundPriority+SoundRamW).w
+    move.b  #Sound_CommandIdle, (SoundPendingCommand+SoundRamW).w
     rts
 
 /*
@@ -1928,17 +1922,17 @@ SoundZ80Bus_Acquired:
  * at state 2; negative state reverses the step and clears on completion.
  */
 SoundAttenuationTransition_Update:
-    tst.b  SoundAttenuationTransition.l
+    tst.b  (SoundAttenuationTransition+SoundRamW).w
     beq.w  SoundAttenuation_Return
-    cmpi.b  #0x2, SoundAttenuationTransition.l
+    cmpi.b  #0x2, (SoundAttenuationTransition+SoundRamW).w
     beq.w  SoundAttenuation_Return
-    move.b  SoundAttenuationFmStep.l, d6
-    lea.l  SoundMusicFmChannels.l, a5
+    move.b  (SoundAttenuationFmStep+SoundRamW).w, d6
+    lea.l  (SoundMusicFmChannels+SoundRamW).w, a5
     moveq  #5, d7
 SoundAttenuation_FmLoop:
     tst.b  sndFlags(a5)
     bpl.s  SoundAttenuation_NextFm
-    tst.b  SoundAttenuationTransition.l
+    tst.b  (SoundAttenuationTransition+SoundRamW).w
     bpl.s  SoundAttenuation_IncreaseFm
     sub.b  d6, sndAttenuation(a5)
     bra.s  SoundAttenuation_ApplyFm
@@ -1950,12 +1944,12 @@ SoundAttenuation_ApplyFm:
 SoundAttenuation_NextFm:
     adda.w  #sndRecordSize, a5
     dbra  d7, SoundAttenuation_FmLoop
-    move.b  SoundAttenuationPsgStep.l, d5
+    move.b  (SoundAttenuationPsgStep+SoundRamW).w, d5
     moveq  #2, d7
 SoundAttenuation_PsgLoop:
     tst.b  sndFlags(a5)
     bpl.s  SoundAttenuation_NextPsg
-    tst.b  SoundAttenuationTransition.l
+    tst.b  (SoundAttenuationTransition+SoundRamW).w
     bpl.s  SoundAttenuation_IncreasePsg
     sub.b  d5, sndAttenuation(a5)
     bra.s  SoundAttenuation_ApplyPsg
@@ -1969,29 +1963,34 @@ SoundAttenuation_ApplyPsg:
 SoundAttenuation_NextPsg:
     adda.w  #sndRecordSize, a5
     dbra  d7, SoundAttenuation_PsgLoop
-    tst.b  SoundAttenuationTransition.l
+    tst.b  (SoundAttenuationTransition+SoundRamW).w
     bmi.s  SoundAttenuation_ClearTransition
-    move.b  #0x2, SoundAttenuationTransition.l
+    move.b  #0x2, (SoundAttenuationTransition+SoundRamW).w
     rts
 SoundAttenuation_ClearTransition:
-    clr.b  SoundAttenuationTransition.l
+    clr.b  (SoundAttenuationTransition+SoundRamW).w
 SoundAttenuation_Return:
     rts
 
 .LGasPcTarget_066468:
 /*
- * The YM2612 F-number of one octave, indexed by the remainder of the note
- * number divided by 12.  FmChannel_DecodeNoteFrequency takes the quotient as
- * the octave and
- * shifts it into bits 11-13 of the same word, so twelve entries cover the
- * whole range.  Consecutive values differ by a factor of 1.0595, which is
- * the equal-tempered semitone; the table is a tuning constant, not data
- * specific to any track.
+ * Precomputed YM2612 octave|F-number words for all 128 masked note indices
+ * n = (note - $80 + transpose) & $7F: FNumber[n % 12] | (((n / 12) & 7) << 11).
+ * Replaces runtime DIVU.W #12 in FmChannel_DecodeNoteFrequency with exact O(1) lookup.
  */
 FmFNumberTable_ByOctaveStep:
-    .2byte  0x025E,0x0284,0x02AB,0x02D3 /* C C# D D# */
-    .2byte  0x02FE,0x032D,0x035C,0x038F /* E F F# G */
-    .2byte  0x03C5,0x03FF,0x043C,0x047C /* G# A A# B */
+FmNotePitchTable:
+    .2byte  0x025E,0x0284,0x02AB,0x02D3,0x02FE,0x032D,0x035C,0x038F,0x03C5,0x03FF,0x043C,0x047C /* notes   0.. 11 */
+    .2byte  0x0A5E,0x0A84,0x0AAB,0x0AD3,0x0AFE,0x0B2D,0x0B5C,0x0B8F,0x0BC5,0x0BFF,0x0C3C,0x0C7C /* notes  12.. 23 */
+    .2byte  0x125E,0x1284,0x12AB,0x12D3,0x12FE,0x132D,0x135C,0x138F,0x13C5,0x13FF,0x143C,0x147C /* notes  24.. 35 */
+    .2byte  0x1A5E,0x1A84,0x1AAB,0x1AD3,0x1AFE,0x1B2D,0x1B5C,0x1B8F,0x1BC5,0x1BFF,0x1C3C,0x1C7C /* notes  36.. 47 */
+    .2byte  0x225E,0x2284,0x22AB,0x22D3,0x22FE,0x232D,0x235C,0x238F,0x23C5,0x23FF,0x243C,0x247C /* notes  48.. 59 */
+    .2byte  0x2A5E,0x2A84,0x2AAB,0x2AD3,0x2AFE,0x2B2D,0x2B5C,0x2B8F,0x2BC5,0x2BFF,0x2C3C,0x2C7C /* notes  60.. 71 */
+    .2byte  0x325E,0x3284,0x32AB,0x32D3,0x32FE,0x332D,0x335C,0x338F,0x33C5,0x33FF,0x343C,0x347C /* notes  72.. 83 */
+    .2byte  0x3A5E,0x3A84,0x3AAB,0x3AD3,0x3AFE,0x3B2D,0x3B5C,0x3B8F,0x3BC5,0x3BFF,0x3C3C,0x3C7C /* notes  84.. 95 */
+    .2byte  0x025E,0x0284,0x02AB,0x02D3,0x02FE,0x032D,0x035C,0x038F,0x03C5,0x03FF,0x043C,0x047C /* notes  96..107 */
+    .2byte  0x0A5E,0x0A84,0x0AAB,0x0AD3,0x0AFE,0x0B2D,0x0B5C,0x0B8F,0x0BC5,0x0BFF,0x0C3C,0x0C7C /* notes 108..119 */
+    .2byte  0x125E,0x1284,0x12AB,0x12D3,0x12FE,0x132D,0x135C,0x138F /* notes 120..127 */
 
 /*
  * PSG channel event processing.

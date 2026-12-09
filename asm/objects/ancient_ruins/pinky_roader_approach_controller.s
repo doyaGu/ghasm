@@ -390,8 +390,8 @@ PinkyRoaderApproachController_CompleteAndResetReturn:
     rts
 
 PinkyRoaderApproachController_UpdateFixedFormationRecords:
-    /* Anchor integer XY is root+offset. Radius/8 is Q8.8 after zero-extension;
-     * outside the phase domain DIVS can overflow, with no recovery branch. */
+    /* Anchor integer XY is root+offset. Radius/8 is Q8.8: for radius 0..128,
+     * (r << 8) / 8 is exact as r << 5 without DIVS overhead. */
     move.w  PinkyAppr_FormOffX(a5), d0
     add.w  recScreenX(a5), d0
     move.w  PinkyAppr_FormOffY(a5), d1
@@ -399,29 +399,29 @@ PinkyRoaderApproachController_UpdateFixedFormationRecords:
     move.w  d0, (PinkyAppr_FormAnchor+recScreenX).w
     move.w  d1, (PinkyAppr_FormAnchor+recScreenY).w
     move.w  PinkyAppr_ProgTimer(a5), d2
-    andi.l  #0xFFFF, d2
-    asl.l  #0x8, d2
-    divs.w  #0x8, d2
+    lsl.w  #0x5, d2
     move.w  d2, d3
 /*
  * Eight trail writes CB60..CE00, NOT init's CB00..CDA0 set. CE00 history is
  * retained input. Sine/cosine are Q14; increasing Q8.8 radii become integer
  * distances, then products shift left two/swap to recover integer XY.
  */
-    move.w  #0x7, d7
+    moveq  #0x7, d7
     movea.w  #PinkyAppr_FirstTrail, a0
-    move.w  #0x58, d4
+    moveq  #0x58, d4
+    move.w  PinkyAppr_EmitAngle(a5), d6
+    lea.l  SineTable.l, a1
+    lea.l  CosineTable.l, a2
 PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop:
-    bsr.w  PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory
-    movea.w  a0, a1
-    adda.w  d4, a1
-    move.w  (a1), d5
-    movea.l  #SineTable, a1
+    /* Shift eight angle-history words backward (+48..+56 -> +4A..+58) inline. */
+    move.w  d6, recAngle(a0)
+    move.l  PinkyAppr_AngleLag5(a0), PinkyAppr_AngleLag6(a0)
+    move.l  PinkyAppr_AngleLag3(a0), PinkyAppr_AngleLag4(a0)
+    move.l  PinkyAppr_AngleLag1(a0), PinkyAppr_AngleLag2(a0)
+    move.l  recAngle(a0), PinkyAppr_AngleNewest(a0)
+    move.w  (a0, d4.w), d5
     move.w  (a1, d5.w), d0
-    movea.l  #CosineTable, a1
-    move.w  (a1, d5.w), d1
-    ext.l  d0
-    ext.l  d1
+    move.w  (a2, d5.w), d1
     move.w  d3, d5
     add.w  d2, d3
     asr.w  #0x8, d5
@@ -438,18 +438,6 @@ PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop:
     subq.w  #0x2, d4
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop
-    rts
-
-PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory:
-    move.w  PinkyAppr_EmitAngle(a5), recAngle(a0)
-    movea.w  a0, a1
-    adda.w  #PinkyAppr_AngleOldest, a1
-    movea.w  a1, a2
-    adda.w  #0x2, a2
-    move.w  #0x7, d6
-PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory_Loop:
-    move.w  -(a1), -(a2)
-    dbra  d6, PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory_Loop
     rts
 
 PinkyRoaderApproachController_AimFixedFormationAtSelectedPlayer:

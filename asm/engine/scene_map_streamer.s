@@ -570,14 +570,11 @@ SceneMap_ForegroundColumn_CopyQuad:
     move.b  (a1, d5.w), d7
     lsl.w  #0x5, d7
     lea.l  (a2, d7.w), a4
-    move.w  (a4), (a5)
-    move.w  SceneMap_TileWordBytes(a4), SceneMap_TileWordBytes(a5)
-    move.w  SceneMap_MetatileRowBytes(a4), SceneMap_TileRowBytes(a5)
-    move.w  SceneMap_MetatileRowBytes+SceneMap_TileWordBytes(a4), SceneMap_TileRowBytes+SceneMap_TileWordBytes(a5)
-    move.w  2*SceneMap_MetatileRowBytes(a4), 2*SceneMap_TileRowBytes(a5)
-    move.w  2*SceneMap_MetatileRowBytes+SceneMap_TileWordBytes(a4), 2*SceneMap_TileRowBytes+SceneMap_TileWordBytes(a5)
-    move.w  3*SceneMap_MetatileRowBytes(a4), 3*SceneMap_TileRowBytes(a5)
-    move.w  3*SceneMap_MetatileRowBytes+SceneMap_TileWordBytes(a4), 3*SceneMap_TileRowBytes+SceneMap_TileWordBytes(a5)
+    /* Both A4 and A5 are 4-byte aligned; copy each adjacent word pair via move.l. */
+    move.l  (a4), (a5)
+    move.l  SceneMap_MetatileRowBytes(a4), SceneMap_TileRowBytes(a5)
+    move.l  2*SceneMap_MetatileRowBytes(a4), 2*SceneMap_TileRowBytes(a5)
+    move.l  3*SceneMap_MetatileRowBytes(a4), 3*SceneMap_TileRowBytes(a5)
     dbra  d3, SceneMap_ForegroundColumn_NextRow
     rts
 SceneMap_ForegroundColumn_NextRow:
@@ -646,20 +643,17 @@ SceneMap_QueueForegroundColumnPair:
     move.w  a1, VdpDmaStaging_Cursor.w
     rts
 /* The Y+$80 row block determines where the two RAM halves exchange roles in
- * VRAM. Walk eight groups of four rows, swapping RAM half at that boundary.
- * Each destination column is contiguous; the pair uses separate 64-byte lanes.
- * Single-column DBEQ does not decrement on equality: after a half exchange it
- * gathers a ninth group (36 words, 72 bytes), although DMA takes only 32. No
- * exchange when (Y+$80)&$1E0=0 gives 32 words. The lower-half extra group reads
- * the background ring's first four rows; these unused words still occupy RAM. */
+ * VRAM. Walk exactly eight groups of four rows (32 words / 64 bytes), swapping
+ * RAM half at that boundary to match the 32-word DMA transfer.
+ * Each destination column is contiguous; the pair uses separate 64-byte lanes. */
 SceneMap_GatherForegroundColumn:
     addi.w  #0x80, d1
     move.w  d1, d2
     lsl.w  #0x4, d1
     andi.w  #0x1E00, d1
-    beq.w  SceneMap_GatherForegroundColumn_LowerHalf
+    beq.s  SceneMap_GatherForegroundColumn_LowerHalf
     cmpi.w  #SceneMap_ForegroundHalfBytes, d1
-    bhi.w  SceneMap_GatherForegroundColumn_LowerHalf
+    bhi.s  SceneMap_GatherForegroundColumn_LowerHalf
     add.w  d0, d1
     lea.l  SceneMap_ForegroundExpandedTileMap+SceneMap_ForegroundHalfBytes.l, a2
     lea.l  (a2, d0.w), a3
@@ -671,10 +665,11 @@ SceneMap_GatherForegroundColumn_UpperLoop:
     move.w  2*SceneMap_TileRowBytes(a3), (a1)+
     move.w  3*SceneMap_TileRowBytes(a3), (a1)+
     lea.l  SceneMap_MetatileRows*SceneMap_TileRowBytes(a3), a3
+    dbra  d2, SceneMap_GatherForegroundColumn_CheckUpperWrap
+    rts
+SceneMap_GatherForegroundColumn_CheckUpperWrap:
     cmpa.l  a2, a3
-    dbeq  d2, SceneMap_GatherForegroundColumn_UpperLoop
-    tst.w  d2
-    bmi.w  SceneMap_GatherForegroundColumn_Return
+    bne.s  SceneMap_GatherForegroundColumn_UpperLoop
     lea.l  -SceneMap_ForegroundHalfBytes(a3), a3
 SceneMap_GatherForegroundColumn_UpperWrapLoop:
     move.w  (a3), (a1)+
@@ -683,7 +678,6 @@ SceneMap_GatherForegroundColumn_UpperWrapLoop:
     move.w  3*SceneMap_TileRowBytes(a3), (a1)+
     lea.l  SceneMap_MetatileRows*SceneMap_TileRowBytes(a3), a3
     dbra  d2, SceneMap_GatherForegroundColumn_UpperWrapLoop
-SceneMap_GatherForegroundColumn_Return:
     rts
 SceneMap_GatherForegroundColumn_LowerHalf:
     add.w  d0, d1
@@ -698,10 +692,11 @@ SceneMap_GatherForegroundColumn_LowerLoop:
     move.w  2*SceneMap_TileRowBytes(a3), (a1)+
     move.w  3*SceneMap_TileRowBytes(a3), (a1)+
     lea.l  SceneMap_MetatileRows*SceneMap_TileRowBytes(a3), a3
+    dbra  d2, SceneMap_GatherForegroundColumn_CheckLowerWrap
+    rts
+SceneMap_GatherForegroundColumn_CheckLowerWrap:
     cmpa.l  a2, a3
-    dbeq  d2, SceneMap_GatherForegroundColumn_LowerLoop
-    tst.w  d2
-    bmi.s  SceneMap_GatherForegroundColumn_Return
+    bne.s  SceneMap_GatherForegroundColumn_LowerLoop
     lea.l  SceneMap_ForegroundHalfBytes(a3), a3
 SceneMap_GatherForegroundColumn_LowerWrapLoop:
     move.w  (a3), (a1)+

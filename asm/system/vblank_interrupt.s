@@ -31,8 +31,10 @@
     .extern VdpDmaQueue_EnqueueVScrollTable
     .extern HIntMode_UpdateForVBlank
     .extern ControllerInput_PollBoth
+    .extern ControllerInput_PollBoth_BusHeld
     .extern VBlank_RunDeferredAndSoundTasks
     .extern VBlank_FlushDmaQueue
+    .extern VBlank_FlushDmaQueue_KeepBus
     .extern VBlank_UpdateControlLatch
     .extern GameState_RunVBlankHandler
 
@@ -85,8 +87,9 @@ VBlankInterrupt_BeginFrameServices:
 VBlankInterrupt_RunFullUpdate:
     clr.b   VBlankFullUpdateReady.w
     bsr.w   VdpRegisters_FlushCached
-    bsr.w   VBlank_FlushDmaQueue
-    bsr.w   ControllerInput_PollBoth
+    /* Hold the Z80 bus once across both VDP DMA flush and controller polling. */
+    bsr.w   VBlank_FlushDmaQueue_KeepBus
+    bsr.w   ControllerInput_PollBoth_BusHeld
     move.w  #InterruptMask_FrameServices,sr
     bsr.w   VBlank_UpdateControlLatch
     bsr.w   VBlank_RunDeferredAndSoundTasks

@@ -124,7 +124,6 @@ Z80DpcmDriver_PlayCommand:
 	ld	(Z80Runtime_CommandIndex),a
 	sub	z80DpcmFirstInternalCommand
 	ld	(hl),a
-	ld	de,0h
 	ld	iy,Z80DpcmDescriptorTable
 	cp	z80DpcmInternalDescriptorCount
 	jr	c,Z80DpcmDriver_SelectDescriptor
@@ -159,8 +158,9 @@ Z80DpcmDriver_LoadDescriptor:
 	ld	c,z80DpcmInitialLevel
 	exx
 Z80DpcmDriver_DecodeByte:
-	ld	hl,Z80Runtime_CommandMailbox
+	; Read source byte once into L to halve 68000 ROM bank bus accesses.
 	ld	a,(de)
+	ld	l,a
 	and	0F0h
 	rrca
 	rrca
@@ -187,7 +187,8 @@ Z80DpcmDriver_WaitForHighNibbleDac:
 Z80DpcmDriver_DelayAfterHighNibble:
 	djnz	Z80DpcmDriver_DelayAfterHighNibble
 	exx
-	ld	a,(de)
+	ld	a,l
+	nop
 	and	0Fh
 	add	a,Z80DpcmDeltaTable
 	exx
@@ -212,6 +213,7 @@ Z80DpcmDriver_DelayAfterLowNibble:
 	exx
 	bit	z80DpcmNonInterruptibleBit,(iy+z80DpcmFlags)
 	jr	nz,Z80DpcmDriver_AdvanceSource
+	ld	hl,Z80Runtime_CommandMailbox
 	bit	7h,(hl)
 	jp	nz,Z80DpcmDriver_PollCommand
 Z80DpcmDriver_AdvanceSource:
@@ -280,6 +282,9 @@ Z80DpcmDriver_Finish:
 	xor	a
 	ld	(hl),a
 	jp	Z80DpcmDriver_WaitForCommand
+	; Pad to keep Z80DpcmDescriptorTable at exact Z80 address $016B
+	; (68000 writes descriptor 4 delay at $A001A6; descriptors hold fixed offsets).
+	nop
 
 ; @region audio z80_pcm_descriptors_06681F $06681F $06687F
 ; Eight 12-byte records selected by mailbox polling, not an interrupt handler.

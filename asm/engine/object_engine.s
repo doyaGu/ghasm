@@ -135,36 +135,37 @@ ObjectPool_BeginMainRecordPool:
     lea.l  MainObjectPoolStart.w, a5
 ObjectPool_UpdateMainRecordLoop:
     move.w  recType(a5), d0
-    beq.w  ObjectPool_AdvanceMainRecord
+    beq.s  ObjectPool_AdvanceMainRecord
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
     btst  #RecControl_RetireBit, recRenderState(a5)
-    bne.w  ObjectPool_ClearMainRecord
-/* Publish before culling; a cleared slot's short pointer remains in the list. */
-    movea.w  ActiveRecordListCursor.w, a0
-    move.w  a5, (a0)+
-    move.w  a0, ActiveRecordListCursor.w
+    bne.s  ObjectPool_ClearMainRecord
+/* Check extended-bounds cull before publishing so cleared slots are not appended. */
     btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
-    beq.w  ObjectPool_AdvanceMainRecord
+    beq.s  ObjectPool_PublishMainRecord
     move.w  recScreenX(a5), d0
     subi.w  #ObjectCull_MinX, d0
     cmpi.w  #ObjectCull_Width, d0
-    bhi.w  ObjectPool_ClearMainRecord
+    bhi.s  ObjectPool_ClearMainRecord
     move.w  recScreenY(a5), d0
     subi.w  #ObjectCull_MinY, d0
     cmpi.w  #ObjectCull_Height, d0
-    bls.w  ObjectPool_AdvanceMainRecord
-ObjectPool_ClearMainRecord:
-    jsr  ObjectRecord_ClearBaseFields(pc)
-    nop
+    bhi.s  ObjectPool_ClearMainRecord
+ObjectPool_PublishMainRecord:
+    movea.w  ActiveRecordListCursor.w, a0
+    move.w  a5, (a0)+
+    move.w  a0, ActiveRecordListCursor.w
 ObjectPool_AdvanceMainRecord:
     lea.l  ObjectRecordSize(a5), a5
     cmpa.w  #MainObjectPoolEnd, a5
     bcs.s  ObjectPool_UpdateMainRecordLoop
     rts
+ObjectPool_ClearMainRecord:
+    bsr.w  ObjectRecord_ClearBaseFields
+    bra.s  ObjectPool_AdvanceMainRecord
 
 /*
  * Install the primary stage-list head. No maintained-source caller currently

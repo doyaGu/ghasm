@@ -375,6 +375,13 @@
     .equ FlyingBattleshipFinale_PlaneAVScrollSample, VScrollDefaultBuffer
     .equ FlyingBattleshipFinale_PlaneAHScrollSample, HScrollDefaultBuffer
     .equ Finale_PlaneAVScrollEx, VScrollDefaultBuffer+0x50
+    /* Unused Work RAM (auto-zeroed on screen init, cleared on finale init/exit):
+     * - $FFFFE900..$FFFFE9FF: 4 contiguous 64-byte rows for coalesced animated-strip DMA.
+     * - $FFFFF769: last uploaded strip key (bit 7 valid, bit 4 toggle, bits 3..0 block-1).
+     * - $FFFFF76A: last uploaded Plane B arena block state (0=none, 1=$3000, 2=$3020). */
+    .equ Finale_AnimStripRowBuf, HScrollDefaultBuffer+0x500
+    .equ Finale_AnimStripState, VdpControlCommandScratch+0x69
+    .equ Finale_PlaneBArenaBlockState, VdpControlCommandScratch+0x6A
     .equ FlyingBattleshipFinale_HIntBottomCommand, SceneWorkspace8000+0x1C
     .equ FlyingBattleshipFinale_HIntTopCommand, SceneWorkspace8000+0x1E
 
@@ -496,6 +503,8 @@ FlyingBattleshipFinale_InitializeSceneAndProjection:
     move.w  d0, Finale_ProjRecToHide.w
     move.w  d0, Finale_TrackedProjRec.w
     move.w  d0, FlyingBattleshipFinale_SceneDirectionY.w
+    move.b  d0, Finale_AnimStripState.w
+    move.b  d0, Finale_PlaneBArenaBlockState.w
     bsr.w  FlyingBattleshipFinale_AllocatePlayerProjectionRecords
     bsr.w  FlyingBattleshipFinale_LoadSecondaryTiles
     rts
@@ -2011,29 +2020,83 @@ FlyingBattleshipFinale_AdvanceVisibleStripThreshold:
     dbra  d6, FlyingBattleshipFinale_AdvanceVisibleStripThreshold
     bra.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_TransferNext
 /*
- * Queue eight 4x4 transfers across the strip at VRAM $C428. Frame bit 1
- * alternates the source between the two buffers at $FFFF5800/$FFFF5900.
+ * Queue up to eight 4x4 transfers across the strip at VRAM $C428..$C467.
+ * Frame bit 1 alternates between $FFFF5800 and $FFFF5900 (changes every 2 frames):
+ * skip the entire upload when both block count (d7) and toggle bit match VRAM,
+ * and on flip transpose the blocks into 4 contiguous 64-byte rows at
+ * Finale_AnimStripRowBuf ($FFFFE900) so only 4 row DMAs are queued instead of 32.
  */
 FlyingBattleshipFinale_QueueAnimatedTileStrip:
-    move.w  #0x7, d7
+    moveq  #0x7, d7
 FlyingBattleshipFinale_QueueAnimatedTileStrip_TransferNext:
-    move.w  #0xc428, d1
+    tst.w  d7
+    bmi.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_Done
+    move.w  d7, d0
+    ori.b  #0x80, d0
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_UseSecondBuffer
-    move.l  #0xffff5800, d0
-    bra.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_AppendBlock
+    beq.s  FlyingBattleshipFinale_QueueAnimatedTileStrip_CheckDirty
+    ori.b  #0x10, d0
+FlyingBattleshipFinale_QueueAnimatedTileStrip_CheckDirty:
+    cmp.b  Finale_AnimStripState.w, d0
+    beq.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_Done
+    move.b  d0, Finale_AnimStripState.w
+    movem.l  d2/a0-a1, -(a7)
+    btst  #0x4, d0
+    bne.s  FlyingBattleshipFinale_QueueAnimatedTileStrip_UseSecondBuffer
+    lea.l  (SceneMap_ForegroundMetatileDefinitions+0x1800).l, a0
+    bra.s  FlyingBattleshipFinale_QueueAnimatedTileStrip_Transpose
 FlyingBattleshipFinale_QueueAnimatedTileStrip_UseSecondBuffer:
-    move.l  #0xffff5900, d0
-FlyingBattleshipFinale_QueueAnimatedTileStrip_AppendBlock:
-    jsr  VdpDmaQueue_Append4x4Block.l
-    addi.l  #0x20, d0
-    addq.w  #0x8, d1
-    dbra  d7, FlyingBattleshipFinale_QueueAnimatedTileStrip_AppendBlock
+    lea.l  (SceneMap_ForegroundMetatileDefinitions+0x1900).l, a0
+FlyingBattleshipFinale_QueueAnimatedTileStrip_Transpose:
+    lea.l  Finale_AnimStripRowBuf.w, a1
+    move.w  d7, d1
+FlyingBattleshipFinale_QueueAnimatedTileStrip_TransposeLoop:
+    move.l  (a0)+, (a1)
+    move.l  (a0)+, 0x04(a1)
+    move.l  (a0)+, 0x40(a1)
+    move.l  (a0)+, 0x44(a1)
+    move.l  (a0)+, 0x80(a1)
+    move.l  (a0)+, 0x84(a1)
+    move.l  (a0)+, 0xC0(a1)
+    move.l  (a0)+, 0xC4(a1)
+    addq.w  #0x8, a1
+    dbra  d1, FlyingBattleshipFinale_QueueAnimatedTileStrip_TransposeLoop
+    /* Queue 4 contiguous row DMAs: words = (d7 + 1) * 4 (max 32 = 0x20). */
+    moveq  #0x1, d2
+    add.w  d7, d2
+    lsl.w  #0x2, d2
+    ori.l  #(VDP_RegCommand_DmaLengthHigh<<16)|VDP_RegCommand_DmaLengthLow, d2
+    movea.w  VdpDmaQueue_Cursor.w, a0
+    /* Row 0: $FFFFE900 -> VRAM $C428 */
+    move.l  #0x44280083, -(a0)
+    move.l  #(VDP_DmaSourceMidCommand(Finale_AnimStripRowBuf)<<16)|VDP_DmaSourceLowCommand(Finale_AnimStripRowBuf), -(a0)
+    move.l  #(VDP_AutoIncrement_2<<16)|VDP_DmaSourceHigh_WorkRam, -(a0)
+    move.l  d2, -(a0)
+    /* Row 1: $FFFFE940 -> VRAM $C4A8 */
+    move.l  #0x44A80083, -(a0)
+    move.l  #(VDP_DmaSourceMidCommand(Finale_AnimStripRowBuf+0x40)<<16)|VDP_DmaSourceLowCommand(Finale_AnimStripRowBuf+0x40), -(a0)
+    move.l  #(VDP_AutoIncrement_2<<16)|VDP_DmaSourceHigh_WorkRam, -(a0)
+    move.l  d2, -(a0)
+    /* Row 2: $FFFFE980 -> VRAM $C528 */
+    move.l  #0x45280083, -(a0)
+    move.l  #(VDP_DmaSourceMidCommand(Finale_AnimStripRowBuf+0x80)<<16)|VDP_DmaSourceLowCommand(Finale_AnimStripRowBuf+0x80), -(a0)
+    move.l  #(VDP_AutoIncrement_2<<16)|VDP_DmaSourceHigh_WorkRam, -(a0)
+    move.l  d2, -(a0)
+    /* Row 3: $FFFFE9C0 -> VRAM $C5A8 */
+    move.l  #0x45A80083, -(a0)
+    move.l  #(VDP_DmaSourceMidCommand(Finale_AnimStripRowBuf+0xC0)<<16)|VDP_DmaSourceLowCommand(Finale_AnimStripRowBuf+0xC0), -(a0)
+    move.l  #(VDP_AutoIncrement_2<<16)|VDP_DmaSourceHigh_WorkRam, -(a0)
+    move.l  d2, -(a0)
+    move.w  a0, VdpDmaQueue_Cursor.w
+    movem.l  (a7)+, d2/a0-a1
+FlyingBattleshipFinale_QueueAnimatedTileStrip_Done:
     rts
 /*
  * Queue eight copies of the SAME 4x4 source at $4000 to VRAM $C428..$C460.
  */
 FlyingBattleshipFinale_QueueStaticTileStrip:
+    clr.b  Finale_AnimStripState.w
+    clr.b  Finale_PlaneBArenaBlockState.w
     move.w  #0x7, d7
     move.w  #GameVram_PlaneA+0x428, d1
     move.l  #SceneMap_ForegroundMetatileDefinitions, d0
@@ -2049,18 +2112,26 @@ FlyingBattleshipFinale_QueuePlaneBTransitionBlock_Append:
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
     rts
 /*
- * Queue Plane B's $E618 block: source $3020 in the secondary-Y interval
- * [-$5A,$E2), $3000 otherwise (original CMP/N branches). The shared WithShadow
- * entry skips foreground shadow for these Plane B destinations >= $E000.
+ * Queue Plane B's $E618 block only when its selected source ($3020 in [-$5A,$E2),
+ * $3000 otherwise) differs from what is already uploaded in VRAM.
  */
 FlyingBattleshipFinale_QueuePlaneBArenaBlock:
     move.w  #0xe618, d1
     cmpi.w  #0xffa6, FlyingBattleshipFinale_SecondaryOffsetY.w
-    bmi.w  FlyingBattleshipFinale_QueuePlaneBTransitionBlock_Append
+    bmi.s  FlyingBattleshipFinale_QueuePlaneBArenaBlock_SelectBase
     cmpi.w  #0xe2, FlyingBattleshipFinale_SecondaryOffsetY.w
-    bpl.w  FlyingBattleshipFinale_QueuePlaneBTransitionBlock_Append
+    bpl.s  FlyingBattleshipFinale_QueuePlaneBArenaBlock_SelectBase
+    cmpi.b  #0x2, Finale_PlaneBArenaBlockState.w
+    beq.s  FlyingBattleshipFinale_QueuePlaneBArenaBlock_Done
+    move.b  #0x2, Finale_PlaneBArenaBlockState.w
     move.l  #0xffff3020, d0
-    jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
+    jmp  VdpDmaQueue_Append4x4BlockWithShadow.l
+FlyingBattleshipFinale_QueuePlaneBArenaBlock_SelectBase:
+    cmpi.b  #0x1, Finale_PlaneBArenaBlockState.w
+    beq.s  FlyingBattleshipFinale_QueuePlaneBArenaBlock_Done
+    move.b  #0x1, Finale_PlaneBArenaBlockState.w
+    bra.s  FlyingBattleshipFinale_QueuePlaneBTransitionBlock_Append
+FlyingBattleshipFinale_QueuePlaneBArenaBlock_Done:
     rts
 /*
  * Plane A column VScroll then cell HScroll; retain Plane B words and padding.
@@ -2291,7 +2362,9 @@ FlyingBattleshipFinale_BeginPlayerProjectionB:
     move.w  #0x0, recScreenY(a0)
     rts
 FlyingBattleshipFinale_ProjectPlayerProjectionB:
-    bsr.w  FlyingBattleshipFinale_ProjectPlayerRecordToScene
+    /* Tail-call so 2P returns to UpdateSceneProjection instead of falling through
+     * and running UpdateTrackedProjection twice per frame. */
+    bra.w  FlyingBattleshipFinale_ProjectPlayerRecordToScene
 FlyingBattleshipFinale_UpdateTrackedProjection:
     btst  #OrangeBoss_Projection_TrackedTrailBit, OrangeBoss_ProjectionFlags(a5)
     beq.w  FlyingBattleshipFinale_ReturnFromProjectionHelper
