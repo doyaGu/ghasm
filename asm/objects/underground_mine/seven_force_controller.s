@@ -3625,7 +3625,7 @@ SevenForce_IntroSetup_SkipBannerMode:
 
 /*
  * One +$56 angle per record, poured into eight records from $FFFFC9E0;
- * $027832 in asm/engine/angle_follow_system.s reads the same row.
+ * $027832 in asm/objects/shared/angle_follow_system.s reads the same row.
  */
 SevenForce_IntroJointAngleRow:
     .2byte  0x0100,0x0000,0x0100,0x00C0,0x0080,0x0080,0x0040,0x0000
