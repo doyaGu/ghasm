@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import os
 import re
 import shlex
 import shutil
@@ -23,6 +24,15 @@ class GnuToolchainError(ValueError):
     """Raised when the GNU toolchain cannot produce the requested ROM bytes."""
 
 
+def find_executable(command: str) -> Path | None:
+    """Resolve a command or explicit path, including extensionless Windows paths."""
+    found = shutil.which(command)
+    # Python 3.11 does not apply PATHEXT to commands with a directory component.
+    if found is None and os.name == "nt" and not command.lower().endswith(".exe"):
+        found = shutil.which(command + ".exe")
+    return None if found is None else Path(found).resolve()
+
+
 @dataclass(frozen=True)
 class GnuTools:
     """GNU m68k programs discovered by prefix or SGDK installation."""
@@ -35,13 +45,13 @@ class GnuTools:
     def from_prefix(cls, prefix: str) -> "GnuTools":
         """Find prefixed executables on PATH, or through a path prefix."""
         names = tuple(prefix + name for name in ("gcc", "ld", "objcopy"))
-        found = tuple(shutil.which(name) for name in names)
+        found = tuple(find_executable(name) for name in names)
         missing = [name for name, path in zip(names, found) if path is None]
         if missing:
             raise GnuToolchainError(
                 "GNU m68k toolchain is incomplete; missing: " + ", ".join(missing)
             )
-        return cls(*(Path(path).resolve() for path in found if path is not None))
+        return cls(*(path for path in found if path is not None))
 
     @classmethod
     def from_sgdk(cls, root: Path) -> "GnuTools":

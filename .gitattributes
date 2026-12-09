@@ -1,3 +1,6 @@
+# Preserve source bytes on every platform, including historical mixed endings.
+* -text
+
 # Maintained assembly includes both historical CRLF and newer LF modules.
 # Ignore the CR byte itself while retaining Git's normal whitespace checks.
 *.s whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

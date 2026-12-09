@@ -140,9 +140,10 @@ def main(argv: list[str] | None = None) -> int:
         help="link developer-resource modules as bounded GNU binary inputs",
     )
     toolchain = parser.add_mutually_exclusive_group()
-    toolchain.add_argument("--sgdk", type=Path, default=Path("../tools/sgdk211"))
+    toolchain.add_argument("--sgdk", type=Path, help="use an explicitly selected SGDK tool directory")
     toolchain.add_argument(
         "--tool-prefix",
+        default="m68k-elf-",
         help="GNU m68k executable prefix on PATH or a path prefix, such as m68k-elf-",
     )
     parser.add_argument("--config", type=Path, default=Path("config/rom.toml"))
@@ -257,6 +258,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--relocatable cannot use --bridge-binary")
 
     try:
+        tools = (
+            GnuTools.from_sgdk(args.sgdk.resolve())
+            if args.sgdk is not None
+            else GnuTools.from_prefix(args.tool_prefix)
+        )
         config = load_rom_config(args.config)
         if args.offline:
             if config.rom_size is None:
@@ -376,11 +382,6 @@ def main(argv: list[str] | None = None) -> int:
         section_padding = dict(args.pad_before)
         allow_external_provide = not (
             args.no_external_provide or args.relocatable or args.require_no_bridge
-        )
-        tools = (
-            GnuTools.from_prefix(args.tool_prefix)
-            if args.tool_prefix is not None
-            else GnuTools.from_sgdk(args.sgdk.resolve())
         )
         results = build_modules(
             tools=tools,

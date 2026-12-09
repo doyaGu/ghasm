@@ -6,72 +6,95 @@ Every Motorola 68000 code module, data bank, and Z80 sound driver module is auth
 
 - **Exact 1 MiB USA ROM match**: `1,048,576` bytes, SHA-256 `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87`
 - **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`
-- **Relocatable**: shifts cleanly across sections (`make reloc` produces a valid `1,049,088`-byte ROM with updated header `RomEnd` and `Checksum`)
+- **Relocatable**: shifts cleanly across sections (`python build.py reloc` produces a valid `1,049,088`-byte ROM with updated header `RomEnd` and `Checksum`)
 
 ## Requirements
 
 - **Python 3.11+** (standard library only; no third-party Python packages required)
-- **GNU make** and **Git** (Git is needed for the public source checks)
+- **Git** for the public source checks; GNU make is optional
 - **GNU m68k ELF tools**: `m68k-elf-gcc`, `m68k-elf-ld` and `m68k-elf-objcopy` on `PATH`
 - **SjASM 0.39j**: `sjasm` on `PATH`; SjASMPlus is a different assembler
 - **A legally obtained USA ROM**: place it at `rom/Gunstar Heroes (USA).md`; its SHA-256 is verified against `config/rom.toml`
 
-The local build is verified on macOS with `m68k-elf-gcc 16.2.0` and SjASM 0.39j.
-The public CI checks run with Python 3.11 without a ROM or cross-compiler.
+The build entry is `build.py` on Windows, macOS and Linux. It uses Python's
+standard library and launches executables directly, without a shell or Make.
+Use `python3` in place of `python` if that is your interpreter's command name.
+The Windows Python launcher can also run it as `py -3 build.py`.
+
+The full ROM build is locally verified on macOS with `m68k-elf-gcc 16.2.0` and
+SjASM 0.39j. The CI matrix runs ROM-free checks on Windows, macOS and Linux,
+with Python 3.11 and 3.14. A passing public check does not verify the installed
+cross-compiler or establish a full ROM build on that platform.
 
 ## Toolchain configuration
 
-Install the tools above and add their executable directories to `PATH`:
+Install native executables for your host operating system. Add their directories
+to `PATH` using your shell or system settings, then check the GNU compiler:
 
-```sh
-export PATH="/path/to/m68k/bin:/path/to/sjasm/bin:$PATH"
+```text
 m68k-elf-gcc --version
-command -v m68k-elf-ld m68k-elf-objcopy sjasm
 ```
 
-To use another GNU prefix or explicit executable locations:
+On Windows, `.exe` suffixes are found automatically, including when a command
+is given with a directory. The [SGDK release packages](https://github.com/Stephane-D/SGDK/releases)
+are one source of Windows GNU and SjASM executables. On macOS and Linux, use
+native GNU m68k tools and SjASM rather than Windows binaries. The SjASM source
+is also available in [SGDK's tools directory](https://github.com/Stephane-D/SGDK/tree/master/tools/sjasm).
 
-```sh
-make verify CROSS_COMPILE="/path/to/toolchain/bin/m68k-elf-" SJASM="/path/to/sjasm"
+To use another GNU prefix or explicit executable locations, pass them directly.
+For example, for tool directories placed in the checkout:
+
+```text
+python build.py verify --tool-prefix "GNU tools/bin/m68k-elf-" --sjasm "Z80 tools/sjasm"
 ```
 
-An existing SGDK-style installation remains supported. Its `bin/` directory
-must contain `gcc`, `ld` and `objcopy`, or all three names with `.exe` suffixes.
-Set the SjASM path separately when it is not on `PATH`:
+Paths with spaces are supported. Relative project paths and explicit tool paths
+are resolved from the checkout, even if the entry is launched from another
+working directory. Absolute paths are also accepted. A bare executable name or
+GNU prefix is looked up on `PATH`.
 
-```sh
-make verify SGDK="/path/to/sgdk" SJASM="/path/to/sgdk/bin/sjasm.exe"
+An SGDK-style directory can be selected explicitly. Its `bin/` directory must
+contain `gcc`, `ld` and `objcopy`, or the corresponding `.exe` names:
+
+```text
+python build.py verify --sgdk "SDK folder" --sjasm "SDK folder/bin/sjasm"
 ```
 
-`SGDK` selects the directory layout instead of `CROSS_COMPILE`. Executable names
-and paths are passed as individual arguments, so installation paths may contain
-spaces. Use the actual SjASM filename for your platform.
+`--sgdk` and `--tool-prefix` are mutually exclusive. There is no implicit SDK
+location or fallback to a sibling checkout.
 
 ## Quickstart
 
-```sh
+```text
 # 1. Check the public source tree without a ROM or cross-compiler
-make public-check
+python build.py public-check
 
 # 2. Place your USA ROM at rom/Gunstar Heroes (USA).md, then extract local assets
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
-make import-assets
+python build.py import-assets
 
 # 3. Assemble offline and verify the exact USA ROM SHA-256
-make verify
+python build.py verify
 
 # 4. Optionally build the shifted ROM with injected section padding
-make reloc
+python build.py reloc
 
 # 5. Remove build/ outputs
-make clean
+python build.py clean
 ```
 
-After extraction, `make verify` and `make reloc` use local resource files and
-do not read the original ROM. `make check-symbols` remains available as a
-standalone symbol check. `make public-check` additionally checks tracked paths,
-binary files, known credential patterns, personal paths and CLI imports. These
-checks do not determine copyright ownership or licensing rights.
+After extraction, `verify` and `reloc` use local resource files and do not read
+the original ROM. `check-symbols` is also available separately. `public-check`
+checks tracked paths, binary files, known credential patterns, personal paths,
+references to sibling tool checkouts and CLI imports. These checks do not
+determine copyright ownership or licensing rights.
+
+The Makefile forwards the same commands to `build.py`. Existing GNU make users
+can keep using `make verify`, with `PYTHON`, `CROSS_COMPILE`, `SJASM` or explicit
+`SGDK` overrides. No build steps are implemented separately in Make.
+
+Git preserves the tracked source bytes on all hosts, including historical
+assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`.
 
 ## Directory Layout
 
@@ -96,6 +119,7 @@ config/            ROM identity (`rom.toml`), module manifest (`segments.toml`),
 src/tools/         Python build, asset conversion, and verification library
 tools/             CLI entry points invoked by the Makefile
 ci/                No-ROM public source checks and their regression tests
+build.py           Cross-platform build entry; Makefile forwards to it
 ```
 
 ## Legal / Copyright Notice
@@ -107,5 +131,5 @@ extract local assets and build it.
 
 See [NOTICE.md](NOTICE.md) for the distinction between original tooling,
 reconstructed game source and local commercial resources. Original Python tools
-in `src/tools/`, `tools/` and `ci/` use the [MIT license](LICENSE.tools). This
+in `build.py`, `src/tools/`, `tools/` and `ci/` use the [MIT license](LICENSE.tools). This
 license does not cover the assembly reconstruction or original game materials.

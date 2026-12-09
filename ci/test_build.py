@@ -1,0 +1,114 @@
+"""Cross-platform build entry and tool discovery contracts."""
+
+import importlib.util
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("ghasm_build", ROOT / "build.py")
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+
+
+class BuildTest(unittest.TestCase):
+    def test_explicit_paths_are_relative_to_the_checkout(self):
+        self.assertEqual(build.project_command("m68k-elf-"), "m68k-elf-")
+        relative = str(Path("cross tools") / "m68k-elf-")
+        self.assertEqual(build.project_command(relative), str((ROOT / relative).resolve()))
+        self.assertEqual(build.project_command("tools" + os.sep), str((ROOT / "tools").resolve()) + os.sep)
+
+    def test_verify_preserves_argument_boundaries_and_uses_no_shell(self):
+        with tempfile.TemporaryDirectory(prefix="cross tools ") as temp:
+            root = Path(temp).resolve()
+            compiler = str(root / "GNU tools" / "m68k-elf-")
+            assembler = root / "Z80 tools" / "sjasm.exe"
+            with mock.patch.object(build, "ROOT", root), \
+                    mock.patch.object(build, "find_executable", return_value=assembler), \
+                    mock.patch.object(build.GnuTools, "from_prefix") as discover, \
+                    mock.patch.object(build.subprocess, "run") as run:
+                self.assertEqual(build.main(["verify", "--tool-prefix", compiler]), 0)
+            discover.assert_called_once_with(compiler)
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(commands[0][0], str(assembler))
+            gas = next(c for c in commands if len(c) > 1 and c[1] == "tools/gas_build.py")
+            self.assertEqual(gas[gas.index("--tool-prefix") + 1], compiler)
+            self.assertNotIn("--sgdk", gas)
+            self.assertEqual(commands[-1][1], "tools/audit_offline_build.py")
+            for call in run.call_args_list:
+                self.assertIs(call.kwargs["shell"], False)
+                self.assertEqual(call.kwargs["cwd"], root)
+
+    def test_failed_build_step_stops_later_steps(self):
+        with mock.patch.object(build, "run", side_effect=subprocess.CalledProcessError(7, ["tool"])) as run:
+            self.assertEqual(build.main(["import-assets"]), 7)
+        self.assertEqual(run.call_count, 1)
+
+    def test_entry_works_from_an_unrelated_working_directory(self):
+        with tempfile.TemporaryDirectory(prefix="outside project ") as temp:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "build.py"), "check-symbols"],
+                cwd=temp, capture_output=True, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_default_gnu_cli_reports_path_tools_without_local_configuration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/gas_build.py"), "--accepted-root", temp,
+                 "--offline", "--rom-output", str(Path(temp) / "game.bin")],
+                cwd=temp, env={**os.environ, "PATH": ""}, capture_output=True, check=False,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"GNU m68k toolchain is incomplete; missing: m68k-elf-gcc", result.stdout)
+
+    def test_windows_extension_fallback_for_python_311(self):
+        found = {"cross tools/compiler.exe": str(ROOT / "compiler.exe")}
+        with mock.patch("tools.gnu_toolchain.os", SimpleNamespace(name="nt")), \
+                mock.patch("tools.gnu_toolchain.shutil.which", side_effect=found.get):
+            self.assertEqual(build.find_executable("cross tools/compiler"), ROOT / "compiler.exe")
+
+    @unittest.skipUnless(os.name == "nt", "requires Windows executable lookup")
+    def test_windows_finds_an_executable_path_without_its_extension(self):
+        with tempfile.TemporaryDirectory(prefix="cross tools ") as temp:
+            executable = Path(temp) / "python.exe"
+            shutil.copyfile(sys.executable, executable)
+            self.assertEqual(build.find_executable(str(executable.with_suffix(""))), executable.resolve())
+
+    def test_clean_keeps_local_source_assets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "build").mkdir()
+            (root / "build/output.txt").write_text("output", encoding="utf-8")
+            (root / "assets").mkdir()
+            with mock.patch.object(build, "ROOT", root):
+                self.assertEqual(build.main(["clean"]), 0)
+            self.assertFalse((root / "build").exists())
+            self.assertTrue((root / "assets").is_dir())
+
+    def test_git_checkout_preserves_authored_bytes_with_autocrlf_enabled(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True)
+            shutil.copyfile(ROOT / ".gitattributes", root / ".gitattributes")
+            source = b"; legacy line\r\n; newer line\n"
+            (root / "mixed.s").write_bytes(source)
+            subprocess.run(["git", "add", "--", ".gitattributes", "mixed.s"], cwd=root, check=True)
+            destination = root / "checkout"
+            subprocess.run(
+                ["git", "-c", "core.autocrlf=true", "checkout-index", "--all",
+                 "--prefix=" + destination.as_posix() + "/"],
+                cwd=root, check=True, capture_output=True,
+            )
+            self.assertEqual((destination / "mixed.s").read_bytes(), source)
+
+
+if __name__ == "__main__":
+    unittest.main()

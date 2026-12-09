@@ -27,6 +27,10 @@ class PublicChecksTest(unittest.TestCase):
             check_file("README.md", b'export PATH="/opt/cross/bin:/opt/sjasm/bin:$PATH"\n'), []
         )
 
+    def test_sibling_tool_checkout_defaults_are_rejected(self):
+        source = b'default="' + b"../" + b"tools/" + b'sdk"'
+        self.assertTrue(check_file("tools/gas_build.py", source))
+
     def test_sensitive_values_are_detected_without_echoing_them(self):
         candidates = [
             b"gh" + b"p_" + b"a" * 36,

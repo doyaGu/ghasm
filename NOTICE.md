@@ -12,7 +12,7 @@ with or endorsed by SEGA or Treasure.
 ## Original tooling
 
 The MIT license in [LICENSE.tools](LICENSE.tools) applies only to the original
-Python code in `src/tools/`, `tools/` and `ci/`. These build, conversion,
+Python code in `build.py`, `src/tools/`, `tools/` and `ci/`. These build, conversion,
 verification and CI tools are maintained separately from the reconstructed game.
 
 That license does not cover the assembly reconstruction, original game

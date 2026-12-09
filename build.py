@@ -1,0 +1,119 @@
+"""Build and check ghasm with Python on Windows, macOS and Linux."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
+
+
+COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols", "clean")
+
+
+def run(*command: str) -> None:
+    subprocess.run(list(command), cwd=ROOT, shell=False, check=True)
+
+
+def python(script: str, *arguments: str) -> None:
+    run(sys.executable, script, *arguments)
+
+
+def project_command(command: str) -> str:
+    """Keep bare names on PATH and resolve explicit paths from the checkout."""
+    if not os.path.dirname(command):
+        return command
+    resolved = str((ROOT / command).resolve())
+    if command.endswith(os.sep) or (os.altsep is not None and command.endswith(os.altsep)):
+        resolved += os.sep
+    return resolved
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("--config", default="config/rom.toml")
+    parser.add_argument("--manifest", default="config/segments.toml")
+    parser.add_argument("--rom-output", default="build/gas/game.bin")
+    parser.add_argument("--sjasm", default="sjasm", help="SjASM 0.39j command or executable path")
+    toolchain = parser.add_mutually_exclusive_group()
+    toolchain.add_argument("--tool-prefix", default="m68k-elf-", help="GNU m68k command or path prefix")
+    toolchain.add_argument("--sgdk", type=Path, help="explicit SGDK-style tool directory")
+    args = parser.parse_args(argv)
+    if args.sgdk is not None:
+        args.sgdk = (ROOT / args.sgdk).resolve()
+    args.tool_prefix = project_command(args.tool_prefix)
+    args.sjasm = project_command(args.sjasm)
+    config = ["--config", args.config]
+    manifest = ["--manifest", args.manifest]
+    symbols = ["tools/check_symbol_consistency.py", "--asm-root", "asm", *config, *manifest]
+    tool_args = ["--sgdk", str(args.sgdk)] if args.sgdk is not None else ["--tool-prefix", args.tool_prefix]
+
+    try:
+        if args.command == "clean":
+            directory = ROOT / "build"
+            if directory.exists():
+                shutil.rmtree(directory)
+            return 0
+        if args.command == "public-check":
+            run(sys.executable, "-m", "unittest", "discover", "-s", "ci", "-p", "test_*.py")
+            python("ci/check_public.py")
+            python(*symbols)
+            return 0
+        if args.command == "check-symbols":
+            python(*symbols)
+            return 0
+        if args.command == "import-assets":
+            python("tools/import_local_assets.py", *config, *manifest)
+            python("tools/resource_pipeline.py", "extract", *config)
+            return 0
+
+        # Check dependencies before generating or overwriting build outputs.
+        sjasm = find_executable(args.sjasm)
+        if sjasm is None:
+            raise GnuToolchainError(f"SjASM 0.39j executable not found: {args.sjasm}")
+        if args.command != "assets":
+            if args.sgdk is not None:
+                GnuTools.from_sgdk(args.sgdk.resolve())
+            else:
+                GnuTools.from_prefix(args.tool_prefix)
+
+        (ROOT / "build/gas").mkdir(parents=True, exist_ok=True)
+        run(str(sjasm), "-q", "asm/system/z80_bootstrap.z80", "build/gas/z80_bootstrap.bin")
+        python("tools/resource_pipeline.py", "build", *config)
+        run(str(sjasm), "-q", "-i./", "asm/sound/z80_driver.z80", "build/gas/z80_driver.bin")
+        if args.command == "assets":
+            return 0
+
+        python(*symbols)
+        common = ["--accepted-root", "asm", "--direct-binary-resources",
+                  "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
+                  *manifest, "--require-no-bridge", "--offline", *tool_args, *config]
+        if args.command == "reloc":
+            python("tools/gas_build.py", *common, "--relocatable",
+                   "--pad-before", ".rom.interrupt_system.head=0x100",
+                   "--pad-before", ".rom.resource.main_rom_dpcm_sample_bank=0x100",
+                   "--rom-output", "build/gas/reloc/game-shifted.bin", "--output-dir", "build/gas/reloc")
+        else:
+            python("tools/gas_build.py", *common, "--bridge-report", "summary", "--no-external-provide",
+                   "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")
+            if args.command == "verify":
+                python("tools/audit_offline_build.py", *config, *manifest, "--rebuilt", args.rom_output)
+    except subprocess.CalledProcessError as error:
+        return error.returncode
+    except (OSError, GnuToolchainError) as error:
+        print(f"build: error: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

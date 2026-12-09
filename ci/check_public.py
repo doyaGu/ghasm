@@ -17,6 +17,7 @@ BINARY_SUFFIXES = {
     ".zip", ".7z", ".gz",
 }
 PATTERNS = {
+    "sibling tool checkout path": re.compile(rb"\.\.[/\\](?:tools|Tools)[/\\]"),
     "possible credential": re.compile(
         rb"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
         rb"|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{20,}"
@@ -61,7 +62,10 @@ def check_tracked_files(root: Path) -> tuple[int, list[str]]:
 def check_cli_imports(root: Path) -> list[str]:
     problems = []
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-    for path in sorted((root / "tools").glob("*.py")):
+    paths = sorted((root / "tools").glob("*.py"))
+    if (root / "build.py").is_file():
+        paths.insert(0, root / "build.py")
+    for path in paths:
         if path.name.startswith("_"):
             continue
         name = path.relative_to(root).as_posix()
