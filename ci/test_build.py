@@ -81,6 +81,60 @@ class BuildTest(unittest.TestCase):
         self.assertIn("__dpcm_bank_lma_raw = LOADADDR(.rom.code) + SIZEOF(.rom.code);", script)
         self.assertIn("(__dpcm_bank_lma_raw + 0x76EC - 1) >> 15", script)
         self.assertIn(".rom.resource.main_rom_dpcm_sample_bank __dpcm_bank_lma :", script)
+        self.assertNotIn(".rodata.golden_silver_scale_series", script)
+
+    def test_relocatable_linker_script_places_golden_silver_scale_series_before_dpcm_bank(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        from tools.gnu_toolchain import GnuModuleSpec, _group_linker_script
+
+        specs = (
+            GnuModuleSpec(
+                Path("gs.s"),
+                ".rom.final_stage_golden_silver_combat_family",
+                0x05F3B4,
+                0x00297E,
+            ),
+            GnuModuleSpec(
+                Path("sound.s"),
+                ".rom.resource.main_sound_bank_payload",
+                0x069128,
+                0x00F7EC,
+            ),
+            GnuModuleSpec(
+                Path("dpcm.s"),
+                ".rom.resource.main_rom_dpcm_sample_bank",
+                0x078914,
+                0x0076EC,
+            ),
+        )
+        script = _group_linker_script(specs, relocatable=True)
+        self.assertIn(
+            ".rodata.golden_silver_scale_series "
+            "(((LOADADDR(.rom.resource.main_sound_bank_payload) + "
+            "SIZEOF(.rom.resource.main_sound_bank_payload)) + 1) & ~1) :",
+            script,
+        )
+        self.assertIn(
+            'ASSERT((ADDR(.rodata.golden_silver_scale_series) & 1) == 0, '
+            '".rodata.golden_silver_scale_series must be word-aligned")',
+            script,
+        )
+        self.assertIn(
+            "ASSERT((ADDR(.rodata.golden_silver_scale_series) >> 17) == "
+            "((ADDR(.rodata.golden_silver_scale_series) + "
+            "SIZEOF(.rodata.golden_silver_scale_series) - 1) >> 17), "
+            '".rodata.golden_silver_scale_series crosses 128 KiB VDP DMA boundary")',
+            script,
+        )
+        self.assertIn(
+            "__dpcm_bank_lma_raw = LOADADDR(.rodata.golden_silver_scale_series) + "
+            "SIZEOF(.rodata.golden_silver_scale_series);",
+            script,
+        )
+        self.assertLess(
+            script.index(".rodata.golden_silver_scale_series"),
+            script.index("__dpcm_bank_lma_raw"),
+        )
 
     def test_failed_build_step_stops_later_steps(self):
         with mock.patch.object(build, "run", side_effect=subprocess.CalledProcessError(7, ["tool"])) as run:
