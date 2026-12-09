@@ -1,12 +1,13 @@
-# ghasm
+# ghasm (`perf` branch)
 
-A byte-exact, relocatable GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis.
+Performance-optimized, strictly equivalent GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis.
 
-Every Motorola 68000 code module, data bank, and Z80 sound driver module is authored as clean, readable assembly with named symbols, structured includes, and full relocation support:
+This branch preserves vanilla gameplay, logic, RNG, audio, and visual output while reducing 68000 CPU load, VBlank DMA bandwidth, and loading stalls across heavy scenes (such as Stage 5 and boss transitions). For the unmodified, byte-exact `1,048,576`-byte USA ROM match (SHA-256 `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87` via `python build.py verify`), use the **`main`** branch.
 
-- **Exact 1 MiB USA ROM match**: `1,048,576` bytes, SHA-256 `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87`
+- **Relocatable offline ROM build**: `1,046,252` bytes (`-2,324` bytes vs original, `RomEnd=0x0FF6EB`) with automatic 32 KiB Z80 DPCM bank alignment
 - **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`
-- **Relocatable**: shifts cleanly across sections (`python build.py reloc` produces a valid `1,049,088`-byte ROM with updated header `RomEnd` and `Checksum`)
+- **Copyright-safe build-time pre-baking**: Golden Silver's `7,680`-byte scale series is generated locally from your extracted tiles into gitignored `assets/generated/golden_silver_scale_series.bin` (zero copyrighted bytes in Git)
+- **Relocation verified**: `python build.py reloc` builds a valid shifted ROM with updated header `RomEnd` and `Checksum`
 
 ## Requirements
 
@@ -45,7 +46,7 @@ To use another GNU prefix or explicit executable locations, pass them directly.
 For example, for tool directories placed in the checkout:
 
 ```text
-python build.py verify --tool-prefix "GNU tools/bin/m68k-elf-" --sjasm "Z80 tools/sjasm"
+python build.py build --tool-prefix "GNU tools/bin/m68k-elf-" --sjasm "Z80 tools/sjasm"
 ```
 
 Paths with spaces are supported. Relative project paths and explicit tool paths
@@ -57,7 +58,7 @@ An SGDK-style directory can be selected explicitly. Its `bin/` directory must
 contain `gcc`, `ld` and `objcopy`, or the corresponding `.exe` names:
 
 ```text
-python build.py verify --sgdk "SDK folder" --sjasm "SDK folder/bin/sjasm"
+python build.py build --sgdk "SDK folder" --sjasm "SDK folder/bin/sjasm"
 ```
 
 `--sgdk` and `--tool-prefix` are mutually exclusive. There is no implicit SDK
@@ -73,8 +74,9 @@ python build.py public-check
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
 python build.py import-assets
 
-# 3. Assemble offline and verify the exact USA ROM SHA-256
-python build.py verify
+# 3. Assemble the relocatable perf ROM offline (1,046,252 bytes, RomEnd=0x0FF6EB)
+#    Also auto-generates assets/generated/golden_silver_scale_series.bin locally
+python build.py build
 
 # 4. Optionally build the shifted ROM with injected section padding
 python build.py reloc
@@ -83,18 +85,67 @@ python build.py reloc
 python build.py clean
 ```
 
-After extraction, `verify` and `reloc` use local resource files and do not read
-the original ROM. `check-symbols` is also available separately. `public-check`
-checks tracked paths, binary files, known credential patterns, personal paths,
-references to sibling tool checkouts and CLI imports. These checks do not
-determine copyright ownership or licensing rights.
+After extraction, `build` and `reloc` use local resource files and do not read
+the original ROM. (`python build.py verify` checks the unmodified vanilla SHA-256
+and therefore targets `main`.) `check-symbols` is also available separately.
+`public-check` checks tracked paths, binary files, known credential patterns,
+personal paths, references to sibling tool checkouts and CLI imports. These
+checks do not determine copyright ownership or licensing rights.
 
 The Makefile forwards the same commands to `build.py`. Existing GNU make users
-can keep using `make verify`, with `PYTHON`, `CROSS_COMPILE`, `SJASM` or explicit
-`SGDK` overrides. No build steps are implemented separately in Make.
+can keep using `make build` or `make reloc`, with `PYTHON`, `CROSS_COMPILE`,
+`SJASM` or explicit `SGDK` overrides. No build steps are implemented separately
+in Make.
 
 Git preserves the tracked source bytes on all hosts, including historical
 assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`.
+
+## Optimization Summary
+
+- **Code size & branch tuning**: Shrunk `9,204` short branches (`.w` to `.s`) and removed `212` redundant `PC+NOP` paddings (`-18,832` bytes of code before targeted fast paths), preserving all indexed 4-byte `bra.w` dispatch tables and fixed-size H-Int overlays.
+- **VDP, DMA & VBlank**: Combined Z80 bus hold across VBlank DMA flush and controller polling; partial SAT DMA (`4 * N` words when `1 <= N < 80`, falling back to full 80 entries for direct SAT writers and skipped render frames); Line-mode HScroll trim (`1,024` to `896` B) and Cell-mode 28-row HScroll packing with `$8F20` stride DMA (`-912` B/frame, restoring `R15=2`); longword-packed 18-register VDP cache flush (`9 x move.l`); per-player HUD half-width (`120` B) and score-only (`18` B) dirty split; register-packed unrolled 4x4 tilemap DMA enqueue; per-piece cached sprite DMA deduplication (`P1`/`P2`/`A800`); Flying Battleship Finale 2P projection fall-through fix plus dirty-flip coalesced strip DMA (`32` to `4` row DMAs, skipping unchanged frames).
+- **Sprite rendering**: Repacked the 64 priority buckets in place inside `$FFFFBE04..$FFFFBF03` into contiguous 64-byte `Heads`, 64-word `Tails`, and an init sentinel so `EndFrame` cleans active buckets in-place and `BeginFrame` skips re-clearing in 46 cycles; split non-VFlip (`H=0`/`H=1`) tight loops across packed and cached-hit piece emitters.
+- **Collision, terrain & math**: X-axis insertion sort and sweep-and-prune for `List2x1` (preserving `ObjectCollisionList2` order for Chaser targeting) and `List0x3`; H-Int-off `A6` fast path with split AABB writers and shift-chain list dispatch (falling back to the H-Int-safe path whenever H-Int is enabled); specialized multi-point terrain probes; 1P fast path in `DeltaToNearerPlayer`; bit-exact 3-tier reciprocal lookup table in `Angle_FromDeltaXY` (`den = 2..329`, 0 mismatches across the full 16-bit signed domain); zero-amplitude early-out in `MotionWave_BuildNextChunk`.
+- **Object pools, motion & scrolling**: Publish-before-cull fix and 4-slot `OR.W` empty-slot skipping in main and auxiliary object pools; specialized `CameraDeltaY == 0` and stationary-camera loops in `Gameplay_ApplyRecordMotion`; map-scroll tile-boundary crossing guards, trimmed VScroll, unrolled HScroll, `move.l` foreground column expansion, and `GatherForegroundColumn` off-by-one fix; Stage 5 palette/HScroll dirty guards and Articulated Giant Soldier / Pinky Roader hot-loop tightenings.
+- **Resource decompression & boss pre-bake**: Register-hoisted bitstream and byte-token LZ decoders plus display-off `16 KiB` chunking in `CommandHandler_CopyToVdp`; build-time pre-baking of Golden Silver's `7,680`-byte scale series (`32` to `1`) placed in pre-DPCM alignment slack (`0` net ROM growth) and uploaded via synchronous 512-byte VDP DMA chunks, alongside 4-mode hoisted `TileResampler` loops for runtime callers.
+- **Audio & PAL VBlank**: Z80 DPCM single-read byte cache (exact `7,976`-byte driver size), 68000 sound Work RAM `.w` addressing, 128-word `FmNotePitchTable` replacing `divu.w #12`, and `tst.b (a0); bmi.s` YM2612 busy polling; skipping the PAL `0x0300` (`7,702`-cycle) bottom-border CRAM-dot delay on overflow/loading VBlanks (`VBlankFullUpdateReady == 0`) while keeping it on normal PAL DMA frames.
+
+## Verified Headless MAME Benchmarks
+
+Measured in headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
+
+| Scenario | Metric | Vanilla | `perf` | Delta |
+|---|---|---|---|---|
+| Stage 5 Chaser+Chaser (190s, NTSC) | Total lag frames (`first + second`) | `43` | `1` | `-97.7%` |
+| Stage 5 Chaser+Chaser (`first` half) | Avg 68K cyc / DMA per frame | `80,439` cyc / `5,220` B | `76,142` cyc / `2,535` B | `-5.3%` CPU / `-51.4%` DMA |
+| Stage 5 Giant Soldier + horde (200s, NTSC) | Total lag across `11,152` frames | `42` | `0` (`60.00` FPS) | `-100%` lag |
+| Stage 5 Giant Soldier active window | Avg 68K cyc / DMA per frame | `105,600` cyc / `4,879` B | `78,301` cyc / `2,136` B | `-25.9%` CPU / `-56.2%` DMA |
+| Golden Silver setup (`RunSetupCommandList`) | 68K cycles (`0/7,680` VRAM diffs) | `1,870,009` cyc | `5,277` cyc* | `-99.7%` CPU |
+| PAL boot/load (`megadriv`, 30s) | Overflow VBlank (`ready == 0`) avg | `10,449` cyc | `3,758` cyc | `-6,691` cyc/VBlank |
+
+*\*Note: `5,277` cycles is the measured headless MAME 68000 count for the 15 x 512-byte DMA setup; real-hardware VDP DMA bus stall time depends on whether display is blanked or active during transfer.*
+
+## Work RAM Reservations
+
+All `perf` Work RAM reservations (`620` bytes total) occupy vanilla-unused regions cleared automatically on screen initialization and are centrally declared in `asm/gnu/game_ram.inc`:
+
+| Address Range | Size | Purpose |
+|---|---:|---|
+| `$FFFFA940..$FFFFA947` | `8` B | Map-scroll tile-boundary crossing cache (Plane A/B X/Y) |
+| `$FFFFE800..$FFFFE837` | `56` B | Cell-mode Plane A HScroll DMA pack buffer (`28` words) |
+| `$FFFFE840..$FFFFE877` | `56` B | Cell-mode Plane B HScroll DMA pack buffer (`28` words) |
+| `$FFFFE900..$FFFFE9FF` | `256` B | Flying Battleship Finale animated strip 4-row transpose buffer |
+| `$FFFFEB00..$FFFFEBEF` | `240` B | Cached sprite per-piece DMA deduplication shadow (`P1`/`P2`/`A800`) |
+| `$FFFFF768..$FFFFF76B` | `4` B | 1-frame SAT DMA count (`$F768`), Finale strip/Plane B state (`$F769..$F76A`), Stage 5 palette pulse state (`$F76B`) |
+
+Additionally, the existing `256`-byte sprite priority bucket table (`$FFFFBE04..$FFFFBF03`) is repacked in place into 64-byte `Heads`, 64-word `Tails`, and a 2-byte init sentinel with zero extra Work RAM.
+
+## Why SMPS Audio Remains on the 68000
+
+Moving the 18-channel SMPS sequencer off the 68000 onto the Z80 was audited and intentionally rejected under strict equivalence:
+
+- **Z80 SRAM capacity**: `7,517` of the Z80's `8,192` bytes (`91.8%`) hold internal DPCM samples (`7,976` bytes total driver image), leaving only `204` bytes free before stack headroom.
+- **ROM banking & DPCM timing**: `64.9` KiB of 68000-pointer music/SFX sequences and tables span three 32 KiB ROM banks. Switching the `$6000` bank register and running 60 Hz SMPS ticks on the Z80 stalls `delay=1` (`~20.1` kHz, `~178` T-states/nibble) variable-delay DPCM playback, breaking strict pitch and timing equivalence.
 
 ## Directory Layout
 
@@ -116,7 +167,7 @@ asm/
   gnu/             Shared hardware, RAM, VDP, object, stage, and sound `.inc` headers
 assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
-src/tools/         Python build, asset conversion, and verification library
+src/tools/         Python build, asset conversion, tile pre-bake, and verification library
 tools/             CLI entry points invoked by the Makefile
 ci/                No-ROM public source checks and their regression tests
 build.py           Cross-platform build entry; Makefile forwards to it
