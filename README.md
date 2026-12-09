@@ -153,17 +153,32 @@ Moving the 18-channel SMPS sequencer off the 68000 onto the Z80 was audited and 
 asm/
   system/          68000 vectors, ROM header, boot, VBlank/H-Int, Z80 bootstrap
   engine/          VDP DMA queue, sprite renderer, camera, map streaming, collision, text
-  game/            Game states, menus, HUD, player, mine-cart player, weapons, ending
-  stages/          Stage loaders and sequence controllers
-  objects/         Shared actor/boss families plus stage-exclusive subdirectories:
+  game/            Gameplay loop, state dispatcher, shared scene/ending logic, plus:
+    frontend/      Logos, attract/story, title/options/selection menus, game over
+    player/        Player, mine-cart player, linked players, poses, weapons, projectiles
+    hud/           Player HUD setup, controller, and window shadow rendering
+  stages/          Stage loaders and dispatch (`ancient_ruins`, `underground_mine`,
+                   `flying_battleship`, `roadway`, `spaceflight`, `dice_palace/`, `final_stage/`)
+  objects/         Actor and boss families organized by ownership:
     ancient_ruins/
-    dice_palace/
+    underground_mine/
     flying_battleship/
-    stage5/
+    dice_palace/
+    roadway/
     spaceflight/
     final_stage/
+    smash_daisaku/
+    shared/        Multi-stage actors, projectiles, effects, and formation helpers
   sound/           68000 sound runtime and Z80 PCM/FM/PSG driver
-  data/            Sprite mappings, palettes, resource lists, compressed bank wrappers
+  data/            Non-code ROM assets grouped by domain:
+    sprites/       Packed and cached sprite mappings and tile banks
+    palettes/      Scene, menu, story, and logo palettes
+    text/          Japanese/English text scripts, pointer tables, banner messages, font
+    commands/      Resource command lists for stages, menus, and story scenes
+    tables/        Object placements, appearance scripts, waveforms, attract inputs
+    graphics/      HUD tiles/portraits, logo geometry, sky streak graphics
+    compressed/    Compressed multi-stage graphics and map banks
+    padding/       Fixed ROM alignment padding blocks
   gnu/             Shared hardware, RAM, VDP, object, stage, and sound `.inc` headers
 assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
