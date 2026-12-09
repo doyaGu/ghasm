@@ -60,6 +60,7 @@
     .equ CommandBitstream_SeedSlotOffset, -2
     .equ CommandNibbles_VdpTileByteStride, 0x20
     .equ CommandDma_MaxChunkBytes, 0x200
+    .equ CommandDma_DisplayOffChunk, 0x4000
     .equ CommandDma_MaxTileChunk, 0x10
     .equ CommandDma_Pending, 1
 
@@ -154,13 +155,13 @@ ImmediateCommand_DecodeBitstreamToRam:
     move.w  (a1)+, d3
     moveq  #8, d2
     ror.w  d2, d3
+    bsr.w  CommandBuffer_Clear
+    lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
+ImmediateCommand_DecodeRamBlockLoop:
+    bsr.w  CommandBitstream_DecodeAndPack
+    dbra  d1, ImmediateCommand_DecodeRamBlockLoop
     move.w  d2, CommandBitCount.w
     move.w  d3, CommandBitReservoir.w
-    bsr.w  CommandBuffer_Clear
-ImmediateCommand_DecodeRamBlockLoop:
-    bsr.w  CommandBitstream_Decode
-    bsr.w  CommandNibbles_Pack
-    dbra  d1, ImmediateCommand_DecodeRamBlockLoop
     rts
 ImmediateCommand_DecodeBitstreamToVdp:
     movea.l  (a0)+, a1
@@ -172,13 +173,14 @@ ImmediateCommand_DecodeBitstreamToVdp:
     move.w  (a1)+, d3
     moveq  #8, d2
     ror.w  d2, d3
-    move.w  d2, CommandBitCount.w
-    move.w  d3, CommandBitReservoir.w
     bsr.w  CommandBuffer_Clear
+    lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
 ImmediateCommand_DecodeVdpBlockLoop:
-    bsr.w  CommandBitstream_Decode
+    bsr.w  CommandBitstream_DecodeCore
     bsr.w  CommandNibbles_WriteVdp
     dbra  d1, ImmediateCommand_DecodeVdpBlockLoop
+    move.w  d2, CommandBitCount.w
+    move.w  d3, CommandBitReservoir.w
     rts
 ImmediateCommand_DecodeByteTokensToRam:
     movea.l  (a0)+, a1
@@ -372,7 +374,10 @@ CommandHandler_CopyToVdp:
     movea.l  CommandSourceCursor.w, a2
     movea.w  CommandDestination.w, a3
     move.w  CommandRawByteCount.w, d0
+    btst  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
+    beq.s  CommandHandler_CopyVdpDisplayOffLoop
 CommandHandler_CopyVdpNextChunk:
+    moveq  #0, d1
     move.w  #CommandDma_MaxChunkBytes, d1
     cmp.w  d1, d0
     bge.s  CommandHandler_CopyVdpQueueChunk
@@ -385,35 +390,68 @@ CommandHandler_CopyVdpWait:
     sub.w  d1, d0
     bne.s  CommandHandler_CopyVdpNextChunk
     rts
+CommandHandler_CopyVdpDisplayOffLoop:
+    /* Display is off: lift the 512 B/frame cap to 16 KiB/frame while clamping
+       against the 128 KiB VDP DMA source wrap boundary. */
+    moveq  #0, d1
+    move.w  #CommandDma_DisplayOffChunk, d1
+    cmp.w  d1, d0
+    bge.s  CommandHandler_CopyVdpCheckBank
+    move.w  d0, d1
+CommandHandler_CopyVdpCheckBank:
+    move.l  a2, d7
+    andi.l  #0x1FFFF, d7
+    move.l  #0x20000, d6
+    sub.l  d7, d6
+    cmp.l  d6, d1
+    ble.s  CommandHandler_CopyVdpQueueFast
+    move.w  d6, d1
+CommandHandler_CopyVdpQueueFast:
+    bsr.w  CommandDmaQueue_EnqueueChunk
+CommandHandler_CopyVdpWaitFast:
+    tst.b  CommandDmaTransferPending.w
+    bne.s  CommandHandler_CopyVdpWaitFast
+    sub.w  d1, d0
+    bne.s  CommandHandler_CopyVdpDisplayOffLoop
+    rts
 CommandHandler_DecodeBitstreamToRam:
     movea.l  CommandSourceCursor.w, a1
     movea.l  CommandDestination.w, a2
     move.w  CommandTileCount.w, d0
     subq.w  #0x1, d0
+    move.w  CommandBitCount.w, d2
+    move.w  CommandBitReservoir.w, d3
+    lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
 CommandHandler_DecodeBitstreamRamLoop:
-    bsr.w  CommandBitstream_Decode
-    bsr.w  CommandNibbles_Pack
+    bsr.w  CommandBitstream_DecodeAndPack
     dbra  d0, CommandHandler_DecodeBitstreamRamLoop
+    move.w  d2, CommandBitCount.w
+    move.w  d3, CommandBitReservoir.w
     rts
 CommandHandler_DecodeBitstreamToVdp:
     movea.l  CommandSourceCursor.w, a1
     movea.l  CommandDestination.w, a3
     move.w  CommandTileCount.w, d0
+    move.w  CommandBitCount.w, d2
+    move.w  CommandBitReservoir.w, d3
+    lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
 CommandHandler_DecodeBitstreamVdpNextChunk:
     lea.l  CommandBitstreamDmaBuffer.w, a2
-    move.w  #CommandDma_MaxTileChunk, d2
-    cmp.w  d2, d0
+    moveq  #0, d1
+    move.w  #CommandDma_MaxTileChunk, d1
+    cmp.w  d1, d0
     bge.s  CommandHandler_DecodeBitstreamVdpChunkSizeReady
-    move.w  d0, d2
+    move.w  d0, d1
 CommandHandler_DecodeBitstreamVdpChunkSizeReady:
-    move.w  d2, d1
+    sub.w  d1, d0
+    swap  d0
+    move.w  d1, d0
+    subq.w  #0x1, d0
     asl.w  #0x5, d1
-    sub.w  d2, d0
-    subq.w  #0x1, d2
 CommandHandler_DecodeBitstreamVdpChunkLoop:
-    bsr.w  CommandBitstream_Decode
-    bsr.w  CommandNibbles_Pack
-    dbra  d2, CommandHandler_DecodeBitstreamVdpChunkLoop
+    bsr.w  CommandBitstream_DecodeAndPack
+    dbra  d0, CommandHandler_DecodeBitstreamVdpChunkLoop
+    swap  d0
     tst.w  d0
     beq.s  CommandHandler_DecodeBitstreamVdpFinalChunk
     lea.l  CommandBitstreamDmaBuffer.w, a2
@@ -428,6 +466,8 @@ CommandHandler_DecodeBitstreamVdpFinalChunk:
 CommandHandler_DecodeBitstreamVdpWaitFinal:
     tst.b  CommandDmaTransferPending.w
     bne.s  CommandHandler_DecodeBitstreamVdpWaitFinal
+    move.w  d2, CommandBitCount.w
+    move.w  d3, CommandBitReservoir.w
     rts
 CommandHandler_DecodeByteTokensToRam:
     movea.l  CommandSourceCursor.w, a1
@@ -476,50 +516,23 @@ CommandByteTokens_FillBuffer:
     move.w  a2, d4
     addi.w  #CommandByteTokens_BlockSizeBytes, d4
 CommandByteTokens_FillBufferLoop:
-    bsr.s  CommandByteTokens_DecodeToken
+    move.b  (a1)+, d5
+    bmi.s  CommandByteTokens_CopyBackReference
+    cmpi.b  #0x40, d5
+    bcc.s  CommandByteTokens_PairOrAltRepeat
+    cmpi.b  #0x20, d5
+    bcc.s  CommandByteTokens_RepeatByte
+    /* 0x00..0x1F: literal byte run (1..32 bytes). */
+    andi.w  #0x1F, d5
+CommandByteTokens_CopyLiteralsLoop:
+    move.b  (a1)+, (a2)+
+    dbra  d5, CommandByteTokens_CopyLiteralsLoop
     cmpa.l  a4, a1
     bcc.s  CommandByteTokens_FillBufferReturn
     cmp.w  a2, d4
     bhi.s  CommandByteTokens_FillBufferLoop
 CommandByteTokens_FillBufferReturn:
     movem.l  (a7)+, d4-d7/a5
-    rts
-CommandByteTokens_DecodeToken:
-    move.b  (a1)+, d5
-    bmi.s  CommandByteTokens_CopyBackReference
-    btst  #0x5, d5
-    bne.s  CommandByteTokens_SelectRepeatMode
-    btst  #0x6, d5
-    beq.s  CommandByteTokens_CopyLiterals
-    bra.s  CommandByteTokens_RepeatPair
-CommandByteTokens_SelectRepeatMode:
-    btst  #0x6, d5
-    bne.s  CommandByteTokens_RepeatByteAndLiteral
-    andi.w  #0x1F, d5
-    addq.w  #0x1, d5
-    move.b  (a1)+, d6
-CommandByteTokens_RepeatByteLoop:
-    move.b  d6, (a2)+
-    dbra  d5, CommandByteTokens_RepeatByteLoop
-    rts
-CommandByteTokens_RepeatPair:
-    andi.w  #0x1F, d5
-    addq.w  #0x1, d5
-    move.b  (a1)+, d6
-    move.b  (a1)+, d7
-CommandByteTokens_RepeatPairLoop:
-    move.b  d6, (a2)+
-    move.b  d7, (a2)+
-    dbra  d5, CommandByteTokens_RepeatPairLoop
-    rts
-CommandByteTokens_RepeatByteAndLiteral:
-    andi.w  #0x1F, d5
-    addq.w  #0x1, d5
-    move.b  (a1)+, d6
-CommandByteTokens_RepeatByteAndLiteralLoop:
-    move.b  d6, (a2)+
-    move.b  (a1)+, (a2)+
-    dbra  d5, CommandByteTokens_RepeatByteAndLiteralLoop
     rts
 CommandByteTokens_CopyBackReference:
     move.b  d5, d6
@@ -535,13 +548,42 @@ CommandByteTokens_CopyBackReference:
 CommandByteTokens_CopyBackReferenceLoop:
     move.b  (a5)+, (a2)+
     dbra  d5, CommandByteTokens_CopyBackReferenceLoop
+CommandByteTokens_CheckContinue:
+    cmpa.l  a4, a1
+    bcc.s  CommandByteTokens_FillBufferReturn
+    cmp.w  a2, d4
+    bhi.s  CommandByteTokens_FillBufferLoop
+    movem.l  (a7)+, d4-d7/a5
     rts
-CommandByteTokens_CopyLiterals:
+CommandByteTokens_RepeatByte:
     andi.w  #0x1F, d5
-CommandByteTokens_CopyLiteralsLoop:
+    addq.w  #0x1, d5
+    move.b  (a1)+, d6
+CommandByteTokens_RepeatByteLoop:
+    move.b  d6, (a2)+
+    dbra  d5, CommandByteTokens_RepeatByteLoop
+    bra.s  CommandByteTokens_CheckContinue
+CommandByteTokens_PairOrAltRepeat:
+    cmpi.b  #0x60, d5
+    bcc.s  CommandByteTokens_RepeatByteAndLiteral
+    andi.w  #0x1F, d5
+    addq.w  #0x1, d5
+    move.b  (a1)+, d6
+    move.b  (a1)+, d7
+CommandByteTokens_RepeatPairLoop:
+    move.b  d6, (a2)+
+    move.b  d7, (a2)+
+    dbra  d5, CommandByteTokens_RepeatPairLoop
+    bra.s  CommandByteTokens_CheckContinue
+CommandByteTokens_RepeatByteAndLiteral:
+    andi.w  #0x1F, d5
+    addq.w  #0x1, d5
+    move.b  (a1)+, d6
+CommandByteTokens_RepeatByteAndLiteralLoop:
+    move.b  d6, (a2)+
     move.b  (a1)+, (a2)+
-    dbra  d5, CommandByteTokens_CopyLiteralsLoop
-    rts
+    dbra  d5, CommandByteTokens_RepeatByteAndLiteralLoop
+    bra.s  CommandByteTokens_CheckContinue
 
 CommandBuffer_Clear:
     lea.l  CommandDecodeWorkBuffer.w, a5
@@ -552,15 +594,52 @@ CommandBuffer_ClearLoop:
     dbra  d7, CommandBuffer_ClearLoop
     rts
 
-CommandBitstream_Decode:
-    /* A1 = refill cursor; preserve D2-D7/A4-A5. Expand at least 64 nibble words,
-     * retaining future marker writes beyond B480 and between tile calls.
-     * Pack consumes only the first 64 words. No stream/marker/run bounds checks. */
-    movem.l  d2-d7/a4-a5, -(a7)
-    move.w  CommandBitCount.w, d2
-    move.w  CommandBitReservoir.w, d3
+CommandBitstream_DecodeAndPack:
+    bsr.s  CommandBitstream_DecodeCore
+CommandNibbles_Pack:
     lea.l  CommandDecodeWorkBuffer.w, a5
-    lea.l  CommandBitstream_OutputBoundaryOffset(a5), a4
+    moveq  #3, d6
+CommandNibbles_PackLoop:
+    move.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    swap  d7
+    move.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    move.l  d7, (a2)+
+    move.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    swap  d7
+    move.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    move.l  d7, (a2)+
+    dbra  d6, CommandNibbles_PackLoop
+    rts
+
+CommandBitstream_DecodeCore:
+    /* Callers keep D2=BitCount, D3=BitReservoir, A4=CommandDecodeWorkBuffer+$80
+     * live across tiles, eliminating per-tile 8-reg MOVEM and RAM reloads.
+     * Preserves D0, D1, A0, A2, A3, A4, A6; updates A1, D2, D3; trashes D4-D7/A5. */
+    lea.l  CommandDecodeWorkBuffer.w, a5
 CommandBitstream_DecodeNextGroup:
     subq.w  #0x5, d2
     bgt.s  CommandBitstream_HaveFiveBits
@@ -710,46 +789,21 @@ CommandBitstream_ExpandRun:
 CommandBitstream_ExpandRunLoop:
     move.w  (a5), d7
     bpl.s  CommandBitstream_StoreRunValue
-    move.w  d7, d5
-    move.b  d5, d4
+    move.b  d7, d4
 CommandBitstream_StoreRunValue:
     move.w  d4, (a5)+
     dbra  d6, CommandBitstream_ExpandRunLoop
 CommandBitstream_CheckOutputComplete:
     cmpa.l  a4, a5
     bcs.w  CommandBitstream_DecodeNextGroup
-    move.w  d2, CommandBitCount.w
-    move.w  d3, CommandBitReservoir.w
-    movem.l  (a7)+, d2-d7/a4-a5
-    rts
-CommandNibbles_Pack:
-    lea.l  CommandDecodeWorkBuffer.w, a5
-    moveq  #7, d6
-CommandNibbles_PackLoop:
-    move.w  (a5)+, d7
-    lsl.w  #0x4, d7
-    add.w  (a5)+, d7
-    lsl.w  #0x4, d7
-    add.w  (a5)+, d7
-    lsl.w  #0x4, d7
-    add.w  (a5)+, d7
-    swap  d7
-    move.w  (a5)+, d7
-    lsl.w  #0x4, d7
-    add.w  (a5)+, d7
-    lsl.w  #0x4, d7
-    add.w  (a5)+, d7
-    lsl.w  #0x4, d7
-    add.w  (a5)+, d7
-    move.l  d7, (a2)+
-    dbra  d6, CommandNibbles_PackLoop
     rts
 
 CommandNibbles_WriteVdp:
-    lea.l  VDP_Control.l, a4
+    /* Uses A2 for VDP_Control/VDP_Data so A4 ($FFFFB480) stays live across tiles. */
+    lea.l  VDP_Control.l, a2
     move.w  sr, -(a7)
     move.w  #0x2700, sr
-    move.w  #VDP_AutoIncrement_2, (a4)
+    move.w  #VDP_AutoIncrement_2, (a2)
     moveq  #0, d7
     move.l  a3, d6
     move.w  d6, d7
@@ -757,11 +811,11 @@ CommandNibbles_WriteVdp:
     lsr.w  #0x2, d7
     ori.w  #VDP_CommandFirstWord_Write, d7
     swap  d7
-    move.l  d7, (a4)
+    move.l  d7, (a2)
     lea.l  CommandNibbles_VdpTileByteStride(a3), a3
-    lea.l  VDP_Data.l, a4
+    lea.l  VDP_Data.l, a2
     lea.l  CommandDecodeWorkBuffer.w, a5
-    moveq  #7, d6
+    moveq  #3, d6
 CommandNibbles_WriteVdpLoop:
     move.w  (a5)+, d7
     lsl.w  #0x4, d7
@@ -778,7 +832,23 @@ CommandNibbles_WriteVdpLoop:
     add.w  (a5)+, d7
     lsl.w  #0x4, d7
     add.w  (a5)+, d7
-    move.l  d7, (a4)
+    move.l  d7, (a2)
+    move.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    swap  d7
+    move.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    lsl.w  #0x4, d7
+    add.w  (a5)+, d7
+    move.l  d7, (a2)
     dbra  d6, CommandNibbles_WriteVdpLoop
     move.w  (a7)+, sr
     rts
