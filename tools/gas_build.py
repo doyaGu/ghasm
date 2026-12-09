@@ -139,7 +139,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="link developer-resource modules as bounded GNU binary inputs",
     )
-    parser.add_argument("--sgdk", type=Path, default=Path("../tools/sgdk211"))
+    toolchain = parser.add_mutually_exclusive_group()
+    toolchain.add_argument("--sgdk", type=Path, default=Path("../tools/sgdk211"))
+    toolchain.add_argument(
+        "--tool-prefix",
+        help="GNU m68k executable prefix on PATH or a path prefix, such as m68k-elf-",
+    )
     parser.add_argument("--config", type=Path, default=Path("config/rom.toml"))
     parser.add_argument(
         "--manifest",
@@ -372,8 +377,13 @@ def main(argv: list[str] | None = None) -> int:
         allow_external_provide = not (
             args.no_external_provide or args.relocatable or args.require_no_bridge
         )
+        tools = (
+            GnuTools.from_prefix(args.tool_prefix)
+            if args.tool_prefix is not None
+            else GnuTools.from_sgdk(args.sgdk.resolve())
+        )
         results = build_modules(
-            tools=GnuTools.from_sgdk(args.sgdk.resolve()),
+            tools=tools,
             specs=specs,
             output_dir=args.output_dir,
             output_name=(
@@ -425,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
                     )
         if args.rom_output is not None:
             linked_rom = extract_linked_binary(
-                tools=GnuTools.from_sgdk(args.sgdk.resolve()),
+                tools=tools,
                 elf=results[0].elf_path,
                 output=args.rom_output,
             )

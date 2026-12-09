@@ -4,11 +4,17 @@ PYTHON ?= python3
 ROM_CONFIG ?= config/rom.toml
 SEGMENTS ?= config/segments.toml
 REBUILT_ROM ?= build/gas/game.bin
-SGDK ?= ../tools/sgdk211
-SJASM ?= $(SGDK)/bin/sjasm.exe
-M68K_NM ?= $(SGDK)/bin/nm.exe
+CROSS_COMPILE ?= m68k-elf-
+SJASM ?= sjasm
+SGDK ?=
 
-.PHONY: help import-assets assets build verify reloc check-symbols clean
+ifneq ($(strip $(SGDK)),)
+TOOLCHAIN_ARGS = --sgdk "$(SGDK)"
+else
+TOOLCHAIN_ARGS = --tool-prefix "$(CROSS_COMPILE)"
+endif
+
+.PHONY: help import-assets assets build verify reloc public-check check-symbols clean
 
 help:
 	@echo "ghasm - Gunstar Heroes (USA) M68K/Z80 Disassembly"
@@ -19,6 +25,7 @@ help:
 	@echo "  make verify          build and verify exact USA ROM SHA-256"
 	@echo "  make reloc           build and verify shifted relocatable ROM"
 	@echo "  make check-symbols   verify symbol declarations (no ROM required)"
+	@echo "  make public-check    check tracked files, CLI imports and symbols (no ROM required)"
 	@echo "  make clean           remove build/ output directory"
 
 import-assets:
@@ -38,7 +45,7 @@ build: assets check-symbols
 		--manifest $(SEGMENTS) --bridge-report summary --require-no-bridge \
 		--no-external-provide \
 		--rom-output $(REBUILT_ROM) --offline \
-		--output-dir build/gas/offline --sgdk "$(SGDK)" --config $(ROM_CONFIG)
+		--output-dir build/gas/offline $(TOOLCHAIN_ARGS) --config $(ROM_CONFIG)
 
 verify: build
 	"$(PYTHON)" tools/audit_offline_build.py --config $(ROM_CONFIG) \
@@ -52,7 +59,12 @@ reloc: assets check-symbols
 		--pad-before .rom.interrupt_system.head=0x100 \
 		--pad-before .rom.resource.main_rom_dpcm_sample_bank=0x100 \
 		--rom-output build/gas/reloc/game-shifted.bin \
-		--output-dir build/gas/reloc --sgdk "$(SGDK)" --config $(ROM_CONFIG)
+		--output-dir build/gas/reloc $(TOOLCHAIN_ARGS) --config $(ROM_CONFIG)
+
+public-check:
+	"$(PYTHON)" -m unittest discover -s ci -p 'test_*.py'
+	"$(PYTHON)" ci/check_public.py
+	$(MAKE) check-symbols PYTHON="$(PYTHON)"
 
 check-symbols:
 	"$(PYTHON)" tools/check_symbol_consistency.py --asm-root asm \

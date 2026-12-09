@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 import shlex
+import shutil
 import struct
 import subprocess
 
@@ -24,11 +25,23 @@ class GnuToolchainError(ValueError):
 
 @dataclass(frozen=True)
 class GnuTools:
-    """Programs supplied by an SGDK installation."""
+    """GNU m68k programs discovered by prefix or SGDK installation."""
 
     gcc: Path
     ld: Path
     objcopy: Path
+
+    @classmethod
+    def from_prefix(cls, prefix: str) -> "GnuTools":
+        """Find prefixed executables on PATH, or through a path prefix."""
+        names = tuple(prefix + name for name in ("gcc", "ld", "objcopy"))
+        found = tuple(shutil.which(name) for name in names)
+        missing = [name for name, path in zip(names, found) if path is None]
+        if missing:
+            raise GnuToolchainError(
+                "GNU m68k toolchain is incomplete; missing: " + ", ".join(missing)
+            )
+        return cls(*(Path(path).resolve() for path in found if path is not None))
 
     @classmethod
     def from_sgdk(cls, root: Path) -> "GnuTools":

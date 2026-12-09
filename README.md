@@ -11,31 +11,67 @@ Every Motorola 68000 code module, data bank, and Z80 sound driver module is auth
 ## Requirements
 
 - **Python 3.11+** (standard library only; no third-party Python packages required)
-- **GNU M68K toolchain (`m68k-elf` / SGDK)** and **SjASM** (default `SGDK=../tools/sgdk211`, override with `SGDK=/path/to/sgdk`)
-- **A legally obtained USA ROM**: place it at `rom/Gunstar Heroes (USA).md` (MD5/SHA-256 verified against `config/rom.toml`)
+- **GNU make** and **Git** (Git is needed for the public source checks)
+- **GNU m68k ELF tools**: `m68k-elf-gcc`, `m68k-elf-ld` and `m68k-elf-objcopy` on `PATH`
+- **SjASM 0.39j**: `sjasm` on `PATH`; SjASMPlus is a different assembler
+- **A legally obtained USA ROM**: place it at `rom/Gunstar Heroes (USA).md`; its SHA-256 is verified against `config/rom.toml`
+
+The local build is verified on macOS with `m68k-elf-gcc 16.2.0` and SjASM 0.39j.
+The public CI checks run with Python 3.11 without a ROM or cross-compiler.
+
+## Toolchain configuration
+
+Install the tools above and add their executable directories to `PATH`:
+
+```sh
+export PATH="/path/to/m68k/bin:/path/to/sjasm/bin:$PATH"
+m68k-elf-gcc --version
+command -v m68k-elf-ld m68k-elf-objcopy sjasm
+```
+
+To use another GNU prefix or explicit executable locations:
+
+```sh
+make verify CROSS_COMPILE="/path/to/toolchain/bin/m68k-elf-" SJASM="/path/to/sjasm"
+```
+
+An existing SGDK-style installation remains supported. Its `bin/` directory
+must contain `gcc`, `ld` and `objcopy`, or all three names with `.exe` suffixes.
+Set the SjASM path separately when it is not on `PATH`:
+
+```sh
+make verify SGDK="/path/to/sgdk" SJASM="/path/to/sgdk/bin/sjasm.exe"
+```
+
+`SGDK` selects the directory layout instead of `CROSS_COMPILE`. Executable names
+and paths are passed as individual arguments, so installation paths may contain
+spaces. Use the actual SjASM filename for your platform.
 
 ## Quickstart
 
 ```sh
-# 1. One-time local extraction of copyrighted graphics, audio, maps, and text
+# 1. Check the public source tree without a ROM or cross-compiler
+make public-check
+
+# 2. Place your USA ROM at rom/Gunstar Heroes (USA).md, then extract local assets
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
 make import-assets
 
-# 2. Assemble and link the exact ROM offline (no longer reads rom/)
-make build
-
-# 3. Build and verify the exact USA ROM SHA-256
+# 3. Assemble offline and verify the exact USA ROM SHA-256
 make verify
 
-# 4. Verify full-ROM relocatability with injected section padding
+# 4. Optionally build the shifted ROM with injected section padding
 make reloc
 
-# 5. Verify symbol declarations without needing a ROM or local assets
-make check-symbols
-
-# 6. Remove build/ outputs
+# 5. Remove build/ outputs
 make clean
 ```
+
+After extraction, `make verify` and `make reloc` use local resource files and
+do not read the original ROM. `make check-symbols` remains available as a
+standalone symbol check. `make public-check` additionally checks tracked paths,
+binary files, known credential patterns, personal paths and CLI imports. These
+checks do not determine copyright ownership or licensing rights.
 
 ## Directory Layout
 
@@ -59,8 +95,17 @@ assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
 src/tools/         Python build, asset conversion, and verification library
 tools/             CLI entry points invoked by the Makefile
+ci/                No-ROM public source checks and their regression tests
 ```
 
 ## Legal / Copyright Notice
 
-This repository contains **no copyrighted ROM data, artwork, level data, or audio** from *Gunstar Heroes* (SEGA / Treasure, 1993). All commercial binary data is gitignored; you must supply your own legally obtained USA ROM image to extract local assets and build the ROM.
+The repository does not distribute the original ROM or the graphics, maps,
+text and audio files extracted from it. The assembly is a reconstruction of
+the original game. You must supply your own legally obtained USA ROM to
+extract local assets and build it.
+
+See [NOTICE.md](NOTICE.md) for the distinction between original tooling,
+reconstructed game source and local commercial resources. Original Python tools
+in `src/tools/`, `tools/` and `ci/` use the [MIT license](LICENSE.tools). This
+license does not cover the assembly reconstruction or original game materials.

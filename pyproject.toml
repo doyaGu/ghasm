@@ -8,6 +8,10 @@ version = "1.0.0"
 description = "Byte-exact GNU M68K + SjASM disassembly of Gunstar Heroes (USA)"
 requires-python = ">=3.11"
 dependencies = []
+license = { text = "MIT for original Python tools only; see LICENSE.tools and NOTICE.md. Reconstructed game source is excluded." }
+
+[tool.setuptools]
+license-files = ["LICENSE.tools", "NOTICE.md"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

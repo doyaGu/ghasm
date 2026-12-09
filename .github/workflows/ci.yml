@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  symbols:
-    name: Symbol Consistency (Python 3.11)
+  public-checks:
+    name: Public repository checks (Python 3.11)
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -25,5 +25,5 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run symbol consistency check
-        run: make check-symbols PYTHON=python
+      - name: Run public repository checks
+        run: make public-check PYTHON=python
