@@ -33,6 +33,7 @@
     .global MapCollision_QueryClass
     .global MapCollision_ResolveSurfaceOffset
     .global MapCollision_SurfaceApplyFrameParityY
+    .global MapCollision_FlipTransformTable
 
     .include "../gnu/game_ram.inc"
 
@@ -46,7 +47,7 @@
  */
 MapCollision_QueryPointPreserveCoordinates:
     movem.l  d0-d1/a0, -(a7)
-    jsr  MapCollision_QueryPoint(pc)
+    bsr.s  MapCollision_QueryPoint
     movem.l  (a7)+, d0-d1/a0
     rts
 /*
@@ -72,15 +73,17 @@ MapCollision_ReadCell:
     move.w  (a0, d0.w), d0
     move.w  d0, d1
     andi.w  #0x7FF, d0
-    lea.l  SceneMap_CollisionAttributes.l, a0 /* collision type by tile index */
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0 /* collision type by tile index */
     clr.w  d2
     move.b  (a0, d0.w), d2
     beq.s  MapCollision_QueryPointReturn
+    andi.w  #0x1800, d1
+    beq.s  MapCollision_FlipLookup
     lsr.w  #0x6, d1
     and.w  d2, d1
-    andi.w  #0x60, d1
     lsr.w  #0x2, d1
     eor.w  d1, d2
+MapCollision_FlipLookup:
     move.b  MapCollision_FlipTransformTable(pc, d2.w), d2
 MapCollision_QueryPointReturn:
     rts
@@ -104,7 +107,7 @@ MapCollision_FlipTransformTable:
  * 8x8 cell of an aligned 16x16 group. This is not a separate tile-map format. */
 MapCollision_Query16x16PointPreserveCoordinates:
     movem.l  d0-d1/a0, -(a7)
-    jsr  MapCollision_Query16x16Point(pc)
+    bsr.s  MapCollision_Query16x16Point
     movem.l  (a7)+, d0-d1/a0
     rts
 MapCollision_Query16x16Point:
@@ -289,7 +292,7 @@ MapCollision_LowBit2SetReturn:
  */
 MapCollision_TestClassPreserveCoordinateWords:
     movem.w  d0-d1, -(a7)
-    jsr  MapCollision_QueryClass(pc)
+    bsr.s  MapCollision_QueryClass
     movem.w  (a7)+, d0-d1
     rts
 /*
@@ -313,7 +316,7 @@ MapCollision_QueryClass:
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
     move.w  (a0, d0.w), d0
     andi.w  #0x7FF, d0
-    lea.l  SceneMap_CollisionAttributes.l, a0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
     clr.w  d1
     move.b  (a0, d0.w), d1
     beq.s  MapCollision_QueryClassReturn

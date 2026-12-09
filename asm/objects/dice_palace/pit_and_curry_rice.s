@@ -1133,21 +1133,22 @@ CurryRice_DriveFollowers:
  * @evidence Confirmed
  */
 MoveRecordsWithLeader:
-    movea.w  FormationTranslation_AnchorRecord(a5), a0
+    move.w  FormationTranslation_AnchorRecord(a5), d3
+    movea.w  d3, a0
     move.w  recScreenX(a0), d0
     sub.w  FormationTranslation_OffsetX(a0), d0
     move.w  recScreenY(a0), d1
     sub.w  FormationTranslation_OffsetY(a0), d1
     movea.w  a5, a0
 CurryRice_MoveLinkedRecordsLoop:
-    cmpa.w  FormationTranslation_AnchorRecord(a5), a0
+    cmp.w  a0, d3
     beq.s  CurryRice_MoveLinkedRecordsAdvance
     move.w  d0, d2
-    move.w  d1, d3
     add.w  FormationTranslation_OffsetX(a0), d2
     move.w  d2, recScreenX(a0)
-    add.w  FormationTranslation_OffsetY(a0), d3
-    move.w  d3, recScreenY(a0)
+    move.w  d1, d2
+    add.w  FormationTranslation_OffsetY(a0), d2
+    move.w  d2, recScreenY(a0)
 CurryRice_MoveLinkedRecordsAdvance:
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, CurryRice_MoveLinkedRecordsLoop

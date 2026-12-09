@@ -164,7 +164,6 @@ Gameplay_CheckInactivePlayers:
  * low player bit is set. Fade-in/out frames with nonzero step skip these tests.
  */
 Gameplay_RunPipeline:
-    bsr.w  Gameplay_FrameHook_NoOp
     bsr.w  Gameplay_ApplyRecordMotion
     jsr  SceneScroll_IntegrateCoordinates.l
     jsr  ObjectCollision_RunFrame.l
@@ -334,9 +333,9 @@ Gameplay_ApplyRecordMotion.active:
     beq.w  Gameplay_ApplyRecordMotion.no_camera_delta
 
 Gameplay_ApplyRecordMotion.camera_moved:
-    move.b  #RecControl_ApplyMotionXBit, d5
-    move.b  #RecControl_ApplyMotionYBit, d6
-    move.b  #RecControl_CameraLinkedBit, d7
+    moveq  #RecControl_ApplyMotionXBit, d5
+    moveq  #RecControl_ApplyMotionYBit, d6
+    moveq  #RecControl_CameraLinkedBit, d7
 
 /*
  * Fixed P1/P2 records receive clamped velocity plus optional linked
@@ -382,27 +381,99 @@ Gameplay_ApplyRecordMotion.list:
     beq.s  Gameplay_ApplyRecordMotion.return
     subq.w  #0x1, d4
     lea.l  ActiveRecordList.w, a4
-Gameplay_ApplyRecordMotion.list_loop:
+    tst.w  d1
+    bne.s  Gameplay_ApplyRecordMotion.xy_setup
+
+/*
+ * Horizontal-only camera scroll (CameraDeltaY == 0): pre-fold -CameraDeltaX
+ * into the high word of D1 and fast-path records with MotionX|MotionY|CameraLinked.
+ */
+    move.w  d0, d1
+    neg.w  d1
+    swap  d1
+    clr.w  d1
+    moveq  #(1<<RecControl_ApplyMotionXBit)|(1<<RecControl_ApplyMotionYBit)|(1<<RecControl_CameraLinkedBit), d7
+Gameplay_ApplyRecordMotion.xonly_loop:
     movea.w  (a4)+, a5
     move.b  recRenderState(a5), d2
-    beq.s  Gameplay_ApplyRecordMotion.list_next
-    btst  d5, d2
-    beq.s  Gameplay_ApplyRecordMotion.list_y
+    and.b  d7, d2
+    beq.s  Gameplay_ApplyRecordMotion.xonly_next
+    cmp.b  d7, d2
+    bne.s  Gameplay_ApplyRecordMotion.xonly_slow
     move.l  recMotionX(a5), d3
+    add.l  d1, d3
     add.l  d3, recScreenX(a5)
-Gameplay_ApplyRecordMotion.list_y:
-    btst  d6, d2
-    beq.s  Gameplay_ApplyRecordMotion.list_camera
     move.l  recMotionY(a5), d3
     add.l  d3, recScreenY(a5)
-Gameplay_ApplyRecordMotion.list_camera:
-    btst  d7, d2
-    beq.s  Gameplay_ApplyRecordMotion.list_next
+Gameplay_ApplyRecordMotion.xonly_next:
+    dbra  d4, Gameplay_ApplyRecordMotion.xonly_loop
+Gameplay_ApplyRecordMotion.return:
+    rts
+
+Gameplay_ApplyRecordMotion.xonly_slow:
+    btst  d5, d2
+    beq.s  Gameplay_ApplyRecordMotion.xonly_slow_y
+    move.l  recMotionX(a5), d3
+    add.l  d3, recScreenX(a5)
+Gameplay_ApplyRecordMotion.xonly_slow_y:
+    btst  d6, d2
+    beq.s  Gameplay_ApplyRecordMotion.xonly_slow_cam
+    move.l  recMotionY(a5), d3
+    add.l  d3, recScreenY(a5)
+Gameplay_ApplyRecordMotion.xonly_slow_cam:
+    lsr.b  #0x1, d2
+    bcc.s  Gameplay_ApplyRecordMotion.xonly_next
+    sub.w  d0, recScreenX(a5)
+    dbra  d4, Gameplay_ApplyRecordMotion.xonly_loop
+    rts
+
+/*
+ * Full 2D camera scroll (CameraDeltaY != 0): pre-fold both -CameraDeltaX and
+ * -CameraDeltaY into high words of D5/D6 for the common all-3-bits fast path.
+ */
+Gameplay_ApplyRecordMotion.xy_setup:
+    move.w  d0, d5
+    neg.w  d5
+    swap  d5
+    clr.w  d5
+    move.w  d1, d6
+    neg.w  d6
+    swap  d6
+    clr.w  d6
+    moveq  #(1<<RecControl_ApplyMotionXBit)|(1<<RecControl_ApplyMotionYBit)|(1<<RecControl_CameraLinkedBit), d7
+Gameplay_ApplyRecordMotion.xy_loop:
+    movea.w  (a4)+, a5
+    move.b  recRenderState(a5), d2
+    and.b  d7, d2
+    beq.s  Gameplay_ApplyRecordMotion.xy_next
+    cmp.b  d7, d2
+    bne.s  Gameplay_ApplyRecordMotion.xy_slow
+    move.l  recMotionX(a5), d3
+    add.l  d5, d3
+    add.l  d3, recScreenX(a5)
+    move.l  recMotionY(a5), d3
+    add.l  d6, d3
+    add.l  d3, recScreenY(a5)
+Gameplay_ApplyRecordMotion.xy_next:
+    dbra  d4, Gameplay_ApplyRecordMotion.xy_loop
+    rts
+
+Gameplay_ApplyRecordMotion.xy_slow:
+    btst  #RecControl_ApplyMotionXBit, d2
+    beq.s  Gameplay_ApplyRecordMotion.xy_slow_y
+    move.l  recMotionX(a5), d3
+    add.l  d3, recScreenX(a5)
+Gameplay_ApplyRecordMotion.xy_slow_y:
+    btst  #RecControl_ApplyMotionYBit, d2
+    beq.s  Gameplay_ApplyRecordMotion.xy_slow_cam
+    move.l  recMotionY(a5), d3
+    add.l  d3, recScreenY(a5)
+Gameplay_ApplyRecordMotion.xy_slow_cam:
+    lsr.b  #0x1, d2
+    bcc.s  Gameplay_ApplyRecordMotion.xy_next
     sub.w  d0, recScreenX(a5)
     sub.w  d1, recScreenY(a5)
-Gameplay_ApplyRecordMotion.list_next:
-    dbra  d4, Gameplay_ApplyRecordMotion.list_loop
-Gameplay_ApplyRecordMotion.return:
+    dbra  d4, Gameplay_ApplyRecordMotion.xy_loop
     rts
 
 /*
@@ -410,12 +481,12 @@ Gameplay_ApplyRecordMotion.return:
  * platform/camera adjustment; normal velocity still advances every record.
  */
 Gameplay_ApplyRecordMotion.no_camera_delta:
-    move.b  #RecControl_ApplyMotionXBit, d5
-    move.b  #RecControl_ApplyMotionYBit, d6
+    moveq  #RecControl_ApplyMotionXBit, d5
+    moveq  #RecControl_ApplyMotionYBit, d6
     lea.l  Player1Record.w, a5
     move.b  recRenderState(a5), d2
     beq.s  Gameplay_ApplyRecordMotion.no_delta_player2
-    bsr.s  Gameplay_ApplyClampedPlayerMotion
+    bsr.w  Gameplay_ApplyClampedPlayerMotion
 Gameplay_ApplyRecordMotion.no_delta_player2:
     lea.l  Player2Record.w, a5
     move.b  recRenderState(a5), d2
@@ -440,22 +511,34 @@ Gameplay_ApplyRecordMotion.no_delta_list:
     beq.s  Gameplay_ApplyRecordMotion.no_delta_return
     subq.w  #0x1, d4
     lea.l  ActiveRecordList.w, a4
+    moveq  #(1<<RecControl_ApplyMotionXBit)|(1<<RecControl_ApplyMotionYBit), d7
 Gameplay_ApplyRecordMotion.no_delta_loop:
     movea.w  (a4)+, a5
     move.b  recRenderState(a5), d2
+    and.b  d7, d2
     beq.s  Gameplay_ApplyRecordMotion.no_delta_next
-    btst  d5, d2
-    beq.s  Gameplay_ApplyRecordMotion.no_delta_y
+    cmp.b  d7, d2
+    bne.s  Gameplay_ApplyRecordMotion.no_delta_slow
     move.l  recMotionX(a5), d3
     add.l  d3, recScreenX(a5)
-Gameplay_ApplyRecordMotion.no_delta_y:
-    btst  d6, d2
-    beq.s  Gameplay_ApplyRecordMotion.no_delta_next
     move.l  recMotionY(a5), d3
     add.l  d3, recScreenY(a5)
 Gameplay_ApplyRecordMotion.no_delta_next:
     dbra  d4, Gameplay_ApplyRecordMotion.no_delta_loop
 Gameplay_ApplyRecordMotion.no_delta_return:
+    rts
+
+Gameplay_ApplyRecordMotion.no_delta_slow:
+    btst  d5, d2
+    beq.s  Gameplay_ApplyRecordMotion.no_delta_only_y
+    move.l  recMotionX(a5), d3
+    add.l  d3, recScreenX(a5)
+    dbra  d4, Gameplay_ApplyRecordMotion.no_delta_loop
+    rts
+Gameplay_ApplyRecordMotion.no_delta_only_y:
+    move.l  recMotionY(a5), d3
+    add.l  d3, recScreenY(a5)
+    dbra  d4, Gameplay_ApplyRecordMotion.no_delta_loop
     rts
 
 /*

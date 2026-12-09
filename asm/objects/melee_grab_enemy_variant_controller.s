@@ -397,37 +397,43 @@ MeleeGrabEnemyVariant_FlashActive_ShowRender:
 MeleeGrabEnemyVariant_UpdateAnimationAndBounds:
     subq.w  #0x1, MeleeGrabEnemyVariant_ActionCounter(a5)
     move.b  #0x80, recRenderPriorityBucket(a5)
-    cmpi.w  #0x80, recScreenX(a5)
+    move.w  recScreenX(a5), d0
+    cmpi.w  #0x80, d0
     bpl.s  MeleeGrabEnemyVariant_CheckScreenXMax
     move.w  #0x80, recScreenX(a5)
     bra.s  MeleeGrabEnemyVariant_CheckScreenYMax
 MeleeGrabEnemyVariant_CheckScreenXMax:
-    cmpi.w  #0x1C0, recScreenX(a5)
+    cmpi.w  #0x1C0, d0
     bmi.s  MeleeGrabEnemyVariant_CheckScreenYMin
     move.w  #0x1C0, recScreenX(a5)
     bra.s  MeleeGrabEnemyVariant_CheckScreenYMax
 MeleeGrabEnemyVariant_CheckScreenYMin:
-    cmpi.w  #0x8C, recScreenY(a5)
-    bpl.s  MeleeGrabEnemyVariant_CheckScreenYMax
+    move.w  recScreenY(a5), d0
+    cmpi.w  #0x8C, d0
+    bpl.s  MeleeGrabEnemyVariant_CheckScreenYMaxVal
     move.w  #0x8C, recScreenY(a5)
+    bra.s  MeleeGrabEnemyVariant_CheckDefeatCondition
 MeleeGrabEnemyVariant_CheckScreenYMax:
-    cmpi.w  #0x200, recScreenY(a5)
+    move.w  recScreenY(a5), d0
+MeleeGrabEnemyVariant_CheckScreenYMaxVal:
+    cmpi.w  #0x200, d0
     bmi.s  MeleeGrabEnemyVariant_CheckDefeatCondition
     move.w  #RecControl_Retire, recRenderState(a5)
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
     rts
 MeleeGrabEnemyVariant_CheckDefeatCondition:
-    move.w  recVitality(a5), d0
+    tst.w  recVitality(a5)
     bpl.s  MeleeGrabEnemyVariant_ProcessCollisionLifecycle
     btst  #MeleeGrabStatus_DefeatDeferredBit, MeleeGrabEnemyVariant_StatusFlags(a5)
     bne.s  MeleeGrabEnemyVariant_ProcessCollisionLifecycle
     jsr  TargetingLaunchSupport_ConsumePendingTarget.l
     bra.w  MeleeGrabEnemyVariant_HandleDefeat
 MeleeGrabEnemyVariant_ProcessCollisionLifecycle:
-    btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    bne.w  MeleeGrabEnemyVariant_EnterThrowRecovery
-    btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
+    move.b  recCollisionStatus(a5), d0
+    andi.b  #(1<<CollisionStatus_MutualSubjectBit)|(1<<CollisionStatus_Damage2SubjectBit), d0
     beq.s  MeleeGrabEnemyVariant_EvaluateAggression
+    btst  #CollisionStatus_MutualSubjectBit, d0
+    bne.w  MeleeGrabEnemyVariant_EnterThrowRecovery
     btst  #MeleeGrabStatus_IgnoreHitRecoilBit, MeleeGrabEnemyVariant_StatusFlags(a5)
     bne.s  MeleeGrabEnemyVariant_EvaluateAggression
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
@@ -443,7 +449,7 @@ MeleeGrabEnemyVariant_StartHitFlash:
     andi.w  #0x3, d0
     addq.w  #0x6, d0
     move.w  d0, MeleeGrabEnemyVariant_SharedHitDelay.w
-    movea.l  #MeleeGrabEnemyVariant_HitFlashDurationByDifficulty, a0
+    lea.l  MeleeGrabEnemyVariant_HitFlashDurationByDifficulty(pc), a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), MeleeGrabEnemyVariant_HitFlashCountdown(a5)
     bra.s  MeleeGrabEnemyVariant_EnterCollisionRecovery
@@ -588,7 +594,7 @@ MeleeGrabEnemyVariant_LifecyclePhaseTable:
  * selects the existing reset/walk entry.
  * A5 preserved; service/state tails determine other registers and CCR. */
 MeleeGrabEnemyVariant_InitializeVariant:
-    movea.l  #MeleeGrabEnemyVariant_VariantDefinitions, a1
+    lea.l  MeleeGrabEnemyVariant_VariantDefinitions(pc), a1
     adda.w  Mgv_VariantOrReactionRow(a5), a1
     move.w  (a1)+, Mgv_VariantOrReactionRow(a5)
     move.w  (a1)+, MeleeGrabEnemyVariant_VariantBehaviourFlags(a5)
@@ -687,16 +693,13 @@ MeleeGrabEnemyVariant_SelectRightWalkStep:
     subq.w  #0x4, d4
     move.w  d4, d5
     asr.w  #0x1, d5
-    movea.l  #MeleeGrabEnemyVariant_WalkRightNextPhaseTable, a0
-    move.w  (a0, d5.w), d0
+    move.w  MeleeGrabEnemyVariant_WalkRightNextPhaseTable(pc, d5.w), d0
     cmp.w  MeleeGrabEnemyVariant_LifecyclePhase(a5), d0
     beq.w  MeleeGrabEnemyVariant_DispatchDistanceReaction
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a5)
     move.w  d0, MeleeGrabEnemyVariant_LifecyclePhase(a5)
-    movea.l  #MeleeGrabEnemyVariant_WalkRightAnimations, a0
-    move.l  (a0, d4.w), recMappingFrame(a5)
-    movea.l  #MeleeGrabEnemyVariant_WalkRightVelocities, a0
-    move.l  (a0, d4.w), recMotionX(a5)
+    move.l  MeleeGrabEnemyVariant_WalkRightAnimations(pc, d4.w), recMappingFrame(a5)
+    move.l  MeleeGrabEnemyVariant_WalkRightVelocities(pc, d4.w), recMotionX(a5)
     bra.w  MeleeGrabEnemyVariant_DispatchDistanceReaction
 
 /* Parallel mapping/16.16 velocity/phase rows indexed by (wall D4-4).
@@ -747,16 +750,13 @@ MeleeGrabEnemyVariant_SelectLeftWalkStep:
     subq.w  #0x4, d4
     move.w  d4, d5
     asr.w  #0x1, d5
-    movea.l  #MeleeGrabEnemyVariant_WalkLeftNextPhaseTable, a0
-    move.w  (a0, d5.w), d0
+    move.w  MeleeGrabEnemyVariant_WalkLeftNextPhaseTable(pc, d5.w), d0
     cmp.w  MeleeGrabEnemyVariant_LifecyclePhase(a5), d0
     beq.w  MeleeGrabEnemyVariant_DispatchDistanceReaction
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     move.w  d0, MeleeGrabEnemyVariant_LifecyclePhase(a5)
-    movea.l  #MeleeGrabEnemyVariant_WalkLeftAnimations, a0
-    move.l  (a0, d4.w), recMappingFrame(a5)
-    movea.l  #MeleeGrabEnemyVariant_WalkLeftVelocities, a0
-    move.l  (a0, d4.w), recMotionX(a5)
+    move.l  MeleeGrabEnemyVariant_WalkLeftAnimations(pc, d4.w), recMappingFrame(a5)
+    move.l  MeleeGrabEnemyVariant_WalkLeftVelocities(pc, d4.w), recMotionX(a5)
     bra.w  MeleeGrabEnemyVariant_DispatchDistanceReaction
 
 MeleeGrabEnemyVariant_WalkLeftAnimations:
@@ -1574,7 +1574,7 @@ MeleeGrabEnemyVariant_GrabEntry_EnterHold:
     move.w  #RecControl_RenderMovingTimedPackedCamera, recRenderState(a5)
     move.w  #0x0, MeleeGrabEnemyVariant_HoldInputSnapshot(a5)
     move.b  playerHeldInput(a0), MeleeGrabEnemyVariant_HoldInputSnapshot(a5)
-    movea.l  #MeleeGrabEnemyVariant_GrabStruggleLimitByDifficulty, a0
+    lea.l  MeleeGrabEnemyVariant_GrabStruggleLimitByDifficulty(pc), a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), Mgv_HoldChangeBudget(a5)
 /* $F4/$F8/$FC share one Hold: priority $70, policy2 or absent membership7
@@ -1753,7 +1753,7 @@ MeleeGrabEnemyVariant_ThrowRecoveryFall_HandleLandingImpact:
     andi.w  #0x3, d0
     addq.w  #0x6, d0
     move.w  d0, MeleeGrabEnemyVariant_SharedHitDelay.w
-    movea.l  #MeleeGrabEnemyVariant_HitFlashDurationByDifficulty, a0
+    lea.l  MeleeGrabEnemyVariant_HitFlashDurationByDifficulty(pc), a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), d0
     addi.w  #0x1000, d0
@@ -1827,7 +1827,7 @@ MeleeGrabEnemyVariant_SwingLifecycle:
     subq.w  #0x1, MeleeGrabEnemyVariant_SwingDuration(a5)
     bpl.s  MeleeGrabEnemyVariant_SwingLifecycle_UpdateTargetPose
     addq.w  #0x2, MeleeGrabEnemyVariant_SwingFrameOffset(a5)
-    movea.l  #MeleeGrabEnemyVariant_SwingTimings, a0
+    lea.l  MeleeGrabEnemyVariant_SwingTimings(pc), a0
     move.w  MeleeGrabEnemyVariant_SwingFrameOffset(a5), d0
     move.w  (a0, d0.w), d0
     bpl.s  MeleeGrabEnemyVariant_SwingLifecycle_LoadSwingPhaseTimer
@@ -1859,7 +1859,7 @@ MeleeGrabEnemyVariant_SwingLifecycle_UpdateTargetPose:
     beq.s  MeleeGrabEnemyVariant_SwingLifecycle_SwingStepComplete
     movea.w  d0, a1
     bset  #CollisionPolicy_HeldBit, recCollisionPolicy(a1)
-    movea.l  #MeleeGrabEnemyVariant_SwingOffsets, a0
+    lea.l  MeleeGrabEnemyVariant_SwingOffsets(pc), a0
     move.w  MeleeGrabEnemyVariant_SwingFrameOffset(a5), d0
     asl.w  #0x1, d0
     move.w  (a0, d0.w), d1
@@ -2431,7 +2431,7 @@ MeleeGrabEnemyVariant_EnterBeamLunge:
     move.w  #MgvBeam_FlashMask, ParentVisibilityFlashEffect_FlashMask(a0)
     move.w  #MeleeGrabEnemyVariant_Phase_BeamLunge, ParentVisibilityFlashEffect_ParentLifecyclePhase(a0)
     move.w  a5, ParentVisibilityFlashEffect_ParentRecord(a0)
-    movea.l  #MeleeGrabEnemyVariant_BeamCompanionTimerByDifficulty, a1
+    lea.l  MeleeGrabEnemyVariant_BeamCompanionTimerByDifficulty(pc), a1
     move.w  DifficultySetting.w, d0
     move.w  (a1, d0.w), d0
     move.w  d0, ParentVisibilityFlashEffect_Lifetime(a0)
@@ -2731,7 +2731,7 @@ MeleeGrabEnemyVariant_ResolveWallCollision:
 MeleeGrabEnemyVariant_DispatchSlopeReaction:
     move.w  MeleeGrabEnemyVariant_ActionCounter(a5), d0
     andi.w  #0xF, d0
-    bne.w  MeleeGrabEnemyVariant_NoReaction
+    bne.s  MeleeGrabEnemyVariant_DispatchSlopeReaction_Return
     jsr  DeltaToNearerPlayer.l
     tst.w  d5
     bmi.s  MeleeGrabEnemyVariant_DispatchCoarseReaction
@@ -2741,14 +2741,15 @@ MeleeGrabEnemyVariant_DispatchCoarseReaction:
     move.w  d0, d3
     andi.w  #0x7FE0, d3
     cmpi.w  #0x100, d3
-    bpl.w  MeleeGrabEnemyVariant_NoReaction
+    bpl.s  MeleeGrabEnemyVariant_DispatchSlopeReaction_Return
     asr.w  #0x4, d3
     add.w  Mgv_VariantOrReactionRow(a5), d3
     andi.w  #0x3E, d3
-    movea.l  #MeleeGrabEnemyVariant_CoarseReactionTable, a0
-    movea.w  (a0, d3.w), a0
-    adda.l  #MeleeGrabEnemyVariant_NoReaction, a0
+    lea.l  MeleeGrabEnemyVariant_NoReaction(pc), a0
+    adda.w  MeleeGrabEnemyVariant_CoarseReactionTable(pc, d3.w), a0
     jmp  (a0)
+MeleeGrabEnemyVariant_DispatchSlopeReaction_Return:
+    rts
 
 MeleeGrabEnemyVariant_CoarseReactionTable:
 /* row $00 */
@@ -2805,21 +2806,20 @@ MeleeGrabEnemyVariant_DispatchDistanceReaction:
     .endif
     move.w  MeleeGrabEnemyVariant_ActionCounter(a5), d0
     andi.w  #0x7, d0
-    bne.w  MeleeGrabEnemyVariant_NoReaction
+    bne.s  MeleeGrabEnemyVariant_DispatchDistanceReaction_Return
     jsr  DeltaToNearerPlayer.l
     move.w  d0, d3
     andi.w  #0x7FE0, d3
     cmpi.w  #0x100, d3
-    bpl.w  MeleeGrabEnemyVariant_NoReaction
+    bpl.s  MeleeGrabEnemyVariant_DispatchDistanceReaction_Return
     asr.w  #0x4, d3
     add.w  Mgv_VariantOrReactionRow(a5), d3
     andi.w  #0xFFFE, d3
-    movea.l  #MeleeGrabEnemyVariant_DistanceReactionTable, a0
-    move.w  (a0, d3.w), d3
-    andi.l  #0xFFFF, d3
-    addi.l  #MeleeGrabEnemyVariant_NoReaction, d3
-    movea.l  d3, a0
+    lea.l  MeleeGrabEnemyVariant_NoReaction(pc), a0
+    adda.w  MeleeGrabEnemyVariant_DistanceReactionTable(pc, d3.w), a0
     jmp  (a0)
+MeleeGrabEnemyVariant_DispatchDistanceReaction_Return:
+    rts
 
 MeleeGrabEnemyVariant_DistanceReactionTable:
 /* row $00 */

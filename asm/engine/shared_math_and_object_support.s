@@ -93,6 +93,7 @@
     .extern AppearanceScript_ImpactFlashPal0
     .extern FindFreeRecord_D400
     .extern MapCollision_QueryPointPreserveCoordinates
+    .extern MapCollision_FlipTransformTable
     .extern PaletteFade_SetTargetAndStep
     .extern PlayerAuxiliaryRecordPool_FindFree
     .extern SoundCommandQueue_Enqueue
@@ -536,33 +537,98 @@ MapCollision_SettleOnGround:
  * @note Same Z response convention; X path-dependent, other GP preserved.
  */
 MapCollision_SettleOnGroundAtYOffset:
-    moveq  #8, d0
-    add.w  recScreenY(a5), d1
-    btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
+    move.b  recSolidContactFlags(a5), d0
+    btst  #SolidContact_SubjectRightBit, d0
     bne.w  MapCollision_ReportFlag2Bypass
-    btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
+    btst  #SolidContact_SubjectLeftBit, d0
     bne.w  MapCollision_ReportFlag3Bypass
-    move.w  d0, d7
-    move.w  recScreenX(a5), d0
+    add.w  recScreenY(a5), d1
+    add.w  CollisionMapOriginY.w, d1
+    lsl.w  #0x4, d1
+    andi.w  #0x1F80, d1
+    move.w  recScreenX(a5), d7
+    addq.w  #0x8, d7
+    add.w  CollisionMapOriginX.w, d7
+    move.w  d7, d4
+    lsr.w  #0x2, d7
+    andi.w  #0x7E, d7
+    move.l  a0, -(a7)
+    /* Probe 1: (X+8, Y+offset) */
+    move.w  d1, d0
     add.w  d7, d0
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
-    move.w  d2, d3
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    move.w  (a0, d0.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_Ground_Probe2FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Ground_P1Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Ground_P1Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     btst  #0x3, d2
-    beq.s  MapCollision_ProbeLeftGroundEdge
+    beq.s  MapCollision_Ground_Probe2Reload
     cmpi.w  #0x20, d2
-    bmi.w  MapCollision_ResolveLeftEdgeContact
-MapCollision_ProbeLeftGroundEdge:
-    move.w  recScreenX(a5), d0
-    sub.w  d7, d0
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
-    move.w  d2, d3
+    bmi.s  MapCollision_Ground_HitLeftEdge
+MapCollision_Ground_Probe2Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_Ground_Probe2Run
+MapCollision_Ground_Probe2FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_Ground_Probe2Run:
+    /* Probe 2: (X-8, Y+offset) shares rowOff (d1); col2 = (col1 - 4) & 0x7E. */
+    subq.w  #0x4, d7
+    andi.w  #0x7E, d7
+    add.w  d1, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_ReportNoGround
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Ground_P2Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Ground_P2Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     btst  #0x3, d2
     beq.s  MapCollision_ReportNoGround
     cmpi.w  #0x20, d2
-    bmi.w  MapCollision_ResolveRightEdgeContact
+    bmi.s  MapCollision_Ground_HitRightEdge
 MapCollision_ReportNoGround:
+    movea.l  (a7)+, a0
     moveq  #0, d4
     moveq  #0, d3
+    rts
+MapCollision_Ground_HitLeftEdge:
+    movea.l  (a7)+, a0
+    andi.w  #0x7, d4
+    addq.w  #0x1, d4
+    sub.w  d4, recScreenX(a5)
+    moveq  #8, d4
+    move.w  #0x10, d3
+    rts
+MapCollision_Ground_HitRightEdge:
+    /* (worldX1 - 16) & 7 == worldX1 & 7 */
+    movea.l  (a7)+, a0
+    andi.w  #0x7, d4
+    moveq  #8, d2
+    sub.w  d4, d2
+    add.w  d2, recScreenX(a5)
+    moveq  #4, d4
+    move.w  #0x14, d3
     rts
 /*
  * Same X+8/X-8 probes and flag bypasses as Ground, but any bit-3 class can
@@ -587,25 +653,73 @@ MapCollision_SettleSideEdges:
  * @note Same Z response convention; X path-dependent, other GP preserved.
  */
 MapCollision_SettleSideEdgesAtYOffset:
-    moveq  #8, d0
-    add.w  recScreenY(a5), d1
-    btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
+    move.b  recSolidContactFlags(a5), d0
+    btst  #SolidContact_SubjectRightBit, d0
     bne.w  MapCollision_ReportFlag2Bypass
-    btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
+    btst  #SolidContact_SubjectLeftBit, d0
     bne.w  MapCollision_ReportFlag3Bypass
-    move.w  d0, d7
-    move.w  recScreenX(a5), d0
+    add.w  recScreenY(a5), d1
+    add.w  CollisionMapOriginY.w, d1
+    lsl.w  #0x4, d1
+    andi.w  #0x1F80, d1
+    move.w  recScreenX(a5), d7
+    addq.w  #0x8, d7
+    add.w  CollisionMapOriginX.w, d7
+    move.w  d7, d4
+    lsr.w  #0x2, d7
+    andi.w  #0x7E, d7
+    move.l  a0, -(a7)
+    /* Probe 1: (X+8, Y+offset) */
+    move.w  d1, d0
     add.w  d7, d0
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
-    move.w  d2, d3
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    move.w  (a0, d0.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_Side_Probe2FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Side_P1Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Side_P1Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     btst  #0x3, d2
-    bne.w  MapCollision_ResolveLeftEdgeContact
-    move.w  recScreenX(a5), d0
-    sub.w  d7, d0
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
-    move.w  d2, d3
+    bne.w  MapCollision_Ground_HitLeftEdge
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_Side_Probe2Run
+MapCollision_Side_Probe2FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_Side_Probe2Run:
+    /* Probe 2: (X-8, Y+offset) shares rowOff (d1); col2 = (col1 - 4) & 0x7E. */
+    subq.w  #0x4, d7
+    andi.w  #0x7E, d7
+    add.w  d1, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_Side_Miss
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Side_P2Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Side_P2Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     btst  #0x3, d2
-    bne.w  MapCollision_ResolveRightEdgeContact
+    bne.w  MapCollision_Ground_HitRightEdge
+MapCollision_Side_Miss:
+    movea.l  (a7)+, a0
     moveq  #0, d4
     moveq  #0, d3
     rts
@@ -624,7 +738,7 @@ MapCollision_SettleSideEdgesAtYOffset:
  * @note Other GP preserved; CCR Z as above, X path-dependent, stack balanced.
  */
 MapCollision_SettleVerticalAtMinus16:
-    move.w  #0xfff0, d1
+    moveq  #-16, d1
     bra.s  MapCollision_BeginVerticalSettlementProbe
 /* Same three-probe response protocol, starting at Y-30 rather than Y-16.
  * @input A5.l record; same map domain as SettleVerticalAtMinus16
@@ -635,34 +749,108 @@ MapCollision_SettleVerticalAtMinus16:
  * @note Z=0 only for a snapped class; other GP preserved, X path-dependent.
  */
 MapCollision_SettleVerticalAtMinus30:
-    move.w  #0xffe2, d1
+    moveq  #-30, d1
 MapCollision_BeginVerticalSettlementProbe:
     add.w  recScreenY(a5), d1
+    subq.w  #0x8, d1
+    move.w  d1, d7
+    add.w  CollisionMapOriginY.w, d7
+    lsl.w  #0x4, d7
+    andi.w  #0x1F80, d7
+    move.w  recScreenX(a5), d0
+    add.w  CollisionMapOriginX.w, d0
+    lsr.w  #0x2, d0
+    andi.w  #0x7E, d0
+    add.w  d0, d7
+    /* Probe 1: (X, Y+offset-8) */
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_VSettle_P2FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_VSettle_P1Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_VSettle_P1Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
+    move.w  d2, d3
+    beq.s  MapCollision_VSettle_P2Reload
+    btst  #0x3, d2
+    bne.s  MapCollision_VSettle_P2Reload
+    cmpi.w  #0x60, d2
+    bpl.s  MapCollision_VSettle_P2Reload
+    subq.w  #0x8, recScreenY(a5)
     move.w  recScreenX(a5), d0
     moveq  #7, d7
-    subq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
-    move.w  d2, d3
-    beq.s  MapCollision_ProbeVerticalCenter
-    btst  #0x3, d2
-    bne.s  MapCollision_ProbeVerticalCenter
-    cmpi.w  #0x60, d2
-    bpl.s  MapCollision_ProbeVerticalCenter
-    subq.w  #0x8, recScreenY(a5)
     bra.w  MapCollision_DispatchSlopeResponse
-MapCollision_ProbeVerticalCenter:
+MapCollision_VSettle_P2Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_VSettle_P2Run
+MapCollision_VSettle_P2FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_VSettle_P2Run:
+    /* Probe 2: (X, Y+offset) */
     addq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    addi.w  #0x80, d7
+    andi.w  #0x1FFF, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_VSettle_P3FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_VSettle_P2Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_VSettle_P2Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
-    beq.s  MapCollision_ProbeVerticalLowerEdge
+    beq.s  MapCollision_VSettle_P3Reload
     btst  #0x3, d2
-    bne.s  MapCollision_ProbeVerticalLowerEdge
+    bne.s  MapCollision_VSettle_P3Reload
     cmpi.w  #0x60, d2
-    bpl.s  MapCollision_ProbeVerticalLowerEdge
+    bpl.s  MapCollision_VSettle_P3Reload
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
     bra.w  MapCollision_DispatchSlopeResponse
-MapCollision_ProbeVerticalLowerEdge:
+MapCollision_VSettle_P3Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_VSettle_P3Run
+MapCollision_VSettle_P3FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_VSettle_P3Run:
+    /* Probe 3: (X, Y+offset+8) */
     addq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    addi.w  #0x80, d7
+    andi.w  #0x1FFF, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_VSettle_MissZero
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_VSettle_P3Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_VSettle_P3Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
     beq.s  MapCollision_VerticalSettlementReturn
     btst  #0x3, d2
@@ -670,7 +858,11 @@ MapCollision_ProbeVerticalLowerEdge:
     cmpi.w  #0x60, d2
     bpl.s  MapCollision_VerticalSettlementReturn
     addq.w  #0x8, recScreenY(a5)
-    bra.s  MapCollision_DispatchSlopeResponse
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
+    bra.w  MapCollision_DispatchSlopeResponse
+MapCollision_VSettle_MissZero:
+    move.w  d2, d3
 MapCollision_VerticalSettlementReturn:
     rts
 MapCollision_ClearVerticalSettlementResult:
@@ -698,7 +890,7 @@ MapCollision_ClearVerticalSettlementResult:
  *       CCR Z as above, X path-dependent, stack balanced.
  */
 MapCollision_SettleVerticalAtPlus16:
-    move.w  #0x10, d1
+    moveq  #0x10, d1
 /*
  * Alternate entry for callers that supply their own vertical probe offset in
  * D1.  The shared body converts it to an absolute Y coordinate before probing.
@@ -712,36 +904,114 @@ MapCollision_SettleVerticalAtPlus16:
  * @note Same Z response convention; X path-dependent, other GP preserved.
  */
 MapCollision_SettleVerticalAtYOffset:
-    add.w  recScreenY(a5), d1
-    move.w  recScreenX(a5), d0
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  MapCollision_ReportVerticalContactBypass
-    moveq  #7, d7
+    add.w  recScreenY(a5), d1
     subq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    move.w  d1, d7
+    add.w  CollisionMapOriginY.w, d7
+    lsl.w  #0x4, d7
+    andi.w  #0x1F80, d7
+    move.w  recScreenX(a5), d0
+    add.w  CollisionMapOriginX.w, d0
+    lsr.w  #0x2, d0
+    andi.w  #0x7E, d0
+    add.w  d0, d7
+    /* Probe 1: (X, Y+offset-8) */
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_VContact_P2FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_VContact_P1Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_VContact_P1Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
-    beq.s  MapCollision_ProbeVerticalContactCenter
+    beq.s  MapCollision_VContact_P2Reload
     cmpi.w  #0x60, d2
-    bpl.s  MapCollision_ProbeVerticalContactCenter
+    bpl.s  MapCollision_VContact_P2Reload
     subq.w  #0x8, recScreenY(a5)
-    bra.s  MapCollision_DispatchSlopeResponse
-MapCollision_ProbeVerticalContactCenter:
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
+    bra.w  MapCollision_DispatchSlopeResponse
+MapCollision_VContact_P2Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_VContact_P2Run
+MapCollision_VContact_P2FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_VContact_P2Run:
+    /* Probe 2: (X, Y+offset) */
     addq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    addi.w  #0x80, d7
+    andi.w  #0x1FFF, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_VContact_P3FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_VContact_P2Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_VContact_P2Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
-    beq.s  MapCollision_ProbeVerticalContactLowerEdge
+    beq.s  MapCollision_VContact_P3Reload
     cmpi.w  #0x60, d2
-    bpl.s  MapCollision_ProbeVerticalContactLowerEdge
+    bpl.s  MapCollision_VContact_P3Reload
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
     bra.s  MapCollision_DispatchSlopeResponse
-MapCollision_ProbeVerticalContactLowerEdge:
+MapCollision_VContact_P3Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_VContact_P3Run
+MapCollision_VContact_P3FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_VContact_P3Run:
+    /* Probe 3: (X, Y+offset+8) */
     addq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    addi.w  #0x80, d7
+    andi.w  #0x1FFF, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_VContact_MissZero
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_VContact_P3Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_VContact_P3Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
     beq.s  MapCollision_VerticalContactSettlementReturn
     cmpi.w  #0x60, d2
     bpl.s  MapCollision_VerticalContactSettlementReturn
     addq.w  #0x8, recScreenY(a5)
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
     bra.s  MapCollision_DispatchSlopeResponse
+MapCollision_VContact_MissZero:
+    move.w  d2, d3
 MapCollision_VerticalContactSettlementReturn:
     rts
 MapCollision_DispatchSlopeResponse:
@@ -790,28 +1060,108 @@ MapCollision_SlopeResponseTable16:
  */
 MapCollision_ProbeDownwardSlope:
     add.w  recScreenY(a5), d1
+    addq.w  #0x8, d1
+    move.w  d1, d7
+    add.w  CollisionMapOriginY.w, d7
+    lsl.w  #0x4, d7
+    andi.w  #0x1F80, d7
+    move.w  recScreenX(a5), d0
+    add.w  CollisionMapOriginX.w, d0
+    lsr.w  #0x2, d0
+    andi.w  #0x7E, d0
+    add.w  d0, d7
+    /* Probe 1: (X, Y+offset+8) */
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_Down_P2FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Down_P1Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Down_P1Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
+    move.w  d2, d3
+    btst  #0x3, d2
+    beq.s  MapCollision_Down_P2Reload
+    addq.w  #0x8, recScreenY(a5)
     move.w  recScreenX(a5), d0
     moveq  #7, d7
-    addq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    bra.w  MapCollision_DispatchDownwardSlopeResponse
+MapCollision_Down_P2Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_Down_P2Run
+MapCollision_Down_P2FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_Down_P2Run:
+    /* Probe 2: (X, Y+offset) */
+    subq.w  #0x8, d1
+    subi.w  #0x80, d7
+    andi.w  #0x1FFF, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_Down_P3FromAttrs
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Down_P2Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Down_P2Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
     btst  #0x3, d2
-    beq.s  MapCollision_ProbeDownwardCenter
-    addq.w  #0x8, recScreenY(a5)
+    beq.s  MapCollision_Down_P3Reload
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
     bra.s  MapCollision_DispatchDownwardSlopeResponse
-MapCollision_ProbeDownwardCenter:
+MapCollision_Down_P3Reload:
+    lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
+    bra.s  MapCollision_Down_P3Run
+MapCollision_Down_P3FromAttrs:
+    lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
+MapCollision_Down_P3Run:
+    /* Probe 3: (X, Y+offset-8) */
     subq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
-    move.w  d2, d3
-    btst  #0x3, d2
-    bne.s  MapCollision_DispatchDownwardSlopeResponse
-    subq.w  #0x8, d1
-    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    subi.w  #0x80, d7
+    andi.w  #0x1FFF, d7
+    move.w  (a0, d7.w), d0
+    move.w  d0, d3
+    andi.w  #0x7FF, d0
+    lea.l  (SceneMap_CollisionAttributes-SceneMap_ForegroundExpandedTileMap)(a0), a0
+    clr.w  d2
+    move.b  (a0, d0.w), d2
+    beq.s  MapCollision_Down_MissZero
+    andi.w  #0x1800, d3
+    beq.s  MapCollision_Down_P3Lookup
+    lsr.w  #0x6, d3
+    and.w  d2, d3
+    lsr.w  #0x2, d3
+    eor.w  d3, d2
+MapCollision_Down_P3Lookup:
+    lea.l  MapCollision_FlipTransformTable.l, a0
+    move.b  (a0, d2.w), d2
     move.w  d2, d3
     btst  #0x3, d2
     beq.s  MapCollision_ProbeDownwardSlopeReturn
     subq.w  #0x8, recScreenY(a5)
+    move.w  recScreenX(a5), d0
+    moveq  #7, d7
     bra.s  MapCollision_DispatchDownwardSlopeResponse
+MapCollision_Down_MissZero:
+    move.w  d2, d3
 MapCollision_ProbeDownwardSlopeReturn:
     rts
 MapCollision_DispatchDownwardSlopeResponse:
@@ -843,7 +1193,7 @@ MapCollision_SlopeResponseTable8:
  * Final MOVE.W D3,D3 preserves class and sets N/Z from it, V=C=0;
  * X survives the preceding correction arithmetic. */
 MapCollision_SnapFlatUpper:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     move.w  CollisionMapOriginY.w, d0
     add.w  d0, d1
     and.w  d7, d1
@@ -852,7 +1202,7 @@ MapCollision_SnapFlatUpper:
     move.w  d3, d3
     rts
 MapCollision_SnapFlatLower:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     move.w  CollisionMapOriginY.w, d0
     add.w  d0, d1
     and.w  d7, d1
@@ -862,7 +1212,7 @@ MapCollision_SnapFlatLower:
     move.w  d3, d3
     rts
 MapCollision_SnapFlatUpperMinus4:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     move.w  CollisionMapOriginY.w, d0
     add.w  d0, d1
     and.w  d7, d1
@@ -872,7 +1222,7 @@ MapCollision_SnapFlatUpperMinus4:
     move.w  d3, d3
     rts
 MapCollision_SnapReverseFull:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     add.w  CollisionMapOriginX.w, d0
     and.w  d7, d0
     eor.w  d7, d0
@@ -884,7 +1234,7 @@ MapCollision_SnapReverseFull:
     move.w  d3, d3
     rts
 MapCollision_SnapForwardFull:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     add.w  CollisionMapOriginX.w, d0
     and.w  d7, d0
     add.w  CollisionMapOriginY.w, d1
@@ -895,7 +1245,7 @@ MapCollision_SnapForwardFull:
     move.w  d3, d3
     rts
 MapCollision_SnapReverseHalf:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -908,7 +1258,7 @@ MapCollision_SnapReverseHalf:
     move.w  d3, d3
     rts
 MapCollision_SnapReverseHalfMinus4:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -922,7 +1272,7 @@ MapCollision_SnapReverseHalfMinus4:
     move.w  d3, d3
     rts
 MapCollision_SnapForwardHalf:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -934,7 +1284,7 @@ MapCollision_SnapForwardHalf:
     move.w  d3, d3
     rts
 MapCollision_SnapForwardHalfMinus4:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -964,7 +1314,7 @@ MapCollision_ResolveLeftEdgeContact:
     move.w  #0x10, d3
     rts
 MapCollision_ReportVerticalContactBypass:
-    move.l  #0x0, recMotionY(a5)
+    clr.l  recMotionY(a5)
     move.w  #0x38, d3
     move.w  #0x4, d4
     rts
@@ -1114,23 +1464,33 @@ PickTargetPlayerByRecordAddress_DefaultPlayer1:
  */
 DeltaToNearerPlayer:
     movea.w  #Player1Record, a0
-    btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.s  DeltaToNearerPlayer_CheckPlayer2
-    btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.s  DeltaToNearerPlayer_UsePlayer2
-    bra.s  DeltaToNearerPlayer_ReportNoTarget
-DeltaToNearerPlayer_CheckPlayer2:
-    btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.s  DeltaToNearerPlayer_CompareBothPlayers
+    move.b  ActivePlayerMask.w, d0
+    subq.b  #ActivePlayer1Mask, d0
+    bne.s  DeltaToNearerPlayer_NonP1Only
 DeltaToNearerPlayer_UsePlayer1:
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bra.s  DeltaToNearerPlayer_NormalizeSingleTargetDistance
-DeltaToNearerPlayer_UsePlayer2:
-    movea.w  #Player2Record, a0
-    move.w  recScreenX(a0), d0
-    sub.w  recScreenX(a5), d0
-    bra.s  DeltaToNearerPlayer_NormalizeSingleTargetDistance
+DeltaToNearerPlayer_NormalizeSingleTargetDistance:
+    move.w  d0, d1
+    bpl.s  DeltaToNearerPlayer_ComputeVerticalDelta
+    neg.w  d0
+DeltaToNearerPlayer_ComputeVerticalDelta:
+    move.w  recScreenY(a0), d5
+    sub.w  recScreenY(a5), d5
+    rts
+DeltaToNearerPlayer_NonP1Only:
+    addq.b  #ActivePlayer1Mask, d0
+    btst  #ActivePlayer1Bit, d0
+    bne.s  DeltaToNearerPlayer_CheckPlayer2
+    btst  #ActivePlayer2Bit, d0
+    bne.s  DeltaToNearerPlayer_UsePlayer2
+    move.w  #0xffff, d0
+    move.w  #0xffff, d1
+    move.w  #0x0, d5
+    rts
+DeltaToNearerPlayer_CheckPlayer2:
+    btst  #ActivePlayer2Bit, d0
+    beq.s  DeltaToNearerPlayer_UsePlayer1
 DeltaToNearerPlayer_CompareBothPlayers:
     movea.w  #Player2Record, a1
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
@@ -1143,14 +1503,15 @@ DeltaToNearerPlayer_CheckPlayer2Liveness:
     btst  #RecControl_RenderEnabledBit, recRenderState(a1)
     beq.s  DeltaToNearerPlayer_UsePlayer1
 DeltaToNearerPlayer_MeasurePlayer1Distance:
+    move.w  recScreenX(a5), d5
     move.w  recScreenX(a0), d0
-    sub.w  recScreenX(a5), d0
+    sub.w  d5, d0
     move.w  d0, d1
     bpl.s  DeltaToNearerPlayer_MeasurePlayer2Distance
     neg.w  d0
 DeltaToNearerPlayer_MeasurePlayer2Distance:
     move.w  recScreenX(a1), d2
-    sub.w  recScreenX(a5), d2
+    sub.w  d5, d2
     move.w  d2, d5
     bpl.s  DeltaToNearerPlayer_SelectNearestDistance
     neg.w  d2
@@ -1161,19 +1522,11 @@ DeltaToNearerPlayer_SelectNearestDistance:
     exg  d5, d1
     movea.w  a1, a0
     bra.s  DeltaToNearerPlayer_ComputeVerticalDelta
-DeltaToNearerPlayer_ReportNoTarget:
-    move.w  #0xffff, d0
-    move.w  #0xffff, d1
-    move.w  #0x0, d5
-    rts
-DeltaToNearerPlayer_NormalizeSingleTargetDistance:
-    move.w  d0, d1
-    bpl.s  DeltaToNearerPlayer_ComputeVerticalDelta
-    neg.w  d0
-DeltaToNearerPlayer_ComputeVerticalDelta:
-    move.w  recScreenY(a0), d5
-    sub.w  recScreenY(a5), d5
-    rts
+DeltaToNearerPlayer_UsePlayer2:
+    movea.w  #Player2Record, a0
+    move.w  recScreenX(a0), d0
+    sub.w  recScreenX(a5), d0
+    bra.w  DeltaToNearerPlayer_NormalizeSingleTargetDistance
 
 /*
  * Same single/none and P1-then-P2 OR/fallback policy as the nearer selector.

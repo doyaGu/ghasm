@@ -1862,13 +1862,13 @@ Ym2612_WriteChannelRegister_NoBus:
 Ym2612_WritePort0_NoBus:
     lea.l  YM2612_Port0Address.l, a0
 Ym2612_WaitPort0AddressReady:
-    btst  #YM2612_BusyBit, (a0)
-    bne.s  Ym2612_WaitPort0AddressReady
+    tst.b  (a0)
+    bmi.s  Ym2612_WaitPort0AddressReady
     move.b  d0, (a0)
     nop
 Ym2612_WaitPort0DataReady:
-    btst  #YM2612_BusyBit, (a0)
-    bne.s  Ym2612_WaitPort0DataReady
+    tst.b  (a0)
+    bmi.s  Ym2612_WaitPort0DataReady
     move.b  d1, YM2612_Port0DataOffset(a0)
     rts
 
@@ -1880,13 +1880,13 @@ Ym2612_WriteChannelRegisterPort1_NoBus:
 Ym2612_WritePort1_NoBus:
     lea.l  YM2612_Port0Address.l, a0
 Ym2612_WaitPort1AddressReady:
-    btst  #YM2612_BusyBit, (a0)
-    bne.s  Ym2612_WaitPort1AddressReady
+    tst.b  (a0)
+    bmi.s  Ym2612_WaitPort1AddressReady
     move.b  d0, YM2612_Port1AddressOffset(a0)
     nop
 Ym2612_WaitPort1DataReady:
-    btst  #YM2612_BusyBit, (a0)
-    bne.s  Ym2612_WaitPort1DataReady
+    tst.b  (a0)
+    bmi.s  Ym2612_WaitPort1DataReady
     move.b  d1, YM2612_Port1DataOffset(a0)
     rts
 

@@ -84,6 +84,10 @@
     .include "../gnu/stages/stage_5.inc"
     .include "../gnu/sound/sound_control.inc"
 
+    /* Dirty-flip byte for Stage 5 2-frame palette pulse ($FFFFF76B):
+     * 0 = uninitialized, 1 = dark, 3 = bright. */
+    .equ Stage5_PalettePulseState, -0x895
+
 /*
  * @input StageSelectionOffset=$10, configured players/rank and initialized
  *        reset/VDP/map arenas. Persistent option is copied, NOT branched on.
@@ -133,6 +137,7 @@ Stage5_Load:
     move.w  #0x40, PlayerBoundaryTopY.w
     move.w  #0x1C0, PlayerBoundaryBottomY.w
     move.w  #0x180, PlayerLowerFallBoundaryY.w
+    clr.b  Stage5_PalettePulseState.w
     move.w  #Stage5_ScaleLow, Stage5_MapScrollVelocityScale.w
     move.l  MapCamera_PlaneA_X.w, Stage5_LowerBandScrollX.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -192,6 +197,7 @@ Stage5_LoadAlternateEntry:
     move.w  #0x1C0, PlayerBoundaryBottomY.w
     move.w  #0x180, PlayerLowerFallBoundaryY.w
     bsr.w  Stage5_ClearAlternateAreaCollisionRows
+    clr.b  Stage5_PalettePulseState.w
     move.w  #Stage5_ScaleAlternate, Stage5_MapScrollVelocityScale.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
     clr.w  Stage5_FinalAreaParallaxTrigger.w
@@ -219,22 +225,28 @@ Stage5_LoadAlternateDone:
  *       path-dependent, balanced stack. Reserved secondary $14 has no producer.
  */
 Stage5_Update:
-    btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
+    move.b  SceneFrameCounter_LowByte.w, d0
+    andi.b  #(1<<SceneFrame_2FrameToggleBit), d0
+    ori.b  #0x1, d0
+    tst.w  PaletteTransitionStep.w
+    bne.s  Stage5_WritePalettePulse
+    cmp.b  Stage5_PalettePulseState.w, d0
+    beq.s  Stage5_RunSceneSequences
+Stage5_WritePalettePulse:
+    move.b  d0, Stage5_PalettePulseState.w
+    btst  #SceneFrame_2FrameToggleBit, d0
     bne.s  Stage5_UseBrightPalettePulse
-    move.w  #Stage5_PulseDarkColor1, Stage5_PulsePaletteColor1.w
-    move.w  #Stage5_PulseDarkColor1, Stage5_PulsePaletteColor1+PaletteBuffer_TargetMirrorOffset.w
-    move.w  #Stage5_PulseDarkColor2, Stage5_PulsePaletteColor2.w
-    move.w  #Stage5_PulseDarkColor2, Stage5_PulsePaletteColor2+PaletteBuffer_TargetMirrorOffset.w
-    move.w  #Stage5_PulseDarkColor3, Stage5_PulsePaletteColor3.w
-    move.w  #Stage5_PulseDarkColor3, Stage5_PulsePaletteColor3+PaletteBuffer_TargetMirrorOffset.w
-    bra.s  Stage5_RunSceneSequences
+    move.l  #(Stage5_PulseDarkColor1<<16)|Stage5_PulseDarkColor2, d0
+    move.w  #Stage5_PulseDarkColor3, d1
+    bra.s  Stage5_CommitPalettePulse
 Stage5_UseBrightPalettePulse:
-    move.w  #Stage5_PulseBrightColor1, Stage5_PulsePaletteColor1.w
-    move.w  #Stage5_PulseBrightColor1, Stage5_PulsePaletteColor1+PaletteBuffer_TargetMirrorOffset.w
-    move.w  #Stage5_PulseBrightColor2, Stage5_PulsePaletteColor2.w
-    move.w  #Stage5_PulseBrightColor2, Stage5_PulsePaletteColor2+PaletteBuffer_TargetMirrorOffset.w
-    move.w  #Stage5_PulseBrightColor3, Stage5_PulsePaletteColor3.w
-    move.w  #Stage5_PulseBrightColor3, Stage5_PulsePaletteColor3+PaletteBuffer_TargetMirrorOffset.w
+    move.l  #(Stage5_PulseBrightColor1<<16)|Stage5_PulseBrightColor2, d0
+    move.w  #Stage5_PulseBrightColor3, d1
+Stage5_CommitPalettePulse:
+    move.l  d0, Stage5_PulsePaletteColor1.w
+    move.w  d1, Stage5_PulsePaletteColor3.w
+    move.l  d0, Stage5_PulsePaletteColor1+PaletteBuffer_TargetMirrorOffset.w
+    move.w  d1, Stage5_PulsePaletteColor3+PaletteBuffer_TargetMirrorOffset.w
 Stage5_RunSceneSequences:
     bsr.s  Stage5_DispatchPrimaryScenePhase
     bra.w  Stage5_DispatchSecondaryScenePhase
@@ -550,6 +562,8 @@ Stage5_WritePlaneAHScrollBands:
     neg.w  d1
     move.l  SceneCamera_PlaneA_VelocityX.w, d2
     add.l  d2, Stage5_LowerBandScrollX.w
+    cmp.w  Stage5_HScrollPlaneA+0x000.w, d0
+    beq.s  Stage5_WritePlaneALowerBand
     move.w  d0, Stage5_HScrollPlaneA+0x000.w
     move.w  d0, Stage5_HScrollPlaneA+0x020.w
     move.w  d0, Stage5_HScrollPlaneA+0x040.w
@@ -570,6 +584,9 @@ Stage5_WritePlaneAHScrollBands:
     move.w  d0, Stage5_HScrollPlaneA+0x220.w
     move.w  d0, Stage5_HScrollPlaneA+0x240.w
     move.w  d0, Stage5_HScrollPlaneA+0x260.w
+Stage5_WritePlaneALowerBand:
+    cmp.w  Stage5_HScrollPlaneA+0x280.w, d1
+    beq.s  Stage5_WritePlaneAHScrollReturn
     move.w  d1, Stage5_HScrollPlaneA+0x280.w
     move.w  d1, Stage5_HScrollPlaneA+0x2A0.w
     move.w  d1, Stage5_HScrollPlaneA+0x2C0.w
@@ -578,6 +595,7 @@ Stage5_WritePlaneAHScrollBands:
     move.w  d1, Stage5_HScrollPlaneA+0x320.w
     move.w  d1, Stage5_HScrollPlaneA+0x340.w
     move.w  d1, Stage5_HScrollPlaneA+0x360.w
+Stage5_WritePlaneAHScrollReturn:
     rts
 /* Unsigned WORD clamps; the resulting WORD is signed only at MULS use. */
 Stage5_RampMapScrollScaleDown:
@@ -713,6 +731,9 @@ Stage5_SetPlaneBSceneVelocityOnly:
  * @note Final NZ from negative integer X, V=C=0; X from its NEG.W. Upper SR
  *       retained, balanced stack. Does not follow HScrollDmaSource.
  */
+/* Plane-B rows 0..15 stay zero throughout Stage 5 (cleared by screen init,
+ * manual Plane B scroll owns HScrollDefaultBuffer); only update rows 16..27
+ * when their scroll values change. */
 Stage5_WritePlaneBHScrollRows:
     move.l  SceneCamera_PlaneB_X.w, d0
     move.l  d0, d1
@@ -721,27 +742,16 @@ Stage5_WritePlaneBHScrollRows:
     swap  d1
     neg.w  d0
     neg.w  d1
-    clr.w  Stage5_HScrollPlaneB+0x000.w
-    clr.w  Stage5_HScrollPlaneB+0x020.w
-    clr.w  Stage5_HScrollPlaneB+0x040.w
-    clr.w  Stage5_HScrollPlaneB+0x060.w
-    clr.w  Stage5_HScrollPlaneB+0x080.w
-    clr.w  Stage5_HScrollPlaneB+0x0A0.w
-    clr.w  Stage5_HScrollPlaneB+0x0C0.w
-    clr.w  Stage5_HScrollPlaneB+0x0E0.w
-    clr.w  Stage5_HScrollPlaneB+0x100.w
-    clr.w  Stage5_HScrollPlaneB+0x120.w
-    clr.w  Stage5_HScrollPlaneB+0x140.w
-    clr.w  Stage5_HScrollPlaneB+0x160.w
-    clr.w  Stage5_HScrollPlaneB+0x180.w
-    clr.w  Stage5_HScrollPlaneB+0x1A0.w
-    clr.w  Stage5_HScrollPlaneB+0x1C0.w
-    clr.w  Stage5_HScrollPlaneB+0x1E0.w
+    cmp.w  Stage5_HScrollPlaneB+0x200.w, d0
+    beq.s  Stage5_WritePlaneBLowerRows
     move.w  d0, Stage5_HScrollPlaneB+0x200.w
     move.w  d0, Stage5_HScrollPlaneB+0x220.w
     move.w  d0, Stage5_HScrollPlaneB+0x240.w
     move.w  d0, Stage5_HScrollPlaneB+0x260.w
     move.w  d0, Stage5_HScrollPlaneB+0x280.w
+Stage5_WritePlaneBLowerRows:
+    cmp.w  Stage5_HScrollPlaneB+0x2A0.w, d1
+    beq.s  Stage5_WritePlaneBHScrollReturn
     move.w  d1, Stage5_HScrollPlaneB+0x2A0.w
     move.w  d1, Stage5_HScrollPlaneB+0x2C0.w
     move.w  d1, Stage5_HScrollPlaneB+0x2E0.w
@@ -749,6 +759,7 @@ Stage5_WritePlaneBHScrollRows:
     move.w  d1, Stage5_HScrollPlaneB+0x320.w
     move.w  d1, Stage5_HScrollPlaneB+0x340.w
     move.w  d1, Stage5_HScrollPlaneB+0x360.w
+Stage5_WritePlaneBHScrollReturn:
     rts
 /* @preserve D0-D7 A0-A6
  * @effect B tile rows 0..19 zero, 20..27 copy A words; A/padding/pointer survive

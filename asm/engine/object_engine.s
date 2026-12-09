@@ -57,7 +57,7 @@
     .equ Placement_ScreenOrigin, 0x80
     .equ Placement_InhibitBitA, 6
     .equ Placement_InhibitBitB, 5
-    .equ ObjectRecordClear_BaseDbraSeed, ObjectRecordSize/16-1
+    .equ ObjectRecordClear_BaseDbraSeed, ObjectRecordSize/32-1
 
 /*
  * Negative RuntimeControlFlags freezes the pass. Otherwise process placements,
@@ -91,15 +91,11 @@ ObjectPool_BeginFrame:
 ObjectPool_UpdateLivingPlayerMask:
     move.b  ActivePlayerMask.w, LivingPlayerMask.w
     tst.w  Player1Vitality.w
-    bmi.s  ObjectPool_ClearPlayer1LivingMaskBit
-    bne.s  ObjectPool_CheckPlayer2Vitality
-ObjectPool_ClearPlayer1LivingMaskBit:
+    bgt.s  ObjectPool_CheckPlayer2Vitality
     bclr  #ActivePlayer1Bit, LivingPlayerMask.w
 ObjectPool_CheckPlayer2Vitality:
     tst.w  Player2Vitality.w
-    bmi.s  ObjectPool_ClearPlayer2LivingMaskBit
-    bne.s  ObjectPool_UpdateAuxiliaryAndMainRecords
-ObjectPool_ClearPlayer2LivingMaskBit:
+    bgt.s  ObjectPool_UpdateAuxiliaryAndMainRecords
     bclr  #ActivePlayer2Bit, LivingPlayerMask.w
 ObjectPool_UpdateAuxiliaryAndMainRecords:
     jsr  ObjectPlacement_ProcessPending(pc)
@@ -113,10 +109,11 @@ ObjectPool_UpdateAuxiliaryAndMainRecords:
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-    btst  #RecControl_RetireBit, recRenderState(a5)
-    bne.s  ObjectPool_ClearAuxiliaryRecord
-    btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
+    move.b  recRenderState(a5), d0
+    andi.b  #(1<<RecControl_RetireBit|1<<RecControl_CullOutsideExtendedBoundsBit), d0
     beq.s  ObjectPool_BeginMainRecordPool
+    subq.b  #(1<<RecControl_CullOutsideExtendedBoundsBit), d0
+    bne.s  ObjectPool_ClearAuxiliaryRecord
     move.w  recScreenX(a5), d0
     subi.w  #ObjectCull_MinX, d0
     cmpi.w  #ObjectCull_Width, d0
@@ -139,11 +136,12 @@ ObjectPool_UpdateMainRecordLoop:
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-    btst  #RecControl_RetireBit, recRenderState(a5)
-    bne.s  ObjectPool_ClearMainRecord
-/* Check extended-bounds cull before publishing so cleared slots are not appended. */
-    btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
+/* Cache render-state high byte once; check retire and cull before publishing. */
+    move.b  recRenderState(a5), d0
+    andi.b  #(1<<RecControl_RetireBit|1<<RecControl_CullOutsideExtendedBoundsBit), d0
     beq.s  ObjectPool_PublishMainRecord
+    subq.b  #(1<<RecControl_CullOutsideExtendedBoundsBit), d0
+    bne.s  ObjectPool_ClearMainRecord
     move.w  recScreenX(a5), d0
     subi.w  #ObjectCull_MinX, d0
     cmpi.w  #ObjectCull_Width, d0
@@ -326,6 +324,10 @@ ObjectRecord_ClearBaseFields:
     moveq  #0x0, d0
     move.w  #ObjectRecordClear_BaseDbraSeed, d1
 ObjectRecord_ClearBaseFieldsLoop:
+    move.l  d0, (a0)+
+    move.l  d0, (a0)+
+    move.l  d0, (a0)+
+    move.l  d0, (a0)+
     move.l  d0, (a0)+
     move.l  d0, (a0)+
     move.l  d0, (a0)+
