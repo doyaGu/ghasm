@@ -218,7 +218,7 @@ SceneScroll_WriteHorizontalRows:
     tst.b  PlaneB_ScrollControlFlags.w
     bpl.s  SceneScroll_HorizontalCell_SelectPlaneB
     tst.b  PlaneA_ScrollControlFlags.w
-    bmi.w  SceneScroll_HorizontalCell_Return
+    bmi.s  SceneScroll_HorizontalCell_Return
     move.w  SceneCamera_PlaneA_X.w, d0
     bra.s  SceneScroll_HorizontalCell_FillRows
 SceneScroll_HorizontalCell_SelectPlaneB:

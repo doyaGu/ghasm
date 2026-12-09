@@ -135,11 +135,11 @@ SceneCamera_ClearPlaneAVelocities:
  */
 ActivePlayerRecords_SetSpritePriority:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_SetSpritePrioritySkipP1
+    beq.s  ActivePlayerRecords_SetSpritePrioritySkipP1
     bset  #PlayerSpritePriority_HighByteBit, Player1SceneTileAttributes.w
 ActivePlayerRecords_SetSpritePrioritySkipP1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_SetSpritePriorityDone
+    beq.s  ActivePlayerRecords_SetSpritePriorityDone
     bset  #PlayerSpritePriority_HighByteBit, Player2SceneTileAttributes.w
 ActivePlayerRecords_SetSpritePriorityDone:
     rts
@@ -153,11 +153,11 @@ ActivePlayerRecords_SetSpritePriorityDone:
  */
 ActivePlayerRecords_SetRenderPriorityBucket:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_SetRenderPriorityBucketSkipP1
+    beq.s  ActivePlayerRecords_SetRenderPriorityBucketSkipP1
     move.b  d0, Player1SceneRenderPriority.w
 ActivePlayerRecords_SetRenderPriorityBucketSkipP1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_SetRenderPriorityBucketDone
+    beq.s  ActivePlayerRecords_SetRenderPriorityBucketDone
     move.b  d0, Player2SceneRenderPriority.w
 ActivePlayerRecords_SetRenderPriorityBucketDone:
     rts
@@ -171,12 +171,12 @@ ActivePlayerRecords_SetRenderPriorityBucketDone:
  */
 ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurface:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceSkipP1
+    beq.s  ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceSkipP1
     andi.w  #0xFFFF-RecControl_CameraLinked, Player1SceneRenderState.w
     bset  #PlayerAlternateSurfaceBit, Player1SceneBoundaryFlags.w
 ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceSkipP1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceDone
+    beq.s  ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceDone
     andi.w  #0xFFFF-RecControl_CameraLinked, Player2SceneRenderState.w
     bset  #PlayerAlternateSurfaceBit, Player2SceneBoundaryFlags.w
 ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceDone:
@@ -191,11 +191,11 @@ ActivePlayerRecords_DisableCameraLinkAndEnableAlternateSurfaceDone:
  */
 ActivePlayerRecords_EnableCameraLink:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_EnableCameraLinkSkipP1
+    beq.s  ActivePlayerRecords_EnableCameraLinkSkipP1
     ori.w  #RecControl_CameraLinked, Player1SceneRenderState.w
 ActivePlayerRecords_EnableCameraLinkSkipP1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_EnableCameraLinkDone
+    beq.s  ActivePlayerRecords_EnableCameraLinkDone
     ori.w  #RecControl_CameraLinked, Player2SceneRenderState.w
 ActivePlayerRecords_EnableCameraLinkDone:
     rts
@@ -210,11 +210,11 @@ ActivePlayerRecords_EnableCameraLinkDone:
  */
 ActivePlayerRecords_DisableCameraLink:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_DisableCameraLinkSkipP1
+    beq.s  ActivePlayerRecords_DisableCameraLinkSkipP1
     andi.w  #0xFFFF-RecControl_CameraLinked, Player1SceneRenderState.w
 ActivePlayerRecords_DisableCameraLinkSkipP1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_DisableCameraLinkDone
+    beq.s  ActivePlayerRecords_DisableCameraLinkDone
     andi.w  #0xFFFF-RecControl_CameraLinked, Player2SceneRenderState.w
 ActivePlayerRecords_DisableCameraLinkDone:
     rts
@@ -252,12 +252,12 @@ PlayerPair_SetEncounterTransitionLatch:
  */
 ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurface:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurfaceSkipP1
+    beq.s  ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurfaceSkipP1
     ori.w  #RecControl_CameraLinked, Player1SceneRenderState.w
     bclr  #PlayerAlternateSurfaceBit, Player1SceneBoundaryFlags.w
 ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurfaceSkipP1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurfaceDone
+    beq.s  ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurfaceDone
     ori.w  #RecControl_CameraLinked, Player2SceneRenderState.w
     bclr  #PlayerAlternateSurfaceBit, Player2SceneBoundaryFlags.w
 ActivePlayerRecords_EnableCameraLinkAndDisableAlternateSurfaceDone:
@@ -335,7 +335,7 @@ SceneCamera_EnterPlaneBLineScrollRamp:
 
 SceneCamera_GrowPlaneBLineScrollTowardLowerThreshold:
     cmpi.l  #SceneCamera_LineScrollLowerY, SceneCamera_PlaneB_Y.w
-    ble.w  SceneCamera_AdvanceAfterLowerPlaneBThreshold
+    ble.s  SceneCamera_AdvanceAfterLowerPlaneBThreshold
     bsr.w  SceneCamera_DeriveSecondaryMotionMirrored
     bra.w  SceneCamera_GrowPlaneBLineScroll
 
@@ -344,7 +344,7 @@ SceneCamera_AdvanceAfterLowerPlaneBThreshold:
 
 SceneCamera_GrowPlaneBLineScrollTowardMiddleThreshold:
     cmpi.l  #SceneCamera_LineScrollMiddleY, SceneCamera_PlaneB_Y.w
-    bge.w  SceneCamera_AdvanceAfterMiddlePlaneBThreshold
+    bge.s  SceneCamera_AdvanceAfterMiddlePlaneBThreshold
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     asr.l  #0x2, d0
     move.l  d0, SceneCamera_PlaneB_VelocityX.w
@@ -360,7 +360,7 @@ SceneCamera_AdvanceAfterMiddlePlaneBThreshold:
 
 SceneCamera_GrowPlaneBLineScrollTowardUpperThreshold:
     cmpi.l  #SceneCamera_LineScrollUpperY, SceneCamera_PlaneB_Y.w
-    bge.w  SceneCamera_AdvanceAfterUpperPlaneBThreshold
+    bge.s  SceneCamera_AdvanceAfterUpperPlaneBThreshold
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     asr.l  #0x2, d0
     move.l  d0, SceneCamera_PlaneB_VelocityX.w
@@ -370,21 +370,21 @@ SceneCamera_GrowPlaneBLineScrollTowardUpperThreshold:
     bra.w  SceneCamera_GrowPlaneBLineScroll
 SceneCamera_AdvanceAfterUpperPlaneBThreshold:
     addq.w  #SceneCamera_PhaseStep, SceneSecondarySequenceStep.w
-    bsr.w  SceneCamera_ClearPlaneBVelocities
+    bsr.s  SceneCamera_ClearPlaneBVelocities
 
 /* Seed only on the phase-$0C fall-through; the phase-$10 table skips this. */
 SceneCamera_StartPlaneBLineScrollHold:
     move.w  #SceneCamera_LineScrollHoldTicks, SceneCamera_LineScrollHoldCountdown.w
 SceneCamera_SustainPlaneBLineScrollUntilPairConverges:
     subq.w  #0x1, SceneCamera_LineScrollHoldCountdown.w
-    bpl.w  SceneCamera_SustainPlaneBLineScroll
+    bpl.s  SceneCamera_SustainPlaneBLineScroll
     move.w  SceneCamera_PlaneBLineScrollA.w, d0
     sub.w  SceneCamera_PlaneBLineScrollB.w, d0
     andi.w  #0xFF, d0
     cmpi.w  #0x2, d0
-    beq.w  SceneCamera_AdvanceToPlaneBLineScrollDecay
+    beq.s  SceneCamera_AdvanceToPlaneBLineScrollDecay
 SceneCamera_SustainPlaneBLineScroll:
-    bsr.w  SceneCamera_DeriveSecondaryMotion
+    bsr.s  SceneCamera_DeriveSecondaryMotion
     bra.w  SceneCamera_GrowPlaneBLineScroll
 
 SceneCamera_AdvanceToPlaneBLineScrollDecay:
@@ -392,15 +392,15 @@ SceneCamera_AdvanceToPlaneBLineScrollDecay:
 
 SceneCamera_DecayPlaneBLineScrollUntilMotionGate:
     tst.w  AncientRuins_WaveCompletionSignal.w
-    beq.w  SceneCamera_ContinuePlaneBLineScrollDecay
+    beq.s  SceneCamera_ContinuePlaneBLineScrollDecay
     move.l  SceneCamera_PlaneB_Y.w, d0
     andi.l  #0xFFFFFF, d0
     sub.l  SceneCamera_PlaneB_VelocityY.w, d0
     btst  #0x18, d0
-    bne.w  SceneCamera_AdvanceAfterPlaneBMotionGate
+    bne.s  SceneCamera_AdvanceAfterPlaneBMotionGate
 SceneCamera_ContinuePlaneBLineScrollDecay:
-    bsr.w  SceneCamera_DeriveSecondaryMotion
-    bra.w  SceneCamera_DecayPlaneBLineScroll
+    bsr.s  SceneCamera_DeriveSecondaryMotion
+    bra.s  SceneCamera_DecayPlaneBLineScroll
 SceneCamera_AdvanceAfterPlaneBMotionGate:
 /* Leave the line-scroll phase once the Plane-B motion gate completes: disable
  * the cached per-line mode and both plane flags, then stop the mirrored
@@ -410,12 +410,12 @@ SceneCamera_AdvanceAfterPlaneBMotionGate:
     clr.b  VdpRegisterCache_ScrollModeValue.w
     clr.b  PlaneB_ScrollControlFlags.w
     clr.b  PlaneA_ScrollControlFlags.w
-    bsr.w  SceneCamera_ClearPlaneBVelocities
+    bsr.s  SceneCamera_ClearPlaneBVelocities
 
 /* Direct phase-$18 entry does not perform the preceding mode/flag clear. */
 SceneCamera_WaitForPlaneAXFinishThreshold:
     cmpi.l  #SceneCamera_LineScrollFinishX, SceneCamera_PlaneA_X.w
-    blt.w  SceneCamera_DeriveSecondaryMotionMirrored
+    blt.s  SceneCamera_DeriveSecondaryMotionMirrored
     addq.w  #SceneCamera_PhaseStep, SceneSecondarySequenceStep.w
 
 SceneCamera_PlaneBLineScrollComplete:
@@ -480,14 +480,14 @@ SceneCamera_InitializePlaneBLineScroll:
 SceneCamera_DecayPlaneBLineScroll:
     /* Zero floor is valid for the seeded 0..cap bias domain, not wrapped longs. */
     subi.l  #SceneCamera_LineScrollBiasStepA, SceneCamera_PlaneBLineScrollBiasA.w
-    bpl.w  SceneCamera_DecayLineScrollBiasB
+    bpl.s  SceneCamera_DecayLineScrollBiasB
     clr.l  SceneCamera_PlaneBLineScrollBiasA.w
 SceneCamera_DecayLineScrollBiasB:
     subi.l  #SceneCamera_LineScrollBiasStepB, SceneCamera_PlaneBLineScrollBiasB.w
-    bpl.w  SceneCamera_DecayComplete
+    bpl.s  SceneCamera_DecayComplete
     clr.l  SceneCamera_PlaneBLineScrollBiasB.w
 SceneCamera_DecayComplete:
-    bra.w  SceneCamera_UpdatePlaneBLineScrollBuffer
+    bra.s  SceneCamera_UpdatePlaneBLineScrollBuffer
 
 SceneCamera_GrowPlaneBLineScroll:
 /*
@@ -497,14 +497,14 @@ SceneCamera_GrowPlaneBLineScroll:
     moveq  #SceneCamera_LineScrollCapIntegerA, d0
     swap  d0
     cmp.l  SceneCamera_PlaneBLineScrollBiasA.w, d0
-    bge.w  SceneCamera_GrowLineScrollBiasB
+    bge.s  SceneCamera_GrowLineScrollBiasB
     move.l  d0, SceneCamera_PlaneBLineScrollBiasA.w
 SceneCamera_GrowLineScrollBiasB:
     addi.l  #SceneCamera_LineScrollBiasStepB, SceneCamera_PlaneBLineScrollBiasB.w
     moveq  #SceneCamera_LineScrollCapIntegerB, d0
     swap  d0
     cmp.l  SceneCamera_PlaneBLineScrollBiasB.w, d0
-    bge.w  SceneCamera_UpdatePlaneBLineScrollBuffer
+    bge.s  SceneCamera_UpdatePlaneBLineScrollBuffer
     move.l  d0, SceneCamera_PlaneBLineScrollBiasB.w
 
 /*
@@ -532,7 +532,7 @@ SceneCamera_UpdatePlaneBLineScrollBuffer:
     swap  d0
     asr.w  #0x3, d0
     subi.w  #SceneCamera_LineScrollTopCell, d0
-    bpl.w  SceneCamera_FillMainHScrollSpan
+    bpl.s  SceneCamera_FillMainHScrollSpan
     neg.w  d0
     sub.w  d0, d1
     move.w  d0, d2
@@ -563,10 +563,10 @@ SceneCamera_FillMainHScrollSpan:
     swap  d2
     move.l  d2, d3
     btst  #GameStateFrame_ParityBit, GameStateFrameCounter_LowByte.w
-    bne.w  SceneCamera_UseOddFrameLineScrollOrder
+    bne.s  SceneCamera_UseOddFrameLineScrollOrder
     move.w  SceneCamera_PlaneBLineScrollA.w, d2
     move.w  SceneCamera_PlaneBLineScrollB.w, d3
-    bra.w  SceneCamera_NegateLineScrollPair
+    bra.s  SceneCamera_NegateLineScrollPair
 SceneCamera_UseOddFrameLineScrollOrder:
     move.w  SceneCamera_PlaneBLineScrollA.w, d3
     move.w  SceneCamera_PlaneBLineScrollB.w, d2

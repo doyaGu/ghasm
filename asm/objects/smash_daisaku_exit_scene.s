@@ -244,7 +244,7 @@ SmashDaisakuExit_PaletteWords:
 
 SmashDaisakuExit_WaitForSceneEvent:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  SmashDaisakuExit_ReturnWithoutPhaseChange
+    beq.s  SmashDaisakuExit_ReturnWithoutPhaseChange
     addq.w  #0x2, SmashDaisakuExit_Phase(a5)
     move.w  #0xe0, SmashDaisakuExit_Countdown(a5)
     move.w  #BannerMode_StageClearBegin, BannerMode.w
@@ -252,7 +252,7 @@ SmashDaisakuExit_ReturnWithoutPhaseChange:
     rts
 SmashDaisakuExit_WaitForBannerDelay:
     subq.w  #0x1, SmashDaisakuExit_Countdown(a5)
-    bpl.w  SmashDaisakuExit_ReturnWithoutPhaseChange
+    bpl.s  SmashDaisakuExit_ReturnWithoutPhaseChange
     move.b  #0x8f, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x2, SmashDaisakuExit_Phase(a5)
@@ -263,7 +263,7 @@ SmashDaisakuExit_WaitForBannerDelay:
     jmp  SoundCommandQueue_Enqueue.l
 SmashDaisakuExit_RevealTransientAndPlayerExit:
     cmpi.w  #0xf0, SmashDaisakuExit_Countdown(a5)
-    bne.w  SmashDaisakuExit_AdvancePlayerExitTimer
+    bne.s  SmashDaisakuExit_AdvancePlayerExitTimer
     movea.w  #SmashDaisakuExit_TransientRecord, a0
     move.w  #ObjectSelector_TimedRetireEffect, recType(a0)
     clr.w  LifetimeEffect_LifecyclePhase(a0)
@@ -276,7 +276,7 @@ SmashDaisakuExit_RevealTransientAndPlayerExit:
     move.w  #0x20, LifetimeEffect_Lifetime(a0)
 SmashDaisakuExit_AdvancePlayerExitTimer:
     subq.w  #0x1, SmashDaisakuExit_Countdown(a5)
-    bpl.w  SmashDaisakuExit_CheckPlayerTrailWindow
+    bpl.s  SmashDaisakuExit_CheckPlayerTrailWindow
     addq.w  #0x2, SmashDaisakuExit_Phase(a5)
     move.w  #0x10, SmashDaisakuExit_Countdown(a5)
     bset  #SceneTransition_SecondaryEventCompleteBit, SceneTransitionFlags.w
@@ -451,7 +451,7 @@ SmashDaisakuExit_LaunchCenterpieceAndJumpActors:
 /* Set +06, not +04: allocated jump actors retain their current phase/countdown. */
 SmashDaisakuExit_SpawnNextFallingBurst:
     jsr  FindFreeRecord_D400.l
-    bne.w  SmashDaisakuExit_ReturnAfterFallingBurstSpawn
+    bne.s  SmashDaisakuExit_ReturnAfterFallingBurstSpawn
     move.w  #ObjectSelector_SmashDaisakuExitActor, recType(a0)
     move.w  #0x1c, SmashDaisakuExitActor_InitialPhase(a0)
     move.w  #0x200, recScreenX(a0)
@@ -463,11 +463,11 @@ SmashDaisakuExit_MoveCenterpieceThroughBounce:
     move.w  #0x6, ScreenShakeXCountdown.w
     move.w  #0x6, ScreenShakeYCountdown.w
     cmpi.w  #0x120, recScreenX(a4)
-    bpl.w  SmashDaisakuExit_CheckCenterpieceExit
+    bpl.s  SmashDaisakuExit_CheckCenterpieceExit
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a3)
 SmashDaisakuExit_CheckCenterpieceExit:
     cmpi.w  #0x70, recScreenX(a4)
-    bpl.w  SmashDaisakuExit_AdvanceCenterpieceBounce
+    bpl.s  SmashDaisakuExit_AdvanceCenterpieceBounce
     addq.w  #0x4, SmashDaisakuExit_Phase(a5)
     move.w  #0x40, SmashDaisakuExit_Countdown(a5)
     rts
@@ -505,26 +505,26 @@ SmashDaisakuExit_SpawnPlayerTrailDebris:
     moveq  #7, d5
     moveq  #-16, d6
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  SmashDaisakuExit_SelectPlayerByPosition
+    bne.s  SmashDaisakuExit_SelectPlayerByPosition
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  SmashDaisakuExit_SelectPlayerBRecord
+    beq.s  SmashDaisakuExit_SelectPlayerBRecord
 SmashDaisakuExit_SelectPlayerARecord:
     movea.w  #Player1Record, a1
-    bra.w  SmashDaisakuExit_SpawnNextPlayerTrailParticle
+    bra.s  SmashDaisakuExit_SpawnNextPlayerTrailParticle
 SmashDaisakuExit_SelectPlayerBRecord:
     movea.w  #Player2Record, a1
-    bra.w  SmashDaisakuExit_SpawnNextPlayerTrailParticle
+    bra.s  SmashDaisakuExit_SpawnNextPlayerTrailParticle
 SmashDaisakuExit_SelectPlayerByPosition:
     move.w  Player1ScreenX.w, d0
     cmp.w  Player2ScreenX.w, d0
-    bpl.w  SmashDaisakuExit_SelectPlayerARecord
-    bra.w  SmashDaisakuExit_SelectPlayerBRecord
+    bpl.s  SmashDaisakuExit_SelectPlayerARecord
+    bra.s  SmashDaisakuExit_SelectPlayerBRecord
 SmashDaisakuExit_SpawnNextPlayerTrailParticle:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  SmashDaisakuExit_ReturnAfterPlayerTrailParticle
+    bne.s  SmashDaisakuExit_ReturnAfterPlayerTrailParticle
     jsr  FindFreeRecord_D400.l
-    bne.w  SmashDaisakuExit_ReturnAfterPlayerTrailParticle
+    bne.s  SmashDaisakuExit_ReturnAfterPlayerTrailParticle
     move.w  #ObjectSelector_VelocityDriftParticle, recType(a0)
     move.w  #RecControl_RenderMoving|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a0)
     move.w  #0x59C|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a0)
@@ -546,7 +546,7 @@ SmashDaisakuExit_SpawnNextPlayerTrailParticle:
     move.w  d0, recMotionX(a0)
     move.w  #0x8000, recMotionXFraction(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a1)
-    beq.w  SmashDaisakuExit_PlaceParticleOnRightSide
+    beq.s  SmashDaisakuExit_PlaceParticleOnRightSide
     move.w  recScreenX(a1), d0
     sub.w  d5, d0
     move.w  d0, recScreenX(a0)
@@ -606,7 +606,7 @@ SmashDaisakuExitActor_ReturnWithoutPhaseTransition:
 SmashDaisakuExitActor_ApproachDisplay:
     bsr.w  SmashDaisakuExitActor_LoadAppearanceByFramePhase
     cmpi.w  #0x166, recScreenX(a5)
-    bpl.w  SmashDaisakuExitActor_ReturnWithoutPhaseTransition
+    bpl.s  SmashDaisakuExitActor_ReturnWithoutPhaseTransition
     addq.w  #0x4, SmashDaisakuExitActor_Phase(a5)
     move.w  #0x140, SmashDaisakuExitActor_Countdown(a5)
     clr.l  recMotionX(a5)
@@ -616,7 +616,7 @@ SmashDaisakuExitActor_RevealDisplay:
     bsr.w  SmashDaisakuExitActor_LoadAppearanceByFramePhase
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     subq.w  #0x1, SmashDaisakuExitActor_Countdown(a5)
-    bpl.w  SmashDaisakuExitActor_UpdateDisplayHeight
+    bpl.s  SmashDaisakuExitActor_UpdateDisplayHeight
     addq.w  #0x4, SmashDaisakuExitActor_Phase(a5)
     addq.w  #0x2, SmashDaisakuExit_FixedRootPhase.w
     move.l  #PostDefeatLinkedBody_LoweringSettleAnimation, recMappingFrame(a1)
@@ -627,9 +627,9 @@ SmashDaisakuExitActor_RevealDisplay:
     bra.w  SmashDaisakuExitActor_LoadLaunchAppearance
 SmashDaisakuExitActor_UpdateDisplayHeight:
     btst  #SmashDaisakuExitActor_HoldDisplayHeightBit, SmashDaisakuExitActor_CountdownLowByte(a5)
-    bne.w  SmashDaisakuExitActor_ReturnAfterDisplayHeight
+    bne.s  SmashDaisakuExitActor_ReturnAfterDisplayHeight
     btst  #SdExitActor_AltHeightBit, SmashDaisakuExitActor_CountdownLowByte(a5)
-    bne.w  SmashDaisakuExitActor_SetAlternateDisplayHeight
+    bne.s  SmashDaisakuExitActor_SetAlternateDisplayHeight
     move.w  #0x151, recScreenY(a1)
     rts
 SmashDaisakuExitActor_SetAlternateDisplayHeight:
@@ -657,7 +657,7 @@ SmashDaisakuExitActor_LeaveSceneHorizontally:
     bra.w  SmashDaisakuExitActor_LoadAppearanceByFramePhase
 SmashDaisakuExitActor_WaitThenLaunchJump:
     subq.w  #0x1, SmashDaisakuExitActor_Countdown(a5)
-    bpl.w  SmashDaisakuExitActor_AnimateJumpDelay
+    bpl.s  SmashDaisakuExitActor_AnimateJumpDelay
     addq.w  #0x4, SmashDaisakuExitActor_Phase(a5)
     move.w  RandomState.w, d0
     asl.l  #0x2, d0
@@ -666,10 +666,10 @@ SmashDaisakuExitActor_WaitThenLaunchJump:
     move.l  d0, recMotionY(a5)
     bra.w  SmashDaisakuExitActor_LoadLaunchAppearance
 SmashDaisakuExitActor_AnimateJumpDelay:
-    bsr.w  SmashDaisakuExitActor_LoadAppearanceByFramePhase
+    bsr.s  SmashDaisakuExitActor_LoadAppearanceByFramePhase
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1f, d0
-    beq.w  SmashDaisakuExitActor_SelectTargetDirection
+    beq.s  SmashDaisakuExitActor_SelectTargetDirection
     rts
 SmashDaisakuExitActor_LandAndResetJumpDelay:
     addi.l  #0x4000, recMotionY(a5)
@@ -688,7 +688,7 @@ SmashDaisakuExitActor_SelectTargetDirection:
     move.w  RandomState.w, recMotionXFraction(a5)
     move.w  recScreenX(a2), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  SmashDaisakuExitActor_MoveTowardTargetRight
+    bpl.s  SmashDaisakuExitActor_MoveTowardTargetRight
     move.w  #0xfffe, recMotionX(a5)
     rts
 SmashDaisakuExitActor_MoveTowardTargetRight:
@@ -697,7 +697,7 @@ SmashDaisakuExitActor_MoveTowardTargetRight:
 SmashDaisakuExitActor_LoadAppearanceByFramePhase:
     moveq  #0, d0
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  SmashDaisakuExitActor_LoadAppearanceRow
+    bne.s  SmashDaisakuExitActor_LoadAppearanceRow
     moveq  #SpriteAppearance_EntryBytes, d0
 SmashDaisakuExitActor_LoadAppearanceRow:
     move.w  SmashDaisakuExitActor_AppearanceRows(pc, d0.w), recTileAttributes(a5)
@@ -707,7 +707,7 @@ SmashDaisakuExitActor_LoadAppearanceRow:
     move.w  SmashDaisakuExitActor_AppearanceRows(pc, d0.w), recSingleSpriteOffsets(a5)
 SmashDaisakuExitActor_ApplyFacingToAppearance:
     tst.w  recMotionX(a5)
-    bmi.w  SmashDaisakuExitActor_ReturnAfterAppearanceLoad
+    bmi.s  SmashDaisakuExitActor_ReturnAfterAppearanceLoad
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 SmashDaisakuExitActor_ReturnAfterAppearanceLoad:
     rts
@@ -724,7 +724,7 @@ SmashDaisakuExitActor_LoadLaunchAppearance:
     move.w  #0x6DA|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a5)
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center16x16, recSingleSpriteOffsets(a5)
-    bra.w  SmashDaisakuExitActor_ApplyFacingToAppearance
+    bra.s  SmashDaisakuExitActor_ApplyFacingToAppearance
 SmashDaisakuExitActor_LoadGroundedAppearanceAndStop:
     move.w  #0x6D6|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a5)
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)

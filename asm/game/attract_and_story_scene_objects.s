@@ -158,7 +158,7 @@
 AttractFinalTimedSprite_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  AttractFinalTimedSprite_Dispatch_SelectorUnchanged
+    beq.s  AttractFinalTimedSprite_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 AttractFinalTimedSprite_Dispatch_SelectorUnchanged:
@@ -179,7 +179,7 @@ AttractFinalTimedSprite_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractFinalTimedSprite_InitializeTimedAnimation:
     move.w  recState(a5), d0
-    bne.w  AttractFinalTimedSprite_InitializeTimedAnimation_Update
+    bne.s  AttractFinalTimedSprite_InitializeTimedAnimation_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #VDP_TilePriority|(1<<VDP_TileHFlipBit)|(AttractFinalTimedSprite_VramDestination/32), recTileAttributes(a5)
@@ -194,11 +194,11 @@ AttractFinalTimedSprite_InitializeTimedAnimation:
     move.w  #0x200, attractStoryPhaseTimer(a5)
 AttractFinalTimedSprite_InitializeTimedAnimation_Update:
     subq.w  #0x1, attractStoryPhaseTimer(a5)
-    beq.w  AttractFinalTimedSprite_InitializeTimedAnimation_AtZero
+    beq.s  AttractFinalTimedSprite_InitializeTimedAnimation_AtZero
     cmpi.w  #0x40, attractStoryPhaseTimer(a5)
-    beq.w  AttractFinalTimedSprite_InitializeTimedAnimation_At40
+    beq.s  AttractFinalTimedSprite_InitializeTimedAnimation_At40
     cmpi.w  #0x80, attractStoryPhaseTimer(a5)
-    beq.w  AttractFinalTimedSprite_InitializeTimedAnimation_At80
+    beq.s  AttractFinalTimedSprite_InitializeTimedAnimation_At80
     rts
 AttractFinalTimedSprite_InitializeTimedAnimation_At80:
     move.l  #SpriteAnimation_SmashDaisakuCached_10, recMappingFrame(a5)
@@ -224,7 +224,7 @@ AttractFinalTimedSprite_InitializeTimedAnimation_AtZero:
 AttractDriftingShape_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  AttractDriftingShape_Dispatch_SelectorUnchanged
+    beq.s  AttractDriftingShape_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 AttractDriftingShape_Dispatch_SelectorUnchanged:
@@ -248,7 +248,7 @@ AttractDriftingShape_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractDriftingShape_DriftLeftFromFarX:
     move.w  recState(a5), d0
-    bne.w  AttractDriftingShape_DriftLeftFromFarX_Update
+    bne.s  AttractDriftingShape_DriftLeftFromFarX_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x400|VDP_TilePriority, recTileAttributes(a5)
@@ -261,7 +261,7 @@ AttractDriftingShape_DriftLeftFromFarX:
     move.l  #0x3000, recMotionY(a5)
 AttractDriftingShape_DriftLeftFromFarX_Update:
     cmpi.w  #0x110, recScreenY(a5)
-    bge.w  AttractDriftingShape_DriftLeftFromFarX_Retire
+    bge.s  AttractDriftingShape_DriftLeftFromFarX_Retire
     rts
 AttractDriftingShape_DriftLeftFromFarX_Retire:
     bset  #RecControl_RetireBit, recRenderState(a5)
@@ -272,7 +272,7 @@ AttractDriftingShape_DriftLeftFromFarX_Retire:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractDriftingShape_DriftDownFromNearX:
     move.w  recState(a5), d0
-    bne.w  AttractDriftingShape_DriftDownFromNearX_Update
+    bne.s  AttractDriftingShape_DriftDownFromNearX_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x400|VDP_TilePriority, recTileAttributes(a5)
@@ -285,7 +285,7 @@ AttractDriftingShape_DriftDownFromNearX:
     move.l  #0x3000, recMotionY(a5)
 AttractDriftingShape_DriftDownFromNearX_Update:
     cmpi.w  #0x120, recScreenY(a5)
-    bge.w  AttractDriftingShape_DriftDownFromNearX_Retire
+    bge.s  AttractDriftingShape_DriftDownFromNearX_Retire
     rts
 AttractDriftingShape_DriftDownFromNearX_Retire:
     bset  #RecControl_RetireBit, recRenderState(a5)
@@ -306,8 +306,8 @@ AttractDriftingShape_DriftDownFromNearX_Retire:
 AttractDriftingShape_DelayedLanding:
     move.w  recState(a5), d0
     subq.w  #AttractLandingPhase_Wait, d0
-    beq.w  AttractDriftingShape_DelayedLanding_Countdown
-    bpl.w  AttractDriftingShape_DelayedLanding_CheckFinished
+    beq.s  AttractDriftingShape_DelayedLanding_Countdown
+    bpl.s  AttractDriftingShape_DelayedLanding_CheckFinished
     move.w  #AttractLandingPhase_Wait, recState(a5)
     clr.w  recRenderState(a5)
     move.w  #0x400|VDP_TilePriority, recTileAttributes(a5)
@@ -319,7 +319,7 @@ AttractDriftingShape_DelayedLanding:
     move.w  #0x80, attractStoryPhaseTimer(a5)
 AttractDriftingShape_DelayedLanding_Countdown:
     subq.w  #0x1, attractStoryPhaseTimer(a5)
-    bmi.w  AttractDriftingShape_DelayedLanding_BeginLanding
+    bmi.s  AttractDriftingShape_DelayedLanding_BeginLanding
     rts
 AttractDriftingShape_DelayedLanding_BeginLanding:
     addq.w  #AttractLandingPhase_Animate-AttractLandingPhase_Wait, recState(a5)
@@ -330,7 +330,7 @@ AttractDriftingShape_DelayedLanding_BeginLanding:
     jsr  SoundCommandQueue_Enqueue.l
 AttractDriftingShape_DelayedLanding_CheckFinished:
     tst.b  recByteMappingTimer(a5)
-    bpl.w  AttractDriftingShape_DelayedLanding_Return
+    bpl.s  AttractDriftingShape_DelayedLanding_Return
     bset  #RecControl_RetireBit, recRenderState(a5)
 AttractDriftingShape_DelayedLanding_Return:
     rts
@@ -347,7 +347,7 @@ SpawnScatteredRecord_Unreferenced:
     move.w  SceneFrameCounter.w, d0
     move.w  d0, d1
     andi.w  #0xf, d1
-    bne.w  SpawnScatteredRecord_Return
+    bne.s  SpawnScatteredRecord_Return
     andi.w  #0x30, d0
     lsr.w  #0x2, d0
     movea.l  SpawnScatteredRecord_RecordTable(pc, d0.w), a0
@@ -364,13 +364,13 @@ SpawnScatteredRecord_RecordTable:
 
 SpawnScatteredRecord_UseC980:
     lea.l  FrontEndP1DisplayRecord.w, a0
-    bra.w  SpawnScatteredRecord_Stamp
+    bra.s  SpawnScatteredRecord_Stamp
 SpawnScatteredRecord_UseC9E0:
     lea.l  (FrontEndP1DisplayRecord+ObjectRecordSize).w, a0
-    bra.w  SpawnScatteredRecord_Stamp
+    bra.s  SpawnScatteredRecord_Stamp
 SpawnScatteredRecord_UseCA40:
     lea.l  (FrontEndP1DisplayRecord+2*ObjectRecordSize).w, a0
-    bra.w  SpawnScatteredRecord_Stamp
+    bra.s  SpawnScatteredRecord_Stamp
 SpawnScatteredRecord_UseCAA0:
     lea.l  (FrontEndP1DisplayRecord+3*ObjectRecordSize).w, a0
 SpawnScatteredRecord_Stamp:
@@ -461,7 +461,7 @@ AttractDriftingShape_Frame02:
 AttractFinalPlayer2Portrait_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  AttractFinalPlayer2Portrait_Dispatch_SelectorUnchanged
+    beq.s  AttractFinalPlayer2Portrait_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 AttractFinalPlayer2Portrait_Dispatch_SelectorUnchanged:
@@ -482,7 +482,7 @@ AttractFinalPlayer2Portrait_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractFinalPlayer2Portrait_Initialize:
     move.w  recState(a5), d0
-    bne.w  AttractFinalPlayer2Portrait_Initialize_Return
+    bne.s  AttractFinalPlayer2Portrait_Initialize_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x300|VDP_TileHFlip, recTileAttributes(a5)
@@ -506,7 +506,7 @@ AttractFinalPlayer2Portrait_Initialize_Return:
 AttractCastSprite_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  AttractCastSprite_Dispatch_SelectorUnchanged
+    beq.s  AttractCastSprite_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 AttractCastSprite_Dispatch_SelectorUnchanged:
@@ -533,7 +533,7 @@ AttractCastSprite_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_StaticPlacementA:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_StaticPlacementA_Return
+    bne.s  AttractCastSprite_StaticPlacementA_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340, recTileAttributes(a5)
@@ -558,7 +558,7 @@ AttractCastSprite_StaticPlacementA_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_HorizontalPacer:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_HorizontalPacer_Update
+    bne.s  AttractCastSprite_HorizontalPacer_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340, recTileAttributes(a5)
@@ -571,9 +571,9 @@ AttractCastSprite_HorizontalPacer:
     clr.l  recMotionY(a5)
 AttractCastSprite_HorizontalPacer_Update:
     cmpi.w  #0x1ac, recScreenX(a5)
-    bge.w  AttractCastSprite_HorizontalPacer_TurnLeft
+    bge.s  AttractCastSprite_HorizontalPacer_TurnLeft
     cmpi.w  #0x170, recScreenX(a5)
-    bgt.w  AttractCastSprite_HorizontalPacer_Return
+    bgt.s  AttractCastSprite_HorizontalPacer_Return
     move.l  #0x20000, recMotionX(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -588,7 +588,7 @@ AttractCastSprite_HorizontalPacer_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_StaticPlacementB:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_StaticPlacementB_Return
+    bne.s  AttractCastSprite_StaticPlacementB_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340|VDP_TileHFlip, recTileAttributes(a5)
@@ -607,7 +607,7 @@ AttractCastSprite_StaticPlacementB_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_StaticPlacementC:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_StaticPlacementC_Return
+    bne.s  AttractCastSprite_StaticPlacementC_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340|VDP_TileHFlip, recTileAttributes(a5)
@@ -626,7 +626,7 @@ AttractCastSprite_StaticPlacementC_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_StaticPlacementD:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_StaticPlacementD_Return
+    bne.s  AttractCastSprite_StaticPlacementD_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340, recTileAttributes(a5)
@@ -645,7 +645,7 @@ AttractCastSprite_StaticPlacementD_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_StaticPlacementE:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_StaticPlacementE_Return
+    bne.s  AttractCastSprite_StaticPlacementE_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340|VDP_TileHFlip, recTileAttributes(a5)
@@ -664,7 +664,7 @@ AttractCastSprite_StaticPlacementE_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractCastSprite_StaticPlacementF:
     move.w  recState(a5), d0
-    bne.w  AttractCastSprite_StaticPlacementF_Return
+    bne.s  AttractCastSprite_StaticPlacementF_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x340|VDP_TileHFlip, recTileAttributes(a5)
@@ -688,7 +688,7 @@ AttractCastSprite_StaticPlacementF_Return:
 AttractFixedSilhouette_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  AttractFixedSilhouette_Dispatch_SelectorUnchanged
+    beq.s  AttractFixedSilhouette_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 AttractFixedSilhouette_Dispatch_SelectorUnchanged:
@@ -713,7 +713,7 @@ AttractFixedSilhouette_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractFixedSilhouette_Upper:
     move.w  recState(a5), d0
-    bne.w  AttractFixedSilhouette_Upper_Return
+    bne.s  AttractFixedSilhouette_Upper_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_StaticPacked, recRenderState(a5)
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
@@ -733,7 +733,7 @@ AttractFixedSilhouette_Upper_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractFixedSilhouette_Middle:
     move.w  recState(a5), d0
-    bne.w  AttractFixedSilhouette_Middle_Return
+    bne.s  AttractFixedSilhouette_Middle_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_StaticPacked, recRenderState(a5)
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
@@ -753,7 +753,7 @@ AttractFixedSilhouette_Middle_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 AttractFixedSilhouette_Lower:
     move.w  recState(a5), d0
-    bne.w  AttractFixedSilhouette_Lower_Return
+    bne.s  AttractFixedSilhouette_Lower_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_StaticPacked, recRenderState(a5)
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
@@ -795,7 +795,7 @@ AttractFixedSilhouette_LowerMapping:
 OpeningStoryTimedSprite_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  OpeningStoryTimedSprite_Dispatch_SelectorUnchanged
+    beq.s  OpeningStoryTimedSprite_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 OpeningStoryTimedSprite_Dispatch_SelectorUnchanged:
@@ -817,7 +817,7 @@ OpeningStoryTimedSprite_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryTimedSprite_CycleAnimation:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryTimedSprite_CycleAnimation_Update
+    bne.s  OpeningStoryTimedSprite_CycleAnimation_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #VDP_TilePriority|(OpeningStoryTimedSprite_VramDestination/32), recTileAttributes(a5)
@@ -832,13 +832,13 @@ OpeningStoryTimedSprite_CycleAnimation:
     move.w  #0x200, attractStoryPhaseTimer(a5)
 OpeningStoryTimedSprite_CycleAnimation_Update:
     subq.w  #0x1, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryTimedSprite_CycleAnimation_AtZero
+    beq.s  OpeningStoryTimedSprite_CycleAnimation_AtZero
     cmpi.w  #0x80, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryTimedSprite_CycleAnimation_At80
+    beq.s  OpeningStoryTimedSprite_CycleAnimation_At80
     cmpi.w  #0x100, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryTimedSprite_CycleAnimation_At100
+    beq.s  OpeningStoryTimedSprite_CycleAnimation_At100
     cmpi.w  #0x180, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryTimedSprite_CycleAnimation_At180
+    beq.s  OpeningStoryTimedSprite_CycleAnimation_At180
     rts
 OpeningStoryTimedSprite_CycleAnimation_At180:
     move.l  #SharedWordTimedSpriteMapping_Idle, recMappingFrame(a5)
@@ -868,7 +868,7 @@ OpeningStoryTimedSprite_CycleAnimation_AtZero:
 OpeningStoryCastSprite_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  OpeningStoryCastSprite_Dispatch_SelectorUnchanged
+    beq.s  OpeningStoryCastSprite_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 OpeningStoryCastSprite_Dispatch_SelectorUnchanged:
@@ -898,7 +898,7 @@ OpeningStoryCastSprite_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_SuppliedTimedPlacement:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_SuppliedTimedPlacement_Update
+    bne.s  OpeningStoryCastSprite_SuppliedTimedPlacement_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x300|VDP_TilePriority, recTileAttributes(a5)
@@ -909,9 +909,9 @@ OpeningStoryCastSprite_SuppliedTimedPlacement:
     move.w  #0x200, attractStoryPhaseTimer(a5)
 OpeningStoryCastSprite_SuppliedTimedPlacement_Update:
     subq.w  #0x1, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryCastSprite_SuppliedTimedPlacement_AtZero
+    beq.s  OpeningStoryCastSprite_SuppliedTimedPlacement_AtZero
     cmpi.w  #0x40, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryCastSprite_SuppliedTimedPlacement_At40
+    beq.s  OpeningStoryCastSprite_SuppliedTimedPlacement_At40
     rts
 OpeningStoryCastSprite_SuppliedTimedPlacement_AtZero:
     move.l  #PackedSpriteAnimation_PackedBankA_57, recMappingFrame(a5)
@@ -927,7 +927,7 @@ OpeningStoryCastSprite_SuppliedTimedPlacement_At40:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementA:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementA_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementA_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TilePriority, recTileAttributes(a5)
@@ -946,7 +946,7 @@ OpeningStoryCastSprite_StaticPlacementA_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementB:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementB_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementB_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480, recTileAttributes(a5)
@@ -965,7 +965,7 @@ OpeningStoryCastSprite_StaticPlacementB_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementC:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementC_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementC_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TileHFlip, recTileAttributes(a5)
@@ -984,7 +984,7 @@ OpeningStoryCastSprite_StaticPlacementC_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementD:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementD_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementD_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TileHFlip, recTileAttributes(a5)
@@ -1003,7 +1003,7 @@ OpeningStoryCastSprite_StaticPlacementD_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementE:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementE_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementE_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TileHFlip, recTileAttributes(a5)
@@ -1022,7 +1022,7 @@ OpeningStoryCastSprite_StaticPlacementE_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementF:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementF_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementF_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TileHFlip, recTileAttributes(a5)
@@ -1041,7 +1041,7 @@ OpeningStoryCastSprite_StaticPlacementF_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementG:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementG_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementG_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TileHFlip, recTileAttributes(a5)
@@ -1060,7 +1060,7 @@ OpeningStoryCastSprite_StaticPlacementG_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_StaticPlacementH:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_StaticPlacementH_Return
+    bne.s  OpeningStoryCastSprite_StaticPlacementH_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TileHFlip, recTileAttributes(a5)
@@ -1085,7 +1085,7 @@ OpeningStoryCastSprite_StaticPlacementH_Return:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryCastSprite_ScrollingBackdrop:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryCastSprite_ScrollingBackdrop_Update
+    bne.s  OpeningStoryCastSprite_ScrollingBackdrop_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x300|VDP_TilePriority|VDP_TileHFlip, recTileAttributes(a5)
@@ -1096,7 +1096,7 @@ OpeningStoryCastSprite_ScrollingBackdrop:
     clr.l  recMotionY(a5)
 OpeningStoryCastSprite_ScrollingBackdrop_Update:
     cmpi.w  #0x60, recScreenX(a5)
-    bgt.w  OpeningStoryCastSprite_ScrollingBackdrop_Return
+    bgt.s  OpeningStoryCastSprite_ScrollingBackdrop_Return
     addi.w  #0x180, recScreenX(a5)
 OpeningStoryCastSprite_ScrollingBackdrop_Return:
     rts
@@ -1112,7 +1112,7 @@ OpeningStoryCastSprite_ScrollingBackdrop_Return:
 OpeningStoryBouncingPair_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  OpeningStoryBouncingPair_Dispatch_SelectorUnchanged
+    beq.s  OpeningStoryBouncingPair_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 OpeningStoryBouncingPair_Dispatch_SelectorUnchanged:
@@ -1136,7 +1136,7 @@ OpeningStoryBouncingPair_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryBouncingPair_Update:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryBouncingPair_UpdateFrame
+    bne.s  OpeningStoryBouncingPair_UpdateFrame
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
@@ -1152,10 +1152,10 @@ OpeningStoryBouncingPair_Update:
     move.w  #0x0, attractStoryObjectSelector(a0)
 OpeningStoryBouncingPair_UpdateFrame:
     cmpi.w  #0x1e0, recScreenX(a5)
-    blt.w  OpeningStoryBouncingPair_UpdateChildPosition
+    blt.s  OpeningStoryBouncingPair_UpdateChildPosition
     subi.w  #0x180, recScreenX(a5)
 OpeningStoryBouncingPair_UpdateChildPosition:
-    bsr.w  OpeningStoryBouncingPair_UpdateVerticalVelocity
+    bsr.s  OpeningStoryBouncingPair_UpdateVerticalVelocity
     movea.w  attractStoryChildRecordPointer(a5), a0
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
@@ -1178,7 +1178,7 @@ OpeningStoryBouncingPair_UpdateVerticalVelocity:
     addq.w  #0x1, d0
     move.w  d0, attractStoryOscillationCounter(a5)
     btst  #0x4, d0
-    bne.w  OpeningStoryBouncingPair_UpdateVerticalVelocity_Rising
+    bne.s  OpeningStoryBouncingPair_UpdateVerticalVelocity_Rising
     move.l  d1, recMotionY(a5)
     rts
 OpeningStoryBouncingPair_UpdateVerticalVelocity_Rising:
@@ -1196,7 +1196,7 @@ OpeningStoryBouncingPair_UpdateVerticalVelocity_Rising:
 OpeningStoryBouncingPairChild_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  OpeningStoryBouncingPairChild_Dispatch_SelectorUnchanged
+    beq.s  OpeningStoryBouncingPairChild_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 OpeningStoryBouncingPairChild_Dispatch_SelectorUnchanged:
@@ -1216,7 +1216,7 @@ OpeningStoryBouncingPairChild_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryBouncingPairChild_Initialize:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryBouncingPairChild_Initialize_Return
+    bne.s  OpeningStoryBouncingPairChild_Initialize_Return
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_CameraTimedPacked, recRenderState(a5)
     move.w  #0x6d6, recTileAttributes(a5)
@@ -1238,7 +1238,7 @@ OpeningStoryBouncingPairChild_Initialize_Return:
 OpeningStoryPlayer1Portrait_Dispatch:
     move.w  attractStoryObjectSelector(a5), d0
     cmp.w  attractStoryObjectSelectorCache(a5), d0
-    beq.w  OpeningStoryPlayer1Portrait_Dispatch_SelectorUnchanged
+    beq.s  OpeningStoryPlayer1Portrait_Dispatch_SelectorUnchanged
     move.w  d0, attractStoryObjectSelectorCache(a5)
     clr.w  recState(a5)
 OpeningStoryPlayer1Portrait_Dispatch_SelectorUnchanged:
@@ -1261,7 +1261,7 @@ OpeningStoryPlayer1Portrait_DispatchTable:
  * Integer placements preserve fractions; other unwritten fields survive. */
 OpeningStoryPlayer1Portrait_CycleAnimation:
     move.w  recState(a5), d0
-    bne.w  OpeningStoryPlayer1Portrait_CycleAnimation_Update
+    bne.s  OpeningStoryPlayer1Portrait_CycleAnimation_Update
     move.w  #AttractStoryPhase_Active, recState(a5)
     move.w  #AttractStoryRender_TimedPacked, recRenderState(a5)
     move.w  #0x68C|VDP_TilePriority|VDP_TileHFlip, recTileAttributes(a5)
@@ -1275,9 +1275,9 @@ OpeningStoryPlayer1Portrait_CycleAnimation:
     move.w  #0x240, attractStoryPhaseTimer(a5)
 OpeningStoryPlayer1Portrait_CycleAnimation_Update:
     subq.w  #0x1, attractStoryPhaseTimer(a5)
-    beq.w  OpeningStoryPlayer1Portrait_CycleAnimation_Finish
+    beq.s  OpeningStoryPlayer1Portrait_CycleAnimation_Finish
     cmpi.w  #0xc0, attractStoryPhaseTimer(a5)
-    bne.w  OpeningStoryPlayer1Portrait_CycleAnimation_Return
+    bne.s  OpeningStoryPlayer1Portrait_CycleAnimation_Return
     move.l  #SharedSelectionStoryP1_TextGatedAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
     rts

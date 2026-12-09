@@ -52,26 +52,26 @@ PlayfieldBoundary_QueryNearest:
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
     beq.w  PlayfieldBoundary_Nearest_XDescendingYEqual
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYAscending
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYAscending
     clr.w  d2
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Nearest_XDescendingYDescending_CheckY1
+    blt.s  PlayfieldBoundary_Nearest_XDescendingYDescending_CheckY1
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_Nearest_XDescendingYDescending_CheckY1:
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Nearest_XDescendingYDescending_CompareOppositeBounds
+    blt.s  PlayfieldBoundary_Nearest_XDescendingYDescending_CompareOppositeBounds
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Nearest_XDescendingYDescending_CompareOppositeBounds:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYDescending_Return
     cmp.w  d4, d5
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYDescending_ClampY0
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYDescending_ClampY0
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_PositiveX, d2
     rts
@@ -83,24 +83,24 @@ PlayfieldBoundary_Nearest_XDescendingYDescending_Return:
 PlayfieldBoundary_Nearest_XDescendingYAscending:
     clr.w  d2
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Nearest_XDescendingYAscending_CheckY1
+    blt.s  PlayfieldBoundary_Nearest_XDescendingYAscending_CheckY1
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_Nearest_XDescendingYAscending_CheckY1:
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYAscending_CompareOppositeBounds
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYAscending_CompareOppositeBounds
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Nearest_XDescendingYAscending_CompareOppositeBounds:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYAscending_Return
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    blt.w  PlayfieldBoundary_Nearest_XDescendingYAscending_Return
+    blt.s  PlayfieldBoundary_Nearest_XDescendingYAscending_Return
     neg.w  d4
     cmp.w  d4, d5
-    blt.w  PlayfieldBoundary_Nearest_XDescendingYAscending_ClampY0
+    blt.s  PlayfieldBoundary_Nearest_XDescendingYAscending_ClampY0
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_PositiveX, d2
     rts
@@ -112,14 +112,14 @@ PlayfieldBoundary_Nearest_XDescendingYAscending_Return:
 PlayfieldBoundary_Nearest_XDescendingYEqual:
     clr.w  d2
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Nearest_XDescendingYEqual_CheckX0
+    blt.s  PlayfieldBoundary_Nearest_XDescendingYEqual_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
     rts
 PlayfieldBoundary_Nearest_XDescendingYEqual_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_Nearest_XDescendingYEqual_Return
+    bgt.s  PlayfieldBoundary_Nearest_XDescendingYEqual_Return
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_Nearest_XDescendingYEqual_Return:
@@ -128,27 +128,27 @@ PlayfieldBoundary_Nearest_XAscending:
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
     beq.w  PlayfieldBoundary_Nearest_XAscendingYEqual
-    bgt.w  PlayfieldBoundary_Nearest_XAscendingYAscending
+    bgt.s  PlayfieldBoundary_Nearest_XAscendingYAscending
     clr.w  d2
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_Nearest_XAscendingYDescending_CheckY1
+    bgt.s  PlayfieldBoundary_Nearest_XAscendingYDescending_CheckY1
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_Nearest_XAscendingYDescending_CheckY1:
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYDescending_CompareOppositeBounds
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYDescending_CompareOppositeBounds
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Nearest_XAscendingYDescending_CompareOppositeBounds:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYDescending_Return
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    bgt.w  PlayfieldBoundary_Nearest_XAscendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Nearest_XAscendingYDescending_Return
     neg.w  d5
     cmp.w  d4, d5
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYDescending_ClampY0
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYDescending_ClampY0
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_NegativeX, d2
     rts
@@ -160,23 +160,23 @@ PlayfieldBoundary_Nearest_XAscendingYDescending_Return:
 PlayfieldBoundary_Nearest_XAscendingYAscending:
     clr.w  d2
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_Nearest_XAscendingYAscending_CheckY1
+    bgt.s  PlayfieldBoundary_Nearest_XAscendingYAscending_CheckY1
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_Nearest_XAscendingYAscending_CheckY1:
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Nearest_XAscendingYAscending_CompareOppositeBounds
+    bgt.s  PlayfieldBoundary_Nearest_XAscendingYAscending_CompareOppositeBounds
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Nearest_XAscendingYAscending_CompareOppositeBounds:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYAscending_Return
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYAscending_Return
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYAscending_Return
     cmp.w  d4, d5
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYAscending_ClampY0
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYAscending_ClampY0
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_NegativeX, d2
     rts
@@ -188,14 +188,14 @@ PlayfieldBoundary_Nearest_XAscendingYAscending_Return:
 PlayfieldBoundary_Nearest_XAscendingYEqual:
     clr.w  d2
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_Nearest_XAscendingYEqual_CheckX0
+    bgt.s  PlayfieldBoundary_Nearest_XAscendingYEqual_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
     rts
 PlayfieldBoundary_Nearest_XAscendingYEqual_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Nearest_XAscendingYEqual_Return
+    blt.s  PlayfieldBoundary_Nearest_XAscendingYEqual_Return
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_Nearest_XAscendingYEqual_Return:
@@ -203,18 +203,18 @@ PlayfieldBoundary_Nearest_XAscendingYEqual_Return:
 PlayfieldBoundary_Nearest_XEqual:
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
-    beq.w  PlayfieldBoundary_Nearest_NoUsableBounds
-    bgt.w  PlayfieldBoundary_Nearest_XEqualYAscending
+    beq.s  PlayfieldBoundary_Nearest_NoUsableBounds
+    bgt.s  PlayfieldBoundary_Nearest_XEqualYAscending
     clr.w  d2
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Nearest_XEqualYDescending_CheckY0
+    blt.s  PlayfieldBoundary_Nearest_XEqualYDescending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
     rts
 PlayfieldBoundary_Nearest_XEqualYDescending_CheckY0:
     move.w  PlayfieldBoundaryY0.w, d5
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Nearest_XEqualYDescending_Return
+    bgt.s  PlayfieldBoundary_Nearest_XEqualYDescending_Return
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Nearest_XEqualYDescending_Return:
@@ -222,13 +222,13 @@ PlayfieldBoundary_Nearest_XEqualYDescending_Return:
 PlayfieldBoundary_Nearest_XEqualYAscending:
     clr.w  d2
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Nearest_XEqualYAscending_CheckY0
+    bgt.s  PlayfieldBoundary_Nearest_XEqualYAscending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Nearest_XEqualYAscending_CheckY0:
     move.w  PlayfieldBoundaryY0.w, d5
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Nearest_XEqualYAscending_Return
+    blt.s  PlayfieldBoundary_Nearest_XEqualYAscending_Return
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Nearest_XEqualYAscending_Return:
@@ -258,20 +258,20 @@ PlayfieldBoundary_QueryHorizontalPriority:
     bgt.w  PlayfieldBoundary_Nearest_XAscending
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
-    beq.w  PlayfieldBoundary_Horizontal_XDescendingYEqual
-    bgt.w  PlayfieldBoundary_Horizontal_XDescendingYAscending
+    beq.s  PlayfieldBoundary_Horizontal_XDescendingYEqual
+    bgt.s  PlayfieldBoundary_Horizontal_XDescendingYAscending
     clr.w  d2
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Horizontal_XDescendingYDescending_CheckX0
+    blt.s  PlayfieldBoundary_Horizontal_XDescendingYDescending_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_Horizontal_XDescendingYDescending_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    bgt.w  PlayfieldBoundary_Horizontal_XDescendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Horizontal_XDescendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    bgt.w  PlayfieldBoundary_Horizontal_XDescendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Horizontal_XDescendingYDescending_Return
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_Horizontal_XDescendingYDescending_Return:
@@ -279,16 +279,16 @@ PlayfieldBoundary_Horizontal_XDescendingYDescending_Return:
 PlayfieldBoundary_Horizontal_XDescendingYAscending:
     clr.w  d2
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Horizontal_XDescendingYAscending_CheckX0
+    blt.s  PlayfieldBoundary_Horizontal_XDescendingYAscending_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_Horizontal_XDescendingYAscending_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    bgt.w  PlayfieldBoundary_Horizontal_XDescendingYAscending_Return
+    bgt.s  PlayfieldBoundary_Horizontal_XDescendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    blt.w  PlayfieldBoundary_Horizontal_XDescendingYAscending_Return
+    blt.s  PlayfieldBoundary_Horizontal_XDescendingYAscending_Return
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_Horizontal_XDescendingYAscending_Return:
@@ -296,14 +296,14 @@ PlayfieldBoundary_Horizontal_XDescendingYAscending_Return:
 PlayfieldBoundary_Horizontal_XDescendingYEqual:
     clr.w  d2
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_Horizontal_XDescendingYEqual_CheckX0
+    blt.s  PlayfieldBoundary_Horizontal_XDescendingYEqual_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
     rts
 PlayfieldBoundary_Horizontal_XDescendingYEqual_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_Horizontal_XDescendingYEqual_Return
+    bgt.s  PlayfieldBoundary_Horizontal_XDescendingYEqual_Return
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_Horizontal_XDescendingYEqual_Return:
@@ -324,20 +324,20 @@ PlayfieldBoundary_Horizontal_XDescendingYEqual_Return:
 PlayfieldBoundary_QueryHorizontalVariant:
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
-    beq.w  PlayfieldBoundary_HorizontalVariant_YEqual
-    bgt.w  PlayfieldBoundary_HorizontalVariant_YAscending
+    beq.s  PlayfieldBoundary_HorizontalVariant_YEqual
+    bgt.s  PlayfieldBoundary_HorizontalVariant_YAscending
     clr.w  d2
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_HorizontalVariant_YDescending_CheckX0
+    bgt.s  PlayfieldBoundary_HorizontalVariant_YDescending_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_HorizontalVariant_YDescending_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    blt.w  PlayfieldBoundary_HorizontalVariant_YDescending_Return
+    blt.s  PlayfieldBoundary_HorizontalVariant_YDescending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    bgt.w  PlayfieldBoundary_HorizontalVariant_YDescending_Return
+    bgt.s  PlayfieldBoundary_HorizontalVariant_YDescending_Return
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_HorizontalVariant_YDescending_Return:
@@ -345,16 +345,16 @@ PlayfieldBoundary_HorizontalVariant_YDescending_Return:
 PlayfieldBoundary_HorizontalVariant_YAscending:
     clr.w  d2
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_HorizontalVariant_YAscending_CheckX0
+    bgt.s  PlayfieldBoundary_HorizontalVariant_YAscending_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
 PlayfieldBoundary_HorizontalVariant_YAscending_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    blt.w  PlayfieldBoundary_HorizontalVariant_YAscending_Return
+    blt.s  PlayfieldBoundary_HorizontalVariant_YAscending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    blt.w  PlayfieldBoundary_HorizontalVariant_YAscending_Return
+    blt.s  PlayfieldBoundary_HorizontalVariant_YAscending_Return
     move.w  PlayfieldBoundaryX0.w, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_HorizontalVariant_YAscending_Return:
@@ -362,14 +362,14 @@ PlayfieldBoundary_HorizontalVariant_YAscending_Return:
 PlayfieldBoundary_HorizontalVariant_YEqual:
     clr.w  d2
     cmp.w  d0, d4
-    bgt.w  PlayfieldBoundary_HorizontalVariant_YEqual_CheckX0
+    bgt.s  PlayfieldBoundary_HorizontalVariant_YEqual_CheckX0
     move.w  d4, d0
     move.w  #PlayfieldSide_PositiveX, d2
     rts
 PlayfieldBoundary_HorizontalVariant_YEqual_CheckX0:
     move.w  PlayfieldBoundaryX0.w, d4
     cmp.w  d0, d4
-    blt.w  PlayfieldBoundary_HorizontalVariant_YEqual_Return
+    blt.s  PlayfieldBoundary_HorizontalVariant_YEqual_Return
     move.w  d4, d0
     move.w  #PlayfieldSide_NegativeX, d2
 PlayfieldBoundary_HorizontalVariant_YEqual_Return:
@@ -395,23 +395,23 @@ PlayfieldBoundary_QueryVerticalPriority:
     move.w  PlayfieldBoundaryX1.w, d4
     cmp.w  PlayfieldBoundaryX0.w, d4
     beq.w  PlayfieldBoundary_Vertical_XEqual
-    bgt.w  PlayfieldBoundary_Vertical_XAscending
+    bgt.s  PlayfieldBoundary_Vertical_XAscending
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
-    beq.w  PlayfieldBoundary_Vertical_XDescendingYEqual
-    bgt.w  PlayfieldBoundary_Vertical_XDescendingYAscending
+    beq.s  PlayfieldBoundary_Vertical_XDescendingYEqual
+    bgt.s  PlayfieldBoundary_Vertical_XDescendingYAscending
     clr.w  d2
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Vertical_XDescendingYDescending_CheckY0
+    blt.s  PlayfieldBoundary_Vertical_XDescendingYDescending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Vertical_XDescendingYDescending_CheckY0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    bgt.w  PlayfieldBoundary_Vertical_XDescendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Vertical_XDescendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    bgt.w  PlayfieldBoundary_Vertical_XDescendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Vertical_XDescendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Vertical_XDescendingYDescending_Return:
@@ -419,16 +419,16 @@ PlayfieldBoundary_Vertical_XDescendingYDescending_Return:
 PlayfieldBoundary_Vertical_XDescendingYAscending:
     clr.w  d2
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Vertical_XDescendingYAscending_CheckY0
+    bgt.s  PlayfieldBoundary_Vertical_XDescendingYAscending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Vertical_XDescendingYAscending_CheckY0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    bgt.w  PlayfieldBoundary_Vertical_XDescendingYAscending_Return
+    bgt.s  PlayfieldBoundary_Vertical_XDescendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    blt.w  PlayfieldBoundary_Vertical_XDescendingYAscending_Return
+    blt.s  PlayfieldBoundary_Vertical_XDescendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Vertical_XDescendingYAscending_Return:
@@ -439,20 +439,20 @@ PlayfieldBoundary_Vertical_XDescendingYEqual:
 PlayfieldBoundary_Vertical_XAscending:
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
-    beq.w  PlayfieldBoundary_Vertical_XAscendingYEqual
-    bgt.w  PlayfieldBoundary_Vertical_XAscendingYAscending
+    beq.s  PlayfieldBoundary_Vertical_XAscendingYEqual
+    bgt.s  PlayfieldBoundary_Vertical_XAscendingYAscending
     clr.w  d2
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Vertical_XAscendingYDescending_CheckY0
+    blt.s  PlayfieldBoundary_Vertical_XAscendingYDescending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Vertical_XAscendingYDescending_CheckY0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    blt.w  PlayfieldBoundary_Vertical_XAscendingYDescending_Return
+    blt.s  PlayfieldBoundary_Vertical_XAscendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    bgt.w  PlayfieldBoundary_Vertical_XAscendingYDescending_Return
+    bgt.s  PlayfieldBoundary_Vertical_XAscendingYDescending_Return
     move.w  PlayfieldBoundaryY0.w, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Vertical_XAscendingYDescending_Return:
@@ -460,16 +460,16 @@ PlayfieldBoundary_Vertical_XAscendingYDescending_Return:
 PlayfieldBoundary_Vertical_XAscendingYAscending:
     clr.w  d2
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Vertical_XAscendingYAscending_CheckY0
+    bgt.s  PlayfieldBoundary_Vertical_XAscendingYAscending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Vertical_XAscendingYAscending_CheckY0:
     move.w  PlayfieldBoundaryX0.w, d4
     sub.w  d0, d4
-    blt.w  PlayfieldBoundary_Vertical_XAscendingYAscending_Return
+    blt.s  PlayfieldBoundary_Vertical_XAscendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d5
     sub.w  d1, d5
-    blt.w  PlayfieldBoundary_Vertical_XAscendingYAscending_Return
+    blt.s  PlayfieldBoundary_Vertical_XAscendingYAscending_Return
     move.w  PlayfieldBoundaryY0.w, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Vertical_XAscendingYAscending_Return:
@@ -480,18 +480,18 @@ PlayfieldBoundary_Vertical_XAscendingYEqual:
 PlayfieldBoundary_Vertical_XEqual:
     move.w  PlayfieldBoundaryY1.w, d5
     cmp.w  PlayfieldBoundaryY0.w, d5
-    beq.w  PlayfieldBoundary_Vertical_XEqualYEqual
-    bgt.w  PlayfieldBoundary_Vertical_XEqualYAscending
+    beq.s  PlayfieldBoundary_Vertical_XEqualYEqual
+    bgt.s  PlayfieldBoundary_Vertical_XEqualYAscending
     clr.w  d2
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Vertical_XEqualYDescending_CheckY0
+    blt.s  PlayfieldBoundary_Vertical_XEqualYDescending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
     rts
 PlayfieldBoundary_Vertical_XEqualYDescending_CheckY0:
     move.w  PlayfieldBoundaryY0.w, d5
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Vertical_XEqualYDescending_Return
+    bgt.s  PlayfieldBoundary_Vertical_XEqualYDescending_Return
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Vertical_XEqualYDescending_Return:
@@ -499,13 +499,13 @@ PlayfieldBoundary_Vertical_XEqualYDescending_Return:
 PlayfieldBoundary_Vertical_XEqualYAscending:
     clr.w  d2
     cmp.w  d1, d5
-    bgt.w  PlayfieldBoundary_Vertical_XEqualYAscending_CheckY0
+    bgt.s  PlayfieldBoundary_Vertical_XEqualYAscending_CheckY0
     move.w  d5, d1
     move.w  #PlayfieldSide_PositiveY, d2
 PlayfieldBoundary_Vertical_XEqualYAscending_CheckY0:
     move.w  PlayfieldBoundaryY0.w, d5
     cmp.w  d1, d5
-    blt.w  PlayfieldBoundary_Vertical_XEqualYAscending_Return
+    blt.s  PlayfieldBoundary_Vertical_XEqualYAscending_Return
     move.w  d5, d1
     move.w  #PlayfieldSide_NegativeY, d2
 PlayfieldBoundary_Vertical_XEqualYAscending_Return:

@@ -56,17 +56,17 @@
  */
 DicePalaceRushAndGoCombatClimb_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  RushAndGoCombatClimb_DispatchLifecyclePhase
+    beq.s  RushAndGoCombatClimb_DispatchLifecyclePhase
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  RushAndGoCombatClimb_CheckPlayer1Active
+    beq.s  RushAndGoCombatClimb_CheckPlayer1Active
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  RushAndGoCombatClimb_ReturnIfActivePlayerInvalid
+    bne.s  RushAndGoCombatClimb_ReturnIfActivePlayerInvalid
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  RushAndGoCombatClimb_DispatchLifecyclePhase
-    bra.w  RushAndGoCombatClimb_ReturnIfActivePlayerInvalid
+    bne.s  RushAndGoCombatClimb_DispatchLifecyclePhase
+    bra.s  RushAndGoCombatClimb_ReturnIfActivePlayerInvalid
 RushAndGoCombatClimb_CheckPlayer1Active:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  RushAndGoCombatClimb_DispatchLifecyclePhase
+    bne.s  RushAndGoCombatClimb_DispatchLifecyclePhase
 RushAndGoCombatClimb_ReturnIfActivePlayerInvalid:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
@@ -88,7 +88,7 @@ RushAndGoCombatClimb_Initialize:
     jmp  DicePalaceChallenge_CreateCountdownTimer.l
 RushAndGoCombatClimb_MonitorGoalOrTimeout:
     tst.w  DicePalaceCountdownExpired.w
-    beq.w  RushAndGoCombatClimb_CheckGoal
+    beq.s  RushAndGoCombatClimb_CheckGoal
     bsr.w  RushAndGoCombatClimb_RetireChallengeRecords
     move.w  #RushAndGoClimbPhase_TimeoutReturn, rushAndGoCombatClimbState(a5)
     move.w  #0x40, rushAndGoCombatClimbTimeoutReturnTimer(a5)
@@ -100,11 +100,11 @@ RushAndGoCombatClimb_MonitorGoalOrTimeout:
 RushAndGoCombatClimb_CheckGoal:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     cmpi.w  #0x110, recScreenY(a0)
-    bne.w  RushAndGoCombatClimb_Continue
+    bne.s  RushAndGoCombatClimb_Continue
     cmpi.w  #0x178, recScreenX(a0)
-    bpl.w  RushAndGoCombatClimb_Continue
+    bpl.s  RushAndGoCombatClimb_Continue
     cmpi.w  #0x158, recScreenX(a0)
-    bmi.w  RushAndGoCombatClimb_Continue
+    bmi.s  RushAndGoCombatClimb_Continue
     bsr.w  RushAndGoCombatClimb_RetireChallengeRecords
     addq.w  #DicePalace_PhaseStep, rushAndGoCombatClimbState(a5)
     move.w  #BannerMode_BonusBegin, BannerMode.w
@@ -122,13 +122,13 @@ RushAndGoCombatClimb_Continue:
     rts
 RushAndGoCombatClimb_WaitForTimerBonus:
     tst.w  BannerMode.w
-    bne.w  RushAndGoCombatClimb_WaitForBanner
+    bne.s  RushAndGoCombatClimb_WaitForBanner
     jsr  DicePalaceEncounter_ReturnToBoard.l
 RushAndGoCombatClimb_WaitForBanner:
     rts
 RushAndGoCombatClimb_WaitAfterTimeout:
     subq.w  #0x1, rushAndGoCombatClimbTimeoutReturnTimer(a5)
-    bpl.w  RushAndGoCombatClimb_WaitForTimeoutReturn
+    bpl.s  RushAndGoCombatClimb_WaitForTimeoutReturn
     jsr  DicePalaceEncounter_ReturnToBoard.l
 RushAndGoCombatClimb_WaitForTimeoutReturn:
     rts
@@ -145,7 +145,7 @@ RushAndGoCombatClimb_SpawnEnemyRow:
     asr.w  #0x1, d7
 RushAndGoCombatClimb_EnemyRowLoop:
     jsr  FindFreeRecord_D400.l
-    bne.w  RushAndGoCombatClimb_EnemyRowDone
+    bne.s  RushAndGoCombatClimb_EnemyRowDone
     move.w  #ObjectSelector_MeleeGrabEnemy, recType(a0)
     move.w  (a1, d1.w), recScreenX(a0)
     move.w  #0x140, recScreenY(a0)

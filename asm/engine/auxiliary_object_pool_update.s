@@ -35,31 +35,31 @@
  */
 AuxiliaryRecordPools_Update:
     tst.b  RuntimeControlFlags.w
-    bmi.w  AuxiliaryRecordPool_Return
+    bmi.s  AuxiliaryRecordPool_Return
     lea.l  AuxiliaryObjectPoolsStart.w, a5
 AuxiliaryRecordPool_Loop:
     move.w  recType(a5), d0
-    beq.w  AuxiliaryRecordPool_NextSlot
+    beq.s  AuxiliaryRecordPool_NextSlot
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
     btst  #RecControl_RetireBit, recRenderState(a5)
-    bne.w  AuxiliaryRecordPool_ClearSlot
+    bne.s  AuxiliaryRecordPool_ClearSlot
     movea.w  ActiveRecordListCursor.w, a0
     move.w  a5, (a0)+
     move.w  a0, ActiveRecordListCursor.w
     btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
-    beq.w  AuxiliaryRecordPool_NextSlot
+    beq.s  AuxiliaryRecordPool_NextSlot
     move.w  recScreenX(a5), d0
     subi.w  #0x70, d0
     cmpi.w  #0x160, d0
-    bhi.w  AuxiliaryRecordPool_ClearSlot
+    bhi.s  AuxiliaryRecordPool_ClearSlot
     move.w  recScreenY(a5), d0
     subi.w  #0x40, d0
     cmpi.w  #0x130, d0
-    bls.w  AuxiliaryRecordPool_NextSlot
+    bls.s  AuxiliaryRecordPool_NextSlot
 AuxiliaryRecordPool_ClearSlot:
     jsr  ObjectRecord_ClearBaseFields.l
 AuxiliaryRecordPool_NextSlot:

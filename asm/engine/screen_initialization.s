@@ -202,7 +202,7 @@ VdpRegisters_ApplyDefaultLoop:
  */
 VdpRegisterCache_LoadDefault:
     lea  VdpRegisterPreset_Default(pc), a0
-    bra.w  VdpRegisterCache_LoadPreset
+    bra.s  VdpRegisterCache_LoadPreset
 
 /*
  * Seed the three-row Window/backdrop-$10 preset for later VBlank publication.

@@ -145,13 +145,13 @@
  */
 AncientRuinsHouseAssaultSoldier_Update:
     move.w  recVitality(a5), d0
-    bpl.w  AncientRuinsHouseAssaultSoldier_CheckHitReaction
+    bpl.s  AncientRuinsHouseAssaultSoldier_CheckHitReaction
     jmp  LandingTransition_SelectNextBehaviour.l
 AncientRuinsHouseAssaultSoldier_CheckHitReaction:
     cmpi.w  #HouseSold_Phase_HitReact, HouseSold_Phase(a5)
-    beq.w  AncientRuinsHouseAssaultSoldier_DispatchCurrentPhase
+    beq.s  AncientRuinsHouseAssaultSoldier_DispatchCurrentPhase
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  AncientRuinsHouseAssaultSoldier_DispatchCurrentPhase
+    beq.s  AncientRuinsHouseAssaultSoldier_DispatchCurrentPhase
 /*
  * When recCollisionStatus bit 5 becomes set, save the current phase and enter
  * the short hit-reaction phase.
@@ -213,13 +213,13 @@ AncientRuinsHouseAssaultSoldier_InitialVitalityByVariant:
 AncientRuinsHouseAssaultSoldier_RunRightAttack:
     bsr.w  AncientRuinsHouseAssaultSoldier_BeginLandingAfterHouseCollapse
     subq.w  #0x1, HouseSold_TimerOrCycle(a5)
-    bpl.w  AncientRuinsHouseAssaultSoldier_CheckRightAttackWindow
+    bpl.s  AncientRuinsHouseAssaultSoldier_CheckRightAttackWindow
     move.w  #HouseSold_RightAtkDelay, HouseSold_TimerOrCycle(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #HouseSoldAnim_RightAtk, recMappingFrame(a5)
 AncientRuinsHouseAssaultSoldier_CheckRightAttackWindow:
     cmpi.w  #HouseSold_RightAtkWin, HouseSold_TimerOrCycle(a5)
-    bne.w  AncientRuinsHouseAssaultSoldier_Return
+    bne.s  AncientRuinsHouseAssaultSoldier_Return
 
 AncientRuinsHouseAssaultSoldier_SpawnAttackHitbox:
 /*
@@ -227,7 +227,7 @@ AncientRuinsHouseAssaultSoldier_SpawnAttackHitbox:
  * Soldier through HouseSold_LinkedEffect.
  */
     jsr  FindFreeRecord_CE00.l
-    bne.w  AncientRuinsHouseAssaultSoldier_Return
+    bne.s  AncientRuinsHouseAssaultSoldier_Return
     move.w  #HouseSold_HitboxLife, ParentLinkedOffsetEffect_Lifetime(a0)
     move.w  #HouseSold_RightHitboxX, ParentLinkedOffsetEffect_OffsetX(a0)
     move.w  #HouseSold_HitboxOffsetY, ParentLinkedOffsetEffect_OffsetY(a0)
@@ -245,14 +245,14 @@ AncientRuinsHouseAssaultSoldier_RunLeftAttack:
     bsr.w  AncientRuinsHouseAssaultSoldier_BeginLandingAfterHouseCollapse
     move.w  #HouseSold_LeftTileAttr, recTileAttributes(a5)
     subq.w  #0x1, HouseSold_TimerOrCycle(a5)
-    bpl.w  AncientRuinsHouseAssaultSoldier_CheckLeftAttackWindow
+    bpl.s  AncientRuinsHouseAssaultSoldier_CheckLeftAttackWindow
     move.w  #HouseSold_LeftAtkDelay, HouseSold_TimerOrCycle(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #HouseSoldAnim_LeftAtk, recMappingFrame(a5)
 AncientRuinsHouseAssaultSoldier_CheckLeftAttackWindow:
     cmpi.w  #HouseSold_LeftAtkWin, HouseSold_TimerOrCycle(a5)
-    bne.w  AncientRuinsHouseAssaultSoldier_ReturnFromLeftAttack
-    bsr.w  AncientRuinsHouseAssaultSoldier_SpawnAttackHitbox
+    bne.s  AncientRuinsHouseAssaultSoldier_ReturnFromLeftAttack
+    bsr.s  AncientRuinsHouseAssaultSoldier_SpawnAttackHitbox
 /* No success guard: full CE00 leaves A0=D400, and this write still occurs. */
     move.w  #AncientRuinsHouseAssaultSoldier_LeftHitboxOffsetX, ParentLinkedOffsetEffect_OffsetX(a0)
 AncientRuinsHouseAssaultSoldier_ReturnFromLeftAttack:
@@ -270,10 +270,10 @@ AncientRuinsHouseAssaultSoldier_RunHouseBurning:
     move.l  #HouseSoldAnim_Burning, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     subq.w  #0x1, AncientRuinsHouseAssaultSoldier_ActionTimer(a5)
-    bpl.w  AncientRuinsHouseAssaultSoldier_ReturnFromHouseBurning
+    bpl.s  AncientRuinsHouseAssaultSoldier_ReturnFromHouseBurning
     move.w  #HouseSold_BurnPartDelay, AncientRuinsHouseAssaultSoldier_ActionTimer(a5)
     jsr  FindFreeRecord_CE00.l
-    bne.w  AncientRuinsHouseAssaultSoldier_ReturnFromHouseBurning
+    bne.s  AncientRuinsHouseAssaultSoldier_ReturnFromHouseBurning
 /*
  * Allocate the cycling particle used by the house-burning pose and position it
  * toward the house, 26 pixels to the Soldier's right.
@@ -284,7 +284,7 @@ AncientRuinsHouseAssaultSoldier_RunHouseBurning:
     andi.w  #HouseSold_PartCycleMask, d0
     move.w  d0, HouseSold_TimerOrCycle(a5)
     cmpi.w  #HouseSold_PartCycleMask, d0
-    bne.w  AncientRuinsHouseAssaultSoldier_NormalizeBurningParticlePhase
+    bne.s  AncientRuinsHouseAssaultSoldier_NormalizeBurningParticlePhase
     move.w  #HouseSold_PartCycleStep, d0
 AncientRuinsHouseAssaultSoldier_NormalizeBurningParticlePhase:
     subq.w  #HouseSold_PartCycleStep, d0
@@ -302,7 +302,7 @@ AncientRuinsHouseAssaultSoldier_RunFallingPhase:
     addi.l  #AncientRuinsHouseAssaultSoldier_Gravity, recMotionY(a5)
     move.w  #HouseSold_GroundProbeY, d1
     jsr  MapCollision_SettleVerticalAtYOffset.l
-    beq.w  AncientRuinsHouseAssaultSoldier_ReturnFromFallingPhase
+    beq.s  AncientRuinsHouseAssaultSoldier_ReturnFromFallingPhase
     move.w  #HouseSold_Phase_Landing, HouseSold_Phase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #HouseSoldAnim_LandImp, recMappingFrame(a5)
@@ -313,14 +313,14 @@ AncientRuinsHouseAssaultSoldier_ReturnFromFallingPhase:
 AncientRuinsHouseAssaultSoldier_RunLandingTransitionPhase:
     move.w  #HouseSold_GroundProbeY, d1
     jsr  MapCollision_SettleVerticalAtYOffset.l
-    bne.w  AncientRuinsHouseAssaultSoldier_UpdateLandingCountdown
+    bne.s  AncientRuinsHouseAssaultSoldier_UpdateLandingCountdown
     move.w  #AncientRuinsHouseAssaultSoldier_PhaseFalling, HouseSold_Phase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #HouseSoldAnim_LandRec, recMappingFrame(a5)
     rts
 AncientRuinsHouseAssaultSoldier_UpdateLandingCountdown:
     subq.w  #0x1, AncientRuinsHouseAssaultSoldier_ActionTimer(a5)
-    bpl.w  AncientRuinsHouseAssaultSoldier_ReturnFromLandingTransition
+    bpl.s  AncientRuinsHouseAssaultSoldier_ReturnFromLandingTransition
 /*
  * After countdown expiry, convert this record to selector $0048 and
  * tail-call its shared initializer.
@@ -343,7 +343,7 @@ AncientRuinsHouseAssaultSoldier_SoldierVariantByAssaultVariant:
 
 AncientRuinsHouseAssaultSoldier_RunHitReaction:
     subq.w  #0x1, AncientRuinsHouseAssaultSoldier_ActionTimer(a5)
-    bpl.w  AncientRuinsHouseAssaultSoldier_ReturnFromHitReaction
+    bpl.s  AncientRuinsHouseAssaultSoldier_ReturnFromHitReaction
 /*
  * Restore HouseSold_SavedPhase when the hit
  * reaction timer expires.
@@ -358,11 +358,11 @@ AncientRuinsHouseAssaultSoldier_ReturnFromHitReaction:
  */
 AncientRuinsHouseAssaultSoldier_BeginLandingAfterHouseCollapse:
     cmpi.w  #HouseSold_Phase_Landing, HouseSold_Phase(a5)
-    beq.w  AncientRuinsHouseAssaultSoldier_ReturnFromHouseCollapseCheck
+    beq.s  AncientRuinsHouseAssaultSoldier_ReturnFromHouseCollapseCheck
     cmpi.w  #HouseSold_HouseTypeSel, HouseSold_HouseSelector.w
-    bne.w  AncientRuinsHouseAssaultSoldier_ReturnFromHouseCollapseCheck
+    bne.s  AncientRuinsHouseAssaultSoldier_ReturnFromHouseCollapseCheck
     move.w  HouseSold_HouseVitality.w, d0
-    bpl.w  AncientRuinsHouseAssaultSoldier_ReturnFromHouseCollapseCheck
+    bpl.s  AncientRuinsHouseAssaultSoldier_ReturnFromHouseCollapseCheck
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #HouseSoldAnim_Base, recMappingFrame(a5)
     move.w  #HouseSold_Phase_Landing, HouseSold_Phase(a5)

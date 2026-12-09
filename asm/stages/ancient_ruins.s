@@ -139,14 +139,11 @@ AncientRuins_Load:
     move.w  d0, StageEntryOption.w
     bne.w  AncientRuins_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedAncientRuinsOpeningForestResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -174,7 +171,7 @@ AncientRuins_Load:
     move.l  #AncientRuinsPrimaryObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.w  AncientRuins_LoadDone
+    beq.s  AncientRuins_LoadDone
     move.b  #Sound_StopAll, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.b  #Song_AncientRuins, DeferredSoundCommand.w
@@ -186,20 +183,15 @@ AncientRuins_LoadAlternateEntry:
     /* Reload after the village: apply both later tile refreshes immediately,
      * enter the shared Plane-B script at $08 and the primary script at $30. */
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedAncientRuinsOpeningForestResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_TileRefresh_VRAM2DA0ResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_TileRefresh_VRAM3800ResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -237,7 +229,7 @@ AncientRuins_LoadAlternateEntry:
     jsr  ObjectPlacement_SelectAlternateList.l
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.w  AncientRuins_LoadAlternateDone
+    beq.s  AncientRuins_LoadAlternateDone
     move.b  #Song_AncientRuins, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 AncientRuins_LoadAlternateDone:
@@ -260,7 +252,7 @@ AncientRuins_LoadAlternateDone:
  */
 AncientRuins_Update:
     /* Primary owns gameplay gates/resources; secondary owns Plane-B line scroll. */
-    bsr.w  AncientRuins_SceneSequence_RunPrimaryPhase
+    bsr.s  AncientRuins_SceneSequence_RunPrimaryPhase
     bra.w  SceneCamera_DispatchPlaneBLineScrollPhase
 AncientRuins_SceneSequence_RunPrimaryPhase:
     move.w  ScenePrimarySequenceStep.w, d0
@@ -308,16 +300,16 @@ AncientRuins_SceneSequence_ApproachFirstEvent:
     move.l  #AncientRuins_CameraX_FirstEventGate, MapCamera_PlaneA_X.w
 AncientRuins_SceneSequence_AwaitFirstEvent:
     tst.b  SceneEventFlags.w
-    bpl.w  AncientRuins_AwaitFirstEvent_Advance
+    bpl.s  AncientRuins_AwaitFirstEvent_Advance
     rts
 AncientRuins_AwaitFirstEvent_Advance:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
 AncientRuins_SceneSequence_ApproachSecondEvent:
     cmpi.l  #AncientRuins_CameraX_SecondEventGate, SceneCamera_PlaneA_X.w
-    bge.w  AncientRuins_ApproachSecondEvent_ReachBoundary
+    bge.s  AncientRuins_ApproachSecondEvent_ReachBoundary
     bsr.w  SceneCamera_UpdateAutoFollow
     btst  #PlaneScroll_ManualHorizontalBit, PlaneA_ScrollControlFlags.w
-    beq.w  AncientRuins_ApproachSecondEvent_Return
+    beq.s  AncientRuins_ApproachSecondEvent_Return
     move.b  #VDP_HScroll_PerLine+VDP_VScroll_WholePlane, VdpRegisterCache_ScrollModeValue.w
 AncientRuins_ApproachSecondEvent_Return:
     rts
@@ -330,7 +322,7 @@ AncientRuins_ApproachSecondEvent_ReachBoundary:
     move.l  #AncientRuins_CameraX_SecondEventGate, MapCamera_PlaneA_X.w
 AncientRuins_SceneSequence_AwaitSecondEvent:
     tst.b  SceneEventFlags.w
-    bpl.w  AncientRuins_AwaitSecondEvent_Advance
+    bpl.s  AncientRuins_AwaitSecondEvent_Advance
     rts
 AncientRuins_AwaitSecondEvent_Advance:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -345,13 +337,12 @@ AncientRuins_SceneSequence_ApproachThirdEvent:
     move.l  #AncientRuins_CameraX_ThirdEventGate, MapCamera_PlaneA_X.w
 AncientRuins_SceneSequence_AwaitThirdEvent:
     tst.b  SceneEventFlags.w
-    bpl.w  AncientRuins_AwaitThirdEvent_Advance
+    bpl.s  AncientRuins_AwaitThirdEvent_Advance
     rts
 AncientRuins_AwaitThirdEvent_Advance:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
     /* Queue the first tile refresh after the third event acknowledges. */
     lea.l  AncientRuins_TileRefresh_VRAM2DA0ResourceCommands(pc), a0
-    nop
     jsr  CommandStream_Setup.l
 AncientRuins_SceneSequence_ApproachTileRefreshBoundary:
     cmpi.l  #AncientRuins_CameraX_TileRefreshGate, SceneCamera_PlaneA_X.w
@@ -360,7 +351,6 @@ AncientRuins_SceneSequence_ApproachTileRefreshBoundary:
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     /* Queue the later $3800 tile bank while camera motion continues. */
     lea.l  AncientRuins_TileRefresh_VRAM3800ResourceCommands(pc), a0
-    nop
     jsr  CommandStream_Setup.l
 AncientRuins_SceneSequence_TrackOpposedCameraMotion:
     cmpi.l  #AncientRuins_CameraX_OpposedMotionEnd, SceneCamera_PlaneA_X.w
@@ -378,23 +368,23 @@ AncientRuins_SceneSequence_AwaitPlayerSurfaceContact:
     /* Exact byte dispatch: 0 waits, 3 checks both, 1 checks P1; EVERY other
      * nonzero byte checks P2. This is not low-bit active-mask selection. */
     move.b  ActivePlayerMask.w, d0
-    beq.w  AncientRuins_AwaitPlayerSurfaceContact_Return
+    beq.s  AncientRuins_AwaitPlayerSurfaceContact_Return
     cmpi.b  #ActivePlayerBothMask, d0
-    beq.w  AncientRuins_AwaitPlayerSurfaceContact_CheckBothPlayers
+    beq.s  AncientRuins_AwaitPlayerSurfaceContact_CheckBothPlayers
     cmpi.b  #ActivePlayer1Mask, d0
-    bne.w  AncientRuins_AwaitPlayerSurfaceContact_CheckPlayer2
+    bne.s  AncientRuins_AwaitPlayerSurfaceContact_CheckPlayer2
     cmpi.w  #AncientRuins_DescentSurfaceContact, Player1SurfaceContact.w
-    beq.w  AncientRuins_AwaitPlayerSurfaceContact_BeginDescent
+    beq.s  AncientRuins_AwaitPlayerSurfaceContact_BeginDescent
     rts
 AncientRuins_AwaitPlayerSurfaceContact_CheckPlayer2:
     cmpi.w  #AncientRuins_DescentSurfaceContact, Player2SurfaceContact.w
-    beq.w  AncientRuins_AwaitPlayerSurfaceContact_BeginDescent
+    beq.s  AncientRuins_AwaitPlayerSurfaceContact_BeginDescent
     rts
 AncientRuins_AwaitPlayerSurfaceContact_CheckBothPlayers:
     cmpi.w  #AncientRuins_DescentSurfaceContact, Player1SurfaceContact.w
-    bne.w  AncientRuins_AwaitPlayerSurfaceContact_Return
+    bne.s  AncientRuins_AwaitPlayerSurfaceContact_Return
     cmpi.w  #AncientRuins_DescentSurfaceContact, Player2SurfaceContact.w
-    beq.w  AncientRuins_AwaitPlayerSurfaceContact_BeginDescent
+    beq.s  AncientRuins_AwaitPlayerSurfaceContact_BeginDescent
 AncientRuins_AwaitPlayerSurfaceContact_Return:
     rts
 AncientRuins_AwaitPlayerSurfaceContact_BeginDescent:
@@ -404,7 +394,7 @@ AncientRuins_AwaitPlayerSurfaceContact_BeginDescent:
     bsr.w  SceneCamera_SetPlaneAVelocities
 AncientRuins_SceneSequence_DescendCameraToLowerBoundary:
     cmpi.l  #AncientRuins_CameraY_LowerBoundary, SceneCamera_PlaneA_Y.w
-    ble.w  AncientRuins_DescendCameraToLowerBoundary_ReachBoundary
+    ble.s  AncientRuins_DescendCameraToLowerBoundary_ReachBoundary
     rts
 AncientRuins_DescendCameraToLowerBoundary_ReachBoundary:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -417,7 +407,7 @@ AncientRuins_DescendCameraToLowerBoundary_ReachBoundary:
     jsr  SoundCommandQueue_Enqueue.l
 AncientRuins_SceneSequence_ApproachWarpBoundary:
     cmpi.l  #AncientRuins_CameraX_WarpGate, SceneCamera_PlaneA_X.w
-    bge.w  AncientRuins_ApproachWarpBoundary_ReachBoundary
+    bge.s  AncientRuins_ApproachWarpBoundary_ReachBoundary
     rts
 AncientRuins_ApproachWarpBoundary_ReachBoundary:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -433,12 +423,12 @@ AncientRuins_SceneSequence_AwaitWarpCompletion:
     /* Any transition byte installs horizontal input, then is cleared. Only
      * event-request sign gates phase advance; a transition is not required. */
     tst.b  SceneTransitionFlags.w
-    beq.w  AncientRuins_AwaitWarpCompletion_CheckEvent
+    beq.s  AncientRuins_AwaitWarpCompletion_CheckEvent
     clr.b  SceneTransitionFlags.w
     bsr.w  AncientRuins_InstallHorizontalInputForPreferredPlayer
 AncientRuins_AwaitWarpCompletion_CheckEvent:
     tst.b  SceneEventFlags.w
-    bpl.w  AncientRuins_AwaitWarpCompletion_ReconfigureScene
+    bpl.s  AncientRuins_AwaitWarpCompletion_ReconfigureScene
     rts
 AncientRuins_AwaitWarpCompletion_ReconfigureScene:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -449,7 +439,6 @@ AncientRuins_AwaitWarpCompletion_ReconfigureScene:
     jsr  SceneMap_InitializeForeground.l
     bsr.w  CollisionAttributes_ResetSceneOverrides
     lea.l  AncientRuins_WarpedAreaResourceCommands(pc), a0
-    nop
     jsr  CommandStream_Setup.l
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
 AncientRuins_SceneSequence_RaiseCameraToEncounterBoundary:
@@ -463,9 +452,9 @@ AncientRuins_SceneSequence_RaiseCameraToEncounterBoundary:
     bsr.w  SceneCamera_ClearPlaneAVelocities
 AncientRuins_SceneSequence_AccelerateDiagonalEncounterApproach:
     cmpi.l  #AncientRuins_WaveCruiseSpeed, MapCamera_PlaneA_VelocityX.w
-    bge.w  AncientRuins_AccelerateDiagonalEncounterApproach_Complete
+    bge.s  AncientRuins_AccelerateDiagonalEncounterApproach_Complete
     cmpi.l  #AncientRuins_CameraY_WaveSignalGate, SceneCamera_PlaneA_Y.w
-    blt.w  AncientRuins_AccelerateDiagonalEncounterApproach_Continue
+    blt.s  AncientRuins_AccelerateDiagonalEncounterApproach_Continue
     subi.w  #AncientRuins_WaveLoopIntegerOffset, SceneCamera_PlaneA_X.w
     subi.w  #AncientRuins_WaveLoopIntegerOffset, MapCamera_PlaneA_X.w
     subi.w  #AncientRuins_WaveLoopIntegerOffset, SceneCamera_PlaneA_Y.w
@@ -487,9 +476,9 @@ AncientRuins_AccelerateDiagonalEncounterApproach_Complete:
     clr.w  AncientRuins_WaveCompletionSignal.w
 AncientRuins_SceneSequence_AwaitEncounterRecordSignal:
     cmpi.l  #AncientRuins_CameraY_WaveSignalGate, SceneCamera_PlaneA_Y.w
-    blt.w  AncientRuins_AwaitEncounterRecordSignal_Return
+    blt.s  AncientRuins_AwaitEncounterRecordSignal_Return
     tst.w  AncientRuins_WaveCompletionSignal.w
-    bne.w  AncientRuins_AwaitEncounterRecordSignal_Advance
+    bne.s  AncientRuins_AwaitEncounterRecordSignal_Advance
     subi.w  #AncientRuins_WaveLoopIntegerOffset, SceneCamera_PlaneA_X.w
     subi.w  #AncientRuins_WaveLoopIntegerOffset, MapCamera_PlaneA_X.w
     subi.w  #AncientRuins_WaveLoopIntegerOffset, SceneCamera_PlaneA_Y.w
@@ -500,7 +489,7 @@ AncientRuins_AwaitEncounterRecordSignal_Advance:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
 AncientRuins_SceneSequence_RaiseCameraToFinalHeight:
     cmpi.l  #AncientRuins_CameraY_FinalHeight, SceneCamera_PlaneA_Y.w
-    bge.w  AncientRuins_RaiseCameraToFinalHeight_ReachBoundary
+    bge.s  AncientRuins_RaiseCameraToFinalHeight_ReachBoundary
     rts
 AncientRuins_RaiseCameraToFinalHeight_ReachBoundary:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -512,7 +501,7 @@ AncientRuins_SceneSequence_DecelerateCameraHorizontally:
     move.l  #AncientRuins_WaveAcceleration, d0
     sub.l  d0, MapCamera_PlaneA_VelocityX.w
     sub.l  d0, SceneCamera_PlaneA_VelocityX.w
-    bmi.w  AncientRuins_DecelerateCameraHorizontally_Complete
+    bmi.s  AncientRuins_DecelerateCameraHorizontally_Complete
     rts
 AncientRuins_DecelerateCameraHorizontally_Complete:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -532,7 +521,7 @@ AncientRuins_SceneSequence_ApproachFinalEventBoundary:
     bsr.w  AncientRuins_RunEmbeddedCommandList
 AncientRuins_SceneSequence_AwaitFinalEvent:
     tst.b  SceneEventFlags.w
-    bpl.w  AncientRuins_AwaitFinalEvent_Advance
+    bpl.s  AncientRuins_AwaitFinalEvent_Advance
     rts
 AncientRuins_AwaitFinalEvent_Advance:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
@@ -544,7 +533,7 @@ AncientRuins_AwaitFinalEvent_Advance:
  * Only the integer camera velocity words change; fractional halves survive. */
 AncientRuins_SceneSequence_FollowFixedRecordMotionToExit:
     cmpi.l  #AncientRuins_CameraX_StageClearGate, SceneCamera_PlaneA_X.w
-    bge.w  AncientRuins_FollowFixedRecordMotionToExit_ReachBoundary
+    bge.s  AncientRuins_FollowFixedRecordMotionToExit_ReachBoundary
     move.l  AncientRuins_FixedCameraRecordX.w, d0
     move.l  AncientRuins_FixedCameraRecordMotionX.w, d1
     add.l  d0, d1
@@ -570,7 +559,7 @@ AncientRuins_FollowFixedRecordMotionToExit_ReachBoundary:
     clr.l  MapCamera_PlaneA_VelocityX.w
 AncientRuins_SceneSequence_FollowFixedRecordMotionToFinalHeight:
     cmpi.l  #AncientRuins_CameraY_FinalHeight, SceneCamera_PlaneA_Y.w
-    bge.w  AncientRuins_FollowFixedRecordMotionToFinalHeight_ReachBoundary
+    bge.s  AncientRuins_FollowFixedRecordMotionToFinalHeight_ReachBoundary
     move.l  AncientRuins_FixedCameraRecordY.w, d0
     move.l  AncientRuins_FixedCameraRecordMotionY.w, d1
     add.l  d0, d1
@@ -591,8 +580,8 @@ AncientRuins_FollowFixedRecordMotionToFinalHeight_ReachBoundary:
 AncientRuins_SceneSequence_AwaitStageClearSignal:
     /* The shared scene-transition handshake is distinct from StageClearRequestFlags. */
     tst.b  SceneTransitionFlags.w
-    bmi.w  AncientRuins_AwaitStageClearSignal_Return
-    bne.w  StageProgress_BeginStageClear
+    bmi.s  AncientRuins_AwaitStageClearSignal_Return
+    bne.s  StageProgress_BeginStageClear
 AncientRuins_AwaitStageClearSignal_Return:
     rts
 /*
@@ -612,14 +601,14 @@ StageProgress_BeginStageClear:
     clr.w  SceneTransitionPhase.w
     move.b  ActivePlayerMask.w, d1
     cmpi.b  #ActivePlayerBothMask, d1
-    beq.w  StageProgress_ConfigureBothPlayersClearState
+    beq.s  StageProgress_ConfigureBothPlayersClearState
     btst  #ActivePlayer1Bit, d1
-    beq.w  StageProgress_ConfigurePlayer2ClearState
+    beq.s  StageProgress_ConfigurePlayer2ClearState
     move.w  #PlayerInputProvider_ForceDownC, Player1InputProviderOffset.w
     rts
 StageProgress_ConfigurePlayer2ClearState:
     btst  #ActivePlayer2Bit, d1
-    beq.w  StageProgress_BeginStageClearReturn
+    beq.s  StageProgress_BeginStageClearReturn
     move.w  #PlayerInputProvider_ForceDownC, Player2InputProviderOffset.w
 StageProgress_BeginStageClearReturn:
     rts
@@ -642,12 +631,12 @@ AncientRuins_InstallHorizontalInputForPreferredPlayer:
     bset  #PlayerEncounterTransitionLatchBit, Player2EncounterTransitionField.w
     move.b  ActivePlayerMask.w, d1
     btst  #ActivePlayer1Bit, d1
-    beq.w  AncientRuins_SetPlayer2InputProvider
+    beq.s  AncientRuins_SetPlayer2InputProvider
     move.w  #PlayerInputProvider_HorizontalOnly, Player1InputProviderOffset.w
     rts
 AncientRuins_SetPlayer2InputProvider:
     btst  #ActivePlayer2Bit, d1
-    beq.w  AncientRuins_InstallHorizontalInputReturn
+    beq.s  AncientRuins_InstallHorizontalInputReturn
     move.w  #PlayerInputProvider_HorizontalOnly, Player2InputProviderOffset.w
 AncientRuins_InstallHorizontalInputReturn:
     rts
@@ -666,12 +655,12 @@ AncientRuins_RestorePhysicalInputForPreferredPlayer:
     bclr  #PlayerEncounterTransitionLatchBit, Player2EncounterTransitionField.w
     move.b  ActivePlayerMask.w, d1
     btst  #ActivePlayer1Bit, d1
-    beq.w  AncientRuins_ClearPlayer2InputProvider
+    beq.s  AncientRuins_ClearPlayer2InputProvider
     clr.w  Player1InputProviderOffset.w
     rts
 AncientRuins_ClearPlayer2InputProvider:
     btst  #ActivePlayer2Bit, d1
-    beq.w  AncientRuins_RestorePhysicalInputReturn
+    beq.s  AncientRuins_RestorePhysicalInputReturn
     clr.w  Player2InputProviderOffset.w
 AncientRuins_RestorePhysicalInputReturn:
     rts
@@ -690,7 +679,7 @@ AncientRuins_RestorePhysicalInputReturn:
  */
 SceneCamera_UpdateAutoFollow:
     btst  #SceneEvent_FixedCameraBit, SceneEventFlags.w
-    beq.w  SceneCamera_ComputeAutoFollowVelocity
+    beq.s  SceneCamera_ComputeAutoFollowVelocity
     move.w  #0x2, MapCamera_PlaneA_VelocityX.w
     move.w  #0x2, SceneCamera_PlaneA_VelocityX.w
     clr.w  MapCamera_PlaneA_VelocityY.w
@@ -699,7 +688,7 @@ SceneCamera_UpdateAutoFollow:
 SceneCamera_ComputeAutoFollowVelocity:
     bsr.w  SceneCamera_GetActivePlayerCenter
     subi.w  #AncientRuins_FollowOriginX, d0
-    bpl.w  SceneCamera_ClampAutoFollowVelocity
+    bpl.s  SceneCamera_ClampAutoFollowVelocity
     clr.w  d0
 SceneCamera_ClampAutoFollowVelocity:
     bsr.w  SceneCamera_ClampStepToFour
@@ -711,7 +700,6 @@ SceneCamera_ClampAutoFollowVelocity:
 
 AncientRuins_RunEmbeddedCommandList:
     lea.l  AncientRuins_EmbeddedCommandList(pc), a0
-    nop
     jmp  ImmediateCommandInterpreter_Run.l
 
 AncientRuins_EmbeddedCommandList:
@@ -747,13 +735,11 @@ AncientRuins_QueueRepeatedForegroundBlockLoop:
 
 AncientRuins_UpdateCameraMotionOpposite:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    nop
     subi.w  #AncientRuins_FollowOriginX, d0
-    bpl.w  AncientRuins_ClampOpposedCameraVelocity
+    bpl.s  AncientRuins_ClampOpposedCameraVelocity
     clr.w  d0
 AncientRuins_ClampOpposedCameraVelocity:
     jsr  SceneCamera_ClampStepToFour(pc)
-    nop
     move.w  d0, MapCamera_PlaneA_VelocityX.w
     move.w  d0, SceneCamera_PlaneA_VelocityX.w
     neg.w  d0
@@ -765,15 +751,14 @@ AncientRuins_ClampOpposedCameraVelocity:
  * The clamp gate is NOT used here; integer writes retain velocity fractions. */
 AncientRuins_UpdateUpperBoundaryYMotion:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    nop
     subi.w  #AncientRuins_FollowOriginX, d0
-    bpl.w  AncientRuins_ComputeRightBoundaryDelta
+    bpl.s  AncientRuins_ComputeRightBoundaryDelta
     clr.w  d0
 AncientRuins_ComputeRightBoundaryDelta:
     neg.w  d0
     addi.w  #AncientRuins_UpperYIntercept, d0
     sub.w  SceneCamera_PlaneA_Y.w, d0
-    bmi.w  AncientRuins_StoreRightBoundaryVelocity
+    bmi.s  AncientRuins_StoreRightBoundaryVelocity
     clr.w  d0
 AncientRuins_StoreRightBoundaryVelocity:
     clr.w  SceneCamera_PlaneA_VelocityX.w
@@ -787,7 +772,7 @@ AncientRuins_RaiseCameraToEncounterBoundary_ClampMotion:
     move.l  #AncientRuins_EncounterYSpeedCap, d1
     add.l  SceneCamera_PlaneA_VelocityY.w, d0
     cmp.l  d1, d0
-    ble.w  AncientRuins_RaiseCameraToEncounterBoundary_StoreVelocity
+    ble.s  AncientRuins_RaiseCameraToEncounterBoundary_StoreVelocity
     move.l  d1, d0
 AncientRuins_RaiseCameraToEncounterBoundary_StoreVelocity:
     move.l  d0, SceneCamera_PlaneA_VelocityY.w

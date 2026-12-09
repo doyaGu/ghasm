@@ -390,10 +390,10 @@ FmChannel_HandleEvent:
     move.b  (a4)+, d5
     bpl.s  FmChannel_SetEventDuration
     subq.w  #0x1, a4
-    bra.w  SoundChannel_CommitEvent
+    bra.s  SoundChannel_CommitEvent
 FmChannel_SetEventDuration:
     jsr  SoundChannel_SetDuration(pc)
-    bra.w  SoundChannel_CommitEvent
+    bra.s  SoundChannel_CommitEvent
 
 /* @input D5.b FM note $80..$DF, A5 record; A4 next cursor for the rest commit.
  * @trash D0 D5-D6 A0
@@ -487,7 +487,7 @@ SoundChannel_UpdateGateTimer:
     bne.s  SoundChannel_GateTimerReturn
     bset  #sndFlagReleasedBit, sndFlags(a5)
     tst.b  sndChannelControl(a5)
-    bmi.w  SoundChannel_GateTimerStopPsg
+    bmi.s  SoundChannel_GateTimerStopPsg
     jsr  FmChannel_KeyOffIfAllowed(pc)
     addq.w  #0x4, a7
     rts
@@ -551,7 +551,7 @@ FmChannel_LoadBasePitchOrRest:
  */
 FmChannel_UpdateEffectPitch:
     tst.b  sndPitchEffectControl(a5)
-    beq.w  FmChannel_PitchWriteReturn
+    beq.s  FmChannel_PitchWriteReturn
 
 /* @input A5 FM record; low-seven-bit pitch selector is zero or 1..8.
  * @trash D0-D3 D5-D6 A0-A2
@@ -563,9 +563,9 @@ FmChannel_UpdateEffectPitch:
  */
 FmChannel_WritePitchIfAllowed:
     btst  #sndFlagReleasedBit, sndFlags(a5)
-    bne.w  FmChannel_PitchWriteReturn
+    bne.s  FmChannel_PitchWriteReturn
     btst  #sndFlagSuppressedBit, sndFlags(a5)
-    bne.w  FmChannel_PitchWriteReturn
+    bne.s  FmChannel_PitchWriteReturn
     jsr  SoundChannel_ComputeEffectivePitch(pc)
     tst.b  (SoundYmTimerSequenceActive+SoundRamW).w
     beq.s  FmChannel_WriteStandardFrequency
@@ -970,13 +970,13 @@ SoundCommand_DispatchPending:
     beq.s  SoundCommand_DispatchReturn
     bcs.w  SoundDriver_ResetAll
     cmpi.b  #Sound_CommandSongLast, d7
-    bls.w  SoundCommand_LoadSong
+    bls.s  SoundCommand_LoadSong
     cmpi.b  #Sound_CommandEffectFirst, d7
-    bcs.w  SoundCommand_DispatchReturn
+    bcs.s  SoundCommand_DispatchReturn
     cmpi.b  #Sound_CommandEffectLast, d7
     bls.w  SoundEffect_LoadCommand
     cmpi.b  #Sound_CommandEffectLast, d7
-    bcs.w  SoundCommand_DispatchReturn
+    bcs.s  SoundCommand_DispatchReturn
     cmpi.b  #Sound_CommandDpcmFirst, d7
     bcs.w  SoundCommand_LoadThirdBankEntry_Unreachable
     cmpi.b  #Sound_CommandControlFirst, d7
@@ -1123,7 +1123,7 @@ SoundSong_ApplyEffectOverrides:
     moveq  #Sound_EffectChannelCount-1, d7
 SoundSong_EffectOverrideLoop:
     tst.b  sndFlags(a1)
-    bpl.w  SoundSong_NextEffectOverride
+    bpl.s  SoundSong_NextEffectOverride
     moveq  #0, d0
     move.b  sndChannelControl(a1), d0
     bmi.s  SoundSong_MapPsgOverride
@@ -1770,7 +1770,7 @@ FmChannel_KeyOnIfAllowed:
     moveq  #YM2612_KeyOnOffRegister, d0
     move.b  sndChannelControl(a5), d1
     ori.b  #YM2612_AllOperatorsOn, d1
-    bra.w  Ym2612_WritePort0Register
+    bra.s  Ym2612_WritePort0Register
 FmChannel_KeyOnReturn:
     rts
 
@@ -1796,7 +1796,7 @@ FmChannel_KeyOffIfAllowed:
 FmChannel_KeyOff:
     moveq  #YM2612_KeyOnOffRegister, d0
     move.b  sndChannelControl(a5), d1
-    bra.w  Ym2612_WritePort0Register
+    bra.s  Ym2612_WritePort0Register
 
 /*
  * YM2612 register writes, Z80-bus arbitration, and FM frequency lookup.
@@ -1923,9 +1923,9 @@ SoundZ80Bus_Acquired:
  */
 SoundAttenuationTransition_Update:
     tst.b  (SoundAttenuationTransition+SoundRamW).w
-    beq.w  SoundAttenuation_Return
+    beq.s  SoundAttenuation_Return
     cmpi.b  #0x2, (SoundAttenuationTransition+SoundRamW).w
-    beq.w  SoundAttenuation_Return
+    beq.s  SoundAttenuation_Return
     move.b  (SoundAttenuationFmStep+SoundRamW).w, d6
     lea.l  (SoundMusicFmChannels+SoundRamW).w, a5
     moveq  #5, d7
@@ -2016,7 +2016,7 @@ PsgChannel_UpdateSustainFrame:
     jsr  SoundChannel_UpdateGateTimer(pc)
     jsr  PsgEnvelope_UpdateIfSelected(pc)
     jsr  SoundChannel_UpdatePitchSweep(pc)
-    bra.w  PsgChannel_WriteEffectTone
+    bra.s  PsgChannel_WriteEffectTone
 
 /* @input A5 PSG record with valid command/event stream and tone-table index.
  * @trash D0-D6 A0-A5
@@ -2123,7 +2123,7 @@ PsgChannel_ToneWriteReturn:
  */
 PsgEnvelope_UpdateIfSelected:
     tst.b  sndPsgEnvelopeId(a5)
-    beq.w  PsgEnvelope_Return
+    beq.s  PsgEnvelope_Return
 
 /*
  * The PSG volume envelope: one step per frame for one PSG channel.
@@ -2217,7 +2217,7 @@ PsgEnvelope_HandleHeldNote:
 PsgEnvelope_End:
     subq.b  #0x2, sndPsgEnvelopeCursor(a5)
     bset  #sndFlagReleasedBit, sndFlags(a5) /* release the channel */
-    bra.w  PsgChannel_KeyOff
+    bra.s  PsgChannel_KeyOff
 PsgEnvelope_Hold:
     subq.b  #0x2, sndPsgEnvelopeCursor(a5)
     rts
@@ -2226,7 +2226,7 @@ PsgEnvelope_Jump:
     bra.s  PsgEnvelope_ReadStep
 PsgEnvelope_Restart:
     clr.b  sndPsgEnvelopeCursor(a5)
-    bra.w  PsgEnvelope_ReadStep
+    bra.s  PsgEnvelope_ReadStep
 
 /*
  * @input A5 PSG record; sndChannelControl supplies the latch selector.

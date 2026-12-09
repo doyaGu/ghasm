@@ -134,7 +134,7 @@ ItemBug_Initialize:
     andi.w  #ItemBug_HealthPickupFlag, d0
     move.w  d0, ItemBug_HealthPickupMode(a5)
     andi.w  #ItemBug_KeepConfiguredXFlag, ItemBug_PlacementFlags(a5)
-    bne.w  ItemBug_KeepConfiguredHorizontalPlacement
+    bne.s  ItemBug_KeepConfiguredHorizontalPlacement
     move.w  #ItemBug_DefaultScreenX, recScreenX(a5)
 ItemBug_KeepConfiguredHorizontalPlacement:
     move.w  #ItemBug_StandardRenderState, recRenderState(a5)
@@ -161,40 +161,40 @@ ItemBug_ResetAppearanceAndTracking:
 ItemBug_TrackPickupTriggers:
     /* Damage-list-0 contact takes precedence over list 2 and player proximity. */
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    bne.w  ItemBug_EnterDescentAfterDamageContact
+    bne.s  ItemBug_EnterDescentAfterDamageContact
     bclr  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  ItemBug_CheckPlayerPickupProximity
+    beq.s  ItemBug_CheckPlayerPickupProximity
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     bne.w  ItemBug_BeginLaunchedTransition
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.w  ItemBug_CheckSecondaryCollisionTrigger
+    beq.s  ItemBug_CheckSecondaryCollisionTrigger
     bset  #ActivePlayer1Bit, ItemBug_ReleaseAttemptLatches(a5)
     beq.w  ItemBug_BeginPickupTransition
 ItemBug_CheckSecondaryCollisionTrigger:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.w  ItemBug_CheckPlayerPickupProximity
+    beq.s  ItemBug_CheckPlayerPickupProximity
     bset  #ActivePlayer2Bit, ItemBug_ReleaseAttemptLatches(a5)
     beq.w  ItemBug_BeginPickupTransition
 ItemBug_CheckPlayerPickupProximity:
     /* X-only wrapped interval: -8 <= playerX-carrierX <= +7; no Y test. */
     move.w  recScreenX(a5), d0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  ItemBug_CheckPlayerTwoPickupProximity
+    beq.s  ItemBug_CheckPlayerTwoPickupProximity
     move.w  Player1ScreenX.w, d1
     sub.w  d0, d1
     addq.w  #ItemBug_PlayerPickupHalfWidth, d1
     cmpi.w  #ItemBug_PlayerPickupRange, d1
-    bcc.w  ItemBug_CheckPlayerTwoPickupProximity
+    bcc.s  ItemBug_CheckPlayerTwoPickupProximity
     bset  #ActivePlayer1Bit, ItemBug_ReleaseAttemptLatches(a5)
     beq.w  ItemBug_BeginPickupTransition
 ItemBug_CheckPlayerTwoPickupProximity:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  ItemBug_AdvanceVerticalMotion
+    beq.s  ItemBug_AdvanceVerticalMotion
     move.w  Player2ScreenX.w, d1
     sub.w  d0, d1
     addq.w  #ItemBug_PlayerPickupHalfWidth, d1
     cmpi.w  #ItemBug_PlayerPickupRange, d1
-    bcc.w  ItemBug_AdvanceVerticalMotion
+    bcc.s  ItemBug_AdvanceVerticalMotion
     bset  #ActivePlayer2Bit, ItemBug_ReleaseAttemptLatches(a5)
     beq.w  ItemBug_BeginPickupTransition
 ItemBug_AdvanceVerticalMotion:
@@ -207,33 +207,33 @@ ItemBug_DescendAfterCollision:
      * Signed BLT caps the post-add velocity at +7; emitter init is next dispatch. */
     addi.l  #ItemBug_DescentAcceleration, recMotionY(a5)
     cmpi.l  #ItemBug_DescentVelocityCap, recMotionY(a5)
-    blt.w  ItemBug_CheckDescentCollision
+    blt.s  ItemBug_CheckDescentCollision
     move.l  #ItemBug_DescentVelocityCap, recMotionY(a5)
 ItemBug_CheckDescentCollision:
     btst  #CollisionStatus_SolidSubjectBit, recCollisionStatus(a5)
-    beq.w  ItemBug_ProbeDescentCollision
+    beq.s  ItemBug_ProbeDescentCollision
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.w  ItemBug_ConvertAfterDescentCollision
+    bne.s  ItemBug_ConvertAfterDescentCollision
 ItemBug_ProbeDescentCollision:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPointPreserveCoordinates
-    bne.w  ItemBug_ConvertAfterDescentCollision
+    bne.s  ItemBug_ConvertAfterDescentCollision
 /*
  * The map is clear; reject a point that reaches an active Y playfield edge.
  */
     jsr  PlayfieldBoundary_QueryVerticalPriority
     tst.w  d2
-    bne.w  ItemBug_ConvertAfterDescentCollision
+    bne.s  ItemBug_ConvertAfterDescentCollision
     addq.w  #ItemBug_ProbeYOffset, d1
     jsr  MapCollision_QueryPointPreserveCoordinates
-    bne.w  ItemBug_ConvertAfterDescentCollision
+    bne.s  ItemBug_ConvertAfterDescentCollision
 /*
  * Repeat at the lower probe point.
  */
     jsr  PlayfieldBoundary_QueryVerticalPriority
     tst.w  d2
-    beq.w  ItemBug_ReturnAfterDescentProbe
+    beq.s  ItemBug_ReturnAfterDescentProbe
 ItemBug_ConvertAfterDescentCollision:
     move.w  #ObjectSelector_OrbitingChildEmitter, recType(a5)
     clr.w  ItemBug_Phase(a5)
@@ -241,7 +241,7 @@ ItemBug_ConvertAfterDescentCollision:
     clr.l  recMotionY(a5)
     clr.w  ItemBug_EmitterConversionClearWord(a5)
     bsr.w  FindFreeRecord_C800
-    bne.w  ItemBug_ReturnAfterDescentProbe
+    bne.s  ItemBug_ReturnAfterDescentProbe
     bsr.w  ItemBug_SpawnReleasedPickup
 ItemBug_ReturnAfterDescentProbe:
     rts
@@ -269,7 +269,7 @@ ItemBug_UpdateVerticalMotion:
     move.l  #ItemBug_VerticalMotionStep, d1
     move.l  recMotionY(a5), d0
     add.l  d0, ItemBug_BobDisplacementAccumulator(a5)
-    bmi.w  ItemBug_IncreaseVerticalMotion
+    bmi.s  ItemBug_IncreaseVerticalMotion
     sub.l  d1, recMotionY(a5)
     rts
 ItemBug_IncreaseVerticalMotion:
@@ -280,11 +280,11 @@ ItemBug_BeginLaunchedTransition:
     /* Attack-tag route records owners without testing old latches, so this
      * forced release may repeat; unlike proximity it is not one-shot per player. */
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.w  ItemBug_CheckSecondaryLaunchTrigger
+    beq.s  ItemBug_CheckSecondaryLaunchTrigger
     bset  #ActivePlayer1Bit, ItemBug_ReleaseAttemptLatches(a5)
 ItemBug_CheckSecondaryLaunchTrigger:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.w  ItemBug_PrepareLaunchedAppearance
+    beq.s  ItemBug_PrepareLaunchedAppearance
     bset  #ActivePlayer2Bit, ItemBug_ReleaseAttemptLatches(a5)
 ItemBug_PrepareLaunchedAppearance:
     move.l  #ItemBug_TriggeredAnimation, recMappingFrame(a5)
@@ -293,7 +293,7 @@ ItemBug_PrepareLaunchedAppearance:
     move.w  recScreenX(a5), ItemBug_ReturnTargetX(a5)
     bsr.w  FindFreeRecord_C800
     bne.w  ItemBug_ResetAppearanceAndTracking
-    bsr.w  ItemBug_SpawnReleasedPickup
+    bsr.s  ItemBug_SpawnReleasedPickup
     move.w  #ItemBug_TransitionTimerSeed, ItemBug_TransitionTimer(a5)
     move.w  #ItemBug_PhaseMoveTowardReturnTarget, ItemBug_Phase(a5)
 
@@ -307,7 +307,7 @@ ItemBug_AdjustHorizontalVelocityTowardReturnTarget:
     move.l  #ItemBug_HorizontalVelocityStep, d1
     move.w  recScreenX(a5), d0
     cmp.w  ItemBug_ReturnTargetX(a5), d0
-    bcs.w  ItemBug_IncreaseHorizontalVelocity
+    bcs.s  ItemBug_IncreaseHorizontalVelocity
     sub.l  d1, recMotionX(a5)
     rts
 ItemBug_IncreaseHorizontalVelocity:
@@ -316,7 +316,7 @@ ItemBug_IncreaseHorizontalVelocity:
 
 ItemBug_ApplyHorizontalPlacement:
     tst.w  ItemBug_PlacementFlags(a5)
-    bmi.w  ItemBug_ApplyLeftwardPlacement
+    bmi.s  ItemBug_ApplyLeftwardPlacement
     move.l  #ItemBug_RightwardHorizontalVelocity, recMotionX(a5)
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -329,10 +329,10 @@ ItemBug_SpawnReleasedPickup:
     /* A0 is an already-found slot. No initialization/phase dispatch here.
      * Both routes retain fractions and phase; only health seeds recovery. */
     tst.w  ItemBug_HealthPickupMode(a5)
-    beq.w  ItemBug_SelectRandomPickupSelector
+    beq.s  ItemBug_SelectRandomPickupSelector
     move.w  #ObjectSelector_RecordHealthPickup, recType(a0)
     move.w  #ItemBug_HealthRecoveryAmount, PlayerHealthPickup_RecoveryAmount(a0)
-    bra.w  ItemBug_InitializeReleasedPickupRecord
+    bra.s  ItemBug_InitializeReleasedPickupRecord
 ItemBug_SelectRandomPickupSelector:
     jsr  Random_Next.l
     andi.w  #ItemBug_RandomPickupMask, d0
@@ -392,7 +392,7 @@ UndergroundMineItemBugVariant_Initialize:
     andi.w  #ItemBug_HealthPickupFlag, d0
     move.w  d0, ItemBug_HealthPickupMode(a5)
     andi.w  #ItemBug_KeepConfiguredXFlag, ItemBug_PlacementFlags(a5)
-    bne.w  UndergroundMineItemBugVariant_KeepConfiguredHorizontalPlacement
+    bne.s  UndergroundMineItemBugVariant_KeepConfiguredHorizontalPlacement
     move.w  #ItemBug_DefaultScreenX, recScreenX(a5)
 UndergroundMineItemBugVariant_KeepConfiguredHorizontalPlacement:
     move.w  #ItemBug_UndergroundMineRenderState, recRenderState(a5)
@@ -412,41 +412,41 @@ UndergroundMineItemBugVariant_ResetAppearanceAndTracking:
     move.w  #ItemBug_PhaseTrackTriggers, ItemBug_Phase(a5)
 UndergroundMineItemBugVariant_TrackPickupTriggers:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    bne.w  UndergroundMineItemBugVariant_EnterDescentAfterDamageContact
+    bne.s  UndergroundMineItemBugVariant_EnterDescentAfterDamageContact
     bclr  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  UndergroundMineItemBugVariant_CheckPlayerPickupProximity
+    beq.s  UndergroundMineItemBugVariant_CheckPlayerPickupProximity
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     bne.w  UndergroundMineItemBugVariant_BeginLaunchedTransition
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.w  UndergroundMineItemBugVariant_CheckSecondaryCollisionTrigger
+    beq.s  UndergroundMineItemBugVariant_CheckSecondaryCollisionTrigger
     bset  #ActivePlayer1Bit, ItemBug_ReleaseAttemptLatches(a5)
     beq.w  UndergroundMineItemBugVariant_BeginPickupTransition
 UndergroundMineItemBugVariant_CheckSecondaryCollisionTrigger:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.w  UndergroundMineItemBugVariant_CheckPlayerPickupProximity
+    beq.s  UndergroundMineItemBugVariant_CheckPlayerPickupProximity
     bset  #ActivePlayer2Bit, ItemBug_ReleaseAttemptLatches(a5)
     beq.w  UndergroundMineItemBugVariant_BeginPickupTransition
 UndergroundMineItemBugVariant_CheckPlayerPickupProximity:
     move.w  recScreenX(a5), d0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  UndergroundMineItemBugVariant_CheckPlayerTwoPickupProximity
+    beq.s  UndergroundMineItemBugVariant_CheckPlayerTwoPickupProximity
     move.w  Player1ScreenX.w, d1
     sub.w  d0, d1
     addq.w  #ItemBug_PlayerPickupHalfWidth, d1
     cmpi.w  #ItemBug_PlayerPickupRange, d1
-    bcc.w  UndergroundMineItemBugVariant_CheckPlayerTwoPickupProximity
+    bcc.s  UndergroundMineItemBugVariant_CheckPlayerTwoPickupProximity
     bset  #ActivePlayer1Bit, ItemBug_ReleaseAttemptLatches(a5)
-    beq.w  UndergroundMineItemBugVariant_BeginPickupTransition
+    beq.s  UndergroundMineItemBugVariant_BeginPickupTransition
 UndergroundMineItemBugVariant_CheckPlayerTwoPickupProximity:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  UndergroundMineItemBugVariant_AdvanceVerticalMotion
+    beq.s  UndergroundMineItemBugVariant_AdvanceVerticalMotion
     move.w  Player2ScreenX.w, d1
     sub.w  d0, d1
     addq.w  #ItemBug_PlayerPickupHalfWidth, d1
     cmpi.w  #ItemBug_PlayerPickupRange, d1
-    bcc.w  UndergroundMineItemBugVariant_AdvanceVerticalMotion
+    bcc.s  UndergroundMineItemBugVariant_AdvanceVerticalMotion
     bset  #ActivePlayer2Bit, ItemBug_ReleaseAttemptLatches(a5)
-    beq.w  UndergroundMineItemBugVariant_BeginPickupTransition
+    beq.s  UndergroundMineItemBugVariant_BeginPickupTransition
 UndergroundMineItemBugVariant_AdvanceVerticalMotion:
     bra.w  ItemBug_UpdateVerticalMotion
 UndergroundMineItemBugVariant_EnterDescentAfterDamageContact:
@@ -454,7 +454,7 @@ UndergroundMineItemBugVariant_EnterDescentAfterDamageContact:
 UndergroundMineItemBugVariant_DescendAfterCollision:
     addi.l  #ItemBug_DescentAcceleration, recMotionY(a5)
     cmpi.l  #ItemBug_DescentVelocityCap, recMotionY(a5)
-    blt.w  UndergroundMineItemBugVariant_CheckDescentVelocityCap
+    blt.s  UndergroundMineItemBugVariant_CheckDescentVelocityCap
     move.l  #ItemBug_DescentVelocityCap, recMotionY(a5)
 UndergroundMineItemBugVariant_CheckDescentVelocityCap:
     /* Unlike ordinary form: no solid-status or center-point probe. */
@@ -462,10 +462,10 @@ UndergroundMineItemBugVariant_CheckDescentVelocityCap:
     move.w  recScreenY(a5), d1
     addq.w  #ItemBug_ProbeYOffset, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
-    bne.w  UndergroundMineItemBugVariant_ConvertAfterDescentCollision
+    bne.s  UndergroundMineItemBugVariant_ConvertAfterDescentCollision
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    beq.w  UndergroundMineItemBugVariant_ReturnAfterDescentProbe
+    beq.s  UndergroundMineItemBugVariant_ReturnAfterDescentProbe
 UndergroundMineItemBugVariant_ConvertAfterDescentCollision:
     move.w  #ObjectSelector_OrbitingChildEmitter, recType(a5)
     clr.w  ItemBug_Phase(a5)
@@ -473,7 +473,7 @@ UndergroundMineItemBugVariant_ConvertAfterDescentCollision:
     clr.l  recMotionY(a5)
     clr.w  ItemBug_EmitterConversionClearWord(a5)
     bsr.w  FindFreeRecord_C800
-    bne.w  UndergroundMineItemBugVariant_ReturnAfterDescentProbe
+    bne.s  UndergroundMineItemBugVariant_ReturnAfterDescentProbe
     bsr.w  UndergroundMineItemBugVariant_SpawnReleasedPickup
 UndergroundMineItemBugVariant_ReturnAfterDescentProbe:
     rts
@@ -483,7 +483,7 @@ UndergroundMineItemBugVariant_BeginPickupTransition:
     clr.l  recMotionX(a5)
     bsr.w  FindFreeRecord_C800
     bne.w  UndergroundMineItemBugVariant_ResetAppearanceAndTracking
-    bsr.w  UndergroundMineItemBugVariant_SpawnReleasedPickup
+    bsr.s  UndergroundMineItemBugVariant_SpawnReleasedPickup
     move.w  #ItemBug_TransitionTimerSeed, ItemBug_TransitionTimer(a5)
     move.w  #ItemBug_PhaseWaitTransition, ItemBug_Phase(a5)
 UndergroundMineItemBugVariant_WaitPickupTransition:
@@ -492,20 +492,20 @@ UndergroundMineItemBugVariant_WaitPickupTransition:
     bra.w  ItemBug_UpdateVerticalMotion
 UndergroundMineItemBugVariant_BeginLaunchedTransition:
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.w  UndergroundMineItemBugVariant_CheckSecondaryLaunchTrigger
+    beq.s  UndergroundMineItemBugVariant_CheckSecondaryLaunchTrigger
     bset  #ActivePlayer1Bit, ItemBug_ReleaseAttemptLatches(a5)
 UndergroundMineItemBugVariant_CheckSecondaryLaunchTrigger:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.w  UndergroundMineItemBugVariant_PrepareLaunchedAppearance
+    beq.s  UndergroundMineItemBugVariant_PrepareLaunchedAppearance
     bset  #ActivePlayer2Bit, ItemBug_ReleaseAttemptLatches(a5)
 UndergroundMineItemBugVariant_PrepareLaunchedAppearance:
     move.l  #ItemBug_TriggeredAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
     move.l  #ItemBug_LaunchedHorizontalVelocity, recMotionX(a5)
     move.w  recScreenX(a5), ItemBug_ReturnTargetX(a5)
-    bsr.w  FindFreeRecord_C800
+    bsr.s  FindFreeRecord_C800
     bne.w  UndergroundMineItemBugVariant_ResetAppearanceAndTracking
-    bsr.w  UndergroundMineItemBugVariant_SpawnReleasedPickup
+    bsr.s  UndergroundMineItemBugVariant_SpawnReleasedPickup
     move.w  #ItemBug_TransitionTimerSeed, ItemBug_TransitionTimer(a5)
     move.w  #ItemBug_PhaseMoveTowardReturnTarget, ItemBug_Phase(a5)
 UndergroundMineItemBugVariant_MoveTowardTransitionTarget:
@@ -515,10 +515,10 @@ UndergroundMineItemBugVariant_MoveTowardTransitionTarget:
     bra.w  ItemBug_AdjustHorizontalVelocityTowardReturnTarget
 UndergroundMineItemBugVariant_SpawnReleasedPickup:
     tst.w  ItemBug_HealthPickupMode(a5)
-    beq.w  UndergroundMineItemBugVariant_SelectRandomPickupSelector
+    beq.s  UndergroundMineItemBugVariant_SelectRandomPickupSelector
     move.w  #ObjectSelector_RecordHealthPickup, recType(a0)
     move.w  #ItemBug_HealthRecoveryAmount, PlayerHealthPickup_RecoveryAmount(a0)
-    bra.w  UndergroundMineItemBugVariant_InitializeReleasedPickupRecord
+    bra.s  UndergroundMineItemBugVariant_InitializeReleasedPickupRecord
 UndergroundMineItemBugVariant_SelectRandomPickupSelector:
     jsr  Random_Next.l
     andi.w  #ItemBug_RandomPickupMask, d0
@@ -547,7 +547,7 @@ FindFreeRecord_C800:
     lea.l  MainObjectPoolC800End.w, a1
 FindFreeRecord_C800_ProbeNextRecord:
     tst.w  recType(a0)
-    beq.w  FindFreeRecord_C800_Return
+    beq.s  FindFreeRecord_C800_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
     bcs.s  FindFreeRecord_C800_ProbeNextRecord

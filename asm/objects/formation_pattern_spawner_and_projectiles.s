@@ -91,13 +91,13 @@ FormationPatternSpawner_InitializeFormationSpawner:
     jmp  SoundCommandQueue_Enqueue.l
 FormationPatternSpawner_SpawnLeftColumnFormation:
     move.w  #0x1a0, d5
-    bra.w  FormationPatternSpawner_SpawnColumnFormationRows
+    bra.s  FormationPatternSpawner_SpawnColumnFormationRows
 FormationPatternSpawner_SpawnCenterColumnFormation:
     move.w  #0x170, d5
-    bra.w  FormationPatternSpawner_SpawnColumnFormationRows
+    bra.s  FormationPatternSpawner_SpawnColumnFormationRows
 FormationPatternSpawner_SpawnRightColumnFormation:
     move.w  #0x140, d5
-    bra.w  FormationPatternSpawner_SpawnColumnFormationRows
+    bra.s  FormationPatternSpawner_SpawnColumnFormationRows
 FormationPatternSpawner_SpawnShortColumnFormation:
     move.w  #0xa0, d5
 FormationPatternSpawner_SpawnColumnFormationRows:
@@ -105,7 +105,7 @@ FormationPatternSpawner_SpawnColumnFormationRows:
     moveq  #4, d7
 FormationPatternSpawner_SpawnColumnFormationRow:
     jsr  FindFreeRecord_CE00.l
-    bne.w  FormationPatternSpawner_FinishColumnFormationSpawn
+    bne.s  FormationPatternSpawner_FinishColumnFormationSpawn
     move.w  #ObjectSelector_AimedFormationProjectile, recType(a0)
     move.w  d5, recScreenX(a0)
     move.w  d6, recScreenY(a0)
@@ -131,7 +131,7 @@ FormationPatternSpawner_PrepareRingFormationMember:
     move.w  recScreenY(a0), d6
 FormationPatternSpawner_SpawnRingFormationMember:
     jsr  FindFreeRecord_CE00.l
-    bne.w  FormationPatternSpawner_FinishRingFormationSpawn
+    bne.s  FormationPatternSpawner_FinishRingFormationSpawn
     move.w  #ObjectSelector_AimedFormationProjectile, recType(a0)
     move.w  (a1)+, d1
     move.w  (a2)+, d2
@@ -148,11 +148,11 @@ FormationPatternSpawner_SpawnRingFormationMember:
     move.l  d2, recMotionX(a0)
     move.l  d1, recMotionY(a0)
     cmpa.l  #FormationPatternSpawner_RingMemberOffsetXEnd, a1
-    bmi.w  FormationPatternSpawner_ResetRingOffsetXTable
+    bmi.s  FormationPatternSpawner_ResetRingOffsetXTable
     movea.l  #FormationPatternSpawner_RingMemberOffsetXTable, a1
 FormationPatternSpawner_ResetRingOffsetXTable:
     cmpa.l  #FormationPatternSpawner_RingMemberOffsetYEnd, a2
-    bmi.w  FormationPatternSpawner_ResetRingOffsetYTable
+    bmi.s  FormationPatternSpawner_ResetRingOffsetYTable
     movea.l  #FormationPatternSpawner_RingMemberOffsetYTable, a2
 FormationPatternSpawner_ResetRingOffsetYTable:
     addi.w  #0x40, d4
@@ -192,34 +192,34 @@ FormationPatternSpawner_SpawnTimedSideEntries:
  */
     addq.w  #0x1, FormationPatternSpawner_ElapsedFrames(a5)
     cmpi.w  #0x200, FormationPatternSpawner_ElapsedFrames(a5)
-    bmi.w  FormationPatternSpawner_UpdateTimedSideEntry
+    bmi.s  FormationPatternSpawner_UpdateTimedSideEntry
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 FormationPatternSpawner_UpdateTimedSideEntry:
     subq.w  #0x1, FormationPatternSpawner_SpawnCooldown(a5)
-    bpl.w  FormationPatternSpawner_ReturnAfterTimedSideEntry
+    bpl.s  FormationPatternSpawner_ReturnAfterTimedSideEntry
     movea.l  #FormationPatternSpawner_SpawnDelayByRank, a0
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), FormationPatternSpawner_SpawnCooldown(a5)
     clr.w  d7
     jsr  PickTargetPlayerByFrameBit.l
     cmpi.w  #0x100, recScreenY(a0)
-    bmi.w  FormationPatternSpawner_SelectUpperSideEntryLane
+    bmi.s  FormationPatternSpawner_SelectUpperSideEntryLane
     addq.w  #0x1, d7
 FormationPatternSpawner_SelectUpperSideEntryLane:
     jsr  FindFreeRecord_CE00.l
-    bne.w  FormationPatternSpawner_ReturnAfterTimedSideEntry
+    bne.s  FormationPatternSpawner_ReturnAfterTimedSideEntry
     move.w  #ObjectSelector_AimedFormationProjectile, recType(a0)
     move.w  #0x71, recScreenX(a0)
     cmpi.w  #FormationPatternSpawner_FormationPhase_SpawnTimedSideEntries24, FormationPatternSpawner_FormationPhase(a5)
-    bne.w  FormationPatternSpawner_KeepLeftSideEntryX
+    bne.s  FormationPatternSpawner_KeepLeftSideEntryX
     move.w  #0x1cf, recScreenX(a0)
 FormationPatternSpawner_KeepLeftSideEntryX:
     move.w  #0x1, AimedFormationProjectile_AimOnActivation(a0)
     move.w  RandomState.w, d0
     andi.w  #0x3f, d0
     tst.w  d7
-    bne.w  FormationPatternSpawner_SetLowerSideEntryY
+    bne.s  FormationPatternSpawner_SetLowerSideEntryY
     addi.w  #0x98, d0
     move.w  d0, recScreenY(a0)
     rts
@@ -254,30 +254,30 @@ FormationPatternSpawner_RingMemberOffsetYEnd:
  * @preserve A5
  */
 AimedFormationProjectile_Update:
-    bsr.w  AimedFormationProjectile_UpdateLifecycleAndMotion
+    bsr.s  AimedFormationProjectile_UpdateLifecycleAndMotion
     moveq  #40, d0
     bra.w  OrbitingBank_HandleDefeatOrCull
 AimedFormationProjectile_UpdateLifecycleAndMotion:
     move.w  AimedFormationProjectile_FormationPhase(a5), d0
-    bne.w  AimedFormationProjectile_UpdateActiveLifecycle
+    bne.s  AimedFormationProjectile_UpdateActiveLifecycle
     move.w  #0x35, d0
     sub.w  RunningRank.w, d0
     move.w  d0, AimedFormationProjectile_ActivationTimer(a5)
     movea.l  #OrbitingInitializer_Record0D, a0
     bra.w  OrbitingInitializer_FullRecordAndAdvance
 AimedFormationProjectile_UpdateActiveLifecycle:
-    bsr.w  SharedTwoFrameTileAnimation_Update
+    bsr.s  SharedTwoFrameTileAnimation_Update
     cmpi.w  #0x8, d0
-    beq.w  AimedFormationProjectile_IntegrateMovingFrame
+    beq.s  AimedFormationProjectile_IntegrateMovingFrame
     subq.w  #0x1, AimedFormationProjectile_ActivationTimer(a5)
-    bpl.w  AimedFormationProjectile_PulseVisibilityWhileActivating
+    bpl.s  AimedFormationProjectile_PulseVisibilityWhileActivating
     addq.w  #0x4, AimedFormationProjectile_FormationPhase(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit), recCollisionMembership(a5)
-    bsr.w  AimedFormationProjectile_InitializeAimedVelocity
-    bra.w  AimedFormationProjectile_ShowDuringActivationPulse
+    bsr.s  AimedFormationProjectile_InitializeAimedVelocity
+    bra.s  AimedFormationProjectile_ShowDuringActivationPulse
 AimedFormationProjectile_PulseVisibilityWhileActivating:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  AimedFormationProjectile_HideDuringActivationPulse
+    bne.s  AimedFormationProjectile_HideDuringActivationPulse
 AimedFormationProjectile_ShowDuringActivationPulse:
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts
@@ -289,9 +289,9 @@ AimedFormationProjectile_IntegrateMovingFrame:
  * before XY integration; even failure leaves the timer negative, without retry.
  */
     tst.w  AimedFormationProjectile_ChildSpawnTimer(a5)
-    bmi.w  AimedFormationProjectile_IntegrateMotion
+    bmi.s  AimedFormationProjectile_IntegrateMotion
     subq.w  #0x1, AimedFormationProjectile_ChildSpawnTimer(a5)
-    bpl.w  AimedFormationProjectile_IntegrateMotion
+    bpl.s  AimedFormationProjectile_IntegrateMotion
     bsr.w  RadialProjectile_SpawnAimedAtPlayer
 AimedFormationProjectile_IntegrateMotion:
     move.l  recMotionX(a5), d0
@@ -308,7 +308,7 @@ AimedFormationProjectile_IntegrateMotion:
  */
 SharedTwoFrameTileAnimation_Update:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  AimedFormationProjectile_SetSecondAnimationFrame
+    bne.s  AimedFormationProjectile_SetSecondAnimationFrame
     move.w  #0x320|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     rts
 AimedFormationProjectile_SetSecondAnimationFrame:
@@ -319,7 +319,7 @@ AimedFormationProjectile_InitializeAimedVelocity:
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), AimedFormationProjectile_ChildSpawnTimer(a5)
     tst.w  AimedFormationProjectile_AimOnActivation(a5)
-    beq.w  AimedFormationProjectile_ReturnAfterDefaultVelocity
+    beq.s  AimedFormationProjectile_ReturnAfterDefaultVelocity
     bsr.w  TargetingMath_AimAtPlayerToAngle
     movea.l  #SineTable, a0
     movea.l  #CosineTable, a1

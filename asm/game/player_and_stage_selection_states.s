@@ -277,10 +277,8 @@
 PlayerSelect_Load:
     jsr  SceneRuntime_Reset.l
     lea.l  SelectionScreen_ResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  PlayerSelect_PaletteLines(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  GameState_InitializeSharedPaletteTail
     move.w  #PlayerShotVariant_Free, SavedPlayer1ShotVariant.w
@@ -321,7 +319,7 @@ PlayerSelect_Load:
     move.w  #SelectionP2Mode_Blink, FrontEndP2DisplayRequestedMode.w
     lea.l  FrontEndTextRecord.w, a0
     bsr.w  GameState_InitializeSelectionTextScriptRecord
-    bsr.w  PlayerSelect_SetupActivePlayers
+    bsr.s  PlayerSelect_SetupActivePlayers
     jsr  StageEntry_FinalizePlayerSetup.l
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     move.b  #0x80, DisplayUpdatesEnabled.w
@@ -340,12 +338,12 @@ PlayerSelect_Load:
  */
 PlayerSelect_SetupActivePlayers:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_CheckPlayer1
+    beq.s  PlayerSelect_CheckPlayer1
     move.w  #ObjectSelector_MenuCursorP1, FrontEndP1CursorRecord.w
     clr.w  FrontEndP1CursorState.w
 PlayerSelect_CheckPlayer1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_SetupDone
+    beq.s  PlayerSelect_SetupDone
     move.w  #ObjectSelector_MenuCursorP2, FrontEndP2CursorRecord.w
     clr.w  FrontEndP2CursorState.w
 PlayerSelect_SetupDone:
@@ -371,7 +369,7 @@ PlayerSelect_Run:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.w  PlayerSelect_RunLocalUpdates
+    bsr.s  PlayerSelect_RunLocalUpdates
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     bsr.w  GameState_UpdateTextPlaneVerticalOffset
@@ -387,7 +385,7 @@ PlayerSelect_Run:
  * to the slot-8 frame handler.
  */
 PlayerSelect_RunLocalUpdates:
-    bsr.w  PlayerSelect_DispatchPhase
+    bsr.s  PlayerSelect_DispatchPhase
     bsr.w  PlayerSelect_AppendChoiceSpritesForPlayers
     bra.w  PlayerSelect_UpdateChoiceVisuals
 
@@ -410,7 +408,7 @@ PlayerSelect_PhaseTable:
  */
 PlayerSelect_WaitForFade:
     tst.w  PaletteTransitionStep.w
-    beq.w  PlayerSelect_WaitForFade_Advance
+    beq.s  PlayerSelect_WaitForFade_Advance
     rts
 PlayerSelect_WaitForFade_Advance:
     move.w  #PlayerSelectPhase_ChooseLoadout, GameStateSubstate.w
@@ -420,11 +418,11 @@ PlayerSelect_WaitForFade_Advance:
  */
 PlayerSelect_MarkActivePlayers:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_WaitForFade_CheckPlayer1
+    beq.s  PlayerSelect_WaitForFade_CheckPlayer1
     move.w  #PlayerChoiceStep_ChooseShotVariant, Player1SelectionStep.w
 PlayerSelect_WaitForFade_CheckPlayer1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_WaitForFade_Done
+    beq.s  PlayerSelect_WaitForFade_Done
     move.w  #PlayerChoiceStep_ChooseShotVariant, Player2SelectionStep.w
 PlayerSelect_WaitForFade_Done:
     rts
@@ -437,16 +435,16 @@ PlayerSelect_WaitForFade_Done:
 PlayerSelect_ChooseLoadout:
     bsr.w  PlayerSelect_CollectPendingChoiceSteps
     tst.w  d0
-    beq.w  PlayerSelect_ChooseLoadout_Advance
+    beq.s  PlayerSelect_ChooseLoadout_Advance
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_ChooseLoadout_CheckPlayer1
+    beq.s  PlayerSelect_ChooseLoadout_CheckPlayer1
     lea.l  Player1Record.w, a5
     lea.l  FrontEndP1CursorRecord.w, a4
     bsr.w  PlayerSelect_DispatchChoiceStep
     bsr.w  PlayerSelect_DispatchP1CursorSelectionPhase
 PlayerSelect_ChooseLoadout_CheckPlayer1:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_ChooseLoadout_Done
+    beq.s  PlayerSelect_ChooseLoadout_Done
     lea.l  Player2Record.w, a5
     lea.l  FrontEndP2CursorRecord.w, a4
     bsr.w  PlayerSelect_DispatchChoiceStep
@@ -475,7 +473,7 @@ PlayerSelect_ChooseLoadout_Advance:
  */
 PlayerSelect_ScrollToStageSelect:
     cmpi.l  #PlayerSelect_StageScrollHandoffX, SceneCamera_PlaneA_X.w
-    blt.w  PlayerSelect_ScrollToStageSelect_Fill
+    blt.s  PlayerSelect_ScrollToStageSelect_Fill
     move.w  #GameState_StageSelect, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
     move.w  #StageSelectPhase_InitializeLayout, GameStateSubstate.w
@@ -528,11 +526,11 @@ PlayerSelect_ScrollToStageSelect_Fill:
 PlayerSelect_CollectPendingChoiceSteps:
     clr.w  d0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_CheckP2ChoiceStep
+    beq.s  PlayerSelect_CheckP2ChoiceStep
     or.w  Player1SelectionStep.w, d0
 PlayerSelect_CheckP2ChoiceStep:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_PendingChoiceStepsDone
+    beq.s  PlayerSelect_PendingChoiceStepsDone
     or.w  Player2SelectionStep.w, d0
 PlayerSelect_PendingChoiceStepsDone:
     rts
@@ -566,7 +564,7 @@ PlayerSelect_ChooseShotVariant:
     move.b  playerPressedInput(a5), d1
     move.b  d1, d2
     andi.b  #PadButton_HorizontalMask, d2
-    beq.w  PlayerSelect_ChooseShotVariant_CheckAccept
+    beq.s  PlayerSelect_ChooseShotVariant_CheckAccept
     eori.w  #PlayerShotVariant_ToggleMask, playerShotVariant(a5)
     bset  #HudRefresh_PortraitBit, playerHudUpdateFlags(a5)
     clr.w  playerHudPortraitCacheState(a5)
@@ -583,7 +581,7 @@ PlayerSelect_ChooseShotVariant_CheckAccept:
     beq.w  PlayerSelect_ChoiceStepDone
     move.w  #PlayerChoiceStep_ChooseWeapon, playerSelectionStep(a5)
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.w  PlayerSelect_ChooseShotVariant_PlayAcceptSound
+    beq.s  PlayerSelect_ChooseShotVariant_PlayAcceptSound
     clr.w  FrontEndTextPromptGate.w
 PlayerSelect_ChooseShotVariant_PlayAcceptSound:
     move.b  #Sfx_MenuAccept, d0
@@ -605,17 +603,17 @@ PlayerSelect_ChooseWeapon:
     move.w  playerPrimaryWeapon(a5), d0
     move.b  d1, d2
     andi.b  #PadButton_HorizontalMask, d2
-    beq.w  PlayerSelect_ChooseWeapon_CheckAccept
+    beq.s  PlayerSelect_ChooseWeapon_CheckAccept
     btst  #PadButton_RightBit, d1
-    beq.w  PlayerSelect_ChooseWeapon_Decrement
+    beq.s  PlayerSelect_ChooseWeapon_Decrement
     addq.w  #0x4, d0
     cmpi.w  #PlayerWeapon_Flame, d0
-    ble.w  PlayerSelect_ChooseWeapon_Store
+    ble.s  PlayerSelect_ChooseWeapon_Store
     move.w  #PlayerWeapon_Force, d0
-    bra.w  PlayerSelect_ChooseWeapon_Store
+    bra.s  PlayerSelect_ChooseWeapon_Store
 PlayerSelect_ChooseWeapon_Decrement:
     subq.w  #0x4, d0
-    bne.w  PlayerSelect_ChooseWeapon_Store
+    bne.s  PlayerSelect_ChooseWeapon_Store
     move.w  #PlayerWeapon_Flame, d0
 PlayerSelect_ChooseWeapon_Store:
     move.w  d0, playerPrimaryWeapon(a5)
@@ -629,11 +627,11 @@ PlayerSelect_ChooseWeapon_Store:
     move.w  d2, FrontEndTextRequest.w
 PlayerSelect_ChooseWeapon_CheckAccept:
     andi.b  #PadButton_CAndAStartMask, d1
-    beq.w  PlayerSelect_ChoiceStepDone
+    beq.s  PlayerSelect_ChoiceStepDone
     clr.w  playerSelectionStep(a5)
     bsr.w  PlayerSelect_CollectPendingChoiceSteps
     tst.w  d0
-    beq.w  PlayerSelect_ChoiceStepDone
+    beq.s  PlayerSelect_ChoiceStepDone
     move.b  #Sfx_MenuAccept, d0
     jmp  SoundCommandQueue_Enqueue.l
 
@@ -647,9 +645,9 @@ PlayerSelect_ChoiceStepDone:
  */
 PlayerSelect_ShowShotVariantPrompt:
     move.w  FrontEndTextPromptGate.w, d0
-    bne.w  PlayerSelect_ShowShotVariantPrompt_Done
+    bne.s  PlayerSelect_ShowShotVariantPrompt_Done
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.w  PlayerSelect_ShowCombinedChoicePrompt
+    beq.s  PlayerSelect_ShowCombinedChoicePrompt
     jsr  TextPlane_ClearRowsEA00_ED80.l
     move.w  #SelectionP1Mode_TextGate, FrontEndP1DisplayRequestedMode.w
     move.w  #TextSelector_ShotVariantPrompt, FrontEndTextRequest.w
@@ -663,7 +661,7 @@ PlayerSelect_ShowCombinedChoicePrompt:
 
 PlayerSelect_ShowWeaponPrompt:
     move.w  FrontEndTextPromptGate.w, d0
-    bne.w  PlayerSelect_ShowWeaponPrompt_Done
+    bne.s  PlayerSelect_ShowWeaponPrompt_Done
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
     beq.s  PlayerSelect_ShowCombinedChoicePrompt
     jsr  TextPlane_ClearRowsEA00_ED80.l
@@ -675,7 +673,7 @@ PlayerSelect_ShowWeaponPrompt_Done:
 
 StageSelect_ShowPrompt:
     move.w  FrontEndTextPromptGate.w, d0
-    bne.w  StageSelect_ShowPrompt_Done
+    bne.s  StageSelect_ShowPrompt_Done
     jsr  TextPlane_ClearRowsEA00_ED80.l
     move.w  #TextSelector_StagePrompt, FrontEndTextRequest.w
     move.w  #SelectionP1Mode_TextGate, FrontEndP1DisplayRequestedMode.w
@@ -705,7 +703,7 @@ PlayerSelect_P1ShotVariantCursor:
     rts
 PlayerSelect_P1WeaponCursor:
     move.w  playerPrimaryWeapon(a5), d0
-    beq.w  PlayerSelect_P1WeaponCursor_Done
+    beq.s  PlayerSelect_P1WeaponCursor_Done
     subq.w  #0x4, d0
     asr.w  #0x1, d0
     move.w  PlayerSelect_P1CursorPositionTable+4(pc, d0.w), recScreenX(a4)
@@ -739,7 +737,7 @@ PlayerSelect_P2ShotVariantCursor:
     rts
 PlayerSelect_P2WeaponCursor:
     move.w  playerPrimaryWeapon(a5), d0
-    beq.w  PlayerSelect_P2WeaponCursor_Done
+    beq.s  PlayerSelect_P2WeaponCursor_Done
     subq.w  #0x4, d0
     asr.w  #0x1, d0
     move.w  PlayerSelect_P2CursorPositionTable+4(pc, d0.w), recScreenX(a4)
@@ -760,9 +758,9 @@ PlayerSelect_P2CursorIdle:
  * shot and weapon cells. Inactive-player cells retain their base colours.
  */
 PlayerSelect_UpdateChoiceVisuals:
-    bsr.w  PlayerSelect_CopyChoicePalette
-    bsr.w  PlayerSelect_UpdateP1Highlights
-    bra.w  PlayerSelect_UpdateP2Highlights
+    bsr.s  PlayerSelect_CopyChoicePalette
+    bsr.s  PlayerSelect_UpdateP1Highlights
+    bra.s  PlayerSelect_UpdateP2Highlights
 
 PlayerSelect_CopyChoicePalette:
     lea.l  (CurrentPaletteBuffer+0x20).w, a0
@@ -778,18 +776,18 @@ PlayerSelect_CopyChoicePalette_Loop:
 
 PlayerSelect_UpdateP1Highlights:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  PlayerSelect_UpdateP1Highlights_Active
+    bne.s  PlayerSelect_UpdateP1Highlights_Active
     rts
 PlayerSelect_UpdateP1Highlights_Active:
     lea.l  Player1Record.w, a5
     move.w  #0x8E, d1
     lea.l  (CurrentPaletteBuffer+0x22).w, a0
     lea.l  (TargetPaletteBuffer+0x22).w, a1
-    bra.w  PlayerSelect_UpdateChoiceHighlights
+    bra.s  PlayerSelect_UpdateChoiceHighlights
 
 PlayerSelect_UpdateP2Highlights:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  PlayerSelect_UpdateP2Highlights_Active
+    bne.s  PlayerSelect_UpdateP2Highlights_Active
     rts
 PlayerSelect_UpdateP2Highlights_Active:
     lea.l  Player2Record.w, a5
@@ -802,7 +800,7 @@ PlayerSelect_UpdateChoiceHighlights:
     move.w  d1, (a0, d0.w)
     move.w  d1, (a1, d0.w)
     move.w  playerPrimaryWeapon(a5), d0
-    beq.w  PlayerSelect_UpdateChoiceHighlights_Done
+    beq.s  PlayerSelect_UpdateChoiceHighlights_Done
     subq.w  #0x4, d0
     asr.w  #0x1, d0
     move.w  d1, ChoicePalette_WeaponHighlightsOffset(a0, d0.w)
@@ -812,13 +810,13 @@ PlayerSelect_UpdateChoiceHighlights_Done:
 
 PlayerSelect_AppendChoiceSpritesForPlayers:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_CheckPlayer2ChoiceSprites
+    beq.s  PlayerSelect_CheckPlayer2ChoiceSprites
     move.w  #0x200, d0
     sub.w  SceneCamera_PlaneA_X.w, d0
-    bsr.w  PlayerSelect_AppendChoiceSprites
+    bsr.s  PlayerSelect_AppendChoiceSprites
 PlayerSelect_CheckPlayer2ChoiceSprites:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_ChoiceSpritesDone
+    beq.s  PlayerSelect_ChoiceSpritesDone
     move.w  #0x2A0, d0
     sub.w  SceneCamera_PlaneA_X.w, d0
 /* D0.w horizontal delta; append 24 native SAT rows through the raw renderer.
@@ -834,7 +832,6 @@ PlayerSelect_AppendChoiceSprites:
     lea.l  SelectionRawSatScratch.w, a0
     movea.l  a0, a1
     lea.l  PlayerSelect_ChoiceSpriteTemplate(pc), a2
-    nop
     move.w  #PlayerSelect_ChoiceSpriteCount-1, d1
 PlayerSelect_AppendChoiceSprites_Loop:
     move.w  (a2)+, (a1)+
@@ -843,7 +840,7 @@ PlayerSelect_AppendChoiceSprites_Loop:
     move.w  (a2)+, d2
     add.w  d0, d2
     cmpi.w  #PlayerSelect_HiddenSpriteXThreshold, d2
-    bge.w  PlayerSelect_AppendChoiceSprites_Store
+    bge.s  PlayerSelect_AppendChoiceSprites_Store
     clr.w  d2
 PlayerSelect_AppendChoiceSprites_Store:
     move.w  d2, (a1)+
@@ -911,10 +908,8 @@ PlayerSelect_ChoiceSpriteTemplate:
 StageSelect_Load:
     jsr  StageEntry_PrepareTransition.l
     lea.l  SelectionScreen_ResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  StageSelect_PaletteLines(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  GameState_InitializeSharedPaletteTail
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
@@ -941,7 +936,7 @@ StageSelect_Load:
     move.l  #LateGameEmptyObjectPlacementList, ObjectPlacementListCursor.w
     move.w  StageSelectionOffset.w, d0
     cmpi.w  #StageSelection_SmasherChallenge, d0
-    beq.w  StageSelect_LoadSmasherChallengeBriefing
+    beq.s  StageSelect_LoadSmasherChallengeBriefing
     cmpi.w  #StageSelection_Spaceflight, d0
     beq.w  StageSelect_LoadSpaceflightBriefing
 
@@ -1010,10 +1005,10 @@ StageSelect_LoadSpaceflightBriefing:
     move.w  #ObjectSelector_SelectionP2Display, FrontEndP2DisplayRecord.w
     clr.w  FrontEndP2DisplayState.w
     move.w  #SelectionP2Mode_Blink, FrontEndP2DisplayRequestedMode.w
-    bsr.w  StageSelect_ResetHiddenCompletionMarkers
+    bsr.s  StageSelect_ResetHiddenCompletionMarkers
     lea.l  FrontEndTextRecord.w, a0
     bsr.w  GameState_InitializeBriefingTextScriptRecord
-    bsr.w  StageSelect_InitializeCompletedStageMarks
+    bsr.s  StageSelect_InitializeCompletedStageMarks
     bsr.w  StageSelect_InitializeMonitorObjectsCompact
     jsr  StageEntry_FinalizePlayerSetup.l
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
@@ -1064,8 +1059,8 @@ StageSelect_InitializeCompletedStageMarks:
     clr.w  d1
 StageSelect_FindFirstAvailableStage:
     btst  d1, CompletedStageMask.w
-    beq.w  StageSelect_RecordFirstAvailableStage
-    bsr.w  StageSelect_QueueCompletedStageMark
+    beq.s  StageSelect_RecordFirstAvailableStage
+    bsr.s  StageSelect_QueueCompletedStageMark
     addq.w  #0x4, d0
     addq.w  #0x1, d1
     cmpi.w  #0x4, d1
@@ -1073,11 +1068,11 @@ StageSelect_FindFirstAvailableStage:
     rts
 StageSelect_RecordFirstAvailableStage:
     move.w  d0, StageSelectionOffset.w
-    bra.w  StageSelect_NextStageMark
+    bra.s  StageSelect_NextStageMark
 StageSelect_MarkRemainingCompletedStages:
     btst  d1, CompletedStageMask.w
-    beq.w  StageSelect_NextStageMark
-    bsr.w  StageSelect_QueueCompletedStageMark
+    beq.s  StageSelect_NextStageMark
+    bsr.s  StageSelect_QueueCompletedStageMark
 StageSelect_NextStageMark:
     addq.w  #0x4, d0
     addq.w  #0x1, d1
@@ -1145,7 +1140,7 @@ StageSelect_Run:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.w  StageSelect_RunLocalUpdates
+    bsr.s  StageSelect_RunLocalUpdates
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     bsr.w  GameState_UpdateTextPlaneVerticalOffset
@@ -1156,7 +1151,7 @@ StageSelect_Run:
     addq.w  #0x1, SceneFrameCounter.w
     rts
 StageSelect_RunLocalUpdates:
-    bsr.w  StageSelect_DispatchPhase
+    bsr.s  StageSelect_DispatchPhase
     bra.w  GameState_RunSharedRecordUpdates
 StageSelect_DispatchPhase:
     move.w  GameStateSubstate.w, d0
@@ -1181,11 +1176,10 @@ StageSelect_PhaseTable:
  */
 StageSelect_WaitForFade:
     tst.w  PaletteTransitionStep.w
-    beq.w  StageSelect_EnterInputPhase
+    beq.s  StageSelect_EnterInputPhase
     rts
 StageSelect_InitializeStandardLayout:
     lea.l  StageSelect_PaletteLines(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  GameState_InitializeSharedPaletteTail
     bsr.w  PlayerSelect_MarkActivePlayers
@@ -1210,20 +1204,20 @@ StageSelect_EnterInputPhase:
 StageSelect_HandleInput:
     bsr.w  GameState_CollectActivePlayerFlags
     btst  #PadButton_StartBit, d0
-    beq.w  StageSelect_CheckPlayerHighlights
+    beq.s  StageSelect_CheckPlayerHighlights
     move.b  #Sfx_MenuAccept, d0
     jsr  SoundCommandQueue_Enqueue.l
     bra.w  StageSelect_BeginExitTransition
 StageSelect_CheckPlayerHighlights:
     andi.b  #PadButton_CAndAMask, d0
-    bne.w  StageSelect_BeginMissionBriefing
+    bne.s  StageSelect_BeginMissionBriefing
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  StageSelect_CheckPlayer2Highlight
+    beq.s  StageSelect_CheckPlayer2Highlight
     lea.l  Player1Record.w, a5
     bsr.w  StageSelect_DispatchPlayerHighlight
 StageSelect_CheckPlayer2Highlight:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  StageSelect_HandleInputReturn
+    beq.s  StageSelect_HandleInputReturn
     lea.l  Player2Record.w, a5
     bsr.w  StageSelect_DispatchPlayerHighlight
 StageSelect_HandleInputReturn:
@@ -1245,14 +1239,14 @@ StageSelect_ShowMissionBriefing:
  * Start bypasses that test while busy. A/B/C during a negative text delay
  * only requests the P1 display animation; the text record handles advancement. */
     tst.l  FrontEndTextRequestAndActive.w
-    beq.w  StageSelect_BeginExitTransition
+    beq.s  StageSelect_BeginExitTransition
     bsr.w  GameState_CollectActivePlayerFlags
     btst  #PadButton_StartBit, d0
-    bne.w  StageSelect_BeginExitTransition
+    bne.s  StageSelect_BeginExitTransition
     tst.w  FrontEndTextDelayCountdown.w
-    bpl.w  StageSelect_ShowMissionBriefingReturn
+    bpl.s  StageSelect_ShowMissionBriefingReturn
     andi.b  #PadButton_BCAndAMask, d0
-    beq.w  StageSelect_ShowMissionBriefingReturn
+    beq.s  StageSelect_ShowMissionBriefingReturn
     move.w  #SelectionP1Mode_Animated, FrontEndP1DisplayRequestedMode.w
 StageSelect_ShowMissionBriefingReturn:
     rts
@@ -1268,9 +1262,9 @@ StageSelect_BeginExitTransition:
     rts
 StageSelect_Exit:
     tst.w  PaletteTransitionStep.w
-    bne.w  StageSelect_ExitReturn
+    bne.s  StageSelect_ExitReturn
     tst.w  PaletteTransitionLevel.w
-    beq.w  StageSelect_ExitReturn
+    beq.s  StageSelect_ExitReturn
     bclr  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     clr.b  DisplayUpdatesEnabled.w
     move.w  #GameState_StageEntry, GameStateTableOffset.w
@@ -1306,23 +1300,23 @@ StageSelect_UpdateHighlightedStage:
     move.b  playerPressedInput(a5), d1
     move.w  StageSelectionOffset.w, d0
     andi.b  #PadButton_HorizontalMask, d1
-    beq.w  StageSelect_CheckStageConfirmation
+    beq.s  StageSelect_CheckStageConfirmation
     btst  #PadButton_RightBit, d1
-    beq.w  StageSelect_SelectPreviousAvailableLoop
+    beq.s  StageSelect_SelectPreviousAvailableLoop
 StageSelect_SelectNextAvailableLoop:
     addq.w  #0x4, d0
     cmpi.w  #StageSelection_DicePalace, d0
-    ble.w  StageSelect_CheckNextAvailable
+    ble.s  StageSelect_CheckNextAvailable
     move.w  #StageSelection_AncientRuins, d0
 StageSelect_CheckNextAvailable:
     move.w  d0, d2
     asr.w  #0x2, d2
     btst  d2, CompletedStageMask.w
     bne.s  StageSelect_SelectNextAvailableLoop
-    bra.w  StageSelect_StoreHighlightedStage
+    bra.s  StageSelect_StoreHighlightedStage
 StageSelect_SelectPreviousAvailableLoop:
     subq.w  #0x4, d0
-    bpl.w  StageSelect_CheckPreviousAvailable
+    bpl.s  StageSelect_CheckPreviousAvailable
     move.w  #StageSelection_DicePalace, d0
 StageSelect_CheckPreviousAvailable:
     move.w  d0, d2
@@ -1343,14 +1337,14 @@ StageSelect_CheckStageConfirmation:
     /* D1 already contains only horizontal bits, so this retained confirmation
      * tail cannot accept a choice. A/C/Start are handled by HandleInput above. */
     andi.b  #PadButton_CAndAStartMask, d1
-    beq.w  StageSelect_PlayerHighlightIdle
+    beq.s  StageSelect_PlayerHighlightIdle
     clr.w  playerSelectionStep(a5)
     move.b  #Sfx_MenuAccept, d0
     jsr  SoundCommandQueue_Enqueue.l
 StageSelect_PlayerHighlightIdle:
     rts
 GameState_RunSharedRecordUpdates:
-    bsr.w  StageSelect_ApplyCompletionMarkerMask
+    bsr.s  StageSelect_ApplyCompletionMarkerMask
     bra.w  StageSelect_UpdateMonitorModes
 /* Request completion markers from the persistent transition mask. These are
  * not StageSelectMonitor0..3; neither completed marks nor this mask are cleared.
@@ -1361,21 +1355,21 @@ GameState_RunSharedRecordUpdates:
  */
 StageSelect_ApplyCompletionMarkerMask:
     move.b  PendingStageMonitorTransitionMask.w, d0
-    beq.w  StageSelect_ApplyCompletionMarkerReturn
+    beq.s  StageSelect_ApplyCompletionMarkerReturn
     btst  #StageMask_AncientRuinsBit, d0
-    beq.w  StageSelect_ApplyCompletionMarker1
+    beq.s  StageSelect_ApplyCompletionMarker1
     move.w  #StageSelectCompletionMarkerRole_AncientRuins, (StageSelectCompletionMarker0Record+StageSelectCompletionMarkerRole).w
 StageSelect_ApplyCompletionMarker1:
     btst  #StageMask_MineBit, d0
-    beq.w  StageSelect_ApplyCompletionMarker2
+    beq.s  StageSelect_ApplyCompletionMarker2
     move.w  #StageSelectCompletionMarkerRole_UndergroundMine, (StageSelectCompletionMarker1Record+StageSelectCompletionMarkerRole).w
 StageSelect_ApplyCompletionMarker2:
     btst  #StageMask_BattleshipBit, d0
-    beq.w  StageSelect_ApplyCompletionMarker3
+    beq.s  StageSelect_ApplyCompletionMarker3
     move.w  #StageSelectCompletionMarkerRole_FlyingBattleship, (StageSelectCompletionMarker2Record+StageSelectCompletionMarkerRole).w
 StageSelect_ApplyCompletionMarker3:
     btst  #StageMask_DicePalaceBit, d0
-    beq.w  StageSelect_ApplyCompletionMarkerReturn
+    beq.s  StageSelect_ApplyCompletionMarkerReturn
     move.w  #StageSelectCompletionMarkerRole_DicePalace, (StageSelectCompletionMarker3Record+StageSelectCompletionMarkerRole).w
 StageSelect_ApplyCompletionMarkerReturn:
     rts
@@ -1440,11 +1434,11 @@ StageSelect_UpdateMonitorModesLoop:
     move.w  d0, d1
     asr.w  #0x2, d1
     btst  d1, CompletedStageMask.w
-    bne.w  StageSelect_SetMonitorUnavailable
+    bne.s  StageSelect_SetMonitorUnavailable
     cmp.w  StageSelectionOffset.w, d0
-    beq.w  StageSelect_SetMonitorUnavailable
+    beq.s  StageSelect_SetMonitorUnavailable
     move.w  #StageMonitorMode_Inactive, StageSelectMonitor_RequestedMode(a0)
-    bra.w  StageSelect_AdvanceMonitorMode
+    bra.s  StageSelect_AdvanceMonitorMode
 StageSelect_SetMonitorUnavailable:
     move.w  #StageMonitorMode_Hide, StageSelectMonitor_RequestedMode(a0)
 StageSelect_AdvanceMonitorMode:
@@ -1455,11 +1449,11 @@ StageSelect_AdvanceMonitorMode:
 GameState_CollectActivePlayerFlags:
     clr.b  d0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  GameState_CollectPlayer2Flags
+    beq.s  GameState_CollectPlayer2Flags
     or.b  Player1PressedInput.w, d0
 GameState_CollectPlayer2Flags:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  GameState_CollectActivePlayerFlagsReturn
+    beq.s  GameState_CollectActivePlayerFlagsReturn
     or.b  Player2PressedInput.w, d0
 GameState_CollectActivePlayerFlagsReturn:
     rts
@@ -1470,7 +1464,7 @@ GameState_UpdateSelectedPlayerInput:
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     btst  #PadButton_BBit, d0
-    beq.w  GameState_StoreStageEntryOption
+    beq.s  GameState_StoreStageEntryOption
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
 GameState_StoreStageEntryOption:
     /* StageSelectionOffset/2 indexes the seven adjacent option words. */
@@ -1483,11 +1477,11 @@ GameState_AdvanceSelectedPlayer:
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     btst  #PadButton_ABit, d0
-    beq.w  GameState_AdvanceSelectedPlayerReturn
+    beq.s  GameState_AdvanceSelectedPlayerReturn
     move.w  StageSelectionOffset.w, d1
     addi.w  #0x10, d1
     cmpi.w  #0x18, d1
-    ble.w  GameState_StoreAdvancedStageSelection
+    ble.s  GameState_StoreAdvancedStageSelection
     move.w  #0x18, d1
 GameState_StoreAdvancedStageSelection:
     move.w  d1, StageSelectionOffset.w
@@ -1644,7 +1638,7 @@ SmasherChallengeBriefing_Update:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.w  SmasherChallengeBriefing_RunLocalUpdates
+    bsr.s  SmasherChallengeBriefing_RunLocalUpdates
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     bsr.w  GameState_UpdateTextPlaneVerticalOffset
@@ -1655,7 +1649,7 @@ SmasherChallengeBriefing_Update:
     addq.w  #0x1, SceneFrameCounter.w
     rts
 SmasherChallengeBriefing_RunLocalUpdates:
-    bsr.w  SmasherChallengeBriefing_DispatchPhase
+    bsr.s  SmasherChallengeBriefing_DispatchPhase
     bra.w  StageSelect_ApplyCompletionMarkerMask
 SmasherChallengeBriefing_DispatchPhase:
     move.w  GameStateSubstate.w, d0
@@ -1676,7 +1670,7 @@ SmasherChallengeBriefing_PhaseTable:
  */
 SmasherChallengeBriefing_WaitForPalette:
     tst.w  PaletteTransitionStep.w
-    beq.w  SmasherChallengeBriefing_InitializeSequence
+    beq.s  SmasherChallengeBriefing_InitializeSequence
     rts
 SmasherChallengeBriefing_InitializeSequence:
     move.w  #SmasherBriefingPhase_RescueSequence, GameStateSubstate.w
@@ -1686,7 +1680,7 @@ SmasherChallengeBriefing_InitializeSequence:
 SmasherChallengeBriefing_RunRescueSequence:
     bsr.w  GameState_CollectActivePlayerFlags
     andi.b  #0x80, d0
-    beq.w  SmasherChallengeBriefing_DispatchPresentationPhase
+    beq.s  SmasherChallengeBriefing_DispatchPresentationPhase
 SmasherChallengeBriefing_BeginExitTransition:
     move.w  #SmasherBriefingPhase_Exit, GameStateSubstate.w
     move.b  #Sound_FadeOut, d0
@@ -1696,9 +1690,9 @@ SmasherChallengeBriefing_BeginExitTransition:
     rts
 SmasherChallengeBriefing_ExitToStageEntry:
     tst.w  PaletteTransitionStep.w
-    bne.w  SmasherChallengeBriefing_ExitReturn
+    bne.s  SmasherChallengeBriefing_ExitReturn
     tst.w  PaletteTransitionLevel.w
-    beq.w  SmasherChallengeBriefing_ExitReturn
+    beq.s  SmasherChallengeBriefing_ExitReturn
     bclr  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     clr.b  DisplayUpdatesEnabled.w
     move.w  #GameState_StageEntry, GameStateTableOffset.w
@@ -1731,7 +1725,7 @@ SmasherChallengeBriefing_PresentationPhaseTable:
  */
 SmasherChallengeBriefing_AwaitRescuePlea:
     tst.l  FrontEndTextRequestAndActive.w
-    beq.w  SmasherChallengeBriefing_AdvanceToYellowKidnapping
+    beq.s  SmasherChallengeBriefing_AdvanceToYellowKidnapping
     rts
 SmasherChallengeBriefing_AdvanceToYellowKidnapping:
     move.w  #SmasherPresentation_YellowKidnapping, GameStateAuxiliaryState.w
@@ -1741,7 +1735,7 @@ SmasherChallengeBriefing_AdvanceToYellowKidnapping:
     rts
 SmasherChallengeBriefing_AwaitYellowKidnapping:
     tst.l  FrontEndTextRequestAndActive.w
-    beq.w  SmasherChallengeBriefing_AdvanceToSmasherChallengeScene
+    beq.s  SmasherChallengeBriefing_AdvanceToSmasherChallengeScene
     rts
 SmasherChallengeBriefing_AdvanceToSmasherChallengeScene:
     move.w  #SmasherPresentation_ChallengeScene, GameStateAuxiliaryState.w
@@ -1750,7 +1744,7 @@ SmasherChallengeBriefing_AdvanceToSmasherChallengeScene:
     bsr.w  SmasherChallengeBriefing_RequestMonitorMode
 SmasherChallengeBriefing_AwaitSmasherChallengeScene:
     tst.l  StageSelectMonitor0Modes.w
-    beq.w  SmasherChallengeBriefing_AdvanceToSmasherChallengeDialogue
+    beq.s  SmasherChallengeBriefing_AdvanceToSmasherChallengeDialogue
     rts
 SmasherChallengeBriefing_AdvanceToSmasherChallengeDialogue:
     move.w  #SmasherPresentation_ChallengeDialogue, GameStateAuxiliaryState.w
@@ -1760,7 +1754,7 @@ SmasherChallengeBriefing_AdvanceToSmasherChallengeDialogue:
     bsr.w  SmasherChallengeBriefing_RequestMonitorMode
 SmasherChallengeBriefing_AwaitSmasherChallengeDialogue:
     tst.l  FrontEndTextRequestAndActive.w
-    beq.w  SmasherChallengeBriefing_AdvanceToFinalAppealScene
+    beq.s  SmasherChallengeBriefing_AdvanceToFinalAppealScene
     rts
 SmasherChallengeBriefing_AdvanceToFinalAppealScene:
     move.w  #SmasherPresentation_FinalAppealScene, GameStateAuxiliaryState.w
@@ -1768,7 +1762,7 @@ SmasherChallengeBriefing_AdvanceToFinalAppealScene:
     bsr.w  SmasherChallengeBriefing_RequestMonitorMode
 SmasherChallengeBriefing_AwaitFinalAppealScene:
     tst.l  StageSelectMonitor0Modes.w
-    beq.w  SmasherChallengeBriefing_AdvanceToFinalAppeal
+    beq.s  SmasherChallengeBriefing_AdvanceToFinalAppeal
     rts
 SmasherChallengeBriefing_AdvanceToFinalAppeal:
     move.w  #SmasherPresentation_FinalAppeal, GameStateAuxiliaryState.w
@@ -1800,7 +1794,7 @@ SpaceflightBriefing_Update:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.w  SpaceflightBriefing_DispatchPhase
+    bsr.s  SpaceflightBriefing_DispatchPhase
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     bsr.w  GameState_UpdateTextPlaneVerticalOffset
@@ -1830,13 +1824,13 @@ SpaceflightBriefing_PhaseTable:
  */
 SpaceflightBriefing_WaitForPalette:
     tst.w  PaletteTransitionStep.w
-    beq.w  SpaceflightBriefing_InitializeSequence
+    beq.s  SpaceflightBriefing_InitializeSequence
     rts
 SpaceflightBriefing_InitializeSequence:
     move.w  #SpaceflightBriefingPhase_ArrangementDemo, GameStateSubstate.w
     clr.w  GameStateAuxiliaryState.w
 SpaceflightBriefing_RunArrangementDemonstration:
-    bra.w  SpaceflightBriefing_DispatchPresentationPhase
+    bra.s  SpaceflightBriefing_DispatchPresentationPhase
 SpaceflightBriefing_BeginExitTransition:
     move.w  #SpaceflightBriefingPhase_Exit, GameStateSubstate.w
     move.b  #Sound_FadeOut, d0
@@ -1846,9 +1840,9 @@ SpaceflightBriefing_BeginExitTransition:
     rts
 SpaceflightBriefing_ExitToStageEntry:
     tst.w  PaletteTransitionStep.w
-    bne.w  SpaceflightBriefing_ExitReturn
+    bne.s  SpaceflightBriefing_ExitReturn
     tst.w  PaletteTransitionLevel.w
-    beq.w  SpaceflightBriefing_ExitReturn
+    beq.s  SpaceflightBriefing_ExitReturn
     bclr  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     clr.b  DisplayUpdatesEnabled.w
     move.w  #GameState_StageEntry, GameStateTableOffset.w
@@ -1896,7 +1890,7 @@ SpaceflightBriefing_ShowSatelliteControls:
     move.w  #SelectionP1Mode_TextGate, FrontEndP1DisplayRequestedMode.w
 SpaceflightBriefing_StartFormationDemo:
     tst.l  FrontEndTextRequestAndActive.w
-    beq.w  SpaceflightBriefing_AdvanceToFormationReposition
+    beq.s  SpaceflightBriefing_AdvanceToFormationReposition
     rts
 SpaceflightBriefing_AdvanceToFormationReposition:
     move.w  #SpaceflightPresentation_RepositionFormation, GameStateAuxiliaryState.w
@@ -1904,7 +1898,7 @@ SpaceflightBriefing_AdvanceToFormationReposition:
     move.w  #StageMonitorMode_TransitionA, StageSelectMonitor2Modes.w
 SpaceflightBriefing_RepositionFormationDemo:
     tst.l  StageSelectMonitor1Modes.w
-    beq.w  SpaceflightBriefing_AdvanceToArrangementSelection
+    beq.s  SpaceflightBriefing_AdvanceToArrangementSelection
     rts
 SpaceflightBriefing_AdvanceToArrangementSelection:
     move.w  #SpaceflightPresentation_ChooseArrangement, GameStateAuxiliaryState.w
@@ -1914,16 +1908,16 @@ SpaceflightBriefing_AdvanceToArrangementSelection:
 SpaceflightBriefing_AwaitArrangementSelection:
     bsr.w  GameState_CollectActivePlayerFlags
     andi.b  #PadButton_ActionByteMask, d0
-    bne.w  SpaceflightBriefing_CommitArrangement
-    bsr.w  SpaceflightBriefing_ToggleArrangement
-    bra.w  SpaceflightBriefing_AppendArrangementSprites
+    bne.s  SpaceflightBriefing_CommitArrangement
+    bsr.s  SpaceflightBriefing_ToggleArrangement
+    bra.s  SpaceflightBriefing_AppendArrangementSprites
 SpaceflightBriefing_CommitArrangement:
     move.w  #SpaceflightPresentation_AwaitMonitorTransition, GameStateAuxiliaryState.w
     move.w  #StageMonitorMode_TransitionB, StageSelectMonitor1Modes.w
     move.w  #StageMonitorMode_TransitionB, StageSelectMonitor2Modes.w
 SpaceflightBriefing_AwaitArrangementPrompt:
     tst.l  StageSelectMonitor1Modes.w
-    beq.w  SpaceflightBriefing_ShowArrangementPrompt
+    beq.s  SpaceflightBriefing_ShowArrangementPrompt
     rts
 SpaceflightBriefing_ShowArrangementPrompt:
     move.w  #SpaceflightPresentation_AwaitConfirmationText, GameStateAuxiliaryState.w
@@ -1932,14 +1926,14 @@ SpaceflightBriefing_ShowArrangementPrompt:
     jsr  TextPlane_ClearRowsEA00_ED80.l
     move.w  #SelectionP1Mode_TextGate, FrontEndP1DisplayRequestedMode.w
     tst.w  PlayerPairArrangementOffset.w
-    bne.w  SpaceflightBriefing_ShowAlternateArrangementPrompt
+    bne.s  SpaceflightBriefing_ShowAlternateArrangementPrompt
     move.w  #TextSelector_ArrangementPrompt, FrontEndTextRequest.w
-    bra.w  SpaceflightBriefing_AwaitArrangementConfirmation
+    bra.s  SpaceflightBriefing_AwaitArrangementConfirmation
 SpaceflightBriefing_ShowAlternateArrangementPrompt:
     move.w  #TextSelector_AlternateArrangementPrompt, FrontEndTextRequest.w
 SpaceflightBriefing_AwaitArrangementConfirmation:
     tst.l  FrontEndTextRequestAndActive.w
-    beq.w  SpaceflightBriefing_ExitFromPresentation
+    beq.s  SpaceflightBriefing_ExitFromPresentation
 SpaceflightBriefing_ReturnFromPresentationPhase:
     rts
 SpaceflightBriefing_ExitFromPresentation:
@@ -1948,7 +1942,7 @@ SpaceflightBriefing_ToggleArrangement:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     andi.b  #PadButton_HorizontalMask, d0
-    beq.w  SpaceflightBriefing_ReturnAfterArrangementToggle
+    beq.s  SpaceflightBriefing_ReturnAfterArrangementToggle
     eori.w  #0x4, PlayerPairArrangementOffset.w
 SpaceflightBriefing_ReturnAfterArrangementToggle:
     rts
@@ -1974,7 +1968,7 @@ SpaceflightBriefing_BuildArrangementSpriteLoop:
     move.w  #0xFFFF, (a1)
     jsr  SpriteRenderer_AppendRawEntries.l
     move.w  PlayerPairArrangementOffset.w, d0
-    bne.w  SpaceflightBriefing_AssignAlternateRecordModes
+    bne.s  SpaceflightBriefing_AssignAlternateRecordModes
     move.w  #StageMonitorMode_Hide, StageSelectMonitor1Modes.w
     move.w  #StageMonitorMode_Inactive, StageSelectMonitor2Modes.w
     rts
@@ -2035,7 +2029,6 @@ GameState_InitializeSharedPaletteTail:
  */
     lea.l  CurrentPaletteBuffer+PaletteBuffer_Line3Color9Offset, a0
     lea.l  GameStateSharedPaletteTailWords(pc), a1
-    nop
     move.w  #0x2, d0
 GameState_CopySharedPaletteTailLoop:
     move.w  (a1), PaletteBuffer_TargetMirrorOffset(a0)

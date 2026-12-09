@@ -76,7 +76,7 @@
  */
 ImmediateCommandInterpreter_Run:
     move.w  (a0)+, d0
-    bmi.w  ImmediateCommandInterpreter_Return
+    bmi.s  ImmediateCommandInterpreter_Return
     lsl.w  #0x2, d0
     movea.l  ImmediateCommandDispatchTable(pc, d0.w), a1
     jsr  (a1)
@@ -120,7 +120,7 @@ ImmediateCommand_CopyVdpNextChunk:
     /* Original raw backend restarts every chunk at the same A3 destination. */
     move.w  #CommandDma_MaxChunkBytes, d1
     cmp.w  d1, d0
-    bge.w  ImmediateCommand_CopyVdpChunkSizeReady
+    bge.s  ImmediateCommand_CopyVdpChunkSizeReady
     move.w  d0, d1
 ImmediateCommand_CopyVdpChunkSizeReady:
     sub.w  d1, d0
@@ -207,7 +207,7 @@ ImmediateCommand_DecodeTokensVdpBlock:
     lea.l  CommandDecodeWorkBuffer.w, a2
     bsr.w  CommandByteTokens_FillBuffer
     cmpa.l  a4, a1
-    bcc.w  ImmediateCommand_WriteFinalTokenBlock
+    bcc.s  ImmediateCommand_WriteFinalTokenBlock
     move.w  #0xFF, d1
     lea.l  CommandDecodeWorkBuffer.w, a2
     lea.l  VDP_Control.l, a5
@@ -266,20 +266,20 @@ ImmediateCommand_WriteFinalTokenLoop:
  */
 CommandStream_Setup:
     move.w  (a0)+, d0
-    bmi.w  CommandStream_SetupReturn
+    bmi.s  CommandStream_SetupReturn
     bset  #CommandControl_ActiveBit, d0
     move.w  d0, CommandInterpreterControl.w
     movea.l  (a0)+, a1
     btst  #CommandOpcode_VramBit, d0
-    bne.w  CommandStream_ReadWordDestination
+    bne.s  CommandStream_ReadWordDestination
     moveq  #-1, d1
     move.w  (a0)+, d1
     move.l  d1, CommandDestination.w
     move.l  a0, CommandDescriptorCursor.w
     btst  #CommandOpcode_CompressedBit, d0
-    beq.w  CommandStream_SetupRawCount
+    beq.s  CommandStream_SetupRawCount
     btst  #CommandOpcode_ByteTokensBit, d0
-    bne.w  CommandStream_SetupTokenEnd
+    bne.s  CommandStream_SetupTokenEnd
 CommandStream_SetupBitstream:
     moveq  #0, d1
     move.b  (a1), d1
@@ -298,10 +298,10 @@ CommandStream_ReadWordDestination:
     move.l  d1, CommandDestination.w
     move.l  a0, CommandDescriptorCursor.w
     btst  #CommandOpcode_CompressedBit, d0
-    beq.w  CommandStream_SetupRawCount
+    beq.s  CommandStream_SetupRawCount
     btst  #CommandOpcode_ByteTokensBit, d0
     beq.s  CommandStream_SetupBitstream
-    bra.w  CommandStream_SetupTokenEnd
+    bra.s  CommandStream_SetupTokenEnd
 CommandStream_SetupRawCount:
     move.w  (a1)+, CommandRawByteCount.w
     move.l  a1, CommandSourceCursor.w
@@ -329,7 +329,7 @@ CommandStream_SetupReturn:
  */
 CommandInterpreter_Run:
     move.w  CommandInterpreterControl.w, d0
-    beq.w  CommandInterpreter_Return
+    beq.s  CommandInterpreter_Return
     movea.l  CommandDescriptorCursor.w, a0
 CommandInterpreter_DispatchLoop:
     add.w  d0, d0
@@ -375,7 +375,7 @@ CommandHandler_CopyToVdp:
 CommandHandler_CopyVdpNextChunk:
     move.w  #CommandDma_MaxChunkBytes, d1
     cmp.w  d1, d0
-    bge.w  CommandHandler_CopyVdpQueueChunk
+    bge.s  CommandHandler_CopyVdpQueueChunk
     move.w  d0, d1
 CommandHandler_CopyVdpQueueChunk:
     bsr.w  CommandDmaQueue_EnqueueChunk
@@ -403,7 +403,7 @@ CommandHandler_DecodeBitstreamVdpNextChunk:
     lea.l  CommandBitstreamDmaBuffer.w, a2
     move.w  #CommandDma_MaxTileChunk, d2
     cmp.w  d2, d0
-    bge.w  CommandHandler_DecodeBitstreamVdpChunkSizeReady
+    bge.s  CommandHandler_DecodeBitstreamVdpChunkSizeReady
     move.w  d0, d2
 CommandHandler_DecodeBitstreamVdpChunkSizeReady:
     move.w  d2, d1
@@ -415,7 +415,7 @@ CommandHandler_DecodeBitstreamVdpChunkLoop:
     bsr.w  CommandNibbles_Pack
     dbra  d2, CommandHandler_DecodeBitstreamVdpChunkLoop
     tst.w  d0
-    beq.w  CommandHandler_DecodeBitstreamVdpFinalChunk
+    beq.s  CommandHandler_DecodeBitstreamVdpFinalChunk
     lea.l  CommandBitstreamDmaBuffer.w, a2
     bsr.w  CommandDmaQueue_EnqueueChunk
 CommandHandler_DecodeBitstreamVdpWaitChunk:
@@ -434,7 +434,7 @@ CommandHandler_DecodeByteTokensToRam:
     movea.l  CommandDestination.w, a2
     movea.l  CommandSourceEnd.w, a4
 CommandHandler_DecodeTokensRamLoop:
-    bsr.w  CommandByteTokens_FillBuffer
+    bsr.s  CommandByteTokens_FillBuffer
     cmpa.l  a4, a1
     bcs.s  CommandHandler_DecodeTokensRamLoop
     clr.w  CommandInterpreterControl.w
@@ -445,10 +445,10 @@ CommandHandler_DecodeByteTokensToVdp:
     movea.l  CommandSourceEnd.w, a4
 CommandHandler_DecodeTokensVdpNextChunk:
     lea.l  CommandDecodeWorkBuffer.w, a2
-    bsr.w  CommandByteTokens_FillBuffer
+    bsr.s  CommandByteTokens_FillBuffer
     cmpa.l  a1, a4
     /* Strict end < cursor only; equality still queues a full block. */
-    bcs.w  CommandHandler_DecodeTokensVdpFinalChunk
+    bcs.s  CommandHandler_DecodeTokensVdpFinalChunk
     move.w  #CommandByteTokens_BlockSizeBytes, d1
     lea.l  CommandDecodeWorkBuffer.w, a2
     bsr.w  CommandDmaQueue_EnqueueChunk
@@ -476,9 +476,9 @@ CommandByteTokens_FillBuffer:
     move.w  a2, d4
     addi.w  #CommandByteTokens_BlockSizeBytes, d4
 CommandByteTokens_FillBufferLoop:
-    bsr.w  CommandByteTokens_DecodeToken
+    bsr.s  CommandByteTokens_DecodeToken
     cmpa.l  a4, a1
-    bcc.w  CommandByteTokens_FillBufferReturn
+    bcc.s  CommandByteTokens_FillBufferReturn
     cmp.w  a2, d4
     bhi.s  CommandByteTokens_FillBufferLoop
 CommandByteTokens_FillBufferReturn:
@@ -486,15 +486,15 @@ CommandByteTokens_FillBufferReturn:
     rts
 CommandByteTokens_DecodeToken:
     move.b  (a1)+, d5
-    bmi.w  CommandByteTokens_CopyBackReference
+    bmi.s  CommandByteTokens_CopyBackReference
     btst  #0x5, d5
-    bne.w  CommandByteTokens_SelectRepeatMode
+    bne.s  CommandByteTokens_SelectRepeatMode
     btst  #0x6, d5
-    beq.w  CommandByteTokens_CopyLiterals
-    bra.w  CommandByteTokens_RepeatPair
+    beq.s  CommandByteTokens_CopyLiterals
+    bra.s  CommandByteTokens_RepeatPair
 CommandByteTokens_SelectRepeatMode:
     btst  #0x6, d5
-    bne.w  CommandByteTokens_RepeatByteAndLiteral
+    bne.s  CommandByteTokens_RepeatByteAndLiteral
     andi.w  #0x1F, d5
     addq.w  #0x1, d5
     move.b  (a1)+, d6
@@ -563,8 +563,8 @@ CommandBitstream_Decode:
     lea.l  CommandBitstream_OutputBoundaryOffset(a5), a4
 CommandBitstream_DecodeNextGroup:
     subq.w  #0x5, d2
-    bgt.w  CommandBitstream_HaveFiveBits
-    beq.w  CommandBitstream_RefillExactFiveBits
+    bgt.s  CommandBitstream_HaveFiveBits
+    beq.s  CommandBitstream_RefillExactFiveBits
     move.w  d2, d7
     addq.w  #0x5, d2
     lsl.l  d2, d3
@@ -574,25 +574,25 @@ CommandBitstream_DecodeNextGroup:
     addi.w  #0xB, d2
     move.l  d3, d7
     swap  d7
-    bra.w  CommandBitstream_DecodeSeed
+    bra.s  CommandBitstream_DecodeSeed
 CommandBitstream_RefillExactFiveBits:
     moveq  #16, d2
     rol.w  #0x5, d3
     move.w  d3, d7
     move.w  (a1)+, d3
-    bra.w  CommandBitstream_DecodeSeed
+    bra.s  CommandBitstream_DecodeSeed
 CommandBitstream_HaveFiveBits:
     rol.w  #0x5, d3
     move.w  d3, d7
 CommandBitstream_DecodeSeed:
     andi.w  #0x1F, d7
     lsr.w  #0x1, d7
-    bcs.w  CommandBitstream_DecodeSparseSeed
+    bcs.s  CommandBitstream_DecodeSparseSeed
     move.w  d7, d4
     move.w  d4, (a5)+
     move.w  d4, d5
     ori.w  #0x8000, d5
-    bra.w  CommandBitstream_DecodeRunLength
+    bra.s  CommandBitstream_DecodeRunLength
 CommandBitstream_DecodeSparseSeed:
     move.w  d7, d4
     move.w  d4, (a5)+
@@ -601,27 +601,27 @@ CommandBitstream_DecodeSparseSeed:
     moveq  #0, d6
 CommandBitstream_ReadPlacementCode:
     subq.w  #0x2, d2
-    bgt.w  CommandBitstream_HaveTwoBits
-    beq.w  CommandBitstream_RefillExactTwoBits
+    bgt.s  CommandBitstream_HaveTwoBits
+    beq.s  CommandBitstream_RefillExactTwoBits
     moveq  #15, d2
     add.w  d3, d3
     move.w  (a1)+, d3
     addx.w  d3, d3
     move.w  d3, d7
     addx.w  d7, d7
-    bra.w  CommandBitstream_ClassifyPlacement
+    bra.s  CommandBitstream_ClassifyPlacement
 CommandBitstream_RefillExactTwoBits:
     moveq  #16, d2
     rol.w  #0x2, d3
     move.w  d3, d7
     move.w  (a1)+, d3
-    bra.w  CommandBitstream_ClassifyPlacement
+    bra.s  CommandBitstream_ClassifyPlacement
 CommandBitstream_HaveTwoBits:
     rol.w  #0x2, d3
     move.w  d3, d7
 CommandBitstream_ClassifyPlacement:
     andi.w  #0x3, d7
-    beq.w  CommandBitstream_ReadPlacementExtension
+    beq.s  CommandBitstream_ReadPlacementExtension
     addq.w  #0x6, d7
     add.w  d7, d7
     add.w  d7, d6
@@ -629,23 +629,23 @@ CommandBitstream_ClassifyPlacement:
     bra.s  CommandBitstream_ReadPlacementCode
 CommandBitstream_ReadPlacementExtension:
     subq.w  #0x1, d2
-    bne.w  CommandBitstream_ReadSecondExtension
+    bne.s  CommandBitstream_ReadSecondExtension
     moveq  #16, d2
     add.w  d3, d3
     move.w  (a1)+, d3
     roxr.w  #0x1, d3
 CommandBitstream_ReadSecondExtension:
     addx.w  d3, d3
-    bcc.w  CommandBitstream_DecodeRunLength
+    bcc.s  CommandBitstream_DecodeRunLength
     subq.w  #0x1, d2
-    bne.w  CommandBitstream_ReadThirdExtension
+    bne.s  CommandBitstream_ReadThirdExtension
     moveq  #16, d2
     add.w  d3, d3
     move.w  (a1)+, d3
     roxr.w  #0x1, d3
 CommandBitstream_ReadThirdExtension:
     addx.w  d3, d3
-    bcs.w  CommandBitstream_StoreFarPlacement
+    bcs.s  CommandBitstream_StoreFarPlacement
     addi.w  #0xC, d6
     move.w  d5, CommandBitstream_SeedSlotOffset(a5, d6.w)
     bra.s  CommandBitstream_ReadPlacementCode
@@ -660,22 +660,22 @@ CommandBitstream_ReadRunPrefix:
     addq.w  #0x1, d7
     add.w  d6, d6
     subq.w  #0x1, d2
-    bne.w  CommandBitstream_ContinueRunPrefix
+    bne.s  CommandBitstream_ContinueRunPrefix
     moveq  #16, d2
     add.w  d3, d3
-    bcc.w  CommandBitstream_RefillRunPrefixNoCarry
+    bcc.s  CommandBitstream_RefillRunPrefixNoCarry
     move.w  (a1)+, d3
     bra.s  CommandBitstream_ReadRunPrefix
 CommandBitstream_RefillRunPrefixNoCarry:
     move.w  (a1)+, d3
-    bra.w  CommandBitstream_ReadRunValue
+    bra.s  CommandBitstream_ReadRunValue
 CommandBitstream_ContinueRunPrefix:
     add.w  d3, d3
     bcs.s  CommandBitstream_ReadRunPrefix
 CommandBitstream_ReadRunValue:
     sub.w  d7, d2
-    bgt.w  CommandBitstream_HaveRunBits
-    beq.w  CommandBitstream_RefillExactRunBits
+    bgt.s  CommandBitstream_HaveRunBits
+    beq.s  CommandBitstream_RefillExactRunBits
     swap  d3
     clr.w  d3
     swap  d3
@@ -688,7 +688,7 @@ CommandBitstream_ReadRunValue:
     sub.w  d7, d2
     move.l  d3, d7
     swap  d7
-    bra.w  CommandBitstream_ExpandRun
+    bra.s  CommandBitstream_ExpandRun
 CommandBitstream_RefillExactRunBits:
     moveq  #16, d2
     swap  d3
@@ -696,7 +696,7 @@ CommandBitstream_RefillExactRunBits:
     rol.l  d7, d3
     move.w  d3, d7
     move.w  (a1)+, d3
-    bra.w  CommandBitstream_ExpandRun
+    bra.s  CommandBitstream_ExpandRun
 CommandBitstream_HaveRunBits:
     swap  d3
     clr.w  d3
@@ -706,10 +706,10 @@ CommandBitstream_HaveRunBits:
 CommandBitstream_ExpandRun:
     add.w  d7, d6
     subq.w  #0x3, d6
-    bcs.w  CommandBitstream_CheckOutputComplete
+    bcs.s  CommandBitstream_CheckOutputComplete
 CommandBitstream_ExpandRunLoop:
     move.w  (a5), d7
-    bpl.w  CommandBitstream_StoreRunValue
+    bpl.s  CommandBitstream_StoreRunValue
     move.w  d7, d5
     move.b  d5, d4
 CommandBitstream_StoreRunValue:

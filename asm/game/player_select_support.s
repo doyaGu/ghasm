@@ -64,11 +64,10 @@
 PlayerSelect_InitializeSelectionRecords:
     move.w  PlayerModeSelectionOffset.w, d0
     subq.w  #PlayerMode_SoloController2, d0
-    beq.w  PlayerSelect_InitializePlayer2Only
-    bpl.w  PlayerSelect_InitializeTwoPlayers
+    beq.s  PlayerSelect_InitializePlayer2Only
+    bpl.s  PlayerSelect_InitializeTwoPlayers
     move.b  #ActivePlayer1Mask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer0Selection(pc)
-    nop
     move.w  playerShotVariant(a5), SavedPlayer1ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer1Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
@@ -77,7 +76,6 @@ PlayerSelect_InitializeSelectionRecords:
 PlayerSelect_InitializePlayer2Only:
     move.b  #ActivePlayer2Mask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer1Selection(pc)
-    nop
     move.w  playerShotVariant(a5), SavedPlayer2ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer2Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
@@ -86,13 +84,11 @@ PlayerSelect_InitializePlayer2Only:
 PlayerSelect_InitializeTwoPlayers:
     move.b  #ActivePlayerBothMask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer0Selection(pc)
-    nop
     move.w  playerShotVariant(a5), SavedPlayer1ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer1Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
     addq.w  #0x1, playerEncounterTransitionField(a5)
     jsr  PlayerSelect_ResetPlayer1Selection(pc)
-    nop
     move.w  playerShotVariant(a5), SavedPlayer2ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer2Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
@@ -113,7 +109,7 @@ PlayerSelect_InitializeTwoPlayers:
  */
 PlayerSelect_ResetCurrentPlayerSelection:
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerSelect_ResetPlayer1Selection
+    bne.s  PlayerSelect_ResetPlayer1Selection
 /* @output A5 canonical Player1Record
  * @preserve D0-D7 A0-A4 A6
  * @effect Same selection-field reset as ResetCurrentPlayerSelection, for P1
@@ -122,7 +118,7 @@ PlayerSelect_ResetPlayer0Selection:
     lea.l  Player1Record.w, a5
     move.w  SavedPlayer1ShotVariant.w, playerShotVariant(a5)
     move.w  SavedPlayer1Weapon.w, playerPrimaryWeapon(a5)
-    bra.w  PlayerSelect_ClearSelectionFields
+    bra.s  PlayerSelect_ClearSelectionFields
 PlayerSelect_ResetPlayer1Selection:
     lea.l  Player2Record.w, a5
     move.w  SavedPlayer2ShotVariant.w, playerShotVariant(a5)
@@ -151,11 +147,11 @@ PlayerSelect_ClearSelectionFields:
 PlayerSelect_ActivateCurrentPlayer:
     addq.w  #0x1, playerEncounterTransitionField(a5)
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerSelect_ActivatePlayer2
+    bne.s  PlayerSelect_ActivatePlayer2
     bset  #ActivePlayer1Bit, ActivePlayerMask.w
     move.w  playerShotVariant(a5), SavedPlayer1ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer1Weapon.w
-    bra.w  PlayerSelect_CopyPlayer2StateToPlayer1
+    bra.s  PlayerSelect_CopyPlayer2StateToPlayer1
 PlayerSelect_ActivatePlayer2:
     bset  #ActivePlayer2Bit, ActivePlayerMask.w
     move.w  playerShotVariant(a5), SavedPlayer2ShotVariant.w
@@ -170,7 +166,7 @@ PlayerSelect_CopyPlayer2StateToPlayer1:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  (Player2Record+playerState).w, playerState(a5)
     cmpi.w  #GameState_Gameplay, GameStateTableOffset.w
-    bne.w  PlayerSelect_CopyPlayer2RuntimeToPlayer1
+    bne.s  PlayerSelect_CopyPlayer2RuntimeToPlayer1
     clr.w  playerState(a5)
     move.w  Player2Vitality.w, d0
     asr.w  #0x1, d0
@@ -192,7 +188,7 @@ PlayerSelect_CopyPlayer2RuntimeToPlayer1:
     move.w  (Player2Record+playerSelectionStep).w, playerSelectionStep(a5)
     move.w  (Player2Record+playerActivationCopiedWordD8).w, playerActivationCopiedWordD8(a5)
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  PlayerSelect_ActivatePlayer1_Return
+    bne.s  PlayerSelect_ActivatePlayer1_Return
     subi.w  #0x20, recScreenX(a5)
 PlayerSelect_ActivatePlayer1_Return:
     rts
@@ -202,7 +198,7 @@ PlayerSelect_CopyPlayer1StateToPlayer2:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  (Player1Record+playerState).w, playerState(a5)
     cmpi.w  #GameState_Gameplay, GameStateTableOffset.w
-    bne.w  PlayerSelect_CopyPlayer1RuntimeToPlayer2
+    bne.s  PlayerSelect_CopyPlayer1RuntimeToPlayer2
     clr.w  playerState(a5)
     move.w  Player1Vitality.w, d0
     asr.w  #0x1, d0
@@ -224,7 +220,7 @@ PlayerSelect_CopyPlayer1RuntimeToPlayer2:
     move.w  (Player1Record+playerSelectionStep).w, playerSelectionStep(a5)
     move.w  (Player1Record+playerActivationCopiedWordD8).w, playerActivationCopiedWordD8(a5)
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  PlayerSelect_ActivatePlayer2_Return
+    bne.s  PlayerSelect_ActivatePlayer2_Return
     subi.w  #0x20, recScreenX(a5)
 PlayerSelect_ActivatePlayer2_Return:
     rts
@@ -242,8 +238,8 @@ PlayerSelect_ActivatePlayer2_Return:
 PlayerSelect_RestoreSelectionRecords:
     move.w  PlayerModeSelectionOffset.w, d0
     subq.w  #PlayerMode_SoloController2, d0
-    beq.w  PlayerSelect_RestorePlayer2Only
-    bpl.w  PlayerSelect_RestoreTwoPlayers
+    beq.s  PlayerSelect_RestorePlayer2Only
+    bpl.s  PlayerSelect_RestoreTwoPlayers
     move.b  #ActivePlayer1Mask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer0Selection(pc)
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
@@ -272,9 +268,9 @@ PlayerSelect_RestoreTwoPlayers:
  * @note Upper SR and X retained; NZVC path-dependent.
  */
 PlayerSelect_SaveLoadoutChoices:
-    bsr.w  PlayerSelect_SavePlayer2Loadout
+    bsr.s  PlayerSelect_SavePlayer2Loadout
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_SavePlayer1Loadout_Return
+    beq.s  PlayerSelect_SavePlayer1Loadout_Return
     lea.l  Player1Record.w, a5
     move.w  playerShotVariant(a5), SavedPlayer1ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer1Weapon.w
@@ -282,7 +278,7 @@ PlayerSelect_SavePlayer1Loadout_Return:
     rts
 PlayerSelect_SavePlayer2Loadout:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_SavePlayer2Loadout_Return
+    beq.s  PlayerSelect_SavePlayer2Loadout_Return
     lea.l  Player2Record.w, a5
     move.w  playerShotVariant(a5), SavedPlayer2ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer2Weapon.w
@@ -303,15 +299,15 @@ PlayerSelect_InitializeActivePlayerRecords:
     bclr  #PlayerEncounterTransitionLatchBit, Player1EncounterTransitionField.w
     bclr  #PlayerEncounterTransitionLatchBit, Player2EncounterTransitionField.w
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_InitializePlayer2IfActive
-    bsr.w  PlayerSelect_InitializePlayer0Record
+    beq.s  PlayerSelect_InitializePlayer2IfActive
+    bsr.s  PlayerSelect_InitializePlayer0Record
 PlayerSelect_InitializePlayer2IfActive:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  PlayerSelect_InitializePlayer1Record
+    bne.s  PlayerSelect_InitializePlayer1Record
     rts
 PlayerSelect_InitializePlayer0Record:
     lea.l  Player1Record.w, a5
-    bsr.w  PlayerSelect_ClearGameplayRecord
+    bsr.s  PlayerSelect_ClearGameplayRecord
     move.w  #PlayerSpriteCache_Player1TileBase|VDP_TilePalette2, recTileAttributes(a5)
     move.b  #1<<CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
     move.w  #PlayerSpriteCache_Player1Vram, recCachedTileDestination(a5)
@@ -319,7 +315,7 @@ PlayerSelect_InitializePlayer0Record:
     rts
 PlayerSelect_InitializePlayer1Record:
     lea.l  Player2Record.w, a5
-    bsr.w  PlayerSelect_ClearGameplayRecord
+    bsr.s  PlayerSelect_ClearGameplayRecord
     move.w  #PlayerSpriteCache_Player2TileBase|VDP_TilePalette3, recTileAttributes(a5)
     move.b  #1<<CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
     move.w  #PlayerSpriteCache_Player2Vram, recCachedTileDestination(a5)
@@ -402,12 +398,12 @@ PlayerSelect_ClearGameplayRecord:
  */
 StageProgress_ConfigurePlayerHealth:
     lea.l  Player1Record.w, a5
-    bsr.w  StageProgress_ConfigureOnePlayerHealth
+    bsr.s  StageProgress_ConfigureOnePlayerHealth
     lea.l  Player2Record.w, a5
 StageProgress_ConfigureOnePlayerHealth:
     move.b  CompletedStageMask.w, d0
     cmpi.b  #CompletedStage_AllFourMask, d0
-    bge.w  StageProgress_UseSelectionHealth
+    bge.s  StageProgress_UseSelectionHealth
     andi.w  #CompletedStage_AllFourMask, d0
     asl.w  #0x1, d0
     move.w  StageProgress_HealthByCompletedMask(pc, d0.w), recVitality(a5)
@@ -438,7 +434,7 @@ StageProgress_HealthBySelectionOffset:
  */
 PlayerSelect_ApplyRecordTypeSet:
     cmpi.w  #PlayerRecordTypeSet_LinkedPair, PlayerRecordTypeTableOffset.w
-    beq.w  PlayerSelect_SelectLinkedPlayerRecordSelector
+    beq.s  PlayerSelect_SelectLinkedPlayerRecordSelector
     move.w  playerShotVariant(a5), d0
     asr.w  #0x1, d0
     move.w  PlayerSelect_ShotTransitionDelayByShotVariant(pc, d0.w), playerShotTransitionDelay(a5)
@@ -457,10 +453,10 @@ PlayerSelect_SelectLinkedPlayerRecordSelector:
  * Select the one-player/two-player linked-player record selector for A5.
  */
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.w  PlayerSelect_SelectTwoPlayerLinkedRecordSelector
+    beq.s  PlayerSelect_SelectTwoPlayerLinkedRecordSelector
     move.w  #ObjectSelector_LinkedPlayerDriver, recType(a5)
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerSelect_SetPlayer2Arrangement
+    bne.s  PlayerSelect_SetPlayer2Arrangement
     clr.w  PlayerPairArrangementOffset.w
     rts
 PlayerSelect_SetPlayer2Arrangement:
@@ -468,9 +464,9 @@ PlayerSelect_SetPlayer2Arrangement:
     rts
 PlayerSelect_SelectTwoPlayerLinkedRecordSelector:
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerSelect_CheckPlayer2Arrangement
+    bne.s  PlayerSelect_CheckPlayer2Arrangement
     tst.w  PlayerPairArrangementOffset.w
-    bne.w  PlayerSelect_UseLinkedPlayerOrbitingPartnerRecord
+    bne.s  PlayerSelect_UseLinkedPlayerOrbitingPartnerRecord
 PlayerSelect_UseLinkedPlayerDriverRecord:
     move.w  #ObjectSelector_LinkedPlayerDriver, recType(a5)
     rts
@@ -492,7 +488,7 @@ PlayerSelect_UseLinkedPlayerOrbitingPartnerRecord:
  *       word wrap. Upper SR retained; CCR/X path-dependent.
  */
 PlayerSelect_PlaceActivePlayerRecords:
-    bsr.w  PlayerSelect_PlacePlayer1Record
+    bsr.s  PlayerSelect_PlacePlayer1Record
 /*
  * Entry used when the caller has already chosen player 0.  It deliberately
  * skips the player-1 pass performed by PlayerSelect_PlaceActivePlayerRecords.
@@ -506,11 +502,11 @@ PlayerSelect_PlaceActivePlayerRecords:
  * @note Upper SR retained; active-path CCR/X follow mask compare or X add. */
 PlayerSelect_PlacePlayer0Record:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_PlacePlayer1_Return
+    beq.s  PlayerSelect_PlacePlayer1_Return
     lea.l  Player1Record.w, a5
-    bsr.w  PlayerSelect_PlaceOneRecord
+    bsr.s  PlayerSelect_PlaceOneRecord
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  PlayerSelect_PlacePlayer1_Return
+    bne.s  PlayerSelect_PlacePlayer1_Return
     addi.w  #0x10, recScreenX(a5)
 PlayerSelect_PlacePlayer1_Return:
     rts
@@ -523,11 +519,11 @@ PlayerSelect_PlacePlayer1_Return:
  * @note Upper SR retained; active-path CCR/X follow mask compare or X subtract. */
 PlayerSelect_PlacePlayer1Record:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlayerSelect_PlacePlayer2_Return
+    beq.s  PlayerSelect_PlacePlayer2_Return
     lea.l  Player2Record.w, a5
-    bsr.w  PlayerSelect_PlaceOneRecord
+    bsr.s  PlayerSelect_PlaceOneRecord
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  PlayerSelect_PlacePlayer2_Return
+    bne.s  PlayerSelect_PlacePlayer2_Return
     subi.w  #0x10, recScreenX(a5)
 PlayerSelect_PlacePlayer2_Return:
     rts

@@ -196,7 +196,7 @@ DicePalaceBoard_StartBoardScroll:
     rts
 DicePalaceBoard_WaitForOpeningBanner:
     cmpi.w  #BannerMode_Idle, BannerMode.w
-    bne.w  DicePalaceBoard_WaitForOpeningBanner_UpdateBoardEffects
+    bne.s  DicePalaceBoard_WaitForOpeningBanner_UpdateBoardEffects
     addq.w  #0x4, dicePalaceBoardPhase(a5)
     bsr.w  DicePalaceBoard_SpawnPlayerMarkers
 DicePalaceBoard_WaitForOpeningBanner_UpdateBoardEffects:
@@ -204,7 +204,7 @@ DicePalaceBoard_WaitForOpeningBanner_UpdateBoardEffects:
     bra.w  DicePalaceBoard_AdvanceScroll
 DicePalaceBoard_WaitForDieRoll:
     btst  #DicePalaceDieResultReadyBit, DicePalaceDieResult.w
-    beq.w  DicePalaceBoard_WaitForDieRoll_UpdateBoardEffects
+    beq.s  DicePalaceBoard_WaitForDieRoll_UpdateBoardEffects
     addq.w  #0x4, dicePalaceBoardPhase(a5)
 DicePalaceBoard_WaitForDieRoll_UpdateBoardEffects:
     bsr.w  DicePalaceBoard_SeparateOverlappingMarkers
@@ -225,7 +225,7 @@ DicePalaceBoard_WaitBeforeMovement:
     bsr.w  DicePalaceBoard_UpdateBackdropColor
     bsr.w  DicePalaceBoard_AdvanceScroll
     subq.w  #0x1, dicePalaceBoardPhaseTimer(a5)
-    bpl.w  DicePalaceBoard_WaitBeforeMovement_Return
+    bpl.s  DicePalaceBoard_WaitBeforeMovement_Return
     addq.w  #0x4, dicePalaceBoardPhase(a5)
     movea.w  DicePalaceActiveMarkerRecord.w, a0
     bsr.w  DicePalaceBoard_AdvanceActiveMarker
@@ -253,9 +253,9 @@ DicePalaceBoard_MoveMarkerAndResolveLanding:
     move.w  d1, d2
     andi.w  #DicePalaceBoardEntry_EncounterMask, d1
     cmpi.w  #DicePalaceBoardEntry_FinalFight, d1
-    beq.w  DicePalaceBoard_MoveMarkerAndResolveLanding_SelectFinalFightMessage
+    beq.s  DicePalaceBoard_MoveMarkerAndResolveLanding_SelectFinalFightMessage
     subq.w  #0x2, DicePalaceRemainingMoves.w
-    bmi.w  DicePalaceBoard_MoveMarkerAndResolveLanding_ResolveBoardEntryFlags
+    bmi.s  DicePalaceBoard_MoveMarkerAndResolveLanding_ResolveBoardEntryFlags
     subq.w  #0x4, dicePalaceBoardPhase(a5)
     move.w  #0x20, dicePalaceBoardPhaseTimer(a5)
     rts
@@ -263,15 +263,15 @@ DicePalaceBoard_MoveMarkerAndResolveLanding_ResolveBoardEntryFlags:
     btst  #DicePalaceBoardEntry_CommitBit, d2
     bne.w  DicePalaceBoard_MoveMarkerAndResolveLanding_CommitSpecialTile
     btst  #DicePalaceBoardEntry_DepartureBit, d2
-    bne.w  DicePalaceBoard_MoveMarkerAndResolveLanding_BeginAlternateLandingMessage
+    bne.s  DicePalaceBoard_MoveMarkerAndResolveLanding_BeginAlternateLandingMessage
     andi.w  #DicePalaceBoardEntry_EncounterMask, d2
     cmpi.w  #0x6, d2
-    bne.w  DicePalaceBoard_MoveMarkerAndResolveLanding_SelectFightMessage
+    bne.s  DicePalaceBoard_MoveMarkerAndResolveLanding_SelectFightMessage
     move.l  #BannerText_HappyItemRoom, BannerMessageListCursor.w
-    bra.w  DicePalaceBoard_MoveMarkerAndResolveLanding_BeginEncounterMessage
+    bra.s  DicePalaceBoard_MoveMarkerAndResolveLanding_BeginEncounterMessage
 DicePalaceBoard_MoveMarkerAndResolveLanding_SelectFightMessage:
     move.l  #BannerText_LetsFight, BannerMessageListCursor.w
-    bra.w  DicePalaceBoard_MoveMarkerAndResolveLanding_BeginEncounterMessage
+    bra.s  DicePalaceBoard_MoveMarkerAndResolveLanding_BeginEncounterMessage
 DicePalaceBoard_MoveMarkerAndResolveLanding_SelectFinalFightMessage:
     andi.w  #DicePalaceBoardEntry_EncounterMask, d2
     move.l  #BannerText_FinalFight, BannerMessageListCursor.w
@@ -294,7 +294,7 @@ DicePalaceBoard_MoveMarkerAndResolveLanding_BeginEncounterMessage:
     bset  #PlayerEncounterTransitionLatchBit, Player2EncounterTransitionField.w
 DicePalaceBoard_MoveMarkerAndResolveLanding_StoreActivePlayerBoardSlot:
     cmpa.w  #DicePalacePlayer1MarkerRecord, a0
-    bne.w  DicePalaceBoard_MoveMarkerAndResolveLanding_StorePlayer2BoardSlot
+    bne.s  DicePalaceBoard_MoveMarkerAndResolveLanding_StorePlayer2BoardSlot
     move.w  dicePalaceMarkerBoardSlot(a0), DicePalacePlayer1BoardSlot.w
     rts
 DicePalaceBoard_MoveMarkerAndResolveLanding_StorePlayer2BoardSlot:
@@ -308,13 +308,13 @@ DicePalaceBoard_MoveMarkerAndResolveLanding_BeginAlternateLandingMessage:
     move.w  #BannerTiming_Blink, BannerTimingMask.w
     move.l  #DicePalaceBoard_ByeByeDepartureAnimation, recMappingFrame(a0)
     clr.w  recWordMappingTimer(a0)
-    bra.w  DicePalaceBoard_MoveMarkerAndResolveLanding_StoreActivePlayerBoardSlot
+    bra.s  DicePalaceBoard_MoveMarkerAndResolveLanding_StoreActivePlayerBoardSlot
 DicePalaceBoard_MoveMarkerAndResolveLanding_CommitSpecialTile:
     addq.w  #0x4, dicePalaceBoardPhase(a5)
     move.l  #PlayerIcon_DefaultAnimation, recMappingFrame(a0)
     clr.w  recWordMappingTimer(a0)
     cmpa.w  #DicePalacePlayer1MarkerRecord, a0
-    bne.w  DicePalaceBoard_MoveMarkerAndResolveLanding_CommitPlayer2SpecialTile
+    bne.s  DicePalaceBoard_MoveMarkerAndResolveLanding_CommitPlayer2SpecialTile
     move.w  dicePalaceMarkerBoardSlot(a0), DicePalacePlayer1BoardSlot.w
     move.w  #0x5, DicePalaceTurnPrompt.w
     rts
@@ -353,7 +353,7 @@ DicePalaceBoard_BeginSpecialTileFade:
     move.w  #PaletteFade_Normal, PaletteEffectLine3Value.w
     move.w  #RecControl_Retire, DicePalaceTurnControllerRenderState.w
     cmpi.w  #DicePalacePlayer1MarkerRecord, DicePalaceActiveMarkerRecord.w
-    beq.w  DicePalaceBoard_BeginSpecialTileFade_ClearInactiveMarkerOffset
+    beq.s  DicePalaceBoard_BeginSpecialTileFade_ClearInactiveMarkerOffset
     move.w  #0x0, DicePalacePlayer1MarkerY.w
     rts
 DicePalaceBoard_BeginSpecialTileFade_ClearInactiveMarkerOffset:
@@ -368,15 +368,15 @@ DicePalaceBoard_CommitBoardSlot:
     bsr.w  DicePalaceBoard_AdvanceScroll
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.w  DicePalaceBoard_CommitBoardSlot_UpdateFade
+    bne.s  DicePalaceBoard_CommitBoardSlot_UpdateFade
     move.w  PaletteEffectLine1Value.w, d0
     cmpi.w  #0xfff9, d0
-    bmi.w  DicePalaceBoard_CommitBoardSlot_UpdateFade
+    bmi.s  DicePalaceBoard_CommitBoardSlot_UpdateFade
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
 DicePalaceBoard_CommitBoardSlot_UpdateFade:
     subq.w  #0x1, dicePalaceBoardPhaseTimer(a5)
-    bpl.w  DicePalaceBoard_CommitBoardSlot_ApplyFade
+    bpl.s  DicePalaceBoard_CommitBoardSlot_ApplyFade
     bsr.w  DicePalaceBoard_CommitActivePlayerSlot
     bsr.w  DicePalaceEncounter_ConfigureCamera
     addq.w  #0x4, dicePalaceBoardPhase(a5)
@@ -393,7 +393,7 @@ DicePalaceBoard_CommitBoardSlot_ApplyFade:
 DicePalaceBoard_MoveMarkerToTarget:
     movea.w  DicePalaceActiveMarkerRecord.w, a0
     bsr.w  DicePalaceBoard_MoveActiveMarkerToTarget
-    bne.w  DicePalaceBoard_MoveMarkerToTarget_Return
+    bne.s  DicePalaceBoard_MoveMarkerToTarget_Return
     addq.w  #0x4, dicePalaceBoardPhase(a5)
     move.l  #PlayerIcon_DefaultAnimation, recMappingFrame(a0)
     move.w  #0x0, recWordMappingTimer(a0)
@@ -403,10 +403,10 @@ DicePalaceBoard_FadeInBoard:
     bsr.w  DicePalaceBoard_AdvanceScroll
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.w  DicePalaceBoard_FadeInBoard_ApplyFade
+    bne.s  DicePalaceBoard_FadeInBoard_ApplyFade
     addq.w  #0x1, PaletteEffectLine0Value.w
     addq.w  #0x1, PaletteEffectLine1Value.w
-    bmi.w  DicePalaceBoard_FadeInBoard_ApplyFade
+    bmi.s  DicePalaceBoard_FadeInBoard_ApplyFade
     move.w  #DiceResult_None, DicePalaceDieResult.w
     move.w  #0x0, DicePalaceRemainingMoves.w
     move.w  #DicePalaceBoard_Phase_WaitForDieRoll, dicePalaceBoardPhase(a5)
@@ -435,7 +435,6 @@ DicePalaceBoard_PrepareEncounterTransition:
     move.w  #PaletteEffect_AllChannels, PaletteEffectStep.w
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     jsr  DicePalaceTransition_ClearNarrowScroll(pc)
-    nop
     move.b  #Sfx_DicePalaceTransfer, d0
     jmp  SoundCommandQueue_Enqueue.l
 /* The $80 WORD timer takes 129 calls to become negative; brightness then
@@ -444,18 +443,17 @@ DicePalaceBoard_FadeOutBoard:
     addi.w  #0x8, DicePalaceHScrollPhase.w
     addi.w  #0x10, DicePalaceHScrollAmplitude.w
     jsr  DicePalaceTransition_BuildHScroll(pc)
-    nop
     subq.w  #0x1, dicePalaceTransitionTimer(a5)
-    bpl.w  DicePalaceBoard_FadeOutBoard_ApplyFade
+    bpl.s  DicePalaceBoard_FadeOutBoard_ApplyFade
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  DicePalaceBoard_FadeOutBoard_ApplyFade
+    bne.s  DicePalaceBoard_FadeOutBoard_ApplyFade
     addq.w  #0x1, PaletteEffectLine0Value.w
     addq.w  #0x1, PaletteEffectLine1Value.w
     addq.w  #0x1, PaletteEffectLine2Value.w
     addq.w  #0x1, PaletteEffectLine3Value.w
     cmpi.w  #PaletteFade_MaxWhite, PaletteEffectLine0Value.w
-    bmi.w  DicePalaceBoard_FadeOutBoard_ApplyFade
+    bmi.s  DicePalaceBoard_FadeOutBoard_ApplyFade
     addq.w  #0x4, dicePalaceBoardPhase(a5)
 DicePalaceBoard_FadeOutBoard_ApplyFade:
     jmp  PaletteFade_Step.l
@@ -475,7 +473,7 @@ DicePalaceBoard_LoadEncounterScene:
  * not the full controller record; banner start retains its other scratch. */
 DicePalaceBoard_WaitForEncounterStart:
     subq.w  #0x1, dicePalaceTransitionTimer(a5)
-    bpl.w  DicePalaceBoard_WaitForEncounterStart_Return
+    bpl.s  DicePalaceBoard_WaitForEncounterStart_Return
     bsr.w  DicePalaceEncounter_RequestMusic
     addq.w  #0x4, dicePalaceBoardPhase(a5)
     moveq  #0, d0
@@ -502,7 +500,6 @@ DicePalaceBoard_WaitForEncounterStart:
     addi.w  #0x8, DicePalaceHScrollPhase.w
     addi.w  #0x10, DicePalaceHScrollAmplitude.w
     jsr  DicePalaceTransition_BuildHScroll(pc)
-    nop
     jmp  PaletteFade_Step.l
 DicePalaceBoard_WaitForEncounterStart_Return:
     rts
@@ -515,10 +512,10 @@ DicePalaceBoard_WaitForEncounterStart_Return:
  */
 DicePalaceBoard_FinishEncounterTransition:
     cmpi.w  #PaletteFade_Normal, PaletteEffectLine0Value.w
-    beq.w  DicePalaceBoard_FinishEncounterTransition_UpdatePlacementMarker
+    beq.s  DicePalaceBoard_FinishEncounterTransition_UpdatePlacementMarker
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  DicePalaceBoard_FinishEncounterTransition_UpdatePlacementMarker
+    bne.s  DicePalaceBoard_FinishEncounterTransition_UpdatePlacementMarker
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
@@ -526,23 +523,22 @@ DicePalaceBoard_FinishEncounterTransition:
     jsr  PaletteFade_Step.l
 DicePalaceBoard_FinishEncounterTransition_UpdatePlacementMarker:
     move.w  dicePalaceEncounterIndex(a5), d0
-    beq.w  DicePalaceBoard_FinishEncounterTransition_SelectBoardStartMarkerPosition
+    beq.s  DicePalaceBoard_FinishEncounterTransition_SelectBoardStartMarkerPosition
     bsr.w  DicePalaceEncounter_SelectEncounterMarkerPosition
-    bra.w  DicePalaceBoard_FinishEncounterTransition_AdvanceWipe
+    bra.s  DicePalaceBoard_FinishEncounterTransition_AdvanceWipe
 DicePalaceBoard_FinishEncounterTransition_SelectBoardStartMarkerPosition:
     bsr.w  DicePalaceEncounter_SelectBoardStartMarkerPosition
 DicePalaceBoard_FinishEncounterTransition_AdvanceWipe:
     subi.w  #0x8, DicePalaceHScrollPhase.w
     subi.w  #0x10, DicePalaceHScrollAmplitude.w
     jsr  DicePalaceTransition_BuildHScroll(pc)
-    nop
     move.w  DicePalaceHScrollPhase.w, d0
-    bne.w  DicePalaceBoard_FinishEncounterTransition_Return
-    bsr.w  DicePalaceBoard_ClearEncounterRecords
+    bne.s  DicePalaceBoard_FinishEncounterTransition_Return
+    bsr.s  DicePalaceBoard_ClearEncounterRecords
     move.b  #VDP_HScroll_WholePlane+VDP_VScroll_WholePlane, VdpRegisterCache_ScrollModeValue.w
     bsr.w  DicePalaceEncounter_InstallController
     move.w  dicePalaceEncounterIndex(a5), d0
-    bne.w  DicePalaceBoard_FinishEncounterTransition_RestartBoardPlacement
+    bne.s  DicePalaceBoard_FinishEncounterTransition_RestartBoardPlacement
     move.w  #DicePalaceBoard_Phase_ResumeBoardAfterEncounter, dicePalaceBoardPhase(a5)
     bsr.w  DicePalaceEncounter_SpawnActivePlayers
     rts
@@ -584,7 +580,7 @@ DicePalaceBoard_ClearScratchRamLoop:
 DicePalaceBoard_CopyInitialEntriesLoop:
     move.w  (a0), (a1)+
     cmpi.w  #DicePalaceBoardEntry_CopySentinel, (a0)+
-    bne.w  DicePalaceBoard_CopyInitialEntriesLoop
+    bne.s  DicePalaceBoard_CopyInitialEntriesLoop
     move.w  #PaletteFade_MaxBlack, PaletteEffectLine0Value.w
     move.w  #PaletteFade_MaxBlack, PaletteEffectLine1Value.w
     move.w  #PaletteFade_MaxBlack, PaletteEffectLine2Value.w
@@ -616,13 +612,13 @@ DicePalaceBoard_InitialEntries:
  * Both variants preserve A5 across map expansion's use of A5 as scratch. */
 DicePalaceEncounter_LoadSceneCameraAndPalette:
     bsr.w  DicePalaceEncounter_LoadResourceCommands
-    bsr.w  DicePalaceEncounter_ReservedNoOp
-    bsr.w  DicePalaceEncounter_ConfigureCamera
+    bsr.s  DicePalaceEncounter_ReservedNoOp
+    bsr.s  DicePalaceEncounter_ConfigureCamera
     bsr.w  DicePalaceEncounter_LoadPalette
     rts
 DicePalaceEncounter_LoadSceneAndCamera:
     bsr.w  DicePalaceEncounter_LoadResourceCommands
-    bsr.w  DicePalaceEncounter_ConfigureCamera
+    bsr.s  DicePalaceEncounter_ConfigureCamera
     bsr.w  DicePalaceEncounter_LoadPalette
     rts
 /* Deliberate empty hook retained in the original setup sequence. */
@@ -633,7 +629,7 @@ DicePalaceEncounter_ReservedNoOp:
  * DMA queue cursors untouched; their direct uploads update VDP DMA scratch. */
 DicePalaceEncounter_ConfigureCamera:
     cmpi.w  #DiceEncounter_Board, dicePalaceEncounterIndex(a5)
-    bne.w  DicePalaceEncounter_LoadCameraCoordinateQuartet
+    bne.s  DicePalaceEncounter_LoadCameraCoordinateQuartet
     bsr.w  DicePalaceBoard_StampPlayerNameplates
 DicePalaceEncounter_LoadCameraCoordinateQuartet:
     movea.l  #DicePalaceEncounter_CameraTable, a0
@@ -702,7 +698,7 @@ DicePalaceEncounter_Camera0C:
 
 DicePalaceEncounter_SpawnActivePlayers:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  DicePalaceEncounter_SpawnPlayer2IfActive
+    beq.s  DicePalaceEncounter_SpawnPlayer2IfActive
     move.w  #0xb0, d0
     move.w  #0x138, d1
     move.w  #0x0, d2
@@ -711,7 +707,7 @@ DicePalaceEncounter_SpawnActivePlayers:
     movea.l  (a7)+, a5
 DicePalaceEncounter_SpawnPlayer2IfActive:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  DicePalaceEncounter_SpawnActivePlayersReturn
+    beq.s  DicePalaceEncounter_SpawnActivePlayersReturn
     move.w  #0x190, d0
     move.w  #0x138, d1
     move.w  #0x0, d2
@@ -730,7 +726,7 @@ DicePalaceEncounter_PlaceActivePlayer:
     move.w  #0x0, d2
     move.l  a5, -(a7)
     cmpi.w  #DicePalacePlayer1MarkerRecord, DicePalaceActiveMarkerRecord.w
-    bne.w  DicePalaceEncounter_PlacePlayer2
+    bne.s  DicePalaceEncounter_PlacePlayer2
     jsr  PlayerSelect_PlacePlayer0Record.l
     movea.l  (a7)+, a5
     rts
@@ -761,13 +757,13 @@ DicePalaceEncounter_PlayerSpawnPositions:
 
 DicePalaceEncounter_SpawnTransitionEffectsIfNeeded:
     cmpi.w  #DicePalaceBoard_Phase_PrepareBoardReturn, dicePalaceBoardPhase(a5)
-    bne.w  DicePalaceEncounter_SpawnTransitionEffects
+    bne.s  DicePalaceEncounter_SpawnTransitionEffects
     movea.w  DicePalaceActivePlayerRecord.w, a0
     tst.w  recVitality(a0)
-    beq.w  DicePalaceEncounter_SpawnTransitionEffectsIfNeededReturn
-    bmi.w  DicePalaceEncounter_SpawnTransitionEffectsIfNeededReturn
+    beq.s  DicePalaceEncounter_SpawnTransitionEffectsIfNeededReturn
+    bmi.s  DicePalaceEncounter_SpawnTransitionEffectsIfNeededReturn
 DicePalaceEncounter_SpawnTransitionEffects:
-    bsr.w  DicePalaceEncounter_SpawnOrbitEffects
+    bsr.s  DicePalaceEncounter_SpawnOrbitEffects
     moveq  #0, d0
     moveq  #0, d1
     move.w  #0x70, d2
@@ -787,7 +783,7 @@ DicePalaceEncounter_SpawnOrbitEffects:
     move.w  #0xf, d7
 DicePalaceEncounter_SpawnOrbitEffectsLoop:
     jsr  FindFreeRecord_D400.l
-    bne.w  DicePalaceEncounter_SpawnOrbitEffectsReturn
+    bne.s  DicePalaceEncounter_SpawnOrbitEffectsReturn
     move.w  #ObjectSelector_DicePalaceOrbitEffect, recType(a0)
     move.l  #AppearanceScript_FontSparkleLoop, AppearanceRecord_ScriptCursor(a0)
     move.w  #RecControl_RenderMoving, recRenderState(a0)
@@ -814,20 +810,20 @@ DicePalaceEncounter_SpawnOrbitEffectsReturn:
     rts
 DicePalaceEncounter_SelectBoardStartMarkerPosition:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  DicePalaceEncounter_SelectSecondBoardStartMarkerPosition
+    beq.s  DicePalaceEncounter_SelectSecondBoardStartMarkerPosition
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.w  DicePalaceEncounter_SelectSecondBoardStartMarkerPosition
+    beq.s  DicePalaceEncounter_SelectSecondBoardStartMarkerPosition
     move.w  #0xb0, d5
     move.w  #0x138, d6
-    bra.w  DicePalaceEncounter_SpawnPlacementMarker
+    bra.s  DicePalaceEncounter_SpawnPlacementMarker
 DicePalaceEncounter_SelectSecondBoardStartMarkerPosition:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  DicePalaceEncounter_SpawnPlacementMarkerReturn
+    beq.s  DicePalaceEncounter_SpawnPlacementMarkerReturn
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  DicePalaceEncounter_SpawnPlacementMarkerReturn
+    bne.s  DicePalaceEncounter_SpawnPlacementMarkerReturn
     move.w  #0x190, d5
     move.w  #0x138, d6
-    bra.w  DicePalaceEncounter_SpawnPlacementMarker
+    bra.s  DicePalaceEncounter_SpawnPlacementMarker
 DicePalaceEncounter_SelectEncounterMarkerPosition:
     movea.l  #DicePalaceEncounter_PlayerSpawnPositions, a1
     move.w  dicePalaceEncounterIndex(a5), d2
@@ -839,7 +835,7 @@ DicePalaceEncounter_SelectEncounterMarkerPosition:
  * not a period/lifetime pair. Only these five WORDs are initialized here. */
 DicePalaceEncounter_SpawnPlacementMarker:
     jsr  FindFreeRecord_D400.l
-    bne.w  DicePalaceEncounter_SpawnPlacementMarkerReturn
+    bne.s  DicePalaceEncounter_SpawnPlacementMarkerReturn
     move.w  #ObjectSelector_DicePalacePlacementMarker, recType(a0)
     move.w  d5, dicePalacePlacementMarkerX(a0)
     move.w  d6, dicePalacePlacementMarkerY(a0)

@@ -63,7 +63,7 @@
  */
 PlaneBScrollController_Update:
     tst.w  PlaneBScrollController_LineScrollPhase(a5)
-    beq.w  PlaneBScrollController_DispatchLineScrollPhase
+    beq.s  PlaneBScrollController_DispatchLineScrollPhase
     addi.l  #PlaneBScrollController_LowerBandDriftStep, PlaneBScrollController_LowerBandDrift(a5)
     bsr.w  PlaneBScrollController_SpawnMeleeGrabEnemyInCameraRange
     bsr.w  PlaneBScrollController_SpawnItemBugAtCameraThresholds
@@ -115,7 +115,7 @@ PlaneBScrollController_DescendPlaneB:
      * The stage/scroll engine integrates coordinates outside this handler. */
     bsr.w  PlaneBScrollController_BuildPlaneBLineScrollWave
     cmpi.w  #0x200, MapCamera_PlaneB_Y.w
-    bmi.w  PlaneBScrollController_ReturnFromLifecyclePhase
+    bmi.s  PlaneBScrollController_ReturnFromLifecyclePhase
     addq.w  #Spaceflight_PhaseStride, PlaneBScrollController_LineScrollPhase(a5)
     move.l  #0xfffec000, d0
     move.l  d0, MapCamera_PlaneB_VelocityY.w
@@ -124,8 +124,8 @@ PlaneBScrollController_DescendPlaneB:
     bra.w  PlaneBScrollController_QueuePlaneBTransitionSound
 PlaneBScrollController_AcceleratePlaneBReturn:
     bsr.w  PlaneBScrollController_BuildPlaneBLineScrollWave
-    bsr.w  PlaneBScrollController_AcceleratePlaneBVerticalVelocity
-    bmi.w  PlaneBScrollController_ReturnWhilePlaneBVelocityNegative
+    bsr.s  PlaneBScrollController_AcceleratePlaneBVerticalVelocity
+    bmi.s  PlaneBScrollController_ReturnWhilePlaneBVelocityNegative
     addq.w  #Spaceflight_PhaseStride, PlaneBScrollController_LineScrollPhase(a5)
     move.l  #0x80000, MapCamera_PlaneB_VelocityX.w
     addq.w  #0x1, PlaneBScrollController_ScrollPass(a5)
@@ -133,10 +133,10 @@ PlaneBScrollController_ReturnWhilePlaneBVelocityNegative:
     rts
 PlaneBScrollController_DrivePlaneBHorizontal:
     bsr.w  PlaneBScrollController_BuildPlaneBLineScrollWave
-    bsr.w  PlaneBScrollController_StopPlaneBHorizontalAt0480
-    bsr.w  PlaneBScrollController_AcceleratePlaneBVerticalVelocity
+    bsr.s  PlaneBScrollController_StopPlaneBHorizontalAt0480
+    bsr.s  PlaneBScrollController_AcceleratePlaneBVerticalVelocity
     cmpi.w  #0x200, MapCamera_PlaneB_Y.w
-    bmi.w  PlaneBScrollController_ReturnFromLifecyclePhase
+    bmi.s  PlaneBScrollController_ReturnFromLifecyclePhase
     addq.w  #Spaceflight_PhaseStride, PlaneBScrollController_LineScrollPhase(a5)
     move.l  #0xffff8000, d0
     move.l  d0, MapCamera_PlaneB_VelocityY.w
@@ -145,10 +145,10 @@ PlaneBScrollController_DrivePlaneBHorizontal:
     bra.w  PlaneBScrollController_QueuePlaneBTransitionSound
 PlaneBScrollController_SettlePlaneBAtTarget:
     bsr.w  PlaneBScrollController_BuildPlaneBLineScrollWave
-    bsr.w  PlaneBScrollController_AcceleratePlaneBVerticalVelocity
-    bmi.w  PlaneBScrollController_ReturnWhilePlaneBApproachActive
+    bsr.s  PlaneBScrollController_AcceleratePlaneBVerticalVelocity
+    bmi.s  PlaneBScrollController_ReturnWhilePlaneBApproachActive
     cmpi.w  #0x200, MapCamera_PlaneB_Y.w
-    bmi.w  PlaneBScrollController_ReturnWhilePlaneBApproachActive
+    bmi.s  PlaneBScrollController_ReturnWhilePlaneBApproachActive
     addq.w  #Spaceflight_PhaseStride, PlaneBScrollController_LineScrollPhase(a5)
     move.w  #PlaneBScrollController_ShakeTimerSeed, PlaneBScrollController_ShakeTimer(a5)
     clr.l  MapCamera_PlaneB_VelocityY.w
@@ -158,17 +158,17 @@ PlaneBScrollController_ReturnWhilePlaneBApproachActive:
 PlaneBScrollController_RelaxWaveAndShake:
     /* Seed $200 takes 513 calls through zero to -1. Wave relaxation is before
      * integration; shake samples the old timer. No cleanup on phase advance. */
-    bsr.w  PlaneBScrollController_RelaxWaveVelocity
-    bsr.w  PlaneBScrollController_BuildPlaneBLineScrollWave
-    bsr.w  PlaneBScrollController_UpdateShakeFromCountdown48
+    bsr.s  PlaneBScrollController_RelaxWaveVelocity
+    bsr.s  PlaneBScrollController_BuildPlaneBLineScrollWave
+    bsr.s  PlaneBScrollController_UpdateShakeFromCountdown48
     subq.w  #0x1, PlaneBScrollController_ShakeTimer(a5)
-    bpl.w  PlaneBScrollController_ReturnWhilePlaneBShakeActive
+    bpl.s  PlaneBScrollController_ReturnWhilePlaneBShakeActive
     addq.w  #Spaceflight_PhaseStride, PlaneBScrollController_LineScrollPhase(a5)
 PlaneBScrollController_ReturnWhilePlaneBShakeActive:
     rts
 PlaneBScrollController_MaintainPlaneBScroll:
     /* Persistent final phase: pre-dispatch drift/spawn work remains active. */
-    bsr.w  PlaneBScrollController_BuildPlaneBLineScrollWave
+    bsr.s  PlaneBScrollController_BuildPlaneBLineScrollWave
     rts
 PlaneBScrollController_AcceleratePlaneBVerticalVelocity:
     move.l  MapCamera_PlaneB_VelocityY.w, d0
@@ -179,7 +179,7 @@ PlaneBScrollController_AcceleratePlaneBVerticalVelocity:
 PlaneBScrollController_StopPlaneBHorizontalAt0480:
     /* Map X only; neither scene X velocity nor either coordinate is snapped. */
     cmpi.w  #0x480, MapCamera_PlaneB_X.w
-    bmi.w  PlaneBScrollController_ReturnWhilePlaneBHorizontalTravelActive
+    bmi.s  PlaneBScrollController_ReturnWhilePlaneBHorizontalTravelActive
     clr.l  MapCamera_PlaneB_VelocityX.w
 PlaneBScrollController_ReturnWhilePlaneBHorizontalTravelActive:
     rts
@@ -187,7 +187,7 @@ PlaneBScrollController_UpdateShakeFromCountdown48:
     /* Sound CA only while subtraction N says timer >= $80 and frame &7=0.
      * ASR of the pre-decrement timer sets the shared shake countdown. */
     cmpi.w  #0x80, PlaneBScrollController_ShakeTimer(a5)
-    bmi.w  PlaneBScrollController_ApplyPlaneBShakeCountdown
+    bmi.s  PlaneBScrollController_ApplyPlaneBShakeCountdown
     jsr  RequestSoundCAEveryEighthFrame.l
 PlaneBScrollController_ApplyPlaneBShakeCountdown:
     move.w  PlaneBScrollController_ShakeTimer(a5), d0
@@ -198,7 +198,7 @@ PlaneBScrollController_RelaxWaveVelocity:
     /* Negative velocity approaches zero by $A00. A crossing-positive value
      * integrates once; it is cleared on the NEXT call, not clamped here. */
     tst.l  PlaneBScrollController_WaveVelocity(a5)
-    bpl.w  PlaneBScrollController_ClearPlaneBWaveVelocity
+    bpl.s  PlaneBScrollController_ClearPlaneBWaveVelocity
     addi.l  #PlaneBScroll_WaveRelax, PlaneBScrollController_WaveVelocity(a5)
     rts
 PlaneBScrollController_ClearPlaneBWaveVelocity:
@@ -226,18 +226,18 @@ PlaneBScrollController_WritePrimaryPlaneBLineScrollRows:
     move.w  d2, (a0)
     addq.w  #0x1, d1
     cmpi.w  #0x14e, d1
-    bpl.w  PlaneBScrollController_WriteCenterPlaneBLineScrollRows
+    bpl.s  PlaneBScrollController_WriteCenterPlaneBLineScrollRows
     addq.w  #0x2, d0
     and.w  d6, d0
     lea.l  PlaneBScroll_LineStride(a0), a0
     cmpa.w  d7, a0
-    bmi.w  PlaneBScrollController_WritePrimaryPlaneBLineScrollRows
+    bmi.s  PlaneBScrollController_WritePrimaryPlaneBLineScrollRows
     rts
 PlaneBScrollController_WriteCenterPlaneBLineScrollRows:
     /* Three writes advance A0 only twice and do not advance logical row D1;
      * extended output overwrites the third word at the returned cursor. */
     move.w  #0x800, d0
-    bsr.w  PlaneBScrollController_WriteTripleLineScrollValue
+    bsr.s  PlaneBScrollController_WriteTripleLineScrollValue
 PlaneBScrollController_WriteExtendedPlaneBLineScrollRows:
     move.w  PlaneBScrollController_WaveOffset(a5), d2
     muls.w  d0, d2
@@ -248,12 +248,12 @@ PlaneBScrollController_WriteExtendedPlaneBLineScrollRows:
     addq.w  #0x1, d1
     lea.l  PlaneBScroll_LineStride(a0), a0
     tst.w  PlaneBScrollController_ScrollPass(a5)
-    beq.w  PlaneBScrollController_ContinueExtendedPlaneBLineScroll
+    beq.s  PlaneBScrollController_ContinueExtendedPlaneBLineScroll
     cmpi.w  #0x16a, d1
-    bpl.w  PlaneBScrollController_WritePlaneBScrollPassTransitionRows
+    bpl.s  PlaneBScrollController_WritePlaneBScrollPassTransitionRows
 PlaneBScrollController_ContinueExtendedPlaneBLineScroll:
     cmpa.w  d7, a0
-    bmi.w  PlaneBScrollController_WriteExtendedPlaneBLineScrollRows
+    bmi.s  PlaneBScrollController_WriteExtendedPlaneBLineScrollRows
     rts
 PlaneBScrollController_WritePlaneBScrollPassTransitionRows:
     /* Relative integer offset times $7FFF, shifted twice, yields two levels.
@@ -267,7 +267,7 @@ PlaneBScrollController_WritePlaneBScrollPassTransitionRows:
     move.w  d2, d3
     asr.w  #0x1, d3
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.w  PlaneBScrollController_WritePlaneBScrollPassTransitionRow
+    beq.s  PlaneBScrollController_WritePlaneBScrollPassTransitionRow
     exg  d2, d3
 PlaneBScrollController_WritePlaneBScrollPassTransitionRow:
     move.w  d3, (a0)
@@ -275,7 +275,7 @@ PlaneBScrollController_WritePlaneBScrollPassTransitionRow:
     move.w  d2, (a0)
     lea.l  PlaneBScroll_LineStride(a0), a0
     cmpa.w  d7, a0
-    bmi.w  PlaneBScrollController_WritePlaneBScrollPassTransitionRow
+    bmi.s  PlaneBScrollController_WritePlaneBScrollPassTransitionRow
     rts
 PlaneBScrollController_WriteTripleLineScrollValue:
     move.w  PlaneBScrollController_WaveOffset(a5), d2
@@ -300,14 +300,14 @@ PlaneBScrollController_SpawnMeleeGrabEnemyInCameraRange:
      * allocation failure keeps its negative value, no reload or PRNG advance.
      * CC80..CDA0 is four slots. Birth retains phase, Y, motion and fractions. */
     cmpi.w  #0x480, MapCamera_PlaneA_X.w
-    bmi.w  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
+    bmi.s  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
     cmpi.w  #0x6a0, MapCamera_PlaneA_X.w
-    bpl.w  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
+    bpl.s  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
     subq.w  #0x1, PlaneBScrollController_MeleeGrabEnemySpawnCooldown(a5)
-    bpl.w  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
+    bpl.s  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
     movea.w  #(MainObjectPoolStart+12*ObjectRecordSize), a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
+    bne.s  PlaneBScrollController_ReturnAfterMeleeGrabEnemySpawnCheck
     move.w  #ObjectSelector_MeleeGrabEnemy, recType(a0)
     move.w  #0x1c0, recScreenX(a0)
     /* Selector $0048 consumes row $88 of its eight-byte variant table. */
@@ -323,21 +323,21 @@ PlaneBScrollController_SpawnItemBugAtCameraThresholds:
      * Advance before allocation: failure consumes the attempt. The second
      * threshold is checked only on a later update even if both are passed. */
     tst.w  PlaneBScrollController_ItemBugSpawnPhase(a5)
-    bne.w  PlaneBScrollController_CheckNextItemBugSpawnThreshold
+    bne.s  PlaneBScrollController_CheckNextItemBugSpawnThreshold
     cmpi.w  #0x240, MapCamera_PlaneA_X.w
-    bmi.w  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
+    bmi.s  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
     move.w  #ItemBug_KeepConfiguredXFlag, d1
-    bra.w  PlaneBScrollController_SpawnItemBugAtThreshold
+    bra.s  PlaneBScrollController_SpawnItemBugAtThreshold
 PlaneBScrollController_CheckNextItemBugSpawnThreshold:
     cmpi.w  #0x2, PlaneBScrollController_ItemBugSpawnPhase(a5)
-    beq.w  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
+    beq.s  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
     cmpi.w  #0x500, MapCamera_PlaneA_X.w
-    bmi.w  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
+    bmi.s  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
     move.w  #(ItemBug_KeepConfiguredXFlag+ItemBug_HealthPickupFlag), d1
 PlaneBScrollController_SpawnItemBugAtThreshold:
     addq.w  #0x1, PlaneBScrollController_ItemBugSpawnPhase(a5)
     jsr  FindFreeRecord_C800.l
-    bne.w  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
+    bne.s  PlaneBScrollController_ReturnAfterItemBugSpawnCheck
     move.w  #ObjectSelector_ItemBug, recType(a0)
     move.w  #0x1c0, recScreenX(a0)
     move.w  #0x100, recScreenY(a0)

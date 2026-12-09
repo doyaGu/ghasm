@@ -100,26 +100,26 @@
  */
 Timeron_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  Timeron_Update_ProcessActivePlayer
+    beq.s  Timeron_Update_ProcessActivePlayer
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  Timeron_Update_CheckPlayerOneMask
+    beq.s  Timeron_Update_CheckPlayerOneMask
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  Timeron_Update_ReturnInactivePlayer
+    bne.s  Timeron_Update_ReturnInactivePlayer
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  Timeron_Update_ProcessActivePlayer
-    bra.w  Timeron_Update_ReturnInactivePlayer
+    bne.s  Timeron_Update_ProcessActivePlayer
+    bra.s  Timeron_Update_ReturnInactivePlayer
 Timeron_Update_CheckPlayerOneMask:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  Timeron_Update_ProcessActivePlayer
+    bne.s  Timeron_Update_ProcessActivePlayer
 Timeron_Update_ReturnInactivePlayer:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 Timeron_Update_ProcessActivePlayer:
     bsr.w  Timeron_UpdateHitPalette
     tst.w  timeronLifecyclePhase(a5)
-    beq.w  Timeron_DispatchLifecyclePhase
+    beq.s  Timeron_DispatchLifecyclePhase
     move.w  recVitality(a5), d0
-    bpl.w  Timeron_DispatchLifecyclePhase
+    bpl.s  Timeron_DispatchLifecyclePhase
     move.w  #0x40, timeronDefeatDelay(a5)
     move.w  recScreenY(a5), timeronDefeatBaseY(a5)
     move.w  #0x0, recVitality(a5)
@@ -181,9 +181,9 @@ Timeron_RunBattlePhase:
     move.w  timeronPhaseCounterDisplayPhase(a0), d0
     beq.w  Timeron_RunBattlePhase_FrameDone
     cmpi.w  #TimeronPhaseCounterDisplayPhase_Hold, d0
-    beq.w  Timeron_RunBattlePhase_HoldCounterPhase
+    beq.s  Timeron_RunBattlePhase_HoldCounterPhase
     cmpi.w  #TimeronPhaseCounterDisplayPhase_CountDown, d0
-    beq.w  Timeron_RunBattlePhase_ReplayPackedHistory
+    beq.s  Timeron_RunBattlePhase_ReplayPackedHistory
     bsr.w  Timeron_SpawnHazardOnTimer
     bsr.w  Timeron_DriftTowardPlayer
     movea.l  #Timeron_PackedFrameByAnimationSlot, a0
@@ -243,12 +243,12 @@ Timeron_DefeatShake:
     move.w  timeronDefeatBaseY(a5), d1
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x4, d0
-    beq.w  Timeron_DefeatShake_ApplyBaseY
+    beq.s  Timeron_DefeatShake_ApplyBaseY
     add.w  d0, d1
 Timeron_DefeatShake_ApplyBaseY:
     move.w  d1, recScreenY(a5)
     subq.w  #0x1, timeronDefeatDelay(a5)
-    bpl.w  Timeron_DefeatShake_FrameDone
+    bpl.s  Timeron_DefeatShake_FrameDone
     addq.w  #DicePalace_PhaseStep, timeronLifecyclePhase(a5)
     move.l  #0x28000, recMotionY(a5)
 Timeron_DefeatShake_FrameDone:
@@ -263,7 +263,7 @@ Timeron_DefeatFlyAway:
     bsr.w  Timeron_SpawnDefeatDebris
     subi.l  #Timeron_FlightAccelerationY, recMotionY(a5)
     move.w  recScreenY(a5), d0
-    bpl.w  Timeron_DefeatFlyAway_FrameDone
+    bpl.s  Timeron_DefeatFlyAway_FrameDone
     jsr  DicePalaceEncounter_ReturnToBoard.l
 Timeron_DefeatFlyAway_FrameDone:
     rts
@@ -285,23 +285,23 @@ Timeron_DriftTowardPlayer:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  recScreenX(a0), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  Timeron_DriftTowardPlayer_SelectRightwardMotion
+    bpl.s  Timeron_DriftTowardPlayer_SelectRightwardMotion
     cmpi.w  #Timeron_DriftLeftLimit, recScreenX(a5)
-    bmi.w  Timeron_DriftTowardPlayer_AccelerateRight
+    bmi.s  Timeron_DriftTowardPlayer_AccelerateRight
     btst  #0x7, recMotionX(a5)
-    beq.w  Timeron_DriftTowardPlayer_AccelerateLeft
+    beq.s  Timeron_DriftTowardPlayer_AccelerateLeft
     cmpi.l  #-Timeron_DriftVelocityThreshold, recMotionX(a5)
-    bmi.w  Timeron_DriftTowardPlayer_FrameDone
+    bmi.s  Timeron_DriftTowardPlayer_FrameDone
 Timeron_DriftTowardPlayer_AccelerateLeft:
     sub.l  d1, recMotionX(a5)
     rts
 Timeron_DriftTowardPlayer_SelectRightwardMotion:
     cmpi.w  #Timeron_DriftRightLimit, recScreenX(a5)
-    bpl.w  Timeron_DriftTowardPlayer_AccelerateLeft
+    bpl.s  Timeron_DriftTowardPlayer_AccelerateLeft
     btst  #0x7, recMotionX(a5)
-    bne.w  Timeron_DriftTowardPlayer_AccelerateRight
+    bne.s  Timeron_DriftTowardPlayer_AccelerateRight
     cmpi.l  #Timeron_DriftVelocityThreshold, recMotionX(a5)
-    bpl.w  Timeron_DriftTowardPlayer_FrameDone
+    bpl.s  Timeron_DriftTowardPlayer_FrameDone
 Timeron_DriftTowardPlayer_AccelerateRight:
     add.l  d1, recMotionX(a5)
 Timeron_DriftTowardPlayer_FrameDone:
@@ -325,9 +325,9 @@ Timeron_DriftAccelerationByDifficultySetting:
  */
 Timeron_SpawnHazardOnTimer:
     subq.w  #0x1, timeronHazardSpawnDelay(a5)
-    bpl.w  Timeron_SpawnHazardOnTimer_Return
+    bpl.s  Timeron_SpawnHazardOnTimer_Return
     jsr  FindFreeRecord_D400.l
-    bne.w  Timeron_SpawnHazardOnTimer_Return
+    bne.s  Timeron_SpawnHazardOnTimer_Return
     move.w  #ObjectSelector_TimeronHazard, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -341,7 +341,7 @@ Timeron_SpawnHazardOnTimer_Return:
 Timeron_AdvancePlaneAHScrollBands:
     moveq  #1, d1
     moveq  #2, d2
-    bra.w  Timeron_UpdatePlaneAHScrollBands
+    bra.s  Timeron_UpdatePlaneAHScrollBands
 Timeron_ReversePlaneAHScrollBands:
     moveq  #-1, d1
     moveq  #-2, d2
@@ -387,12 +387,12 @@ Timeron_UpdateHitPalette:
     movea.l  #TimeronHitPaletteBufferA, a1
     movea.l  #TimeronHitPaletteBufferB, a2
     move.w  timeronHitPaletteCooldown(a5), d0
-    bmi.w  Timeron_UpdateHitPalette_CheckDamageHit
+    bmi.s  Timeron_UpdateHitPalette_CheckDamageHit
     subq.w  #0x1, timeronHitPaletteCooldown(a5)
-    bra.w  Timeron_UpdateHitPalette_RestoreStageColors
+    bra.s  Timeron_UpdateHitPalette_RestoreStageColors
 Timeron_UpdateHitPalette_CheckDamageHit:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  Timeron_UpdateHitPalette_RestoreStageColors
+    beq.s  Timeron_UpdateHitPalette_RestoreStageColors
     move.w  #0x2, timeronHitPaletteCooldown(a5)
     move.w  #0xeee, d0
 Timeron_UpdateHitPalette_WriteFlashRamp:
@@ -426,9 +426,9 @@ Timeron_UpdateHitPalette_RestoreColorPairLoop:
 Timeron_SpawnDefeatDebris:
     jsr  RequestSoundCAEveryEighthFrame.l
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  Timeron_SpawnDefeatDebris_FrameDone
+    bne.s  Timeron_SpawnDefeatDebris_FrameDone
     jsr  FindFreeRecord_D400.l
-    bne.w  Timeron_SpawnDefeatDebris_FrameDone
+    bne.s  Timeron_SpawnDefeatDebris_FrameDone
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScriptStep_BurstPal0LargeTail, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -494,7 +494,7 @@ TimeronHazard_BouncePhase:
     beq.w  TimeronHazard_FrameDone
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionY, recRenderState(a5)
     cmpi.w  #TimeronPhaseCounterDisplayPhase_CountDown, d0
-    beq.w  TimeronHazard_BouncePhase_EnterApexRetirement
+    beq.s  TimeronHazard_BouncePhase_EnterApexRetirement
     addi.l  #TimeronHazard_Gravity, recMotionY(a5)
     cmpi.w  #TimeronHazard_FloorY, recScreenY(a5)
     bmi.w  TimeronHazard_FrameDone
@@ -525,7 +525,7 @@ TimeronHazard_OrbitEntry:
     beq.w  TimeronHazard_FrameDone
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionY, recRenderState(a5)
     cmpi.w  #TimeronPhaseCounterDisplayPhase_CountDown, d0
-    beq.w  TimeronHazard_OrbitEntry_EnterApexApproach
+    beq.s  TimeronHazard_OrbitEntry_EnterApexApproach
     addi.l  #TimeronHazard_Gravity, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
     bne.w  TimeronHazard_FrameDone
@@ -556,9 +556,9 @@ TimeronHazard_ApexApproach:
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionY, recRenderState(a5)
     addi.l  #TimeronHazard_Gravity, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.w  TimeronHazard_FrameDone
+    bne.s  TimeronHazard_FrameDone
     cmpi.w  #TimeronHazard_FloorY, recScreenY(a5)
-    bmi.w  TimeronHazard_FrameDone
+    bmi.s  TimeronHazard_FrameDone
     addq.w  #DicePalace_PhaseStep, timeronHazardLifecyclePhase(a5)
     move.l  recMotionY(a5), d0
     eori.l  #0xffffffff, d0
@@ -569,18 +569,18 @@ TimeronHazard_ApexApproach:
 TimeronHazard_Orbit:
     move.w  TimeronPhaseCounterRecord+timeronPhaseCounterDisplayPhase, d0
     cmpi.w  #TimeronPhaseCounterDisplayPhase_Hold, d0
-    beq.w  TimeronHazard_FrameDone
+    beq.s  TimeronHazard_FrameDone
     cmpi.w  #TimeronPhaseCounterDisplayPhase_CountDown, d0
-    beq.w  TimeronHazard_Orbit_EnterCollapsePhase
+    beq.s  TimeronHazard_Orbit_EnterCollapsePhase
     addq.w  #0x2, timeronHazardOrbitRadius(a5)
     addq.w  #0x2, timeronHazardOrbitPhase(a5)
-    bra.w  TimeronHazard_OrbitBodies
+    bra.s  TimeronHazard_OrbitBodies
 TimeronHazard_Orbit_EnterCollapsePhase:
     addq.w  #DicePalace_PhaseStep, timeronHazardLifecyclePhase(a5)
 TimeronHazard_CollapseOrbit:
     /* No counter hold here. Radius 0 -> -2 resumes stored motion and hides bodies. */
     subq.w  #0x2, timeronHazardOrbitRadius(a5)
-    bpl.w  TimeronHazard_CollapseOrbit_UpdateBodyOrbit
+    bpl.s  TimeronHazard_CollapseOrbit_UpdateBodyOrbit
     addq.w  #DicePalace_PhaseStep, timeronHazardLifecyclePhase(a5)
     move.l  timeronHazardStoredMotionY(a5), recMotionY(a5)
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionY, recRenderState(a5)
@@ -589,7 +589,7 @@ TimeronHazard_CollapseOrbit:
     move.w  #SingleSprite_Center16x16, recSingleSpriteOffsets(a5)
 TimeronHazard_CollapseOrbit_UpdateBodyOrbit:
     subq.w  #0x2, timeronHazardOrbitPhase(a5)
-    bra.w  TimeronHazard_OrbitBodies
+    bra.s  TimeronHazard_OrbitBodies
 TimeronHazard_FrameDone:
     rts
 /*
@@ -607,7 +607,7 @@ TimeronHazard_BuildFourBodies:
     move.w  #TimeronHazard_BodyCount-1, d7
 TimeronHazard_BuildFourBodies_AllocateNext:
     jsr  FindFreeRecord_D400.l
-    bne.w  TimeronHazard_BuildFourBodies_Done
+    bne.s  TimeronHazard_BuildFourBodies_Done
     move.w  #ObjectSelector_InactiveRecord, recType(a0)
     move.l  #RecBounds(-4, 4, -4, 4), recSecondaryBoundsLocalTop(a0)
     move.w  #0x8, recDamage(a0)
@@ -637,12 +637,12 @@ TimeronHazard_OrbitBodies:
     move.w  #TimeronHazard_BodyCount-1, d7
 TimeronHazard_OrbitBodies_NextBody:
     move.w  (a1)+, d0
-    beq.w  TimeronHazard_OrbitBodies_Advance
+    beq.s  TimeronHazard_OrbitBodies_Advance
     movea.w  d0, a0
     move.w  timeronHazardOrbitRadius(a5), d0
-    bmi.w  TimeronHazard_OrbitBodies_HideBody
+    bmi.s  TimeronHazard_OrbitBodies_HideBody
     cmpi.w  #TimeronHazard_VisibleRadiusLimit, d0
-    bpl.w  TimeronHazard_OrbitBodies_HideBody
+    bpl.s  TimeronHazard_OrbitBodies_HideBody
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a0)
     andi.w  #0xfff8, d0
@@ -677,7 +677,7 @@ TimeronHazard_OrbitBodies_Advance:
 TimeronHazard_OrbitBodies_HideBody:
     move.w  #RecControl_Hidden, recRenderState(a0)
     move.b  #CollisionMembership_None, recCollisionMembership(a0)
-    bra.w  TimeronHazard_OrbitBodies_Advance
+    bra.s  TimeronHazard_OrbitBodies_Advance
 /*
  * @input A5.l hazard with valid zero-or-owned body links
  * @trash A0 A1 D0 D7
@@ -692,7 +692,7 @@ TimeronHazard_RetireLinkedBodies:
     move.w  #TimeronHazard_BodyCount-1, d7
 TimeronHazard_RetireLinkedBodies_NextBody:
     move.w  (a1)+, d0
-    beq.w  TimeronHazard_RetireLinkedBodies_Advance
+    beq.s  TimeronHazard_RetireLinkedBodies_Advance
     movea.w  d0, a0
     move.w  #RecControl_Retire, recRenderState(a0)
 TimeronHazard_RetireLinkedBodies_Advance:

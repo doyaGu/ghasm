@@ -87,19 +87,19 @@ LinkedBodyPeriodicSpawner_InitializeSpawnTimer:
     rts
 LinkedBodyPeriodicSpawner_SpawnPeriodicChild:
     subq.w  #0x1, LinkedBodyPeriodicSpawner_ChildSpawnTimer(a5)
-    bpl.w  LinkedBodyPeriodicSpawner_UpdateLifetimeAfterSpawnAttempt
+    bpl.s  LinkedBodyPeriodicSpawner_UpdateLifetimeAfterSpawnAttempt
     movea.l  #LinkedBodyPeriodicSpawner_ChildIntervalByRank, a0
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), LinkedBodyPeriodicSpawner_ChildSpawnTimer(a5)
     jsr  FindFreeRecord_CE00.l
-    bne.w  LinkedBodyPeriodicSpawner_UpdateLifetimeAfterSpawnAttempt
+    bne.s  LinkedBodyPeriodicSpawner_UpdateLifetimeAfterSpawnAttempt
     move.w  #ObjectSelector_LinkedAttackBody, recType(a0)
     move.w  #LinkedAttackBody_Phase_Approach, LinkedAttackBody_InitialLifecyclePhase(a0)
     move.w  #0x1cf, recScreenX(a0)
     move.w  #0x16f, recScreenY(a0)
 LinkedBodyPeriodicSpawner_UpdateLifetimeAfterSpawnAttempt:
     subq.w  #0x1, LinkedBodyPeriodicSpawner_LifetimeTimer(a5)
-    bpl.w  LinkedBodyPeriodicSpawner_ReturnAfterLifetimeCheck
+    bpl.s  LinkedBodyPeriodicSpawner_ReturnAfterLifetimeCheck
     move.w  #RecControl_Retire, recRenderState(a5)
 LinkedBodyPeriodicSpawner_ReturnAfterLifetimeCheck:
     rts
@@ -123,22 +123,22 @@ LinkedBodyPeriodicSpawner_ChildIntervalByRank:
  *       may change; no direct hardware writes. CCR is not a result contract.
  */
 LinkedAttackBody_Update:
-    bsr.w  LinkedAttackBody_HandleDefeatAndDispatch
+    bsr.s  LinkedAttackBody_HandleDefeatAndDispatch
     cmpi.w  #0x58, recScreenX(a5)
-    bmi.w  LinkedAttackBody_RetireOutsideArena
+    bmi.s  LinkedAttackBody_RetireOutsideArena
     cmpi.w  #0x1e8, recScreenX(a5)
-    bpl.w  LinkedAttackBody_RetireOutsideArena
+    bpl.s  LinkedAttackBody_RetireOutsideArena
     cmpi.w  #0x70, recScreenY(a5)
-    bmi.w  LinkedAttackBody_RetireOutsideArena
+    bmi.s  LinkedAttackBody_RetireOutsideArena
     cmpi.w  #0x188, recScreenY(a5)
-    bmi.w  LinkedAttackBody_ReturnAfterBoundsCheck
+    bmi.s  LinkedAttackBody_ReturnAfterBoundsCheck
 LinkedAttackBody_RetireOutsideArena:
     move.w  #RecControl_Retire, recRenderState(a5)
 LinkedAttackBody_ReturnAfterBoundsCheck:
     rts
 LinkedAttackBody_HandleDefeatAndDispatch:
     tst.w  recVitality(a5)
-    bpl.w  LinkedAttackBody_DispatchAfterDefeatCheck
+    bpl.s  LinkedAttackBody_DispatchAfterDefeatCheck
     moveq  #5, d0 /* 5 pts (BCD) */
     jsr  AwardScore.l
     move.w  #LinkedAttackBody_AttackPhase_AdvanceDefeatRise, LinkedAttackBody_AttackPhase(a5)
@@ -207,7 +207,7 @@ LinkedAttackBody_ResetAnimationAndSelectPath:
     moveq  #OrbitingInitStage_WithContact, d7
     bsr.w  OrbitingInitializer_Apply
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  LinkedAttackBody_SelectRightAcceleration
+    bpl.s  LinkedAttackBody_SelectRightAcceleration
     addq.w  #0x4, LinkedAttackBody_AttackPhase(a5)
     rts
 LinkedAttackBody_SelectRightAcceleration:
@@ -239,7 +239,7 @@ LinkedAttackBody_EnterAimedApproach:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenY(a0), d0
     cmp.w  recScreenY(a5), d0
-    bpl.w  LinkedAttackBody_SetDownwardApproachVelocity
+    bpl.s  LinkedAttackBody_SetDownwardApproachVelocity
     move.l  #-0xe000, recMotionY(a5)
     rts
 LinkedAttackBody_SetDownwardApproachVelocity:
@@ -247,7 +247,7 @@ LinkedAttackBody_SetDownwardApproachVelocity:
     rts
 LinkedAttackBody_WaitForAttackBurst:
     subq.w  #0x1, LinkedAttackBody_PhaseTimer(a5)
-    bpl.w  LinkedAttackBody_AttackBurstDelayActive
+    bpl.s  LinkedAttackBody_AttackBurstDelayActive
     addq.w  #0x4, LinkedAttackBody_AttackPhase(a5)
     move.w  #0x14, LinkedAttackBody_PhaseTimer(a5)
     clr.l  recMotionX(a5)
@@ -260,13 +260,13 @@ LinkedAttackBody_EmitAttackBurst:
  * zero transitions on the following call. Size/offset changes remain for hold.
  */
     subq.w  #0x1, LinkedAttackBody_PhaseTimer(a5)
-    bpl.w  LinkedAttackBody_UpdateAttackBurstWindow
+    bpl.s  LinkedAttackBody_UpdateAttackBurstWindow
     addq.w  #0x4, LinkedAttackBody_AttackPhase(a5)
     move.w  #0x8, LinkedAttackBody_PhaseTimer(a5)
     rts
 LinkedAttackBody_UpdateAttackBurstWindow:
     cmpi.w  #0x8, LinkedAttackBody_PhaseTimer(a5)
-    bne.w  LinkedAttackBody_ReturnAfterAttackProjectile
+    bne.s  LinkedAttackBody_ReturnAfterAttackProjectile
     move.w  #0x369|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     move.w  #SingleSprite_Size24x16, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center24x16, recSingleSpriteOffsets(a5)
@@ -276,7 +276,7 @@ LinkedAttackBody_SpawnAttackProjectile:
  * activation and halves BOTH motion fields on Easy, then owns contact/culling.
  */
     jsr  FindFreeRecord_D400.l
-    bne.w  LinkedAttackBody_ReturnAfterAttackProjectile
+    bne.s  LinkedAttackBody_ReturnAfterAttackProjectile
     move.b  #0xb6, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #ObjectSelector_BouncingOrbAttack_Contact, recType(a0)
@@ -289,7 +289,7 @@ LinkedAttackBody_ReturnAfterAttackProjectile:
     rts
 LinkedAttackBody_EnterReturnApproach:
     subq.w  #0x1, LinkedAttackBody_PhaseTimer(a5)
-    bpl.w  LinkedAttackBody_HoldReturnMotion
+    bpl.s  LinkedAttackBody_HoldReturnMotion
     addq.w  #0x4, LinkedAttackBody_AttackPhase(a5)
     move.w  #0x361|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
@@ -298,7 +298,7 @@ LinkedAttackBody_EnterReturnApproach:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenY(a0), d0
     cmp.w  recScreenY(a5), d0
-    bmi.w  LinkedAttackBody_SetDownwardReturnVelocity
+    bmi.s  LinkedAttackBody_SetDownwardReturnVelocity
     move.l  #-0x10000, recMotionY(a5)
     rts
 LinkedAttackBody_SetDownwardReturnVelocity:
@@ -326,9 +326,9 @@ LinkedAttackBody_FollowLinkedRecordAndFire:
     add.w  LinkedAttackBody_LinkOffsetY(a5), d0
     move.w  d0, recScreenY(a5)
     btst  #0x7, recMotionX(a0)
-    bne.w  LinkedAttackBody_SelectAlternateLinkedTile
+    bne.s  LinkedAttackBody_SelectAlternateLinkedTile
     move.w  #0x361|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
-    bra.w  LinkedAttackBody_UpdateLinkedAttackTimer
+    bra.s  LinkedAttackBody_UpdateLinkedAttackTimer
 LinkedAttackBody_SelectAlternateLinkedTile:
     move.w  #0x35D|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
 LinkedAttackBody_UpdateLinkedAttackTimer:
@@ -359,7 +359,7 @@ LinkedAttackBody_FollowLinkedRecord:
     movea.w  LinkedAttackBody_LinkedRecord(a5), a0
     move.w  recType(a0), d0
     cmp.w  LinkedAttackBody_LinkedSelector(a5), d0
-    bne.w  LinkedAttackBody_HandleLinkedRecordReplacement
+    bne.s  LinkedAttackBody_HandleLinkedRecordReplacement
     move.w  recScreenX(a0), d0
     add.w  LinkedAttackBody_LinkOffsetX(a5), d0
     move.w  d0, recScreenX(a5)
@@ -367,7 +367,7 @@ LinkedAttackBody_FollowLinkedRecord:
     add.w  LinkedAttackBody_LinkOffsetY(a5), d0
     move.w  d0, recScreenY(a5)
     subq.w  #0x1, LinkedAttackBody_PhaseTimer(a5)
-    bpl.w  LinkedAttackBody_ReturnWhileFollowingLinkedRecord
+    bpl.s  LinkedAttackBody_ReturnWhileFollowingLinkedRecord
     subq.w  #0x4, LinkedAttackBody_AttackPhase(a5)
 LinkedAttackBody_ReturnWhileFollowingLinkedRecord:
     rts
@@ -406,13 +406,13 @@ LinkedAttackBody_FollowRisingChild:
     movea.w  LinkedAttackBody_LinkedRecord(a5), a0
     move.w  recType(a0), d0
     cmp.w  LinkedAttackBody_LinkedSelector(a5), d0
-    bne.w  LinkedAttackBody_HandleLinkedRecordReplacement
+    bne.s  LinkedAttackBody_HandleLinkedRecordReplacement
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     subi.w  #0x10, recScreenX(a0)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1f, d0
-    bne.w  LinkedAttackBody_SteerCarrierMotion
+    bne.s  LinkedAttackBody_SteerCarrierMotion
     move.b  RandomState.w, d0
     andi.w  #0x3f, d0
     addi.w  #0x100, d0
@@ -426,41 +426,41 @@ LinkedAttackBody_SteerCarrierMotion:
  * subtraction; positive equality holds. Keep the asymmetric overshoot.
  */
     tst.w  LinkedAttackBody_CarrierSteeringTimer(a5)
-    bmi.w  LinkedAttackBody_AccelerateCarrierDownward
+    bmi.s  LinkedAttackBody_AccelerateCarrierDownward
     subq.w  #0x1, LinkedAttackBody_CarrierSteeringTimer(a5)
     move.w  LinkedAttackBody_CarrierTargetX(a5), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  LinkedAttackBody_AccelerateCarrierRightward
+    bpl.s  LinkedAttackBody_AccelerateCarrierRightward
     tst.w  recMotionX(a5)
-    bpl.w  LinkedAttackBody_AccelerateCarrierLeftward
+    bpl.s  LinkedAttackBody_AccelerateCarrierLeftward
     cmpi.l  #-0x23000, recMotionX(a5)
-    bmi.w  LinkedAttackBody_SteerCarrierVerticalVelocity
+    bmi.s  LinkedAttackBody_SteerCarrierVerticalVelocity
 LinkedAttackBody_AccelerateCarrierLeftward:
     subi.l  #0x1400, recMotionX(a5)
-    bra.w  LinkedAttackBody_SteerCarrierVerticalVelocity
+    bra.s  LinkedAttackBody_SteerCarrierVerticalVelocity
 LinkedAttackBody_AccelerateCarrierRightward:
     tst.w  recMotionX(a5)
-    bmi.w  LinkedAttackBody_AccelerateCarrierRightwardFromNegative
+    bmi.s  LinkedAttackBody_AccelerateCarrierRightwardFromNegative
     cmpi.l  #0x23000, recMotionX(a5)
-    bpl.w  LinkedAttackBody_SteerCarrierVerticalVelocity
+    bpl.s  LinkedAttackBody_SteerCarrierVerticalVelocity
 LinkedAttackBody_AccelerateCarrierRightwardFromNegative:
     addi.l  #0x1400, recMotionX(a5)
 LinkedAttackBody_SteerCarrierVerticalVelocity:
     move.w  LinkedAttackBody_CarrierTargetY(a5), d0
     cmp.w  recScreenY(a5), d0
-    bpl.w  LinkedAttackBody_AccelerateCarrierDownwardFromTarget
+    bpl.s  LinkedAttackBody_AccelerateCarrierDownwardFromTarget
     tst.w  recMotionY(a5)
-    bpl.w  LinkedAttackBody_AccelerateCarrierUpward
+    bpl.s  LinkedAttackBody_AccelerateCarrierUpward
     cmpi.l  #-0x20000, recMotionY(a5)
-    bmi.w  LinkedAttackBody_ReturnAfterCarrierSteering
+    bmi.s  LinkedAttackBody_ReturnAfterCarrierSteering
 LinkedAttackBody_AccelerateCarrierUpward:
     subi.l  #0x1400, recMotionY(a5)
     rts
 LinkedAttackBody_AccelerateCarrierDownwardFromTarget:
     tst.w  recMotionY(a5)
-    bmi.w  LinkedAttackBody_AccelerateCarrierDownward
+    bmi.s  LinkedAttackBody_AccelerateCarrierDownward
     cmpi.l  #0x20000, recMotionY(a5)
-    bpl.w  LinkedAttackBody_ReturnAfterCarrierSteering
+    bpl.s  LinkedAttackBody_ReturnAfterCarrierSteering
 LinkedAttackBody_AccelerateCarrierDownward:
     addi.l  #0x1400, recMotionY(a5)
 LinkedAttackBody_ReturnAfterCarrierSteering:

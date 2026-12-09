@@ -168,9 +168,9 @@ RadialBurstSpawner_UpdateActiveState:
     cmpi.w  #0x240, recScreenX(a5)
     bpl.w  RadialBurstSpawner_RetireOutsideHorizontalBounds
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  RadialBurstSpawner_BeginBurst
+    bne.s  RadialBurstSpawner_BeginBurst
     cmpi.w  #0x150, recScreenY(a5)
-    bpl.w  RadialBurstSpawner_BeginBurst
+    bpl.s  RadialBurstSpawner_BeginBurst
     cmpi.w  #0xa8, recScreenY(a5)
     bpl.w  RadialBurstSpawner_Return
 RadialBurstSpawner_BeginBurst:
@@ -183,11 +183,11 @@ RadialBurstSpawner_BeginBurst:
     movea.l  #CosineTable, a3
     move.l  #0xffff8000, d3
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.w  RadialBurstSpawner_SpawnParticleLoop
+    bpl.s  RadialBurstSpawner_SpawnParticleLoop
     move.l  #0x8000, d3
 RadialBurstSpawner_SpawnParticleLoop:
     jsr  FindFreeRecord_D400.l
-    bne.w  RadialBurstSpawner_Return
+    bne.s  RadialBurstSpawner_Return
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.w  #RecControl_RenderMoving, RenderOverrideRecord_RenderState(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a0)
@@ -232,26 +232,26 @@ RadialBurst_ParticleAngles:
  *       change/result flag; X is path-dependent. No hardware or queue writes.
  */
 Rank_UpdateFromSetting:
-    bsr.w  Rank_UpdateFromPlayerVitality
+    bsr.s  Rank_UpdateFromPlayerVitality
     move.w  DifficultySetting.w, d0
     cmpi.w  #Difficulty_Expert, d0
-    beq.w  Rank_ForceExpertMaximum
+    beq.s  Rank_ForceExpertMaximum
     movea.l  #RankTargetBySetting, a0
     move.w  (a0, d0.w), d0
     cmp.w  RunningRank.w, d0
-    beq.w  Rank_PublishSpeedValue
-    bmi.w  Rank_ApplyDownwardHysteresis
+    beq.s  Rank_PublishSpeedValue
+    bmi.s  Rank_ApplyDownwardHysteresis
     move.w  d0, RunningRank.w
-    bra.w  Rank_PublishSpeedValue
+    bra.s  Rank_PublishSpeedValue
 Rank_ApplyDownwardHysteresis:
     addq.w  #0x4, d0
     cmpi.w  #0x10, d0
-    bmi.w  Rank_ClampAdjustedTarget
+    bmi.s  Rank_ClampAdjustedTarget
     move.w  #0xe, d0
 Rank_ClampAdjustedTarget:
     cmp.w  RunningRank.w, d0
-    beq.w  Rank_PublishSpeedValue
-    bpl.w  Rank_PublishSpeedValue
+    beq.s  Rank_PublishSpeedValue
+    bpl.s  Rank_PublishSpeedValue
     move.w  d0, RunningRank.w
 Rank_PublishSpeedValue:
     move.w  RunningRank.w, d0
@@ -274,37 +274,37 @@ Rank_UpdateFromPlayerVitality:
     move.w  (a0, d2.w), d1
     clr.w  d0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  Rank_AddPlayer2Vitality
+    beq.s  Rank_AddPlayer2Vitality
     add.w  Player1Vitality.w, d0
 Rank_AddPlayer2Vitality:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  Rank_NormalizeVitalityForPlayerCount
+    beq.s  Rank_NormalizeVitalityForPlayerCount
     add.w  Player2Vitality.w, d0
 Rank_NormalizeVitalityForPlayerCount:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  Rank_SelectVitalityAdjustment
+    bne.s  Rank_SelectVitalityAdjustment
     lsr.w  #0x1, d0
 Rank_SelectVitalityAdjustment:
     cmpi.w  #0xb9, d0
-    bpl.w  Rank_RaiseTargetForMaximumVitality
+    bpl.s  Rank_RaiseTargetForMaximumVitality
     cmpi.w  #0x87, d0
-    bpl.w  Rank_RaiseTargetForHighVitality
+    bpl.s  Rank_RaiseTargetForHighVitality
 Rank_StepTowardVitalityTarget:
     cmp.w  RunningRank.w, d1
-    beq.w  Rank_UpdateFromPlayerVitalityReturn
-    bmi.w  Rank_DecreaseTowardVitalityTarget
+    beq.s  Rank_UpdateFromPlayerVitalityReturn
+    bmi.s  Rank_DecreaseTowardVitalityTarget
     addq.w  #RunningRank_Step, RunningRank.w
-    bra.w  Rank_UpdateFromPlayerVitalityReturn
+    bra.s  Rank_UpdateFromPlayerVitalityReturn
 Rank_DecreaseTowardVitalityTarget:
     subq.w  #RunningRank_Step, RunningRank.w
 Rank_UpdateFromPlayerVitalityReturn:
     rts
 Rank_RaiseTargetForHighVitality:
     addq.w  #0x2, d1
-    bra.w  Rank_StepTowardVitalityTarget
+    bra.s  Rank_StepTowardVitalityTarget
 Rank_RaiseTargetForMaximumVitality:
     addq.w  #0x4, d1
-    bra.w  Rank_StepTowardVitalityTarget
+    bra.s  Rank_StepTowardVitalityTarget
 
 /*
  * Rank target per difficulty setting, indexed by DifficultySetting: setting 0
@@ -484,19 +484,19 @@ SineTableFromTrough:
  */
 PadDiagnosticMover:
     btst  #PadButton_UpBit, Controller1_Held.w
-    beq.w  PadDiagnosticMover_CheckDown
+    beq.s  PadDiagnosticMover_CheckDown
     subi.w  #0x4, recScreenY(a5)
 PadDiagnosticMover_CheckDown:
     btst  #PadButton_DownBit, Controller1_Held.w
-    beq.w  PadDiagnosticMover_CheckLeft
+    beq.s  PadDiagnosticMover_CheckLeft
     addi.w  #0x4, recScreenY(a5)
 PadDiagnosticMover_CheckLeft:
     btst  #PadButton_LeftBit, Controller1_Held.w
-    beq.w  PadDiagnosticMover_CheckRight
+    beq.s  PadDiagnosticMover_CheckRight
     subi.w  #0x4, recScreenX(a5)
 PadDiagnosticMover_CheckRight:
     btst  #PadButton_RightBit, Controller1_Held.w
-    beq.w  PadDiagnosticMover_Return
+    beq.s  PadDiagnosticMover_Return
     addi.w  #0x4, recScreenX(a5)
 PadDiagnosticMover_Return:
     rts
@@ -548,7 +548,7 @@ MapCollision_SettleOnGroundAtYOffset:
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
     btst  #0x3, d2
-    beq.w  MapCollision_ProbeLeftGroundEdge
+    beq.s  MapCollision_ProbeLeftGroundEdge
     cmpi.w  #0x20, d2
     bmi.w  MapCollision_ResolveLeftEdgeContact
 MapCollision_ProbeLeftGroundEdge:
@@ -557,7 +557,7 @@ MapCollision_ProbeLeftGroundEdge:
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
     btst  #0x3, d2
-    beq.w  MapCollision_ReportNoGround
+    beq.s  MapCollision_ReportNoGround
     cmpi.w  #0x20, d2
     bmi.w  MapCollision_ResolveRightEdgeContact
 MapCollision_ReportNoGround:
@@ -625,7 +625,7 @@ MapCollision_SettleSideEdgesAtYOffset:
  */
 MapCollision_SettleVerticalAtMinus16:
     move.w  #0xfff0, d1
-    bra.w  MapCollision_BeginVerticalSettlementProbe
+    bra.s  MapCollision_BeginVerticalSettlementProbe
 /* Same three-probe response protocol, starting at Y-30 rather than Y-16.
  * @input A5.l record; same map domain as SettleVerticalAtMinus16
  * @output D3.w snapped class $30..$37, else zero/final unsupported sample
@@ -643,34 +643,34 @@ MapCollision_BeginVerticalSettlementProbe:
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
-    beq.w  MapCollision_ProbeVerticalCenter
+    beq.s  MapCollision_ProbeVerticalCenter
     btst  #0x3, d2
-    bne.w  MapCollision_ProbeVerticalCenter
+    bne.s  MapCollision_ProbeVerticalCenter
     cmpi.w  #0x60, d2
-    bpl.w  MapCollision_ProbeVerticalCenter
+    bpl.s  MapCollision_ProbeVerticalCenter
     subq.w  #0x8, recScreenY(a5)
     bra.w  MapCollision_DispatchSlopeResponse
 MapCollision_ProbeVerticalCenter:
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
-    beq.w  MapCollision_ProbeVerticalLowerEdge
+    beq.s  MapCollision_ProbeVerticalLowerEdge
     btst  #0x3, d2
-    bne.w  MapCollision_ProbeVerticalLowerEdge
+    bne.s  MapCollision_ProbeVerticalLowerEdge
     cmpi.w  #0x60, d2
-    bpl.w  MapCollision_ProbeVerticalLowerEdge
+    bpl.s  MapCollision_ProbeVerticalLowerEdge
     bra.w  MapCollision_DispatchSlopeResponse
 MapCollision_ProbeVerticalLowerEdge:
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
-    beq.w  MapCollision_VerticalSettlementReturn
+    beq.s  MapCollision_VerticalSettlementReturn
     btst  #0x3, d2
-    bne.w  MapCollision_ClearVerticalSettlementResult
+    bne.s  MapCollision_ClearVerticalSettlementResult
     cmpi.w  #0x60, d2
-    bpl.w  MapCollision_VerticalSettlementReturn
+    bpl.s  MapCollision_VerticalSettlementReturn
     addq.w  #0x8, recScreenY(a5)
-    bra.w  MapCollision_DispatchSlopeResponse
+    bra.s  MapCollision_DispatchSlopeResponse
 MapCollision_VerticalSettlementReturn:
     rts
 MapCollision_ClearVerticalSettlementResult:
@@ -720,28 +720,28 @@ MapCollision_SettleVerticalAtYOffset:
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
-    beq.w  MapCollision_ProbeVerticalContactCenter
+    beq.s  MapCollision_ProbeVerticalContactCenter
     cmpi.w  #0x60, d2
-    bpl.w  MapCollision_ProbeVerticalContactCenter
+    bpl.s  MapCollision_ProbeVerticalContactCenter
     subq.w  #0x8, recScreenY(a5)
-    bra.w  MapCollision_DispatchSlopeResponse
+    bra.s  MapCollision_DispatchSlopeResponse
 MapCollision_ProbeVerticalContactCenter:
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
-    beq.w  MapCollision_ProbeVerticalContactLowerEdge
+    beq.s  MapCollision_ProbeVerticalContactLowerEdge
     cmpi.w  #0x60, d2
-    bpl.w  MapCollision_ProbeVerticalContactLowerEdge
-    bra.w  MapCollision_DispatchSlopeResponse
+    bpl.s  MapCollision_ProbeVerticalContactLowerEdge
+    bra.s  MapCollision_DispatchSlopeResponse
 MapCollision_ProbeVerticalContactLowerEdge:
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
-    beq.w  MapCollision_VerticalContactSettlementReturn
+    beq.s  MapCollision_VerticalContactSettlementReturn
     cmpi.w  #0x60, d2
-    bpl.w  MapCollision_VerticalContactSettlementReturn
+    bpl.s  MapCollision_VerticalContactSettlementReturn
     addq.w  #0x8, recScreenY(a5)
-    bra.w  MapCollision_DispatchSlopeResponse
+    bra.s  MapCollision_DispatchSlopeResponse
 MapCollision_VerticalContactSettlementReturn:
     rts
 MapCollision_DispatchSlopeResponse:
@@ -796,29 +796,29 @@ MapCollision_ProbeDownwardSlope:
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
     btst  #0x3, d2
-    beq.w  MapCollision_ProbeDownwardCenter
+    beq.s  MapCollision_ProbeDownwardCenter
     addq.w  #0x8, recScreenY(a5)
-    bra.w  MapCollision_DispatchDownwardSlopeResponse
+    bra.s  MapCollision_DispatchDownwardSlopeResponse
 MapCollision_ProbeDownwardCenter:
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
     btst  #0x3, d2
-    bne.w  MapCollision_DispatchDownwardSlopeResponse
+    bne.s  MapCollision_DispatchDownwardSlopeResponse
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPointPreserveCoordinates.l
     move.w  d2, d3
     btst  #0x3, d2
-    beq.w  MapCollision_ProbeDownwardSlopeReturn
+    beq.s  MapCollision_ProbeDownwardSlopeReturn
     subq.w  #0x8, recScreenY(a5)
-    bra.w  MapCollision_DispatchDownwardSlopeResponse
+    bra.s  MapCollision_DispatchDownwardSlopeResponse
 MapCollision_ProbeDownwardSlopeReturn:
     rts
 MapCollision_DispatchDownwardSlopeResponse:
     cmpi.w  #0x20, d2
-    bmi.w  MapCollision_SnapFlatLower
+    bmi.s  MapCollision_SnapFlatLower
     cmpi.w  #0x38, d2
-    bpl.w  MapCollision_SnapFlatLower
+    bpl.s  MapCollision_SnapFlatLower
     subi.w  #0x28, d2
     asl.w  #0x2, d2
     movea.w  d2, a0
@@ -980,22 +980,22 @@ MapCollision_ClearSlopeResponse:
     rts
 MapCollision_ResolveSpecialContactClass:
     cmpi.w  #0x0, d2
-    beq.w  MapCollision_ClearSpecialContactResponse
+    beq.s  MapCollision_ClearSpecialContactResponse
     cmpi.w  #0x18, d2
-    beq.w  MapCollision_ResolveSpecialLeftContact
+    beq.s  MapCollision_ResolveSpecialLeftContact
     cmpi.w  #0x19, d2
-    beq.w  MapCollision_ResolveSpecialLeftContact
+    beq.s  MapCollision_ResolveSpecialLeftContact
     cmpi.w  #0x1c, d2
-    beq.w  MapCollision_ResolveSpecialRightContact
+    beq.s  MapCollision_ResolveSpecialRightContact
     cmpi.w  #0x1d, d2
-    beq.w  MapCollision_ResolveSpecialRightContact
+    beq.s  MapCollision_ResolveSpecialRightContact
 MapCollision_ClearSpecialContactResponse:
     moveq  #0, d4
     moveq  #0, d3
     rts
 MapCollision_ResolveSpecialLeftContact:
     subq.w  #0x8, recScreenX(a5)
-    bra.w  MapCollision_ResolveLeftEdgeContact
+    bra.s  MapCollision_ResolveLeftEdgeContact
 MapCollision_ResolveSpecialRightContact:
     addq.w  #0x8, recScreenX(a5)
     bra.w  MapCollision_ResolveRightEdgeContact
@@ -1016,26 +1016,26 @@ MapCollision_ResolveSpecialRightContact:
  */
 PickTargetPlayerByFrameBit:
     tst.b  ActivePlayerMask.w
-    beq.w  PickTargetPlayerByFrameBit_DefaultPlayer1
+    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer1
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x400, d0
-    bne.w  PickTargetPlayerByFrameBit_TryPlayer2
+    bne.s  PickTargetPlayerByFrameBit_TryPlayer2
     movea.w  #Player1Record, a0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PickTargetPlayerByFrameBit_DefaultPlayer2
+    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer2
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.w  PickTargetPlayerByFrameBit_Return
+    bne.s  PickTargetPlayerByFrameBit_Return
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.w  PickTargetPlayerByFrameBit_DefaultPlayer2
+    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer2
     rts
 PickTargetPlayerByFrameBit_TryPlayer2:
     movea.w  #Player2Record, a0
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PickTargetPlayerByFrameBit_DefaultPlayer1
+    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer1
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.w  PickTargetPlayerByFrameBit_Return
+    bne.s  PickTargetPlayerByFrameBit_Return
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.w  PickTargetPlayerByFrameBit_DefaultPlayer1
+    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer1
     rts
 PickTargetPlayerByFrameBit_DefaultPlayer1:
     movea.w  #Player1Record, a0
@@ -1058,35 +1058,35 @@ PickTargetPlayerByFrameBit_Return:
  */
 PickTargetPlayerByRecordAddress:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PickTargetPlayerByRecordAddress_CheckPlayer2
+    beq.s  PickTargetPlayerByRecordAddress_CheckPlayer2
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  PickTargetPlayerByRecordAddress_SplitByRecordSlot
+    bne.s  PickTargetPlayerByRecordAddress_SplitByRecordSlot
 PickTargetPlayerByRecordAddress_SelectPlayer1:
     movea.w  #Player1Record, a0
     rts
 PickTargetPlayerByRecordAddress_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PickTargetPlayerByRecordAddress_DefaultPlayer1
+    beq.s  PickTargetPlayerByRecordAddress_DefaultPlayer1
 PickTargetPlayerByRecordAddress_SelectPlayer2:
     movea.w  #Player2Record, a0
     rts
 PickTargetPlayerByRecordAddress_SplitByRecordSlot:
     move.w  a5, d0
     andi.w  #0x20, d0
-    bne.w  PickTargetPlayerByRecordAddress_TryPlayer2
+    bne.s  PickTargetPlayerByRecordAddress_TryPlayer2
     movea.w  #Player1Record, a0
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.w  PickTargetPlayerByRecordAddress_SelectPlayer1
+    bne.s  PickTargetPlayerByRecordAddress_SelectPlayer1
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.w  PickTargetPlayerByRecordAddress_SelectPlayer2
+    beq.s  PickTargetPlayerByRecordAddress_SelectPlayer2
     movea.w  #Player1Record, a0
     rts
 PickTargetPlayerByRecordAddress_TryPlayer2:
     movea.w  #Player2Record, a0
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.w  PickTargetPlayerByRecordAddress_SelectPlayer2
+    bne.s  PickTargetPlayerByRecordAddress_SelectPlayer2
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.w  PickTargetPlayerByRecordAddress_SelectPlayer1
+    beq.s  PickTargetPlayerByRecordAddress_SelectPlayer1
     movea.w  #Player2Record, a0
     rts
 PickTargetPlayerByRecordAddress_DefaultPlayer1:
@@ -1115,52 +1115,52 @@ PickTargetPlayerByRecordAddress_DefaultPlayer1:
 DeltaToNearerPlayer:
     movea.w  #Player1Record, a0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  DeltaToNearerPlayer_CheckPlayer2
+    bne.s  DeltaToNearerPlayer_CheckPlayer2
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  DeltaToNearerPlayer_UsePlayer2
-    bra.w  DeltaToNearerPlayer_ReportNoTarget
+    bne.s  DeltaToNearerPlayer_UsePlayer2
+    bra.s  DeltaToNearerPlayer_ReportNoTarget
 DeltaToNearerPlayer_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  DeltaToNearerPlayer_CompareBothPlayers
+    bne.s  DeltaToNearerPlayer_CompareBothPlayers
 DeltaToNearerPlayer_UsePlayer1:
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bra.w  DeltaToNearerPlayer_NormalizeSingleTargetDistance
+    bra.s  DeltaToNearerPlayer_NormalizeSingleTargetDistance
 DeltaToNearerPlayer_UsePlayer2:
     movea.w  #Player2Record, a0
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bra.w  DeltaToNearerPlayer_NormalizeSingleTargetDistance
+    bra.s  DeltaToNearerPlayer_NormalizeSingleTargetDistance
 DeltaToNearerPlayer_CompareBothPlayers:
     movea.w  #Player2Record, a1
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.w  DeltaToNearerPlayer_CheckPlayer2Liveness
+    bne.s  DeltaToNearerPlayer_CheckPlayer2Liveness
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.w  DeltaToNearerPlayer_UsePlayer2
+    beq.s  DeltaToNearerPlayer_UsePlayer2
 DeltaToNearerPlayer_CheckPlayer2Liveness:
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a1)
-    bne.w  DeltaToNearerPlayer_MeasurePlayer1Distance
+    bne.s  DeltaToNearerPlayer_MeasurePlayer1Distance
     btst  #RecControl_RenderEnabledBit, recRenderState(a1)
-    beq.w  DeltaToNearerPlayer_UsePlayer1
+    beq.s  DeltaToNearerPlayer_UsePlayer1
 DeltaToNearerPlayer_MeasurePlayer1Distance:
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
     move.w  d0, d1
-    bpl.w  DeltaToNearerPlayer_MeasurePlayer2Distance
+    bpl.s  DeltaToNearerPlayer_MeasurePlayer2Distance
     neg.w  d0
 DeltaToNearerPlayer_MeasurePlayer2Distance:
     move.w  recScreenX(a1), d2
     sub.w  recScreenX(a5), d2
     move.w  d2, d5
-    bpl.w  DeltaToNearerPlayer_SelectNearestDistance
+    bpl.s  DeltaToNearerPlayer_SelectNearestDistance
     neg.w  d2
 DeltaToNearerPlayer_SelectNearestDistance:
     cmp.w  d2, d0
-    bmi.w  DeltaToNearerPlayer_ComputeVerticalDelta
+    bmi.s  DeltaToNearerPlayer_ComputeVerticalDelta
     exg  d2, d0
     exg  d5, d1
     movea.w  a1, a0
-    bra.w  DeltaToNearerPlayer_ComputeVerticalDelta
+    bra.s  DeltaToNearerPlayer_ComputeVerticalDelta
 DeltaToNearerPlayer_ReportNoTarget:
     move.w  #0xffff, d0
     move.w  #0xffff, d1
@@ -1168,7 +1168,7 @@ DeltaToNearerPlayer_ReportNoTarget:
     rts
 DeltaToNearerPlayer_NormalizeSingleTargetDistance:
     move.w  d0, d1
-    bpl.w  DeltaToNearerPlayer_ComputeVerticalDelta
+    bpl.s  DeltaToNearerPlayer_ComputeVerticalDelta
     neg.w  d0
 DeltaToNearerPlayer_ComputeVerticalDelta:
     move.w  recScreenY(a0), d5
@@ -1189,13 +1189,13 @@ DeltaToNearerPlayer_ComputeVerticalDelta:
 PickTargetPlayerByVitality:
     movea.w  #Player1Record, a0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  PickTargetPlayerByVitality_CheckPlayer2
+    bne.s  PickTargetPlayerByVitality_CheckPlayer2
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  PickTargetPlayerByVitality_ReturnPlayer2
-    bra.w  PickTargetPlayerByVitality_ReturnPlayer1
+    bne.s  PickTargetPlayerByVitality_ReturnPlayer2
+    bra.s  PickTargetPlayerByVitality_ReturnPlayer1
 PickTargetPlayerByVitality_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  PickTargetPlayerByVitality_CheckPlayer1Liveness
+    bne.s  PickTargetPlayerByVitality_CheckPlayer1Liveness
 PickTargetPlayerByVitality_ReturnPlayer1:
     rts
 PickTargetPlayerByVitality_ReturnPlayer2:
@@ -1203,24 +1203,24 @@ PickTargetPlayerByVitality_ReturnPlayer2:
     rts
 PickTargetPlayerByVitality_CheckPlayer1Liveness:
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.w  PickTargetPlayerByVitality_CheckPlayer2Liveness
+    bne.s  PickTargetPlayerByVitality_CheckPlayer2Liveness
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.w  PickTargetPlayerByVitality_ReturnPlayer2
+    beq.s  PickTargetPlayerByVitality_ReturnPlayer2
 PickTargetPlayerByVitality_CheckPlayer2Liveness:
     btst  #0x2, (Player2Record+recCollisionPolicy).w
-    bne.w  PickTargetPlayerByVitality_CompareHealth
+    bne.s  PickTargetPlayerByVitality_CompareHealth
     btst  #0x7, (Player2Record+recRenderState).w
-    beq.w  PickTargetPlayerByVitality_ReturnPlayer1
+    beq.s  PickTargetPlayerByVitality_ReturnPlayer1
 PickTargetPlayerByVitality_CompareHealth:
     move.w  recVitality(a0), d0
     cmp.w  Player2Vitality.w, d0
-    beq.w  PickTargetPlayerByVitality_BreakTieByFrame
-    bmi.w  PickTargetPlayerByVitality_ReturnPlayer1
-    bra.w  PickTargetPlayerByVitality_ReturnPlayer2
+    beq.s  PickTargetPlayerByVitality_BreakTieByFrame
+    bmi.s  PickTargetPlayerByVitality_ReturnPlayer1
+    bra.s  PickTargetPlayerByVitality_ReturnPlayer2
 PickTargetPlayerByVitality_BreakTieByFrame:
     btst  #0x1, SceneFrameCounter.w
-    beq.w  PickTargetPlayerByVitality_ReturnPlayer1
-    bra.w  PickTargetPlayerByVitality_ReturnPlayer2
+    beq.s  PickTargetPlayerByVitality_ReturnPlayer1
+    bra.s  PickTargetPlayerByVitality_ReturnPlayer2
 
 /*
  * Unrooted private entry. Every fourth frame increment four line targets and
@@ -1233,7 +1233,7 @@ PickTargetPlayerByVitality_BreakTieByFrame:
 AdvanceFourFadeTargetsEveryFourthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  AdvanceFourFadeTargetsEveryFourthFrame_Return
+    bne.s  AdvanceFourFadeTargetsEveryFourthFrame_Return
     addq.w  #0x1, PaletteEffectLine0Value.w
     addq.w  #0x1, PaletteEffectLine1Value.w
     addq.w  #0x1, PaletteEffectLine2Value.w
@@ -1260,26 +1260,26 @@ AdvanceFourFadeTargetsEveryFourthFrame_Return:
  * @note D0/D1 and all other GP preserved; stack balanced, CCR as above.
  */
 RetireNonmatchingRecordsInAllPools:
-    bsr.w  RetireRecordUnlessSelectorMatches
+    bsr.s  RetireRecordUnlessSelectorMatches
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #MainObjectPoolEnd, a0
-    bmi.w  RetireNonmatchingRecordsInAllPools
+    bmi.s  RetireNonmatchingRecordsInAllPools
     movea.w  #AuxiliaryObjectRecord, a0
-    bsr.w  RetireRecordUnlessSelectorMatches
+    bsr.s  RetireRecordUnlessSelectorMatches
     movea.w  #MainObjectPoolStart, a0
 RetireMatchingRecords_C800PoolLoop:
-    bsr.w  RetireRecordUnlessSelectorMatches
+    bsr.s  RetireRecordUnlessSelectorMatches
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #FixedRecordC980, a0
-    bmi.w  RetireMatchingRecords_C800PoolLoop
+    bmi.s  RetireMatchingRecords_C800PoolLoop
     rts
 RetireRecordUnlessSelectorMatches:
     cmpi.w  #ObjectSelector_EmptyRecord, recType(a0)
-    beq.w  RetireRecordUnlessSelectorMatches_Return
+    beq.s  RetireRecordUnlessSelectorMatches_Return
     cmp.w  recType(a0), d0
-    beq.w  RetireRecordUnlessSelectorMatches_Return
+    beq.s  RetireRecordUnlessSelectorMatches_Return
     cmp.w  recType(a0), d1
-    beq.w  RetireRecordUnlessSelectorMatches_Return
+    beq.s  RetireRecordUnlessSelectorMatches_Return
     move.w  #ObjectSelector_InactiveRecord, recType(a0)
     move.w  #RecControl_Retire, recRenderState(a0)
 RetireRecordUnlessSelectorMatches_Return:
@@ -1331,7 +1331,7 @@ Palette_WritePrimaryTripleFromA0:
     move.w  (a0), (CurrentPaletteBuffer+PaletteBuffer_Line3Color9Offset+4).w
     move.w  (a0)+, (TargetPaletteBuffer+PaletteBuffer_Line3Color9Offset+4).w
     cmpi.w  #0x18, d0
-    bne.w  Palette_WritePrimaryTripleReturn
+    bne.s  Palette_WritePrimaryTripleReturn
     movea.l  #PaletteTriple_Primary_DicePalace, a0
     move.w  (a0), (CurrentPaletteBuffer+PaletteBuffer_Line2Color9Offset).w
     move.w  (a0)+, (TargetPaletteBuffer+PaletteBuffer_Line2Color9Offset).w
@@ -1383,7 +1383,7 @@ PaletteTriple_Primary_BravooMan:
  */
 Palette_LoadDefaultSecondaryTriple:
     moveq  #0, d0
-    bra.w  Palette_LoadSecondaryTripleFromOffsetD0
+    bra.s  Palette_LoadSecondaryTripleFromOffsetD0
 /* First perform the primary load, then overwrite line-2 colors 9..11 with
  * the stage secondary triple. At $18 this overwrites primary's fixed extra
  * triple.
@@ -1511,7 +1511,7 @@ Angle_QuantizeD2To16:
 RequestSoundCAEveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  RequestSoundCAEveryEighthFrame_Return
+    bne.s  RequestSoundCAEveryEighthFrame_Return
     move.b  #0xca, d0
     jmp  SoundCommandQueue_Enqueue.l
 RequestSoundCAEveryEighthFrame_Return:
@@ -1525,7 +1525,7 @@ RequestSoundCAEveryEighthFrame_Return:
 RequestSoundBEEveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  RequestSoundBEEveryEighthFrame_Return
+    bne.s  RequestSoundBEEveryEighthFrame_Return
     move.b  #0xbe, d0
     jmp  SoundCommandQueue_Enqueue.l
 RequestSoundBEEveryEighthFrame_Return:
@@ -1540,7 +1540,7 @@ RequestSoundBEEveryEighthFrame_Return:
 RequestSoundC6EveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  RequestSoundC6EveryEighthFrame_Return
+    bne.s  RequestSoundC6EveryEighthFrame_Return
     move.b  #0xc6, d0
     jmp  SoundCommandQueue_Enqueue.l
 RequestSoundC6EveryEighthFrame_Return:
@@ -1585,19 +1585,19 @@ PadControlledGroundWalker_Update:
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center16x16, recSingleSpriteXOffset(a5)
     btst  #PadButton_UpBit, Controller2_Held.w
-    beq.w  PadControlledGroundWalker_CheckDownInput
+    beq.s  PadControlledGroundWalker_CheckDownInput
     subq.w  #0x1, recScreenY(a5)
 PadControlledGroundWalker_CheckDownInput:
     btst  #PadButton_DownBit, Controller2_Held.w
-    beq.w  PadControlledGroundWalker_CheckLeftInput
+    beq.s  PadControlledGroundWalker_CheckLeftInput
     addq.w  #0x1, recScreenY(a5)
 PadControlledGroundWalker_CheckLeftInput:
     btst  #PadButton_LeftBit, Controller2_Held.w
-    beq.w  PadControlledGroundWalker_CheckRightInput
+    beq.s  PadControlledGroundWalker_CheckRightInput
     subq.w  #0x1, recScreenX(a5)
 PadControlledGroundWalker_CheckRightInput:
     btst  #PadButton_RightBit, Controller2_Held.w
-    beq.w  PadControlledGroundWalker_ApplyCollisionSettlement
+    beq.s  PadControlledGroundWalker_ApplyCollisionSettlement
     addq.w  #0x1, recScreenX(a5)
 PadControlledGroundWalker_ApplyCollisionSettlement:
     jsr  MapCollision_SettleOnGround(pc)
@@ -1643,7 +1643,7 @@ SceneWorkspace8000_ClearWithD7_Loop:
  */
 SpawnVelocityScriptAppearance_WithScript0563EE:
     move.l  #AppearanceScript_BurstPal0Flicker, d7
-    bra.w  SpawnVelocityScriptAppearance_WithSelectedScript
+    bra.s  SpawnVelocityScriptAppearance_WithSelectedScript
 /* Same partial constructor as the 0563EE entry, with appearance script 056450.
  * @input A5.l fixed player; exact P1 record selects P1 pool, all others P2
  * @trash D0 D7 A0 A1
@@ -1655,7 +1655,7 @@ SpawnVelocityScriptAppearance_WithScript056450:
     move.l  #AppearanceScript_SparkPal0Fade, d7
 SpawnVelocityScriptAppearance_WithSelectedScript:
     jsr  PlayerAuxiliaryRecordPool_FindFree.l
-    bne.w  SpawnVelocityScriptAppearance_Return
+    bne.s  SpawnVelocityScriptAppearance_Return
     move.w  #ObjectSelector_VelocityScriptAppearance, recType(a0)
     move.l  d7, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState_Byte1.w, d0
@@ -1675,7 +1675,7 @@ SpawnVelocityScriptAppearance_WithSelectedScript:
     move.l  VelocityScriptAppearance_InitialYMotionByColumn(pc, d0.w), recMotionY(a0)
     move.l  #0x800, AppearanceRecord_MotionDeltaY(a0)
     cmpi.w  #0x8, d0
-    bmi.w  SpawnVelocityScriptAppearance_Return
+    bmi.s  SpawnVelocityScriptAppearance_Return
     move.l  #0xfffff800, AppearanceRecord_MotionDeltaY(a0)
 SpawnVelocityScriptAppearance_Return:
     rts

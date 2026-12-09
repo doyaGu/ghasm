@@ -38,15 +38,15 @@
 PlayerRecordScheduler_UpdateBothPlayers:
     lea.l  Player1Record.w, a5
     move.w  recType(a5), d0
-    beq.w  .player2
+    beq.s  .player2
     bsr.w  InputProvider_Dispatch
     movea.w  recType(a5), a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
-    bsr.w  ClampPlayerHealthTo999
+    bsr.s  ClampPlayerHealthTo999
     btst  #RecControl_RetireBit, recRenderState(a5)
-    beq.w  .player2
-    bsr.w  .clear_record
+    beq.s  .player2
+    bsr.s  .clear_record
 
 .player2:
 /*
@@ -54,14 +54,14 @@ PlayerRecordScheduler_UpdateBothPlayers:
  */
     lea.l  Player2Record.w, a5
     move.w  recType(a5), d0
-    beq.w  .done
+    beq.s  .done
     bsr.w  InputProvider_Dispatch
     movea.w  recType(a5), a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
-    bsr.w  ClampPlayerHealthTo999
+    bsr.s  ClampPlayerHealthTo999
     btst  #RecControl_RetireBit, recRenderState(a5)
-    beq.w  .done
+    beq.s  .done
 
 .clear_record:
 /*
@@ -84,7 +84,7 @@ ClampPlayerHealthTo999:
  * health remains unchanged for the death pipeline. No unsigned saturation.
  */
     cmpi.w  #0x03E7, recVitality(a5)
-    ble.w  .in_range
+    ble.s  .in_range
     move.w  #0x03E7, recVitality(a5)
 .in_range:
     rts

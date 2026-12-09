@@ -81,7 +81,7 @@
  */
 PinkLobsterSideHitbox_Update:
     tst.w  PinkLobsterSideHitbox_LifecyclePhase(a5)
-    bne.w  PinkLobsterSideHitbox_RefreshAnchoredPose
+    bne.s  PinkLobsterSideHitbox_RefreshAnchoredPose
     clr.w  recRenderState(a5)
     clr.b  recCollisionMembership(a5)
     move.w  #0x14, recDamage(a5)
@@ -89,7 +89,7 @@ PinkLobsterSideHitbox_Update:
     rts
 PinkLobsterSideHitbox_RefreshAnchoredPose:
     bclr  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    beq.w  PinkLobsterSideHitbox_ResolveAnchorAndApplyBounds
+    beq.s  PinkLobsterSideHitbox_ResolveAnchorAndApplyBounds
     move.w  #0xa, ScreenShakeXCountdown.w
 PinkLobsterSideHitbox_ResolveAnchorAndApplyBounds:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit), recCollisionMembership(a5)
@@ -99,7 +99,7 @@ PinkLobsterSideHitbox_ResolveAnchorAndApplyBounds:
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
-    bne.w  PinkLobsterSideHitbox_ApplyMirroredBounds
+    bne.s  PinkLobsterSideHitbox_ApplyMirroredBounds
     move.l  #RecBounds(8, 32, 4, 52), recSecondaryBoundsLocalTop(a5)
     move.l  #RecBounds(-16, 16, -16, 16), recPrimaryBoundsLocalTop(a5)
     rts
@@ -122,7 +122,7 @@ PinkLobsterSideHitbox_ApplyMirroredBounds:
  */
 PinkLobsterBodyCollider_Update:
     tst.w  PinkLobsterBodyCollider_LifecyclePhase(a5)
-    bne.w  PinkLobsterBodyCollider_ResolveAnchorAndInheritMotion
+    bne.s  PinkLobsterBodyCollider_ResolveAnchorAndInheritMotion
     addq.w  #0x4, PinkLobsterBodyCollider_LifecyclePhase(a5)
     clr.w  recRenderState(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList5Bit), recCollisionMembership(a5)
@@ -139,7 +139,7 @@ PinkLobsterBodyCollider_ResolveAnchorAndInheritMotion:
     subi.l  #0x10000, d0
     move.l  d0, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
-    bne.w  PinkLobsterBodyCollider_ApplyMirroredCollisionBounds
+    bne.s  PinkLobsterBodyCollider_ApplyMirroredCollisionBounds
     move.l  #RecBounds(8, 32, 4, 52), recSecondaryBoundsLocalTop(a5)
     move.l  #RecBounds(8, 32, 4, 52), recPrimaryBoundsLocalTop(a5)
     move.w  #0x1, recMotionX(a5)
@@ -159,7 +159,7 @@ PinkLobsterBodyCollider_ApplyMirroredCollisionBounds:
  */
 PinkLobsterAnimatedPart_Update:
     tst.w  PinkLobsterAnimatedPart_LifecyclePhase(a5)
-    bne.w  PinkLobsterAnimatedPart_ResolveAnchorAndAnimate
+    bne.s  PinkLobsterAnimatedPart_ResolveAnchorAndAnimate
     addq.w  #0x4, PinkLobsterAnimatedPart_LifecyclePhase(a5)
     move.w  #RecControl_RenderPacked, recRenderState(a5)
     move.w  #PinkLobster_TileBase, recTileAttributes(a5)
@@ -172,16 +172,16 @@ PinkLobsterAnimatedPart_ResolveAnchorAndAnimate:
     movea.w  #PinkLobster_AnchorRootOffset, a0
     move.w  #0x483e, d1
     bsr.w  PinkLobster_ResolveAnchorPosition
-    bsr.w  PinkLobster_AdvanceAnchorPoseScript
+    bsr.s  PinkLobster_AdvanceAnchorPoseScript
     cmpi.w  #0x2, PinkLobster_ParentCollisionFlashTimer(a0)
-    bmi.w  PinkLobsterAnimatedPart_ApplyAnchorPose
+    bmi.s  PinkLobsterAnimatedPart_ApplyAnchorPose
     move.l  #FixedPairArena_AnchorFallbackFrame, recMappingFrame(a5)
 PinkLobsterAnimatedPart_ApplyAnchorPose:
     subq.w  #0x6, d1
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
-    beq.w  PinkLobsterAnimatedPart_ApplyUnmirroredAnchorOffset
+    beq.s  PinkLobsterAnimatedPart_ApplyUnmirroredAnchorOffset
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     subi.w  #0x20, recScreenX(a5)
     rts
@@ -191,15 +191,15 @@ PinkLobsterAnimatedPart_ApplyUnmirroredAnchorOffset:
     rts
 PinkLobster_RewindAnchorPoseScript:
     clr.w  PinkLobster_AnchorPoseScriptOffset(a5)
-    bra.w  PinkLobster_LoadAnchorPoseScriptEntry
+    bra.s  PinkLobster_LoadAnchorPoseScriptEntry
 PinkLobster_AdvanceAnchorPoseScript:
     subq.w  #0x1, PinkLobster_AnchorPoseScriptTimer(a5)
-    bpl.w  PinkLobster_ReturnFromAnchorPoseScript
+    bpl.s  PinkLobster_ReturnFromAnchorPoseScript
 PinkLobster_LoadAnchorPoseScriptEntry:
     move.w  PinkLobster_AnchorPoseScriptOffset(a5), d7
     addq.w  #0x4, PinkLobster_AnchorPoseScriptOffset(a5)
     move.w  PinkLobster_AnchorPoseScript(pc, d7.w), d6
-    bmi.w  PinkLobster_RewindAnchorPoseScript
+    bmi.s  PinkLobster_RewindAnchorPoseScript
     ext.l  d6
     addi.l  #FixedPairArena_AnchorPoseFrame0, d6
     move.l  d6, recMappingFrame(a5)
@@ -239,9 +239,9 @@ PinkLobster_AnchorPoseScript:
 PinkLobster_SpawnRisingChildEvery16Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  PinkLobster_SpawnRisingChild_Return
+    bne.s  PinkLobster_SpawnRisingChild_Return
     jsr  FindFreeRecord_D400.l
-    bne.w  PinkLobster_SpawnRisingChild_Return
+    bne.s  PinkLobster_SpawnRisingChild_Return
     move.w  #ObjectSelector_PinkLobsterRisingChild, recType(a0)
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
@@ -253,7 +253,7 @@ PinkLobster_SpawnRisingChildEvery16Frames:
     addq.w  #0x4, recScreenY(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  PinkLobster_SpawnRisingChild_SetMirroredLaunch
+    bne.s  PinkLobster_SpawnRisingChild_SetMirroredLaunch
     addi.w  #0x26, recScreenX(a0)
     move.l  #0x17000, recMotionX(a0)
     rts
@@ -333,7 +333,7 @@ PinkLobsterRisingChild_MirrorPositionToAnchor:
     clr.l  recMotionX(a0)
     clr.l  recMotionY(a0)
     btst  #PadButton_LeftBit, playerHeldInput(a0)
-    bne.w  PinkLobsterRisingChild_ClearAnchorFacingBit
+    bne.s  PinkLobsterRisingChild_ClearAnchorFacingBit
     btst  #PadButton_RightBit, playerHeldInput(a0)
     beq.w  PinkLobsterRisingChild_ReturnToRisePhase
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
@@ -348,15 +348,15 @@ PinkLobsterRisingChild_AccelerateWhileHoldingPlayer:
     ext.l  d0
     sub.l  d0, recMotionY(a5)
     cmpi.w  #0xa0, recScreenY(a5)
-    bmi.w  PinkLobsterRisingChild_ReleaseAnchor
+    bmi.s  PinkLobsterRisingChild_ReleaseAnchor
     cmpi.w  #0x88, recScreenX(a5)
-    bmi.w  PinkLobsterRisingChild_ReleaseAnchor
+    bmi.s  PinkLobsterRisingChild_ReleaseAnchor
     cmpi.w  #0x1b8, recScreenX(a5)
-    bpl.w  PinkLobsterRisingChild_ReleaseAnchor
+    bpl.s  PinkLobsterRisingChild_ReleaseAnchor
     movea.w  PinkLobsterRisingChild_PlayerRecord(a5), a0
     move.b  playerPressedInput(a0), d0
     andi.b  #PadButton_HorizontalMask|PadButton_BCAndAMask, d0
-    beq.w  PinkLobsterRisingChild_MirrorPositionToAnchor
+    beq.s  PinkLobsterRisingChild_MirrorPositionToAnchor
     subq.w  #0x1, PinkLobsterRisingChild_ReleaseCountdown(a5)
     bpl.w  PinkLobsterRisingChild_MirrorPositionToAnchor
     addq.w  #0x4, PinkLobsterRisingChild_LifecyclePhase(a5)
@@ -372,7 +372,7 @@ PinkLobsterRisingChild_ReleaseAnchor:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a0)
     move.l  #0x24000, recMotionY(a0)
     clr.w  PinkLobsterRisingChild_PlayerRecord(a5)
-    bra.w  PinkLobsterRisingChild_QueueDefeatEffects
+    bra.s  PinkLobsterRisingChild_QueueDefeatEffects
 PinkLobsterRisingChild_EnterDefeatTransition:
     moveq  #8, d0 /* 8 pts (BCD) */
     jsr  AwardScore.l
@@ -397,9 +397,9 @@ PinkLobsterRisingChild_AccelerationYByRunningRank:
     .2byte  0x2000,0x2800,0x2C00,0x3000,0x3400,0x3800,0x3C00,0x4000,0x4200
 PinkLobster_AdvanceRisingChildAppearanceRow:
     cmpi.w  #0x18, PinkLobsterRisingChild_AppearanceRowOffset(a5)
-    bpl.w  PinkLobsterRisingChild_ReturnToRisePhase
+    bpl.s  PinkLobsterRisingChild_ReturnToRisePhase
     subq.w  #0x1, PinkLobsterRisingChild_AppearanceTimer(a5)
-    bpl.w  PinkLobsterRisingChild_ReturnToRisePhase
+    bpl.s  PinkLobsterRisingChild_ReturnToRisePhase
     move.w  PinkLobsterRisingChild_AppearanceRowOffset(a5), d0
     ext.l  d0
     addi.l  #PinkLobster_RisingChildAppearanceRows, d0
@@ -427,7 +427,7 @@ PinkLobster_RisingChildAttachedFrame:
  * resolved point in D0/D1.
  */
 PinkLobster_ResolveAnchorPosition:
-    bsr.w  PinkLobster_FindMappingEntry
+    bsr.s  PinkLobster_FindMappingEntry
     lea.l  PinkLobster_MappingEntryOffsets(a1), a1
     move.b  (a1)+, d1
     ext.w  d1
@@ -435,7 +435,7 @@ PinkLobster_ResolveAnchorPosition:
     move.b  (a1), d0
     ext.w  d0
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
-    beq.w  PinkLobster_AddResolvedHorizontalOffset
+    beq.s  PinkLobster_AddResolvedHorizontalOffset
     neg.w  d0
 PinkLobster_AddResolvedHorizontalOffset:
     add.w  recScreenX(a0), d0
@@ -448,17 +448,17 @@ PinkLobster_AddResolvedHorizontalOffset:
  */
 PinkLobster_FindMappingEntry:
     btst  #RecControl_TimedMappingBit, recRenderState(a0)
-    bne.w  PinkLobster_LoadIndirectMappingList
+    bne.s  PinkLobster_LoadIndirectMappingList
     movea.l  recMappingFrame(a0), a1
-    bra.w  PinkLobster_SearchMappingEntries
+    bra.s  PinkLobster_SearchMappingEntries
 PinkLobster_LoadIndirectMappingList:
     movea.l  recMappingFrame(a0), a1
     movea.w  (a1), a1
     adda.l  recMappingFrame(a0), a1
 PinkLobster_SearchMappingEntries:
     cmp.w  (a1), d1
-    beq.w  PinkLobster_MappingEntryFound
+    beq.s  PinkLobster_MappingEntryFound
     lea.l  PinkLobster_MappingEntryNext(a1), a1
-    bra.w  PinkLobster_SearchMappingEntries
+    bra.s  PinkLobster_SearchMappingEntries
 PinkLobster_MappingEntryFound:
     rts

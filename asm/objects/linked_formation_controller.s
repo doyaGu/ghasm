@@ -152,7 +152,7 @@ LinkedFormation_ThresholdController_InitializeAnchorFrame:
     move.w  (a0, d0.w), LfThresh_ThresholdX(a5)
     bsr.w  LinkedFormation_Shared_InitializeRankLifetime
     move.w  LfThresh_ProfileSel(a5), d0
-    bne.w  LinkedFormation_ThresholdController_InitializeAnchorFrame_Return
+    bne.s  LinkedFormation_ThresholdController_InitializeAnchorFrame_Return
     ori.w  #VDP_TileVFlip, recTileAttributes(a5)
 LinkedFormation_ThresholdController_InitializeAnchorFrame_Return:
     rts
@@ -167,7 +167,7 @@ LinkedFormation_ThresholdController_ThresholdXByRank:
 
 LinkedFormation_ThresholdController_FollowAnchorDuringLifetime:
     subq.w  #0x1, LfThresh_Lifetime(a5)
-    bpl.w  LinkedFormation_ThresholdController_FollowAnchorDuringLifetime_Update
+    bpl.s  LinkedFormation_ThresholdController_FollowAnchorDuringLifetime_Update
     addq.w  #0x4, LfThresh_Phase(a5)
     move.w  LfThresh_AnchorY(a5), recScreenY(a5)
     move.w  #RecControl_RenderPacked|RecControl_ApplyMotionX, recRenderState(a5)
@@ -189,7 +189,7 @@ LinkedFormation_ThresholdController_AdvanceTowardThreshold:
     bne.w  LinkedFormation_Shared_ConvertToAppearanceExit
     move.w  recScreenX(a5), d0
     cmp.w  LfThresh_ThresholdX(a5), d0
-    bmi.w  LinkedFormation_ThresholdController_AdvanceTowardThreshold_Continue
+    bmi.s  LinkedFormation_ThresholdController_AdvanceTowardThreshold_Continue
     addq.w  #0x4, LfThresh_Phase(a5)
     bsr.w  LinkedFormation_ThresholdController_SpawnVelocityFollowers
     move.b  #0xA6, d0
@@ -217,7 +217,7 @@ LinkedFormation_ThresholdController_AdvanceAfterThreshold:
  */
 LinkedFormation_VelocityFollower_Update:
     move.w  LfVelFol_Phase(a5), d0
-    bne.w  LinkedFormation_VelocityFollower_FollowParentRecord
+    bne.s  LinkedFormation_VelocityFollower_FollowParentRecord
     addq.w  #0x4, LfVelFol_Phase(a5)
     move.w  #RecControl_RenderPacked|RecControl_ApplyMotionY, recRenderState(a5)
     move.l  #LinkedFormation_SharedAnchorMappingFrame, recMappingFrame(a5)
@@ -229,7 +229,7 @@ LinkedFormation_VelocityFollower_Update:
     rts
 LinkedFormation_VelocityFollower_FollowParentRecord:
     subq.w  #0x1, LfVelFol_ActDelay(a5)
-    bpl.w  LinkedFormation_VelocityFollower_FollowParentRecord_UpdatePosition
+    bpl.s  LinkedFormation_VelocityFollower_FollowParentRecord_UpdatePosition
     move.w  #RecControl_RenderPacked, recRenderState(a5)
 LinkedFormation_VelocityFollower_FollowParentRecord_UpdatePosition:
     movea.w  LfVelFol_ParentRec(a5), a0
@@ -273,7 +273,7 @@ LinkedFormation_AnimatedCarrier_UpdateDuringLifetime:
     bsr.w  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes
     bsr.w  LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit
     subq.w  #0x1, LfCarrier_Lifetime(a5)
-    bpl.w  LinkedFormation_AnimatedCarrier_UpdateDuringLifetime_Blink
+    bpl.s  LinkedFormation_AnimatedCarrier_UpdateDuringLifetime_Blink
     addq.w  #0x4, LfCarrier_Phase(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
@@ -284,7 +284,7 @@ LinkedFormation_AnimatedCarrier_UpdateDuringLifetime:
 LinkedFormation_AnimatedCarrier_UpdateDuringLifetime_Blink:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x8, d0
-    bne.w  LinkedFormation_AnimatedCarrier_UpdateDuringLifetime_Visible
+    bne.s  LinkedFormation_AnimatedCarrier_UpdateDuringLifetime_Visible
     move.w  #RecControl_Hidden, recRenderState(a5)
     rts
 LinkedFormation_AnimatedCarrier_UpdateDuringLifetime_Visible:
@@ -331,10 +331,10 @@ LinkedFormation_ProfilePair_InitializeAndSpawnSibling:
     move.w  #0xD160, LfPair_AnchorRecord(a5)
     movea.w  #ObjectPoolD400Start+0x180, a0
     jsr  FindFreeRecord_CheckCurrentAndNext23.l
-    bne.w  LinkedFormation_ProfilePair_InitializeMotion
+    bne.s  LinkedFormation_ProfilePair_InitializeMotion
     move.w  #ObjectSelector_LinkedFormationProfilePair, recType(a0)
     move.w  #LfPair_PhaseAltInit, LfPair_Phase(a0)
-    bra.w  LinkedFormation_ProfilePair_InitializeMotion
+    bra.s  LinkedFormation_ProfilePair_InitializeMotion
 LinkedFormation_ProfilePair_InitializeAlternateProfile:
     addq.w  #0x4, LfPair_Phase(a5)
     move.w  #0x0, LfPair_ProfileSel(a5)
@@ -349,7 +349,7 @@ LinkedFormation_ProfilePair_InitializeMotion:
     bra.w  LinkedFormation_Shared_InitializeRankLifetime
 LinkedFormation_ProfilePair_ActivateAfterLifetime:
     subq.w  #0x1, LinkedFormation_ProfilePair_Lifetime(a5)
-    bpl.w  LinkedFormation_ProfilePair_ActivateAfterLifetime_Blink
+    bpl.s  LinkedFormation_ProfilePair_ActivateAfterLifetime_Blink
     addq.w  #0x4, LfPair_Phase(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
@@ -361,7 +361,7 @@ LinkedFormation_ProfilePair_ActivateAfterLifetime:
 LinkedFormation_ProfilePair_ActivateAfterLifetime_Blink:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x8, d0
-    bne.w  LinkedFormation_ProfilePair_ActivateAfterLifetime_Visible
+    bne.s  LinkedFormation_ProfilePair_ActivateAfterLifetime_Visible
     move.w  #RecControl_Hidden, recRenderState(a5)
     rts
 LinkedFormation_ProfilePair_ActivateAfterLifetime_Visible:
@@ -373,7 +373,7 @@ LinkedFormation_ProfilePair_AdvanceWithAlternateTileAttributes:
     bsr.w  LinkedFormation_Shared_AccelerateHorizontalMotion
     bsr.w  LinkedFormation_Shared_RetirePastRightBoundary
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  LinkedFormation_ProfilePair_AdvanceWithAlternateTileAttributes_Alternate
+    bne.s  LinkedFormation_ProfilePair_AdvanceWithAlternateTileAttributes_Alternate
     move.w  #0x260|VDP_TilePalette2, recTileAttributes(a5)
     rts
 LinkedFormation_ProfilePair_AdvanceWithAlternateTileAttributes_Alternate:
@@ -390,7 +390,7 @@ LinkedFormation_ProfilePair_AdvanceWithAlternateTileAttributes_Alternate:
  */
 LinkedFormation_ThresholdController_SelectAnchorProfile:
     btst  #0x0, RandomState_Byte1.w
-    bne.w  LinkedFormation_ThresholdController_SelectAnchorProfile_Alternate
+    bne.s  LinkedFormation_ThresholdController_SelectAnchorProfile_Alternate
     move.w  #0x2, LfThresh_ProfileSel(a5)
     move.w  #0xB0, LfThresh_AnchorY(a5)
     move.w  #0xD160, LfThresh_AnchorRec(a5)
@@ -402,7 +402,7 @@ LinkedFormation_ThresholdController_SelectAnchorProfile_Alternate:
     rts
 LinkedFormation_AnimatedCarrier_SelectVerticalProfile:
     btst  #0x0, RandomState_Byte1.w
-    bne.w  LinkedFormation_AnimatedCarrier_SelectVerticalProfile_Alternate
+    bne.s  LinkedFormation_AnimatedCarrier_SelectVerticalProfile_Alternate
     move.w  #0x2, LfCarrier_VertDir(a5)
     move.w  #0xB0, LfCarrier_AnchorY(a5)
     move.w  #0xD160, LfCarrier_AnchorRec(a5)
@@ -415,7 +415,7 @@ LinkedFormation_AnimatedCarrier_SelectVerticalProfile_Alternate:
 LinkedFormation_Shared_UpdateBlinkAndFollowAnchor:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x8, d0
-    bne.w  LinkedFormation_Shared_UpdateBlinkAndFollowAnchor_Visible
+    bne.s  LinkedFormation_Shared_UpdateBlinkAndFollowAnchor_Visible
     move.w  #RecControl_PackedMapping|RecControl_ApplyMotionX, recRenderState(a5)
     rts
 LinkedFormation_Shared_UpdateBlinkAndFollowAnchor_Visible:
@@ -429,21 +429,21 @@ LinkedFormation_Shared_CopyAnchorPositionWithXOffset:
     rts
 LinkedFormation_Shared_AccelerateHorizontalMotion:
     cmpi.l  #0x30000, recMotionX(a5)
-    bpl.w  LinkedFormation_Shared_AccelerateHorizontalMotion_Return
+    bpl.s  LinkedFormation_Shared_AccelerateHorizontalMotion_Return
     addi.l  #0x2000, recMotionX(a5)
 LinkedFormation_Shared_AccelerateHorizontalMotion_Return:
     rts
 LinkedFormation_Shared_RetirePastRightBoundary:
     /* The object engine clears this record after the retire bit is observed. */
     cmpi.w  #0x1C4, recScreenX(a5)
-    bmi.w  LinkedFormation_Shared_RetirePastRightBoundary_Return
+    bmi.s  LinkedFormation_Shared_RetirePastRightBoundary_Return
     move.w  #RecControl_Retire, recRenderState(a5)
 LinkedFormation_Shared_RetirePastRightBoundary_Return:
     rts
 LinkedFormation_VelocityFollower_RetirePastRightBoundary:
     /* The follower uses a three-pixel earlier edge after its X nudge. */
     cmpi.w  #0x1C0, recScreenX(a5)
-    bmi.w  LinkedFormation_VelocityFollower_RetirePastRightBoundary_Return
+    bmi.s  LinkedFormation_VelocityFollower_RetirePastRightBoundary_Return
     move.w  #RecControl_Retire, recRenderState(a5)
 LinkedFormation_VelocityFollower_RetirePastRightBoundary_Return:
     rts
@@ -461,11 +461,11 @@ LinkedFormation_ThresholdController_SpawnVelocityFollowers:
 LinkedFormation_ThresholdController_SpawnVelocityFollowers_Loop:
     movea.w  #ObjectPoolD400Start+0x180, a0
     jsr  FindFreeRecord_CheckCurrentAndNext23.l
-    bne.w  LinkedFormation_ThresholdController_SpawnVelocityFollowers_Return
+    bne.s  LinkedFormation_ThresholdController_SpawnVelocityFollowers_Return
     move.w  #ObjectSelector_LinkedFormationVelocityFollower, recType(a0)
     move.l  (a1)+, d0
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  LinkedFormation_ThresholdController_SpawnVelocityFollowers_StoreVerticalMotion
+    bmi.s  LinkedFormation_ThresholdController_SpawnVelocityFollowers_StoreVerticalMotion
     eori.l  #0xFFFFFFFF, d0
     addq.l  #0x1, d0
 LinkedFormation_ThresholdController_SpawnVelocityFollowers_StoreVerticalMotion:
@@ -528,19 +528,19 @@ LinkedFormation_Shared_RankLifetimeByRank:
 LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol:
     move.l  recMotionX(a5), d1
     move.w  LfCarrier_VertDir(a5), d0
-    bne.w  LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_MoveDown
+    bne.s  LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_MoveDown
     eori.l  #0xFFFFFFFF, d1
     addq.l  #0x1, d1
     move.l  d1, recMotionY(a5)
     cmpi.w  #0xB3, recScreenY(a5)
-    bpl.w  LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_Return
+    bpl.s  LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_Return
     move.w  #0xB3, recScreenY(a5)
     move.w  #0x2, LfCarrier_VertDir(a5)
     rts
 LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_MoveDown:
     move.l  d1, recMotionY(a5)
     cmpi.w  #0x13D, recScreenY(a5)
-    bmi.w  LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_Return
+    bmi.s  LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_Return
     move.w  #0x13D, recScreenY(a5)
     move.w  #0x0, LfCarrier_VertDir(a5)
 LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_Return:
@@ -554,10 +554,10 @@ LinkedFormation_AnimatedCarrier_UpdateVerticalPatrol_Return:
 LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.w  LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit_Return
+    bne.s  LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit_Return
     movea.w  #ObjectPoolD400Start+0x180, a0
     jsr  FindFreeRecord_CheckCurrentAndNext23.l
-    bne.w  LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit_Return
+    bne.s  LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit_Return
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.w  #RecControl_RenderEnabled, LfExit_RenderState(a0)
     move.l  #AppearanceScript_LinkedFormationController_01, LfExit_AnimScript(a0)
@@ -575,18 +575,18 @@ LinkedFormation_AnimatedCarrier_TrySpawnAppearanceExit_Return:
     rts
 LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_Alternate
+    bne.s  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_Alternate
     move.w  #Lf_PairTileBase, recTileAttributes(a5)
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center16x16, recSingleSpriteXOffset(a5)
-    bra.w  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_ApplyOrientation
+    bra.s  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_ApplyOrientation
 LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_Alternate:
     move.w  #Lf_PairAltTileBase, recTileAttributes(a5)
     move.w  #SingleSprite_Size32x32, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center32x32, recSingleSpriteXOffset(a5)
 LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_ApplyOrientation:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_Return
+    bne.s  LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_Return
     ori.w  #VDP_TilePalette3, recTileAttributes(a5)
 LinkedFormation_AnimatedCarrier_UpdateAlternatingFrameAttributes_Return:
     rts

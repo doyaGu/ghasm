@@ -160,7 +160,7 @@
  */
 CommandSceneHorizontalHazard_Update:
     tst.w  CmdHazard_Phase(a5)
-    bne.w  CommandSceneHorizontalHazard_UpdateHorizontalFacing
+    bne.s  CommandSceneHorizontalHazard_UpdateHorizontalFacing
     addq.w  #0x4, CmdHazard_Phase(a5)
     move.w  #RecControl_RenderPacked|RecControl_ApplyMotionX|RecControl_CullOutsideExtendedBounds|RecControl_CameraLinked|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
     move.l  #CommandSceneHorizontalHazard_Frame, recMappingFrame(a5)
@@ -173,7 +173,7 @@ CommandSceneHorizontalHazard_Update:
     jsr  SoundCommandQueue_Enqueue.l
 CommandSceneHorizontalHazard_UpdateHorizontalFacing:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  CommandSceneHorizontalHazard_ClearHorizontalFacing
+    bne.s  CommandSceneHorizontalHazard_ClearHorizontalFacing
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 CommandSceneHorizontalHazard_ClearHorizontalFacing:
@@ -195,7 +195,7 @@ CommandScene_SpawnSevenScrollBands:
     moveq  #6, d7
 ScrollBandBurstController_InitializeNextBand:
     jsr  FindFreeRecord_D400.l
-    bne.w  ScrollBandBurstController_ReturnAfterBandSpawn
+    bne.s  ScrollBandBurstController_ReturnAfterBandSpawn
     move.w  #ObjectSelector_ScrollBandBurstController, recType(a0)
     move.w  d1, recScreenX(a0)
     move.w  d2, recScreenY(a0)
@@ -220,7 +220,7 @@ ScrollBandBurstController_DmaDestinations:
  */
 ScrollBandBurstController_Update:
     tst.w  recVitality(a5)
-    bpl.w  ScrollBandBurstController_CheckVerticalVisibility
+    bpl.s  ScrollBandBurstController_CheckVerticalVisibility
     move.l  #0x7000, d0 /* 7,000 pts (BCD) */
     jsr  AwardScore.l
     move.w  #ObjectSelector_ScriptedRandomBurstEmitter, recType(a5)
@@ -230,16 +230,16 @@ ScrollBandBurstController_Update:
     bra.w  ScrollBandBurstController_WriteTwoScrollRows
 ScrollBandBurstController_CheckVerticalVisibility:
     tst.w  recScreenY(a5)
-    bpl.w  ScrollBandBurstController_EnableCollisionWithinVerticalWindow
+    bpl.s  ScrollBandBurstController_EnableCollisionWithinVerticalWindow
 ScrollBandBurstController_DisableCollisionBeforeY90:
     clr.b  recCollisionMembership(a5)
-    bra.w  ScrollBandBurstController_DispatchLifecyclePhase
+    bra.s  ScrollBandBurstController_DispatchLifecyclePhase
 ScrollBandBurstController_EnableCollisionWithinVerticalWindow:
     cmpi.w  #0x90, recScreenY(a5)
-    bmi.w  ScrollBandBurstController_DisableCollisionBeforeY90
+    bmi.s  ScrollBandBurstController_DisableCollisionBeforeY90
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     cmpi.w  #0x170, recScreenY(a5)
-    bmi.w  ScrollBandBurstController_DispatchLifecyclePhase
+    bmi.s  ScrollBandBurstController_DispatchLifecyclePhase
     bset  #RecControl_RetireBit, recRenderState(a5)
     rts
 ScrollBandBurstController_DispatchLifecyclePhase:
@@ -269,7 +269,7 @@ ScrollBandBurstController_TimerByRank:
 
 ScrollBandBurstController_SpawnDescendingBurst:
     tst.w  ScrollBandBurstController_SpawnTimer(a5)
-    bmi.w  ScrollBandBurstController_SpawnBurstWhenAtBottom
+    bmi.s  ScrollBandBurstController_SpawnBurstWhenAtBottom
     subq.w  #0x1, ScrollBandBurstController_SpawnTimer(a5)
     rts
 ScrollBandBurstController_SpawnBurstWhenAtBottom:
@@ -284,7 +284,7 @@ ScrollBandBurstController_SpawnBurstWhenAtBottom:
     moveq  #9, d7
 ScrollBandBurstController_SpawnBurstRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  ScrollBandBurstController_ReturnAfterBurstCheck
+    bne.s  ScrollBandBurstController_ReturnAfterBurstCheck
     move.w  #ObjectSelector_LifetimeEffect, recType(a0)
     move.w  #0x4, LifetimeEffect_LifecyclePhase(a0)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_CullOutsideExtendedBounds|RecControl_CameraLinked, recRenderState(a0)
@@ -324,11 +324,11 @@ ScrollBandBurstController_WriteTwoScrollRows:
  */
 HeavyBodyController_Update:
     cmpi.w  #0x80, recScreenX(a5)
-    bmi.w  CommandScene_MarkRetired
+    bmi.s  CommandScene_MarkRetired
     tst.w  recVitality(a5)
-    bmi.w  HeavyBodyController_HandleDefeat
+    bmi.s  HeavyBodyController_HandleDefeat
     tst.w  HeavyBodyController_LifecyclePhase(a5)
-    bne.w  HeavyBodyController_ReturnAfterInitialization
+    bne.s  HeavyBodyController_ReturnAfterInitialization
     addq.w  #0x4, HeavyBodyController_LifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled|RecControl_CameraLinked, recRenderState(a5)
     move.w  #0x001|VDP_TilePalette2, recTileAttributes(a5)
@@ -353,7 +353,7 @@ HeavyBodyController_HandleDefeat:
     clr.w  HeavyBodyController_LifecyclePhase(a5)
     clr.b  recCollisionMembership(a5)
     cmpi.w  #ObjectSelector_HeavyBodyDifficultyDrop, d0
-    beq.w  HeavyBodyController_SpawnDifficultyVariant
+    beq.s  HeavyBodyController_SpawnDifficultyVariant
     jmp  SpawnRisingPickupByRandomBits.l
 HeavyBodyController_SpawnDifficultyVariant:
     move.w  DifficultySetting.w, d0
@@ -375,17 +375,17 @@ HeavyBodyController_DropVariantByDifficulty:
  */
 DescendingHeavyBodyController_Update:
     cmpi.w  #0x88, recScreenX(a5)
-    bmi.w  CommandScene_MarkRetired
+    bmi.s  CommandScene_MarkRetired
     tst.w  DescHeavy_Complete(a5)
-    beq.w  DescendingHeavyBodyController_ContinueDescent
+    beq.s  DescendingHeavyBodyController_ContinueDescent
     tst.w  recVitality(a5)
     bmi.w  DescendingHeavyBodyController_SpawnDefeatDebris
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  DescendingHeavyBodyController_ContinueDescent
+    beq.s  DescendingHeavyBodyController_ContinueDescent
     move.w  #0x2, ScreenShakeXCountdown.w
 DescendingHeavyBodyController_ContinueDescent:
     tst.w  DescHeavy_Phase(a5)
-    bne.w  DescendingHeavyBodyController_DescendTowardTarget
+    bne.s  DescendingHeavyBodyController_DescendTowardTarget
     addq.w  #0x4, DescHeavy_Phase(a5)
     move.w  #RecControl_RenderPacked|RecControl_CameraLinked, recRenderState(a5)
     clr.w  recTileAttributes(a5)
@@ -401,11 +401,11 @@ DescendingHeavyBodyController_ContinueDescent:
     move.w  #0x80, recScreenY(a5)
 DescendingHeavyBodyController_DescendTowardTarget:
     tst.w  DescHeavy_Complete(a5)
-    bne.w  CommandScene_Return
+    bne.s  CommandScene_Return
     addq.w  #0x6, recScreenY(a5)
     move.w  recScreenY(a5), d0
     cmp.w  DescendingHeavyBodyController_TargetScreenY(a5), d0
-    bmi.w  CommandScene_Return
+    bmi.s  CommandScene_Return
     move.w  DescendingHeavyBodyController_TargetScreenY(a5), recScreenY(a5)
     addq.w  #0x1, DescHeavy_Complete(a5)
     move.w  #0x10, ScreenShakeXCountdown.w
@@ -427,7 +427,7 @@ DescendingHeavyBodyController_SpawnDefeatDebris:
     moveq  #4, d7
 DescendingHeavyBodyController_SpawnDebrisRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  DescendingHeavyBodyController_FinishDefeatBurst
+    bne.s  DescendingHeavyBodyController_FinishDefeatBurst
     move.w  #ObjectSelector_HeavyBodyDebris, recType(a0)
     move.w  #RecControl_RenderMovingCamera, recRenderState(a0)
     move.w  #0x001|VDP_TilePalette3, recTileAttributes(a0)
@@ -475,9 +475,9 @@ DefeatFragmentEmitter_Update:
     subq.w  #0x1, DefeatFragmentEmitter_SpawnTimer(a5)
     bmi.w  CommandScene_MarkRetired
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  DefeatFragmentEmitter_ReturnAfterSpawnAttempt
+    bne.s  DefeatFragmentEmitter_ReturnAfterSpawnAttempt
     jsr  FindFreeRecord_D400.l
-    bne.w  DefeatFragmentEmitter_ReturnAfterSpawnAttempt
+    bne.s  DefeatFragmentEmitter_ReturnAfterSpawnAttempt
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Short, AppearanceRecord_ScriptCursor(a0)
     move.w  SceneFrameCounter.w, d0
@@ -487,7 +487,7 @@ DefeatFragmentEmitter_Update:
     move.b  RandomState.w, d1
     andi.w  #0x1, d1
     tst.w  RandomState.w
-    bpl.w  DefeatFragmentEmitter_StoreHorizontalDrift
+    bpl.s  DefeatFragmentEmitter_StoreHorizontalDrift
     neg.w  d1
 DefeatFragmentEmitter_StoreHorizontalDrift:
     move.w  d1, recMotionX(a0)
@@ -534,7 +534,7 @@ FourRecordOrbitController_LifecyclePhaseTable:
 FourRecordOrbitController_InitializeRecords:
     move.w  #FourOrbit_PhaseReenter, FourOrbit_Phase(a5)
     cmpi.w  #0x10, StageSelectionOffset.w
-    beq.w  FourRecordOrbitController_SelectEntryPhase
+    beq.s  FourRecordOrbitController_SelectEntryPhase
     move.w  #FourOrbit_PhaseAscend, FourOrbit_Phase(a5)
 FourRecordOrbitController_SelectEntryPhase:
     /* Retain center position, phase timer and all unrelated private fields. */
@@ -559,7 +559,7 @@ FourRecordOrbitController_AscendAndSpawn:
     bsr.w  FourRecordOrbitController_ChaseRadiusAndPlaceFour
     subq.w  #0x1, recScreenY(a5)
     cmpi.w  #FourOrbit_CenterY, recScreenY(a5)
-    bpl.w  FourRecordOrbitController_ContinuePhaseUpdate
+    bpl.s  FourRecordOrbitController_ContinuePhaseUpdate
     addq.w  #0x4, FourOrbit_Phase(a5)
     move.w  #FourOrbit_AscendTimer, FourRecordOrbitController_PhaseTimer(a5)
 FourRecordOrbitController_ContinuePhaseUpdate:
@@ -569,7 +569,7 @@ FourRecordOrbitController_AdvanceOrbit:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     bsr.w  FourRecordOrbitController_ChaseRadiusAndPlaceFour
     subq.w  #0x1, FourRecordOrbitController_PhaseTimer(a5)
-    bpl.w  FourRecordOrbitController_ContinuePhaseUpdate
+    bpl.s  FourRecordOrbitController_ContinuePhaseUpdate
     addq.w  #0x4, FourOrbit_Phase(a5)
     move.w  #FourOrbit_OrbitRadius, FourRecordOrbitController_TargetFormationRadius(a5)
     rts
@@ -577,14 +577,14 @@ FourRecordOrbitController_AnimateAndAscend:
     bsr.w  FourRecordOrbitController_TryFourAppearancesEveryEighthFrame
     move.w  SceneFrameCounter.w, d0
     andi.w  #FourOrbit_AnimSfxMask, d0
-    bne.w  FourRecordOrbitController_ContinueAnimationSoundCadence
+    bne.s  FourRecordOrbitController_ContinueAnimationSoundCadence
     move.b  #0xc3, d0
     jsr  SoundCommandQueue_Enqueue.l
 FourRecordOrbitController_ContinueAnimationSoundCadence:
     bsr.w  FourRecordOrbitController_LoadFrameByCounter
     subq.w  #0x1, recScreenY(a5)
     cmpi.w  #FourOrbit_AnimY, recScreenY(a5)
-    bpl.w  FourRecordOrbitController_ContinuePhaseUpdate
+    bpl.s  FourRecordOrbitController_ContinuePhaseUpdate
     addq.w  #0x4, FourOrbit_Phase(a5)
     move.w  #FourOrbit_AnimTimer, FourRecordOrbitController_PhaseTimer(a5)
     rts
@@ -592,7 +592,7 @@ FourRecordOrbitController_ScrollAndSpawn:
     bsr.w  FourRecordOrbitController_LoadFrameByCounter
     bsr.w  FourRecordOrbitController_ArmOverlayAndSpawnBounce
     subq.w  #0x1, FourRecordOrbitController_PhaseTimer(a5)
-    bpl.w  FourRecordOrbitController_ContinuePhaseUpdate
+    bpl.s  FourRecordOrbitController_ContinuePhaseUpdate
     addq.w  #0x4, FourOrbit_Phase(a5)
     addq.w  #0x2, FourOrbit_ScrollPhase.w
     move.w  #FourOrbit_ScrollHold, FourRecordOrbitController_PhaseTimer(a5)
@@ -609,7 +609,7 @@ FourRecordOrbitController_DescendAfterScroll:
     bsr.w  FourRecordOrbitController_TryFourAppearancesEveryEighthFrame
     move.w  SceneFrameCounter.w, d0
     andi.w  #FourOrbit_DescSfxMask, d0
-    bne.w  FourRecordOrbitController_ContinueDescentSoundCadence
+    bne.s  FourRecordOrbitController_ContinueDescentSoundCadence
     move.b  #0xb5, d0
     jsr  SoundCommandQueue_Enqueue.l
 FourRecordOrbitController_ContinueDescentSoundCadence:
@@ -624,7 +624,7 @@ FourRecordOrbitController_SignalCompletion:
     bsr.w  FourRecordOrbitController_TryFourAppearancesEveryEighthFrame
     move.w  SceneFrameCounter.w, d0
     andi.w  #FourOrbit_DescSfxMask, d0
-    bne.w  FourRecordOrbitController_ContinueCompletionSoundCadence
+    bne.s  FourRecordOrbitController_ContinueCompletionSoundCadence
     move.b  #0xb5, d0
     jsr  SoundCommandQueue_Enqueue.l
 FourRecordOrbitController_ContinueCompletionSoundCadence:
@@ -651,7 +651,7 @@ FourRecordOrbitController_ReenterFromAnchor:
     subi.w  #0x10, recScreenY(a5)
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     move.w  #FourOrbit_ReentryRadius, FourRecordOrbitController_TargetFormationRadius(a5)
-    bra.w  FourRecordOrbitController_ChaseRadiusAndPlaceFour
+    bra.s  FourRecordOrbitController_ChaseRadiusAndPlaceFour
 FourRecordOrbitController_LoadFrameByCounter:
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
     move.w  SceneFrameCounter.w, d0
@@ -666,10 +666,10 @@ FourRecordOrbitController_LoadFrameByCounter:
 FourRecordOrbitController_ChaseRadiusAndPlaceFour:
     move.w  FourRecordOrbitController_FormationRadius(a5), d0
     cmp.w  FourRecordOrbitController_TargetFormationRadius(a5), d0
-    beq.w  FourRecordOrbitController_PlaceFormationRecords
-    bpl.w  FourRecordOrbitController_DecreaseFormationRadius
+    beq.s  FourRecordOrbitController_PlaceFormationRecords
+    bpl.s  FourRecordOrbitController_DecreaseFormationRadius
     addi.l  #FourOrbit_RadiusStep, FourRecordOrbitController_FormationRadius(a5)
-    bra.w  FourRecordOrbitController_PlaceFormationRecords
+    bra.s  FourRecordOrbitController_PlaceFormationRecords
 FourRecordOrbitController_DecreaseFormationRadius:
     subi.l  #FourOrbit_RadiusStep, FourRecordOrbitController_FormationRadius(a5)
 FourRecordOrbitController_PlaceFormationRecords:
@@ -722,14 +722,14 @@ FourRecordOrbitController_ArmOverlayAndSpawnBounce:
  */
 OrbitBounceEffect_Update:
     tst.w  OrbitBounceEffect_BounceCount(a5)
-    beq.w  OrbitBounceEffect_IntegrateMotion
+    beq.s  OrbitBounceEffect_IntegrateMotion
     addi.l  #OrbitBounceEffect_GravityStep, recMotionY(a5)
 OrbitBounceEffect_IntegrateMotion:
     jsr  ScriptedAppearance_Update.l
     tst.w  recMotionY(a5)
-    bmi.w  OrbitBounceEffect_ReturnAfterMotionUpdate
+    bmi.s  OrbitBounceEffect_ReturnAfterMotionUpdate
     cmpi.w  #OrbitBounceEffect_FloorY, recScreenY(a5)
-    bmi.w  OrbitBounceEffect_ReturnAfterMotionUpdate
+    bmi.s  OrbitBounceEffect_ReturnAfterMotionUpdate
     addq.w  #0x1, OrbitBounceEffect_BounceCount(a5)
     move.b  RandomState_Byte1.w, d0
     andi.w  #0x7, d0
@@ -746,16 +746,16 @@ OrbitBounceEffect_ReturnAfterMotionUpdate:
 FourRecordOrbitController_TryFourAppearancesEveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #FourOrbit_SpawnMask, d0
-    bne.w  FourRecordOrbitController_ReturnAfterAppearanceBirth
+    bne.s  FourRecordOrbitController_ReturnAfterAppearanceBirth
     movea.w  #FourOrbit_FormRecs, a1
-    bsr.w  FourRecordOrbitController_TryAppearanceAtNextSatellite
-    bsr.w  FourRecordOrbitController_TryAppearanceAtNextSatellite
+    bsr.s  FourRecordOrbitController_TryAppearanceAtNextSatellite
+    bsr.s  FourRecordOrbitController_TryAppearanceAtNextSatellite
     bsr.w  FourRecordOrbitController_TryAppearanceAtNextSatellite
 /* The third BSR returns here, so a fourth attempt falls through with current A1. */
 FourRecordOrbitController_TryAppearanceAtNextSatellite:
     jsr  Random_Next.l
     jsr  FindFreeRecord_D400.l
-    bne.w  FourRecordOrbitController_ReturnAfterAppearanceBirth
+    bne.s  FourRecordOrbitController_ReturnAfterAppearanceBirth
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_FontSparkleLoop, AppearanceRecord_ScriptCursor(a0)
     move.w  RandomState.w, d0
@@ -782,14 +782,14 @@ FourRecordOrbitController_ReturnAfterAppearanceBirth:
  */
 RankTimedShooterController_Update:
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  RankTimedShooterController_InitializeFiringCycle
+    bpl.s  RankTimedShooterController_InitializeFiringCycle
     bset  #RecControl_RetireBit, recRenderState(a5)
     rts
 RankTimedShooterController_InitializeFiringCycle:
     tst.w  recVitality(a5)
     bmi.w  RankTimedShooterController_HandleDefeat
     tst.w  RankShoot_Phase(a5)
-    bne.w  RankTimedShooterController_ActiveFiringCycle
+    bne.s  RankTimedShooterController_ActiveFiringCycle
     addq.w  #0x4, RankShoot_Phase(a5)
     move.w  #0x1, RankTimedShooterController_RecoveryCountdown(a5)
     move.b  #0x80, recRenderPriorityBucket(a5)
@@ -798,20 +798,20 @@ RankTimedShooterController_InitializeFiringCycle:
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
     move.w  #0xfffe, RankTimedShooterController_SpawnOffset(a5)
     cmpi.w  #ObjectSelector_RankTimedShooterController, recType(a5)
-    beq.w  RankTimedShooterController_ContinueInitialization
+    beq.s  RankTimedShooterController_ContinueInitialization
     bset  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
     move.w  #0x4, RankTimedShooterController_SpawnOffset(a5)
 RankTimedShooterController_ContinueInitialization:
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-16, 16, -16, 16), recPrimaryBoundsLocalTop(a5)
     move.w  #0x78, recVitality(a5)
-    bsr.w  RankTimedShooterController_RollTimerByRank
+    bsr.s  RankTimedShooterController_RollTimerByRank
 RankTimedShooterController_ActiveFiringCycle:
     cmpi.w  #0x1d0, recScreenX(a5)
     bpl.w  RankTimedShooterController_ReturnAfterFiringCycle
     subq.w  #0x1, RankTimedShooterController_RecoveryCountdown(a5)
-    bmi.w  RankTimedShooterController_AimAndFire
-    beq.w  RankTimedShooterController_RestoreIdleMapping
+    bmi.s  RankTimedShooterController_AimAndFire
+    beq.s  RankTimedShooterController_RestoreIdleMapping
     rts
 RankTimedShooterController_RestoreIdleMapping:
     move.l  #RankTimedShooter_IdleAnimation, recMappingFrame(a5)
@@ -823,17 +823,17 @@ RankTimedShooterController_AimAndFire:
     moveq  #64, d7
     move.w  recScreenX(a0), d0
     cmp.w  recScreenX(a5), d0
-    bmi.w  RankTimedShooterController_PrepareProjectileLaunch
+    bmi.s  RankTimedShooterController_PrepareProjectileLaunch
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     moveq  #16, d6
     moveq  #0, d7
 RankTimedShooterController_PrepareProjectileLaunch:
     subq.w  #0x1, RankShoot_SpawnTimer(a5)
-    bpl.w  RankTimedShooterController_ReturnAfterFiringCycle
+    bpl.s  RankTimedShooterController_ReturnAfterFiringCycle
     move.w  #ObjectSelector_BouncingOrbAttack, d4
     move.w  RankTimedShooterController_SpawnOffset(a5), d5
     jsr  SpawnRecordFromCE00AtOffset.l
-    bne.w  RankTimedShooterController_ReturnAfterFiringCycle
+    bne.s  RankTimedShooterController_ReturnAfterFiringCycle
     move.l  #RankTimedShooter_FiringAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
     move.w  #0x10, RankTimedShooterController_RecoveryCountdown(a5)
@@ -871,9 +871,9 @@ RankTimedShooterController_ReturnAfterFiringCycle:
  */
 CommandSpawnList_Apply:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.w  CommandSpawnList_Apply_ReturnAfterList
+    bne.s  CommandSpawnList_Apply_ReturnAfterList
     move.w  (a1)+, d0
-    bmi.w  CommandSpawnList_Apply_ReturnAfterList
+    bmi.s  CommandSpawnList_Apply_ReturnAfterList
     move.w  d0, recType(a0)
     move.w  (a1)+, recScreenX(a0)
     move.w  (a1)+, recScreenY(a0)

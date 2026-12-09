@@ -47,7 +47,6 @@
 MapCollision_QueryPointPreserveCoordinates:
     movem.l  d0-d1/a0, -(a7)
     jsr  MapCollision_QueryPoint(pc)
-    nop
     movem.l  (a7)+, d0-d1/a0
     rts
 /*
@@ -76,7 +75,7 @@ MapCollision_ReadCell:
     lea.l  SceneMap_CollisionAttributes.l, a0 /* collision type by tile index */
     clr.w  d2
     move.b  (a0, d0.w), d2
-    beq.w  MapCollision_QueryPointReturn
+    beq.s  MapCollision_QueryPointReturn
     lsr.w  #0x6, d1
     and.w  d2, d1
     andi.w  #0x60, d1
@@ -106,7 +105,6 @@ MapCollision_FlipTransformTable:
 MapCollision_Query16x16PointPreserveCoordinates:
     movem.l  d0-d1/a0, -(a7)
     jsr  MapCollision_Query16x16Point(pc)
-    nop
     movem.l  (a7)+, d0-d1/a0
     rts
 MapCollision_Query16x16Point:
@@ -135,18 +133,18 @@ MapCollision_Query16x16Point:
  */
 MapCollision_QueryPreserve_Keep20Plus:
     bsr.w  MapCollision_QueryPointPreserveCoordinates
-    beq.w  MapCollision_PreserveKeep20PlusReturn
+    beq.s  MapCollision_PreserveKeep20PlusReturn
     cmpi.w  #0x1F, d2
-    bhi.w  MapCollision_PreserveKeep20PlusReturn
+    bhi.s  MapCollision_PreserveKeep20PlusReturn
     clr.w  d2
 MapCollision_PreserveKeep20PlusReturn:
     rts
 
 MapCollision_Query_Keep20Plus:
     bsr.w  MapCollision_QueryPoint
-    beq.w  MapCollision_Keep20PlusReturn
+    beq.s  MapCollision_Keep20PlusReturn
     cmpi.w  #0x1F, d2
-    bhi.w  MapCollision_Keep20PlusReturn
+    bhi.s  MapCollision_Keep20PlusReturn
     clr.w  d2
 MapCollision_Keep20PlusReturn:
     rts
@@ -160,9 +158,9 @@ MapCollision_Keep20PlusReturn:
 MapCollision_QueryPreserve_Keep20To37:
     bsr.w  MapCollision_QueryPointPreserveCoordinates
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_PreserveKeep20To37Reject
+    bcs.s  MapCollision_PreserveKeep20To37Reject
     cmpi.w  #0x38, d2
-    bcs.w  MapCollision_PreserveKeep20To37Return
+    bcs.s  MapCollision_PreserveKeep20To37Return
 MapCollision_PreserveKeep20To37Reject:
     clr.w  d2
 MapCollision_PreserveKeep20To37Return:
@@ -171,9 +169,9 @@ MapCollision_PreserveKeep20To37Return:
 MapCollision_Query_Keep20To37:
     bsr.w  MapCollision_QueryPoint
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_Keep20To37Reject
+    bcs.s  MapCollision_Keep20To37Reject
     cmpi.w  #0x38, d2
-    bcs.w  MapCollision_Keep20To37Return
+    bcs.s  MapCollision_Keep20To37Return
 MapCollision_Keep20To37Reject:
     clr.w  d2
 MapCollision_Keep20To37Return:
@@ -188,9 +186,9 @@ MapCollision_Keep20To37Return:
 MapCollision_QueryPreserve_Keep28To2F:
     bsr.w  MapCollision_QueryPointPreserveCoordinates
     cmpi.w  #0x28, d2
-    bcs.w  MapCollision_PreserveKeep28To2FReject
+    bcs.s  MapCollision_PreserveKeep28To2FReject
     cmpi.w  #0x30, d2
-    bcs.w  MapCollision_PreserveKeep28To2FReturn
+    bcs.s  MapCollision_PreserveKeep28To2FReturn
 MapCollision_PreserveKeep28To2FReject:
     clr.w  d2
 MapCollision_PreserveKeep28To2FReturn:
@@ -199,9 +197,9 @@ MapCollision_PreserveKeep28To2FReturn:
 MapCollision_Query_Keep28To2F:
     bsr.w  MapCollision_QueryPoint
     cmpi.w  #0x28, d2
-    bcs.w  MapCollision_Keep28To2FReject
+    bcs.s  MapCollision_Keep28To2FReject
     cmpi.w  #0x30, d2
-    bcs.w  MapCollision_Keep28To2FReturn
+    bcs.s  MapCollision_Keep28To2FReturn
 MapCollision_Keep28To2FReject:
     clr.w  d2
 MapCollision_Keep28To2FReturn:
@@ -210,18 +208,18 @@ MapCollision_Keep28To2FReturn:
 /* Unrooted filter pair: retain nonzero types below $20. */
 MapCollision_QueryPreserve_Keep01To1F:
     bsr.w  MapCollision_QueryPointPreserveCoordinates
-    beq.w  MapCollision_PreserveKeep01To1FReturn
+    beq.s  MapCollision_PreserveKeep01To1FReturn
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_PreserveKeep01To1FReturn
+    bcs.s  MapCollision_PreserveKeep01To1FReturn
     clr.w  d2
 MapCollision_PreserveKeep01To1FReturn:
     rts
 
 MapCollision_Query_Keep01To1F:
     bsr.w  MapCollision_QueryPoint
-    beq.w  MapCollision_Keep01To1FReturn
+    beq.s  MapCollision_Keep01To1FReturn
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_Keep01To1FReturn
+    bcs.s  MapCollision_Keep01To1FReturn
     clr.w  d2
 MapCollision_Keep01To1FReturn:
     rts
@@ -234,11 +232,11 @@ MapCollision_Keep01To1FReturn:
  */
 MapCollision_QueryPreserve_KeepLowBit2Clear:
     bsr.w  MapCollision_QueryPointPreserveCoordinates
-    beq.w  MapCollision_PreserveLowBit2ClearReturn
+    beq.s  MapCollision_PreserveLowBit2ClearReturn
     btst  #0x2, d2
-    bne.w  MapCollision_PreserveLowBit2ClearReject
+    bne.s  MapCollision_PreserveLowBit2ClearReject
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_PreserveLowBit2ClearReturn
+    bcs.s  MapCollision_PreserveLowBit2ClearReturn
 MapCollision_PreserveLowBit2ClearReject:
     clr.w  d2
 MapCollision_PreserveLowBit2ClearReturn:
@@ -246,11 +244,11 @@ MapCollision_PreserveLowBit2ClearReturn:
 
 MapCollision_Query_KeepLowBit2Clear:
     bsr.w  MapCollision_QueryPoint
-    beq.w  MapCollision_LowBit2ClearReturn
+    beq.s  MapCollision_LowBit2ClearReturn
     btst  #0x2, d2
-    bne.w  MapCollision_LowBit2ClearReject
+    bne.s  MapCollision_LowBit2ClearReject
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_LowBit2ClearReturn
+    bcs.s  MapCollision_LowBit2ClearReturn
 MapCollision_LowBit2ClearReject:
     clr.w  d2
 MapCollision_LowBit2ClearReturn:
@@ -265,9 +263,9 @@ MapCollision_LowBit2ClearReturn:
 MapCollision_QueryPreserve_KeepLowBit2Set:
     bsr.w  MapCollision_QueryPointPreserveCoordinates
     btst  #0x2, d2
-    beq.w  MapCollision_PreserveLowBit2SetReject
+    beq.s  MapCollision_PreserveLowBit2SetReject
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_PreserveLowBit2SetReturn
+    bcs.s  MapCollision_PreserveLowBit2SetReturn
 MapCollision_PreserveLowBit2SetReject:
     clr.w  d2
 MapCollision_PreserveLowBit2SetReturn:
@@ -276,9 +274,9 @@ MapCollision_PreserveLowBit2SetReturn:
 MapCollision_Query_KeepLowBit2Set:
     bsr.w  MapCollision_QueryPoint
     btst  #0x2, d2
-    beq.w  MapCollision_LowBit2SetReject
+    beq.s  MapCollision_LowBit2SetReject
     cmpi.w  #0x20, d2
-    bcs.w  MapCollision_LowBit2SetReturn
+    bcs.s  MapCollision_LowBit2SetReturn
 MapCollision_LowBit2SetReject:
     clr.w  d2
 MapCollision_LowBit2SetReturn:
@@ -292,7 +290,6 @@ MapCollision_LowBit2SetReturn:
 MapCollision_TestClassPreserveCoordinateWords:
     movem.w  d0-d1, -(a7)
     jsr  MapCollision_QueryClass(pc)
-    nop
     movem.w  (a7)+, d0-d1
     rts
 /*
@@ -319,7 +316,7 @@ MapCollision_QueryClass:
     lea.l  SceneMap_CollisionAttributes.l, a0
     clr.w  d1
     move.b  (a0, d0.w), d1
-    beq.w  MapCollision_QueryClassReturn
+    beq.s  MapCollision_QueryClassReturn
     move.b  MapCollision_ClassTable(pc, d1.w), d1
 MapCollision_QueryClassReturn:
     rts
@@ -356,13 +353,13 @@ MapCollision_ClassTable:
  */
 MapCollision_ResolveSurfaceOffset:
     subi.w  #0x20, d2
-    bpl.w  MapCollision_SurfaceDispatch
+    bpl.s  MapCollision_SurfaceDispatch
     addi.w  #0x10, d2
-    bmi.w  MapCollision_SurfaceReturn
+    bmi.s  MapCollision_SurfaceReturn
     btst  #0x2, d2
-    bne.w  MapCollision_SurfaceSelectUpperEdge
+    bne.s  MapCollision_SurfaceSelectUpperEdge
     lsr.w  #0x1, d2
-    bcs.w  MapCollision_SurfaceXAlign4
+    bcs.s  MapCollision_SurfaceXAlign4
     add.w  CollisionMapOriginX.w, d0
     andi.w  #0xFFF8, d0
     sub.w  CollisionMapOriginX.w, d0
@@ -375,7 +372,7 @@ MapCollision_SurfaceXAlign4:
     rts
 MapCollision_SurfaceSelectUpperEdge:
     lsr.w  #0x1, d2
-    bcs.w  MapCollision_SurfaceXAlign3
+    bcs.s  MapCollision_SurfaceXAlign3
     add.w  CollisionMapOriginX.w, d0
     andi.w  #0xFFF8, d0
     sub.w  CollisionMapOriginX.w, d0
@@ -445,7 +442,7 @@ MapCollision_SurfaceHandlerTable:
  */
 MapCollision_SurfaceApplyFrameParityY:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.w  MapCollision_SurfaceFrameParityReturn
+    beq.s  MapCollision_SurfaceFrameParityReturn
     addq.w  #0x1, d1
 MapCollision_SurfaceFrameParityReturn:
     rts

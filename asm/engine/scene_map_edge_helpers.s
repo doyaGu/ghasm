@@ -111,7 +111,7 @@ SceneMap_ExpandForegroundWideRowByVerticalDirection:
     move.w  MapCamera_PlaneA_Y.w, d1
     subi.w  #SceneEdge_LeftMargin, d0
     tst.w  MapCamera_PlaneA_VelocityY.w
-    bmi.w  SceneMap_ExpandForegroundWideTopEdge
+    bmi.s  SceneMap_ExpandForegroundWideTopEdge
     addi.w  #SceneEdge_ForegroundBottomExpansion, d1
     bra.w  SceneMap_ExpandForegroundWide
 SceneMap_ExpandForegroundWideTopEdge:
@@ -125,7 +125,7 @@ SceneMap_ExpandForegroundShortRowByVerticalDirection:
     move.w  MapCamera_PlaneA_Y.w, d1
     subi.w  #SceneEdge_ShortRowSubtract, d0
     tst.w  MapCamera_PlaneA_VelocityY.w
-    bmi.w  SceneMap_ExpandForegroundShortTopEdge
+    bmi.s  SceneMap_ExpandForegroundShortTopEdge
     addi.w  #SceneEdge_ForegroundBottomExpansion, d1
     bra.w  SceneMap_ExpandForegroundShort
 SceneMap_ExpandForegroundShortTopEdge:
@@ -139,7 +139,7 @@ SceneMap_ExpandForegroundColumnByHorizontalDirection:
     move.w  MapCamera_PlaneA_Y.w, d1
     subi.w  #SceneEdge_ForegroundTopMargin, d1
     tst.w  MapCamera_PlaneA_VelocityX.w
-    bmi.w  SceneMap_ExpandForegroundLeftEdge
+    bmi.s  SceneMap_ExpandForegroundLeftEdge
     addi.w  #SceneEdge_RightMargin, d0
     bra.w  SceneMap_ExpandForegroundColumn
 SceneMap_ExpandForegroundLeftEdge:
@@ -166,7 +166,7 @@ SceneMap_ExpandBackgroundColumnByHorizontalDirection:
     move.w  MapCamera_PlaneB_X.w, d0
     move.w  MapCamera_PlaneB_Y.w, d1
     tst.w  MapCamera_PlaneB_VelocityX.w
-    bmi.w  SceneMap_ExpandBackgroundLeftEdge
+    bmi.s  SceneMap_ExpandBackgroundLeftEdge
     addi.w  #SceneEdge_RightMargin, d0
     bra.w  SceneMap_ExpandBackgroundColumn
 SceneMap_ExpandBackgroundLeftEdge:
@@ -210,7 +210,7 @@ SceneMap_QueueForegroundColumnByHorizontalDirection:
     move.w  MapCamera_PlaneA_Y.w, d1
     subi.w  #SceneEdge_ForegroundTopMargin, d1
     tst.w  MapCamera_PlaneA_VelocityX.w
-    bmi.w  SceneMap_QueueForegroundLeftEdge
+    bmi.s  SceneMap_QueueForegroundLeftEdge
     addi.w  #SceneEdge_RightMargin, d0
     bra.w  SceneMap_QueueForegroundColumnUpload
 SceneMap_QueueForegroundLeftEdge:
@@ -236,7 +236,7 @@ SceneMap_QueueBackgroundColumnByHorizontalDirection:
     move.w  MapCamera_PlaneB_X.w, d0
     move.w  MapCamera_PlaneB_Y.w, d1
     tst.w  MapCamera_PlaneB_VelocityX.w
-    bmi.w  SceneMap_QueueBackgroundLeftEdge
+    bmi.s  SceneMap_QueueBackgroundLeftEdge
     addi.w  #SceneEdge_RightMargin, d0
     bra.w  SceneMap_QueueBackgroundColumnUpload
 SceneMap_QueueBackgroundLeftEdge:

@@ -125,7 +125,7 @@
  */
 SelectionScreenP1Display_Dispatch:
     move.w  SelectionDisplay_LifecyclePhase(a5), d0
-    bne.w  SelectionScreenP1Display_Update
+    bne.s  SelectionScreenP1Display_Update
 /*
  * Hardware-biased coordinates $A0,$140 place the large P1 figure at the
  * lower-left of the visible 320x224 Player Select screen.
@@ -141,14 +141,14 @@ SelectionScreenP1Display_Dispatch:
     rts
 SelectionScreenP1Display_Update:
     move.w  SelectionDisplay_RequestedMode(a5), d0
-    beq.w  SelectionScreenP1Display_UseActiveMode
+    beq.s  SelectionScreenP1Display_UseActiveMode
     clr.w  SelectionDisplay_RequestedMode(a5)
     move.w  d0, SelectionDisplay_ActiveMode(a5)
     clr.w  SelectionDisplay_ModePhase(a5)
-    bra.w  SelectionScreenP1Display_DispatchMode
+    bra.s  SelectionScreenP1Display_DispatchMode
 SelectionScreenP1Display_UseActiveMode:
     move.w  SelectionDisplay_ActiveMode(a5), d0
-    bne.w  SelectionScreenP1Display_DispatchMode
+    bne.s  SelectionScreenP1Display_DispatchMode
 SelectionScreenP1Display_Return:
     rts
 SelectionScreenP1Display_DispatchMode:
@@ -198,7 +198,7 @@ SelectionScreenP1Display_TextGatedDisplay_WaitForTextCompletion:
  * prompt/release countdown does not gate the return to mode 4.
  */
     tst.l  FrontEndTextRequestAndActive.w
-    bne.w  SelectionScreenP1Display_TextGatedDisplay_Return
+    bne.s  SelectionScreenP1Display_TextGatedDisplay_Return
     move.w  #SelectionP1Mode_Default, SelectionDisplay_RequestedMode(a5)
 SelectionScreenP1Display_TextGatedDisplay_Return:
     rts
@@ -248,7 +248,7 @@ SelectionScreenP1Display_StaticAlternateDisplay_Idle:
  */
 SelectionScreenP2Display_Dispatch:
     move.w  SelectionDisplay_LifecyclePhase(a5), d0
-    bne.w  SelectionScreenP2Display_Update
+    bne.s  SelectionScreenP2Display_Update
 /*
  * Hardware-biased coordinates $1A0,$14C place the smaller P2 figure at the
  * lower-right of the same screen.
@@ -264,14 +264,14 @@ SelectionScreenP2Display_Dispatch:
     rts
 SelectionScreenP2Display_Update:
     move.w  SelectionDisplay_RequestedMode(a5), d0
-    beq.w  SelectionScreenP2Display_UseActiveMode
+    beq.s  SelectionScreenP2Display_UseActiveMode
     clr.w  SelectionDisplay_RequestedMode(a5)
     move.w  d0, SelectionDisplay_ActiveMode(a5)
     clr.w  SelectionDisplay_ModePhase(a5)
-    bra.w  SelectionScreenP2Display_DispatchMode
+    bra.s  SelectionScreenP2Display_DispatchMode
 SelectionScreenP2Display_UseActiveMode:
     move.w  SelectionDisplay_ActiveMode(a5), d0
-    bne.w  SelectionScreenP2Display_DispatchMode
+    bne.s  SelectionScreenP2Display_DispatchMode
 SelectionScreenP2Display_Return:
     rts
 SelectionScreenP2Display_DispatchMode:
@@ -301,7 +301,7 @@ SelectionScreenP2Display_BlinkCycle_Setup:
     move.w  #SelectionP2_BlinkWait, SelectionScreenP2Display_ModeTimer(a5)
 SelectionScreenP2Display_BlinkCycle_Countdown:
     subq.w  #0x1, SelectionScreenP2Display_ModeTimer(a5)
-    bmi.w  SelectionScreenP2Display_BlinkCycle_ShowBlinkFrame
+    bmi.s  SelectionScreenP2Display_BlinkCycle_ShowBlinkFrame
     rts
 SelectionScreenP2Display_BlinkCycle_ShowBlinkFrame:
     move.w  #SelectionDisplay_ModePhaseActive, SelectionDisplay_ModePhase(a5)
@@ -332,14 +332,14 @@ SelectionScreenP2Display_TextGatedActivation_WaitForTextCompletion:
 /* The same request/active pair gates activation; ignore the release countdown.
  * Activation falls through and consumes the first hold tick in this call. */
     tst.l  FrontEndTextRequestAndActive.w
-    bne.w  SelectionScreenP2Display_TextGatedActivation_Return
+    bne.s  SelectionScreenP2Display_TextGatedActivation_Return
     move.w  #SelectionDisplay_ModePhaseActive, SelectionDisplay_ModePhase(a5)
     move.l  #SelectionScreenP2Display_TextGatedActiveAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
     move.w  #SelectionP2_ActiveHold, SelectionScreenP2Display_ModeTimer(a5)
 SelectionScreenP2Display_TextGatedActivation_HoldActiveDisplay:
     subq.w  #0x1, SelectionScreenP2Display_ModeTimer(a5)
-    bpl.w  SelectionScreenP2Display_TextGatedActivation_Return
+    bpl.s  SelectionScreenP2Display_TextGatedActivation_Return
     move.w  #SelectionP2Mode_Blink, SelectionDisplay_RequestedMode(a5)
 SelectionScreenP2Display_TextGatedActivation_Return:
     rts
@@ -360,7 +360,7 @@ SelectionScreenP2Display_ConfirmDisplay_Setup:
     clr.w  recWordMappingTimer(a5)
 SelectionScreenP2Display_ConfirmDisplay_WaitForAnimationCompletion:
     tst.b  SelectionDisplay_WordTimerLowByte(a5)
-    bpl.w  SelectionScreenP2Display_ConfirmDisplay_ActiveIdle
+    bpl.s  SelectionScreenP2Display_ConfirmDisplay_ActiveIdle
     move.w  #SelectionDisplay_ModePhaseActive, SelectionDisplay_ModePhase(a5)
     move.l  #SharedSelectionAttractP2_ConfirmActiveAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -387,7 +387,7 @@ SelectionScreenP2Display_ConfirmDisplay_ActiveIdle:
  */
 StageSelectMonitor_Dispatch:
     move.w  StageSelectMonitor_LifecyclePhase(a5), d0
-    bne.w  StageSelectMonitor_UpdateMode
+    bne.s  StageSelectMonitor_UpdateMode
 /*
  * First update initializes the packed-sprite record. Bit 7 in field $02 is
  * enabled only by a visible mode handler below.
@@ -405,16 +405,16 @@ StageSelectMonitor_UpdateMode:
  * $4C prevents an animation from being reinitialized every frame.
  */
     move.w  StageSelectMonitor_RequestedMode(a5), d0
-    beq.w  StageSelectMonitor_UseCurrentMode
+    beq.s  StageSelectMonitor_UseCurrentMode
     clr.w  StageSelectMonitor_RequestedMode(a5)
     cmp.w  StageSelectMonitor_ActiveMode(a5), d0
-    beq.w  StageSelectMonitor_DispatchMode
+    beq.s  StageSelectMonitor_DispatchMode
     move.w  d0, StageSelectMonitor_ActiveMode(a5)
     clr.w  StageSelectMonitor_ModePhase(a5)
-    bra.w  StageSelectMonitor_DispatchMode
+    bra.s  StageSelectMonitor_DispatchMode
 StageSelectMonitor_UseCurrentMode:
     move.w  StageSelectMonitor_ActiveMode(a5), d0
-    bne.w  StageSelectMonitor_DispatchMode
+    bne.s  StageSelectMonitor_DispatchMode
 StageSelectMonitor_Return:
     rts
 StageSelectMonitor_DispatchMode:
@@ -443,7 +443,7 @@ StageSelectMonitor_Hide:
  */
 StageSelectMonitor_ShowInactive:
     move.w  StageSelectMonitor_ModePhase(a5), d0
-    bne.w  StageSelectMonitor_InactiveIdle
+    bne.s  StageSelectMonitor_InactiveIdle
     move.w  #StageMonitorPhase_Started, StageSelectMonitor_ModePhase(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     move.l  #StageSelectMonitor_InactiveAnimation, recMappingFrame(a5)
@@ -458,35 +458,35 @@ StageSelectMonitor_InactiveIdle:
  */
 StageSelectMonitor_PlayOneShotTransitionA:
     move.w  StageSelectMonitor_ModePhase(a5), d0
-    bne.w  StageSelectMonitor_WaitForOneShotTransitionA
+    bne.s  StageSelectMonitor_WaitForOneShotTransitionA
     move.w  #StageMonitorPhase_Started, StageSelectMonitor_ModePhase(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     move.l  #StageSelectMonitor_OneShotTransitionAAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 StageSelectMonitor_WaitForOneShotTransitionA:
     tst.b  SelectionDisplay_WordTimerLowByte(a5)
-    bpl.w  StageSelectMonitor_OneShotTransitionAReturn
+    bpl.s  StageSelectMonitor_OneShotTransitionAReturn
     clr.w  StageSelectMonitor_ActiveMode(a5)
 StageSelectMonitor_OneShotTransitionAReturn:
     rts
 
 StageSelectMonitor_PlayOneShotTransitionB:
     move.w  StageSelectMonitor_ModePhase(a5), d0
-    bne.w  StageSelectMonitor_WaitForOneShotTransitionB
+    bne.s  StageSelectMonitor_WaitForOneShotTransitionB
     move.w  #StageMonitorPhase_Started, StageSelectMonitor_ModePhase(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     move.l  #StageSelectMonitor_OneShotTransitionBAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 StageSelectMonitor_WaitForOneShotTransitionB:
     tst.b  SelectionDisplay_WordTimerLowByte(a5)
-    bpl.w  StageSelectMonitor_OneShotTransitionBReturn
+    bpl.s  StageSelectMonitor_OneShotTransitionBReturn
     clr.w  StageSelectMonitor_ActiveMode(a5)
 StageSelectMonitor_OneShotTransitionBReturn:
     rts
 
 StageSelectMonitor_ShowPersistentHighlight:
     move.w  StageSelectMonitor_ModePhase(a5), d0
-    bne.w  StageSelectMonitor_PersistentHighlightIdle
+    bne.s  StageSelectMonitor_PersistentHighlightIdle
     move.w  #StageMonitorPhase_Started, StageSelectMonitor_ModePhase(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     move.l  #StageSelectMonitor_PersistentHighlightAnimation, recMappingFrame(a5)

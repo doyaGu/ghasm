@@ -165,7 +165,7 @@ FlyingBattleshipBoardingEnemy_Update:
     addi.w  #0xa0, d0
     move.b  d0, recRenderPriorityBucket(a5)
     move.w  recVitality(a5), d0
-    bpl.w  FlyingBattleshipBoardingEnemy_CheckLiveContacts
+    bpl.s  FlyingBattleshipBoardingEnemy_CheckLiveContacts
     move.l  #FlyingBattleshipBoardingEnemy_DefeatScore, d0
     jsr  AwardScore.l
     btst  #FbBoard_ThrowDefeatBit, recCollisionPolicy(a5)
@@ -176,34 +176,32 @@ FlyingBattleshipBoardingEnemy_Update:
     jmp  AirborneLaunch_Dispatch.l
 FlyingBattleshipBoardingEnemy_CheckLiveContacts:
     btst  #FbBoard_PlayerHitBit, recCollisionStatus(a5)
-    beq.w  FlyingBattleshipBoardingEnemy_CheckDamageContact
+    beq.s  FlyingBattleshipBoardingEnemy_CheckDamageContact
     bclr  #FbBoard_PlayerHitBit, recCollisionStatus(a5)
     move.w  recCollisionLink42(a5), d0
-    beq.w  FlyingBattleshipBoardingEnemy_CheckDamageContact
+    beq.s  FlyingBattleshipBoardingEnemy_CheckDamageContact
     cmpi.w  #Player1Record, d0
-    beq.w  FlyingBattleshipBoardingEnemy_ResumeAfterPlayerContact
+    beq.s  FlyingBattleshipBoardingEnemy_ResumeAfterPlayerContact
     cmpi.w  #Player2Record, d0
-    bne.w  FlyingBattleshipBoardingEnemy_CheckDamageContact
+    bne.s  FlyingBattleshipBoardingEnemy_CheckDamageContact
     move.l  #FlyingBattleshipBoardingEnemy_DefeatScore, d0
     jsr  AwardScore.l
 FlyingBattleshipBoardingEnemy_ResumeAfterPlayerContact:
     jmp  LandingWalker_Start.l
 FlyingBattleshipBoardingEnemy_CheckDamageContact:
     btst  #FbBoard_DamageHitBit, recCollisionStatus(a5)
-    beq.w  FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase
+    beq.s  FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase
     btst  #FbBoard_ThrowDefeatBit, recCollisionPolicy(a5)
-    bne.w  FlyingBattleshipBoardingEnemy_StartAirborneEscape
+    bne.s  FlyingBattleshipBoardingEnemy_StartAirborneEscape
     jsr  MapCollision_SettleVerticalAtPlus16.l
-    beq.w  FlyingBattleshipBoardingEnemy_StartAirborneEscape
+    beq.s  FlyingBattleshipBoardingEnemy_StartAirborneEscape
     cmpi.w  #FbBoard_Phase_WallWait, FlyingBattleshipBoardingEnemy_LifecyclePhase(a5)
-    beq.w  FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase
+    beq.s  FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase
     jsr  FlyingBattleshipBoardingEnemy_EnterWallSettleWait(pc)
-    nop
-    bra.w  FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase
+    bra.s  FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase
 FlyingBattleshipBoardingEnemy_StartAirborneEscape:
     bclr  #FbBoard_ThrowDefeatBit, recCollisionPolicy(a5)
     jsr  FlyingBattleshipBoardingEnemy_EnterAirborneSettle(pc)
-    nop
 FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase:
     movea.w  FlyingBattleshipBoardingEnemy_LifecyclePhase(a5), a0
     movea.l  FlyingBattleshipBoardingEnemy_LifecyclePhaseTable(pc, a0.w), a0
@@ -292,17 +290,17 @@ FlyingBattleshipBoardingEnemy_SettleAndAccelerate:
  */
 FlyingBattleshipBoardingEnemy_DescendAfterAirborneSettle:
     move.l  recMotionY(a5), d0
-    bmi.w  FlyingBattleshipBoardingEnemy_ApplyDescentAcceleration
+    bmi.s  FlyingBattleshipBoardingEnemy_ApplyDescentAcceleration
     cmpi.l  #0x60000, d0
-    bpl.w  FlyingBattleshipBoardingEnemy_CheckLandingCountdown
+    bpl.s  FlyingBattleshipBoardingEnemy_CheckLandingCountdown
 FlyingBattleshipBoardingEnemy_ApplyDescentAcceleration:
     addi.l  #0x4000, d0
     move.l  d0, recMotionY(a5)
 FlyingBattleshipBoardingEnemy_CheckLandingCountdown:
     subq.w  #0x1, FlyingBattleshipBoardingEnemy_FallTimer(a5)
-    bpl.w  FlyingBattleshipBoardingEnemy_DescendReturn
+    bpl.s  FlyingBattleshipBoardingEnemy_DescendReturn
     jsr  MapCollision_SettleVerticalAtPlus16.l
-    beq.w  FlyingBattleshipBoardingEnemy_DescendReturn
+    beq.s  FlyingBattleshipBoardingEnemy_DescendReturn
     move.w  #FbBoard_Phase_LandSettle, FlyingBattleshipBoardingEnemy_LifecyclePhase(a5)
     move.w  #FbBoard_LandTimerSeed, FbBoard_PhaseTimer(a5)
     move.l  #FbBoardAnim_LandSettle, recMappingFrame(a5)
@@ -329,7 +327,7 @@ FlyingBattleshipBoardingEnemy_FollowParentAndWaitToFire:
     bsr.w  FlyingBattleshipBoardingEnemy_FollowParentVertically
     bsr.w  FlyingBattleshipBoardingEnemy_AimAtTargetPlayer
     subq.w  #0x1, FbBoard_PhaseTimer(a5)
-    bmi.w  FlyingBattleshipBoardingEnemy_BeginAimedAttack
+    bmi.s  FlyingBattleshipBoardingEnemy_BeginAimedAttack
     jmp  TargetingLaunchSupport_FaceTarget.l
 FlyingBattleshipBoardingEnemy_BeginAimedAttack:
     addq.w  #0x4, FlyingBattleshipBoardingEnemy_LifecyclePhase(a5)
@@ -360,7 +358,7 @@ FlyingBattleshipBoardingEnemy_ApproachAndBecomeMeleeEnemy:
     move.w  d1, recScreenY(a5)
     jsr  MineEncounterFormationSoldier_SpawnProjectileIfDue.l
     cmpi.w  #FbBoard_ApproachMaxX, recScreenX(a5)
-    bpl.w  FlyingBattleshipBoardingEnemy_ApproachReturn
+    bpl.s  FlyingBattleshipBoardingEnemy_ApproachReturn
     move.w  #FlyingBattleshipBoardingEnemy_MeleeSelector, recType(a5)
     move.w  #FbBoard_Phase_Init, FlyingBattleshipBoardingEnemy_LifecyclePhase(a5)
     move.w  #FbBoard_MeleeOption, FlyingBattleshipBoardingEnemy_PlacementOption(a5)
@@ -403,7 +401,7 @@ FlyingBattleshipBoardingEnemy_EnterAirborneSettle:
     move.w  #0x0, FlyingBattleshipBoardingEnemy_FallTimer(a5)
     move.l  #-0x38000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  FlyingBattleshipBoardingEnemy_SetLeftwardEscapeVelocity
+    bne.s  FlyingBattleshipBoardingEnemy_SetLeftwardEscapeVelocity
     move.l  #0xc000, recMotionX(a5)
     rts
 FlyingBattleshipBoardingEnemy_SetLeftwardEscapeVelocity:
@@ -474,7 +472,7 @@ SceneScrollAnchor_Update:
     move.w  #0x18, d0
     jsr  SceneRelativeRecord_SetYFromPlaneBOffsetD0.l
     tst.w  SceneScrollAnchor_LifecyclePhase(a5)
-    bne.w  SceneScrollAnchor_TrackScrollWord
+    bne.s  SceneScrollAnchor_TrackScrollWord
     addq.w  #SceneScrollAnchor_PhaseTracking, SceneScrollAnchor_LifecyclePhase(a5)
     move.w  #0x0, recScreenY(a5)
     move.b  #0xbc, recRenderPriorityBucket(a5)
@@ -486,7 +484,7 @@ SceneScrollAnchor_Update:
     move.w  #0x0, recWordMappingTimer(a5)
     move.w  a5, d0
     btst  #0x5, d0
-    bne.w  SceneScrollAnchor_ApplyAlternateTileAttributes
+    bne.s  SceneScrollAnchor_ApplyAlternateTileAttributes
     move.w  #0x300|VDP_TileHFlip, recTileAttributes(a5)
     rts
 SceneScrollAnchor_ApplyAlternateTileAttributes:
@@ -512,16 +510,16 @@ SceneScrollAnchor_AnimationByPlacementOption:
  */
 SceneScrollAnchor_TrackScrollWord:
     tst.w  FlyingBattleship_PlaneBHScrollSample.w
-    beq.w  SceneScrollAnchor_CheckScrollTrackingRetirement
-    bsr.w  SceneScrollAnchor_PlaceFromScrollWord
+    beq.s  SceneScrollAnchor_CheckScrollTrackingRetirement
+    bsr.s  SceneScrollAnchor_PlaceFromScrollWord
     move.l  FlyingBattleship_FinalePlaneBMotionX.w, d0
     eori.l  #0xffffffff, d0
     move.l  d0, recMotionX(a5)
 SceneScrollAnchor_CheckScrollTrackingRetirement:
     cmpi.w  #SceneScrollAnchor_PhaseRetirement, SceneScrollAnchor_LifecyclePhase(a5)
-    beq.w  SceneScrollAnchor_CountdownRetirementTimer
+    beq.s  SceneScrollAnchor_CountdownRetirementTimer
     tst.w  FlyingBattleship_SceneRecordExitCountdown.w
-    bmi.w  SceneScrollAnchor_ReturnFromTrackingStep
+    bmi.s  SceneScrollAnchor_ReturnFromTrackingStep
     addq.w  #0x4, SceneScrollAnchor_LifecyclePhase(a5)
     move.l  #SceneScrollAnchor_RetirementMappingAnimation, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -530,7 +528,7 @@ SceneScrollAnchor_ReturnFromTrackingStep:
     rts
 SceneScrollAnchor_CountdownRetirementTimer:
     subq.w  #0x1, SceneScrollAnchor_RetirementTimer(a5)
-    bpl.w  SceneScrollAnchor_ReturnFromTrackingStep
+    bpl.s  SceneScrollAnchor_ReturnFromTrackingStep
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 

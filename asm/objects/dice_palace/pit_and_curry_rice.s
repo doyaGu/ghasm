@@ -93,17 +93,17 @@
  */
 DicePalacePitEncounter_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  DicePalacePit_DispatchLifecyclePhase
+    beq.s  DicePalacePit_DispatchLifecyclePhase
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  DicePalacePit_CheckActivePlayer1
+    beq.s  DicePalacePit_CheckActivePlayer1
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  DicePalacePit_SuppressBoardUpdate
+    bne.s  DicePalacePit_SuppressBoardUpdate
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  DicePalacePit_DispatchLifecyclePhase
-    bra.w  DicePalacePit_SuppressBoardUpdate
+    bne.s  DicePalacePit_DispatchLifecyclePhase
+    bra.s  DicePalacePit_SuppressBoardUpdate
 DicePalacePit_CheckActivePlayer1:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  DicePalacePit_DispatchLifecyclePhase
+    bne.s  DicePalacePit_DispatchLifecyclePhase
 DicePalacePit_SuppressBoardUpdate:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard(pc)
@@ -175,9 +175,9 @@ DicePalacePit_SpawnColumns:
 
 DicePalacePit_WaitBannerAndSpawnTargets:
     cmpi.w  #BannerMode_Idle, BannerMode.w
-    bne.w  DicePalacePit_UpdateAfterBannerCheck
+    bne.s  DicePalacePit_UpdateAfterBannerCheck
     addq.w  #0x4, dicePalacePitState(a5)
-    bsr.w  DicePalacePit_SpawnHazardRow
+    bsr.s  DicePalacePit_SpawnHazardRow
 DicePalacePit_UpdateAfterBannerCheck:
     bra.w  DicePalacePitEncounter_UpdateLinkedBodyPositions
 DicePalacePit_PatrolUntilTargetsClear:
@@ -187,7 +187,7 @@ DicePalacePit_PatrolUntilTargetsClear:
     bra.w  DicePalacePit_CheckHazardRowCleared
 DicePalacePit_ExplodeOuterPair:
     subq.w  #0x1, dicePalacePitPhaseTimer(a5)
-    bpl.w  DicePalacePit_OuterExplosionTimerActive
+    bpl.s  DicePalacePit_OuterExplosionTimerActive
     addq.w  #0x4, dicePalacePitState(a5)
     move.w  #0x10, dicePalacePitPhaseTimer(a5)
     movea.w  #DicePalacePitOuterUpperRecord, a0
@@ -200,7 +200,7 @@ DicePalacePit_OuterExplosionTimerActive:
     rts
 DicePalacePit_ExplodeInnerPair:
     subq.w  #0x1, dicePalacePitPhaseTimer(a5)
-    bpl.w  DicePalacePit_InnerExplosionTimerActive
+    bpl.s  DicePalacePit_InnerExplosionTimerActive
     addq.w  #0x4, dicePalacePitState(a5)
     move.w  #0x10, dicePalacePitPhaseTimer(a5)
     movea.w  #DicePalacePitInnerUpperRecord, a0
@@ -213,11 +213,11 @@ DicePalacePit_InnerExplosionTimerActive:
     rts
 DicePalacePit_ExplodeDirector:
     subq.w  #0x1, dicePalacePitPhaseTimer(a5)
-    bpl.w  DicePalacePit_DirectorExplosionTimerActive
+    bpl.s  DicePalacePit_DirectorExplosionTimerActive
     addq.w  #0x4, dicePalacePitState(a5)
     move.w  #0x40, dicePalacePitPhaseTimer(a5)
     jsr  FindFreeRecord_D400.l
-    bne.w  DicePalacePit_HideDirector
+    bne.s  DicePalacePit_HideDirector
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     moveq  #0, d7
@@ -229,7 +229,7 @@ DicePalacePit_DirectorExplosionTimerActive:
     rts
 DicePalacePit_ReturnDelay:
     subq.w  #0x1, dicePalacePitPhaseTimer(a5)
-    bpl.w  DicePalacePit_ReturnDelayActive
+    bpl.s  DicePalacePit_ReturnDelayActive
     jsr  DicePalaceEncounter_ReturnToBoard(pc)
 DicePalacePit_ReturnDelayActive:
     rts
@@ -249,7 +249,7 @@ DicePalacePit_ReturnDelayActive:
  */
 DicePalacePitBouncingTarget_Update:
     move.w  recVitality(a5), d0
-    bpl.w  DicePalacePitBouncingTarget_ProcessActiveTarget
+    bpl.s  DicePalacePitBouncingTarget_ProcessActiveTarget
     move.w  #0x10, ScreenShakeXCountdown.w
     move.w  #ObjectSelector_PairedRadialEmitter, recType(a5)
     move.w  #DicePalacePitBouncingTarget_Phase_EnterLaunchPhase, dicePalacePitTargetState(a5)
@@ -264,18 +264,18 @@ DicePalacePitBouncingTarget_Update:
     rts
 DicePalacePitBouncingTarget_ProcessActiveTarget:
     move.w  dicePalacePitTargetHitFlashTimer(a5), d0
-    beq.w  DicePalacePitBouncingTarget_CheckCollisionFlash
-    bmi.w  DicePalacePitBouncingTarget_CheckCollisionFlash
+    beq.s  DicePalacePitBouncingTarget_CheckCollisionFlash
+    bmi.s  DicePalacePitBouncingTarget_CheckCollisionFlash
     subq.w  #0x1, dicePalacePitTargetHitFlashTimer(a5)
-    bra.w  DicePalacePitBouncingTarget_DispatchLifecyclePhase
+    bra.s  DicePalacePitBouncingTarget_DispatchLifecyclePhase
 DicePalacePitBouncingTarget_CheckCollisionFlash:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  DicePalacePitBouncingTarget_SetNormalMapping
+    beq.s  DicePalacePitBouncingTarget_SetNormalMapping
     move.w  #BannerMode_BossBarWaitForTarget, BannerMode.w
     move.w  a5, BannerBossRecord.w
     move.w  #0x310, recTileAttributes(a5)
     move.w  #0x6, dicePalacePitTargetHitFlashTimer(a5)
-    bra.w  DicePalacePitBouncingTarget_DispatchLifecyclePhase
+    bra.s  DicePalacePitBouncingTarget_DispatchLifecyclePhase
 DicePalacePitBouncingTarget_SetNormalMapping:
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
 DicePalacePitBouncingTarget_DispatchLifecyclePhase:
@@ -351,17 +351,17 @@ DicePalacePitEncounter_UpdateLinkedBodyPositions:
  */
 DicePalacePitEncounter_UpdateFollowerVerticalSpread:
     move.w  dicePalacePitSpreadDirection(a5), d0
-    beq.w  DicePalacePit_UpdateSpreadTowardMinimum
+    beq.s  DicePalacePit_UpdateSpreadTowardMinimum
     addq.w  #0x8, dicePalacePitBodySpread(a5)
     cmpi.w  #0x3f, dicePalacePitBodySpread(a5)
-    bmi.w  DicePalacePit_UpdateSpreadComplete
+    bmi.s  DicePalacePit_UpdateSpreadComplete
     move.w  #0x0, dicePalacePitSpreadDirection(a5)
     move.w  #0x40, dicePalacePitBodySpread(a5)
     rts
 DicePalacePit_UpdateSpreadTowardMinimum:
     subq.w  #0x1, dicePalacePitBodySpread(a5)
     cmpi.w  #0xa, dicePalacePitBodySpread(a5)
-    bpl.w  DicePalacePit_UpdateSpreadComplete
+    bpl.s  DicePalacePit_UpdateSpreadComplete
     move.w  #0x2, dicePalacePitSpreadDirection(a5)
     move.w  #0xa, dicePalacePitBodySpread(a5)
 DicePalacePit_UpdateSpreadComplete:
@@ -372,16 +372,16 @@ DicePalacePit_UpdateSpreadComplete:
  */
 DicePalacePit_ReverseHorizontalVelocityAtBounds:
     move.w  dicePalacePitTravelDirection(a5), d0
-    bne.w  DicePalacePit_SetLeftwardMotion
+    bne.s  DicePalacePit_SetLeftwardMotion
     move.l  #0x8000, recMotionX(a5)
     cmpi.w  #0x170, recScreenX(a5)
-    bmi.w  DicePalacePit_HorizontalPatrolComplete
+    bmi.s  DicePalacePit_HorizontalPatrolComplete
     move.w  #0x2, dicePalacePitTravelDirection(a5)
     rts
 DicePalacePit_SetLeftwardMotion:
     move.l  #-0x8000, recMotionX(a5)
     cmpi.w  #0xd0, recScreenX(a5)
-    bpl.w  DicePalacePit_HorizontalPatrolComplete
+    bpl.s  DicePalacePit_HorizontalPatrolComplete
     move.w  #0x0, dicePalacePitTravelDirection(a5)
 DicePalacePit_HorizontalPatrolComplete:
     rts
@@ -390,7 +390,7 @@ DicePalacePit_CheckHazardRowCleared:
     movea.w  #DicePalacePitTargetRow, a0
 DicePalacePit_HazardRowScanLoop:
     cmpi.w  #ObjectSelector_DicePalacePitBouncingTarget, recType(a0)
-    beq.w  DicePalacePit_HazardRowScanComplete
+    beq.s  DicePalacePit_HazardRowScanComplete
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, DicePalacePit_HazardRowScanLoop
     addq.w  #0x4, dicePalacePitState(a5)
@@ -415,50 +415,50 @@ DicePalacePit_HazardRowScanComplete:
  */
 DicePalacePitBouncingTarget_BounceWithinArena:
     btst  #0x7, recMotionY(a5)
-    beq.w  DicePalacePitBouncingTarget_CheckBottomBoundary
+    beq.s  DicePalacePitBouncingTarget_CheckBottomBoundary
     btst  #SolidContact_SubjectBelowBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtTopBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtTopBoundary
     btst  #SolidContact_TargetTopBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtTopBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtTopBoundary
     cmpi.w  #0xa8, recScreenY(a5)
-    bpl.w  DicePalacePitBouncingTarget_CheckBottomBoundary
+    bpl.s  DicePalacePitBouncingTarget_CheckBottomBoundary
 DicePalacePitBouncingTarget_ReverseAtTopBoundary:
     move.w  #0x1, recMotionY(a5)
-    bra.w  DicePalacePitBouncingTarget_CheckHorizontalDirection
+    bra.s  DicePalacePitBouncingTarget_CheckHorizontalDirection
 DicePalacePitBouncingTarget_CheckBottomBoundary:
     btst  #0x7, recMotionY(a5)
-    bne.w  DicePalacePitBouncingTarget_CheckHorizontalDirection
+    bne.s  DicePalacePitBouncingTarget_CheckHorizontalDirection
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtBottomBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtBottomBoundary
     btst  #SolidContact_TargetBottomBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtBottomBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtBottomBoundary
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.w  DicePalacePitBouncingTarget_CheckHorizontalDirection
+    bmi.s  DicePalacePitBouncingTarget_CheckHorizontalDirection
     move.w  #0x140, recScreenY(a5)
 DicePalacePitBouncingTarget_ReverseAtBottomBoundary:
     move.w  #0xffff, recMotionY(a5)
 DicePalacePitBouncingTarget_CheckHorizontalDirection:
     btst  #0x7, recMotionX(a5)
-    beq.w  DicePalacePitBouncingTarget_CheckRightBoundary
+    beq.s  DicePalacePitBouncingTarget_CheckRightBoundary
     btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtLeftBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtLeftBoundary
     btst  #SolidContact_TargetLeftBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtLeftBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtLeftBoundary
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.w  DicePalacePitBouncingTarget_CheckRightBoundary
+    bpl.s  DicePalacePitBouncingTarget_CheckRightBoundary
     move.w  #0x90, recScreenX(a5)
 DicePalacePitBouncingTarget_ReverseAtLeftBoundary:
     move.w  #0x1, recMotionX(a5)
     rts
 DicePalacePitBouncingTarget_CheckRightBoundary:
     btst  #0x7, recMotionX(a5)
-    bne.w  DicePalacePitBouncingTarget_BounceComplete
+    bne.s  DicePalacePitBouncingTarget_BounceComplete
     btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtRightBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtRightBoundary
     btst  #SolidContact_TargetRightBit, recSolidContactFlags(a5)
-    bne.w  DicePalacePitBouncingTarget_ReverseAtRightBoundary
+    bne.s  DicePalacePitBouncingTarget_ReverseAtRightBoundary
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.w  DicePalacePitBouncingTarget_BounceComplete
+    bmi.s  DicePalacePitBouncingTarget_BounceComplete
     move.w  #0x1b0, recScreenX(a5)
 DicePalacePitBouncingTarget_ReverseAtRightBoundary:
     move.w  #0xffff, recMotionX(a5)
@@ -479,11 +479,11 @@ DicePalacePit_ExplodeBodyPair:
     move.w  #0x10, ScreenShakeXCountdown.w
     move.w  recScreenX(a0), d5
     move.w  recScreenY(a0), d6
-    bsr.w  DicePalacePit_InitExplosionFragment
+    bsr.s  DicePalacePit_InitExplosionFragment
     move.l  #-0x10000, recMotionX(a0)
     jsr  FindFreeRecord_D400.l
-    bne.w  DicePalacePit_FinishExplosionPair
-    bsr.w  DicePalacePit_InitExplosionFragment
+    bne.s  DicePalacePit_FinishExplosionPair
+    bsr.s  DicePalacePit_InitExplosionFragment
     move.l  #0x10000, recMotionX(a0)
 DicePalacePit_FinishExplosionPair:
     move.l  #0x4000, d0 /* 4,000 pts (BCD) */
@@ -523,32 +523,32 @@ DicePalacePit_InitExplosionFragment:
  */
 CurryRice_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  CurryRice_UpdateFacingDisplay
+    beq.s  CurryRice_UpdateFacingDisplay
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  CurryRice_CheckActivePlayer1
+    beq.s  CurryRice_CheckActivePlayer1
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  CurryRice_SuppressBoardUpdate
+    bne.s  CurryRice_SuppressBoardUpdate
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  CurryRice_UpdateFacingDisplay
-    bra.w  CurryRice_SuppressBoardUpdate
+    bne.s  CurryRice_UpdateFacingDisplay
+    bra.s  CurryRice_SuppressBoardUpdate
 CurryRice_CheckActivePlayer1:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  CurryRice_UpdateFacingDisplay
+    bne.s  CurryRice_UpdateFacingDisplay
 CurryRice_SuppressBoardUpdate:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 CurryRice_UpdateFacingDisplay:
     move.w  CurryRiceSharedDurability.w, d0
-    beq.w  CurryRice_CheckSharedDurability
+    beq.s  CurryRice_CheckSharedDurability
     btst  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    bne.w  CurryRice_SetFacingDisplayBit
+    bne.s  CurryRice_SetFacingDisplayBit
     andi.w  #0xf7ff, CurryRiceUpperAnchorRecord+recTileAttributes.w
-    bra.w  CurryRice_CheckSharedDurability
+    bra.s  CurryRice_CheckSharedDurability
 CurryRice_SetFacingDisplayBit:
     ori.w  #0x800, CurryRiceUpperAnchorRecord+recTileAttributes.w
 CurryRice_CheckSharedDurability:
     move.w  CurryRiceSharedDurability.w, d0
-    bpl.w  CurryRice_ProcessContactFlags
+    bpl.s  CurryRice_ProcessContactFlags
     moveq  #37, d0 /* 25 pts (BCD: 0x25) */
     jsr  AwardScore.l
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
@@ -562,17 +562,17 @@ CurryRice_CheckSharedDurability:
     move.w  #0x0, curryRiceFormationPhaseAngle(a5)
     movea.l  #CurryRice_NeutralFollowerPose, a1
     bsr.w  CurryRice_SetFollowerPoses
-    bra.w  CurryRice_DispatchLifecyclePhase
+    bra.s  CurryRice_DispatchLifecyclePhase
 CurryRice_ProcessContactFlags:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  CurryRice_CheckReactionFlag
+    beq.s  CurryRice_CheckReactionFlag
     bsr.w  CurryRice_EnterDurabilityHitKnockbackPhaseAndDisableSideContacts
     move.b  #0xac, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bra.w  CurryRice_DispatchLifecyclePhase
+    bra.s  CurryRice_DispatchLifecyclePhase
 CurryRice_CheckReactionFlag:
     btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    beq.w  CurryRice_DispatchLifecyclePhase
+    beq.s  CurryRice_DispatchLifecyclePhase
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
     bsr.w  CurryRice_EnterContactReactionGatePhaseAndDisableSideContacts
     bra.w  CurryRice_DispatchLifecyclePhase
@@ -631,7 +631,7 @@ CurryRice_InitializeCombatFields:
     rts
 CurryRice_NeutralDecisionDelay:
     subq.w  #0x1, curryRicePhaseTimer(a5)
-    bpl.w  CurryRice_SelectNeutralPhaseDuringDelay
+    bpl.s  CurryRice_SelectNeutralPhaseDuringDelay
     addq.w  #0x4, curryRiceState(a5)
     move.w  #0xcda0, curryRiceFormationAnchorRecord(a5)
     movea.l  #CurryRice_NeutralFollowerPose, a1
@@ -650,7 +650,7 @@ CurryRice_FormationPhaseSweepOut:
     subi.w  #0x4, CurryRiceFollowerChain2Phase.w
     andi.w  #TrigWave_Mask4, CurryRiceFollowerChain2Phase.w
     cmpi.w  #0x30, CurryRiceFollowerChain3Phase.w
-    bne.w  CurryRice_FormationSweepOutContinue
+    bne.s  CurryRice_FormationSweepOutContinue
     addq.w  #0x4, curryRiceState(a5)
     move.w  #0xcec0, curryRiceFormationAnchorRecord(a5)
 CurryRice_FormationSweepOutContinue:
@@ -665,14 +665,14 @@ CurryRice_FormationPhaseSweepBack:
     addi.w  #0x4, CurryRiceFollowerChain2Phase.w
     andi.w  #TrigWave_Mask4, CurryRiceFollowerChain2Phase.w
     cmpi.w  #0x0, CurryRiceFollowerChain3Phase.w
-    bne.w  CurryRice_FormationSweepBackContinue
+    bne.s  CurryRice_FormationSweepBackContinue
     move.w  #CurryRicePhase_NeutralDelay, curryRiceState(a5)
     move.w  #0x8, curryRicePhaseTimer(a5)
 CurryRice_FormationSweepBackContinue:
     bra.w  CurryRice_DriveFollowers
 CurryRice_ClearFacingBit:
     bclr  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    bra.w  CurryRice_SetNeutralFormation
+    bra.s  CurryRice_SetNeutralFormation
 CurryRice_SetFacingBit:
     bset  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
 CurryRice_SetNeutralFormation:
@@ -684,9 +684,9 @@ CurryRice_SetNeutralFormation:
     bra.w  CurryRice_DriveFollowers
 CurryRice_BeginAirborneArc:
     btst  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    bne.w  CurryRice_SetRightwardAirborneMotion
+    bne.s  CurryRice_SetRightwardAirborneMotion
     move.l  #-0x4000, recMotionX(a5)
-    bra.w  CurryRice_StartAirborneArc
+    bra.s  CurryRice_StartAirborneArc
 CurryRice_SetRightwardAirborneMotion:
     move.l  #0x4000, recMotionX(a5)
 CurryRice_StartAirborneArc:
@@ -701,7 +701,7 @@ CurryRice_StartAirborneArc:
 CurryRice_BeginFastRepeat:
     /* $64 -> $68 through BeginAirborneArc; the common spin step then reaches
      * $6C, whose angle step falls through to the normal descent handler. */
-    bsr.w  CurryRice_BeginAirborneArc
+    bsr.s  CurryRice_BeginAirborneArc
     move.l  #-0x40000, recMotionY(a5)
     rts
 CurryRice_FastAirborneSpin:
@@ -718,7 +718,7 @@ CurryRice_AirbornePhase:
     subi.w  #0x10, CurryRiceFollowerChain2Phase.w
     andi.w  #TrigWave_Mask16, CurryRiceFollowerChain2Phase.w
     cmpi.w  #0xd0, CurryRiceFollowerChain3Phase.w
-    bne.w  CurryRice_AirborneSpinContinue
+    bne.s  CurryRice_AirborneSpinContinue
     addq.w  #0x4, curryRiceState(a5)
 CurryRice_AirborneSpinContinue:
     bra.w  CurryRice_DriveFollowers
@@ -727,9 +727,9 @@ CurryRice_AdvanceDescentPhaseAngle:
     andi.w  #TrigWave_OffsetMask, curryRiceFormationPhaseAngle(a5)
 CurryRice_DescendAndLand:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  CurryRice_AirborneDescentContinue
+    bmi.s  CurryRice_AirborneDescentContinue
     cmpi.w  #0x11e, recScreenY(a5)
-    bmi.w  CurryRice_AirborneDescentContinue
+    bmi.s  CurryRice_AirborneDescentContinue
     move.b  #0xa0, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #CurryRicePhase_LandingRecovery, curryRiceState(a5)
@@ -749,19 +749,19 @@ CurryRice_AirborneDescentContinue:
     bra.w  CurryRice_DriveFollowers
 CurryRice_LandingRecovery:
     cmpi.w  #0x180, CurryRiceFollowerChain1Phase.w
-    beq.w  CurryRice_LandingRecoveryTimer
+    beq.s  CurryRice_LandingRecoveryTimer
     subq.w  #0x8, CurryRiceFollowerChain1Phase.w
     andi.w  #TrigWave_Mask4, CurryRiceFollowerChain1Phase.w
     addq.w  #0x8, CurryRiceFollowerChain0Phase.w
     andi.w  #TrigWave_Mask4, CurryRiceFollowerChain0Phase.w
 CurryRice_LandingRecoveryTimer:
     subq.w  #0x1, curryRicePhaseTimer(a5)
-    bpl.w  CurryRice_LandingRecoveryContinue
+    bpl.s  CurryRice_LandingRecoveryContinue
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.w  #0x118, recScreenY(a5)
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    bne.w  CurryRice_ReturnToNeutralFormation
+    bne.s  CurryRice_ReturnToNeutralFormation
     move.w  #CurryRicePhase_BeginFastArc, curryRiceState(a5)
     movea.w  #CurryRiceChain2RootRecord, a0
     bsr.w  CurryRice_SetSixRecordAttackMembership
@@ -776,7 +776,7 @@ CurryRice_LandingRecoveryContinue:
     bra.w  CurryRice_DriveFollowers
 CurryRice_Flag1ReactionGate:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  CurryRice_FirstReactionBounceContinue
+    bne.s  CurryRice_FirstReactionBounceContinue
     addq.w  #0x4, curryRiceState(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.l  #-0x40000, recMotionY(a5)
@@ -785,9 +785,9 @@ CurryRice_FirstReactionBounceContinue:
 CurryRice_FirstReactionBounce:
     bsr.w  CurryRice_StopHorizontalMovementAtBounds
     addi.l  #0x2000, recMotionY(a5)
-    bmi.w  CurryRice_FirstReactionBounceAnimate
+    bmi.s  CurryRice_FirstReactionBounceAnimate
     cmpi.w  #0x120, recScreenY(a5)
-    bmi.w  CurryRice_FirstReactionBounceAnimate
+    bmi.s  CurryRice_FirstReactionBounceAnimate
     move.b  #0xa0, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, curryRiceState(a5)
@@ -802,9 +802,9 @@ CurryRice_FirstReactionBounceAnimate:
 CurryRice_SecondReactionBounce:
     bsr.w  CurryRice_StopHorizontalMovementAtBounds
     addi.l  #0x3400, recMotionY(a5)
-    bmi.w  CurryRice_SecondReactionBounceAnimate
+    bmi.s  CurryRice_SecondReactionBounceAnimate
     cmpi.w  #0x120, recScreenY(a5)
-    bmi.w  CurryRice_SecondReactionBounceAnimate
+    bmi.s  CurryRice_SecondReactionBounceAnimate
     move.b  #0xa0, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, curryRiceState(a5)
@@ -826,7 +826,7 @@ CurryRice_HitRecoveryPhase:
     andi.w  #TrigWave_OffsetMask, curryRiceFormationPhaseAngle(a5)
 CurryRice_RecoveryDelay:
     subq.w  #0x1, curryRicePhaseTimer(a5)
-    bpl.w  CurryRice_RecoveryDelayContinue
+    bpl.s  CurryRice_RecoveryDelayContinue
     move.w  #CurryRicePhase_Descent, curryRiceState(a5)
     movea.l  #CurryRice_LandingFollowerPose, a1
     bsr.w  CurryRice_SetFollowerPoses
@@ -838,9 +838,9 @@ CurryRice_DurabilityHitKnockback:
     eori.w  #0x800, CurryRiceUpperAnchorRecord+recTileAttributes.w
     bsr.w  CurryRice_StopHorizontalMovementAtBounds
     addi.l  #0x3400, recMotionY(a5)
-    bmi.w  CurryRice_DurabilityHitKnockbackContinue
+    bmi.s  CurryRice_DurabilityHitKnockbackContinue
     cmpi.w  #0x138, recScreenY(a5)
-    bmi.w  CurryRice_DurabilityHitKnockbackContinue
+    bmi.s  CurryRice_DurabilityHitKnockbackContinue
     move.w  #CurryRicePhase_HitRecovery, curryRiceState(a5)
     move.w  #0x20, curryRicePhaseTimer(a5)
     move.w  #0x138, recScreenY(a5)
@@ -863,7 +863,7 @@ CurryRice_BeginFollowerSweep:
     bra.w  CurryRice_DriveFollowers
 CurryRice_TimedFollowerSweep:
     subq.w  #0x1, curryRicePhaseTimer(a5)
-    bpl.w  CurryRice_UpdateTimedFollowerSweepPose
+    bpl.s  CurryRice_UpdateTimedFollowerSweepPose
     move.w  #CurryRicePhase_Descent, curryRiceState(a5)
     move.w  #0x20, curryRicePhaseTimer(a5)
     movea.w  #CurryRiceChain0RootRecord, a0
@@ -891,7 +891,7 @@ CurryRice_AngleByFrame:
 
 CurryRice_DefeatFlicker:
     subq.w  #0x1, curryRicePhaseTimer(a5)
-    bpl.w  CurryRice_DefeatFlickerVisiblePhase
+    bpl.s  CurryRice_DefeatFlickerVisiblePhase
     move.b  #0xcf, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x8, ScreenShakeXCountdown.w
@@ -902,7 +902,7 @@ CurryRice_DefeatFlicker:
     move.w  #0x14, recDamage(a5)
     bsr.w  CurryRice_ConvertFollowersToExplosionFragments
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  CurryRice_SetDefeatFlightVelocityTowardCenter
+    bmi.s  CurryRice_SetDefeatFlightVelocityTowardCenter
     move.l  #-0x18000, recMotionX(a5)
     rts
 CurryRice_SetDefeatFlightVelocityTowardCenter:
@@ -910,7 +910,7 @@ CurryRice_SetDefeatFlightVelocityTowardCenter:
     rts
 CurryRice_DefeatFlickerVisiblePhase:
     btst  #CurryRice_FlickerBit, curryRicePhaseTimerLowByte(a5)
-    beq.w  CurryRice_DefeatFlickerGrounded
+    beq.s  CurryRice_DefeatFlickerGrounded
     move.w  #0x0, recScreenY(a5)
     bra.w  CurryRice_DriveFollowers
 CurryRice_DefeatFlickerGrounded:
@@ -918,11 +918,11 @@ CurryRice_DefeatFlickerGrounded:
     bra.w  CurryRice_DriveFollowers
 CurryRice_DefeatedLeaderFlight:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  CurryRice_BeginDefeatReturn
+    bne.s  CurryRice_BeginDefeatReturn
     addi.l  #0x2000, recMotionY(a5)
-    bmi.w  CurryRice_DefeatedLeaderFlightContinue
+    bmi.s  CurryRice_DefeatedLeaderFlightContinue
     cmpi.w  #0x148, recScreenY(a5)
-    bmi.w  CurryRice_DefeatedLeaderFlightContinue
+    bmi.s  CurryRice_DefeatedLeaderFlightContinue
 CurryRice_BeginDefeatReturn:
     addq.w  #0x4, curryRiceState(a5)
     move.w  #RecControl_Hidden, recRenderState(a5)
@@ -934,7 +934,7 @@ CurryRice_DefeatedLeaderFlightContinue:
     bra.w  CurryRice_SpawnPeriodicParticle
 CurryRice_ReturnDelay:
     subq.w  #0x1, curryRiceReturnTimer(a5)
-    bpl.w  CurryRice_ReturnDelayContinue
+    bpl.s  CurryRice_ReturnDelayContinue
     jsr  DicePalaceEncounter_ReturnToBoard.l
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  curryRiceSavedWeaponSelectionMode(a5), playerWeaponSelectionMode(a0)
@@ -953,27 +953,27 @@ CurryRice_InitialReanchor:
     bra.w  CurryRice_DriveFollowers
 CurryRice_NeutralOscillationAndSelect:
     bsr.w  CurryRice_SelectCombatPhaseFromPlayerPosition
-    bra.w  CurryRice_UpdateFormationOscillation
+    bra.s  CurryRice_UpdateFormationOscillation
 CurryRice_WaitForBannerAndOscillate:
     cmpi.w  #BannerMode_Idle, BannerMode.w
-    bne.w  CurryRice_UpdateFormationOscillation
+    bne.s  CurryRice_UpdateFormationOscillation
     addq.w  #0x4, curryRiceState(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
 CurryRice_UpdateFormationOscillation:
     move.w  #0x1fc, d7
     move.w  curryRiceOscillationDirection(a5), d0
-    bne.w  CurryRice_OscillateReverseDirection
+    bne.s  CurryRice_OscillateReverseDirection
     move.w  #0x8, d0
     move.w  #0xfffc, d1
     cmpi.w  #0x38, CurryRiceFollowerChain3Phase.w
-    bne.w  CurryRice_ApplyOscillationPhases
+    bne.s  CurryRice_ApplyOscillationPhases
     move.w  #0x2, curryRiceOscillationDirection(a5)
-    bra.w  CurryRice_ApplyOscillationPhases
+    bra.s  CurryRice_ApplyOscillationPhases
 CurryRice_OscillateReverseDirection:
     move.w  #0xfff8, d0
     move.w  #0x4, d1
     cmpi.w  #0x0, CurryRiceFollowerChain3Phase.w
-    bne.w  CurryRice_ApplyOscillationPhases
+    bne.s  CurryRice_ApplyOscillationPhases
     move.w  #0x0, curryRiceOscillationDirection(a5)
 CurryRice_ApplyOscillationPhases:
     sub.w  d0, CurryRiceFollowerChain1Phase.w
@@ -1141,7 +1141,7 @@ MoveRecordsWithLeader:
     movea.w  a5, a0
 CurryRice_MoveLinkedRecordsLoop:
     cmpa.w  FormationTranslation_AnchorRecord(a5), a0
-    beq.w  CurryRice_MoveLinkedRecordsAdvance
+    beq.s  CurryRice_MoveLinkedRecordsAdvance
     move.w  d0, d2
     move.w  d1, d3
     add.w  FormationTranslation_OffsetX(a0), d2
@@ -1170,7 +1170,7 @@ CurryRice_SetRootFollowerPolarOffset:
     and.w  d6, d0
     move.w  (a2, d0.w), d1
     btst  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    beq.w  CurryRice_SetRootFollowerPolarOffset_AfterFacing
+    beq.s  CurryRice_SetRootFollowerPolarOffset_AfterFacing
     addi.w  #0x100, d0
     and.w  d6, d0
 CurryRice_SetRootFollowerPolarOffset_AfterFacing:
@@ -1188,17 +1188,17 @@ CurryRice_SetFollowerOffsetUsingChain1Phase:
     move.w  d5, d0
     add.w  curryRiceFollowerFormationAngle(a0), d0
     add.w  CurryRiceFollowerChain1Phase.w, d0
-    bra.w  CurryRice_SetFollowerPolarOffset
+    bra.s  CurryRice_SetFollowerPolarOffset
 CurryRice_SetFollowerOffsetUsingChain0Phase:
     move.w  d5, d0
     add.w  curryRiceFollowerFormationAngle(a0), d0
     add.w  CurryRiceFollowerChain0Phase.w, d0
-    bra.w  CurryRice_SetFollowerPolarOffset
+    bra.s  CurryRice_SetFollowerPolarOffset
 CurryRice_SetFollowerOffsetUsingChain3Phase:
     move.w  d5, d0
     add.w  curryRiceFollowerFormationAngle(a0), d0
     add.w  CurryRiceFollowerChain3Phase.w, d0
-    bra.w  CurryRice_SetFollowerPolarOffset
+    bra.s  CurryRice_SetFollowerPolarOffset
 CurryRice_SetFollowerOffsetUsingChain2Phase:
     move.w  d5, d0
     add.w  curryRiceFollowerFormationAngle(a0), d0
@@ -1218,7 +1218,7 @@ CurryRice_SetFollowerPolarOffset:
     and.w  d6, d0
     move.w  (a2, d0.w), d1
     btst  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    beq.w  CurryRice_SetFollowerPolarOffset_AfterFacing
+    beq.s  CurryRice_SetFollowerPolarOffset_AfterFacing
     addi.w  #0x100, d0
     and.w  d6, d0
 CurryRice_SetFollowerPolarOffset_AfterFacing:
@@ -1287,28 +1287,28 @@ CurryRice_SelectCombatPhaseFromPlayerPosition:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  recScreenX(a0), d0
     btst  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    bne.w  CurryRice_SelectCombatPhase_FacingRight
+    bne.s  CurryRice_SelectCombatPhase_FacingRight
     sub.w  recScreenX(a5), d0
-    bmi.w  CurryRice_SelectCombatPhase_FacingLeftBehind
+    bmi.s  CurryRice_SelectCombatPhase_FacingLeftBehind
     move.w  #CurryRicePhase_FaceRight, curryRiceState(a5)
     rts
 CurryRice_SelectCombatPhase_FacingLeftBehind:
     cmpi.w  #0xffa0, d0
-    bpl.w  CurryRice_SelectCombatPhase_RollDecision
+    bpl.s  CurryRice_SelectCombatPhase_RollDecision
     rts
 CurryRice_SelectCombatPhase_FacingRight:
     sub.w  recScreenX(a5), d0
-    bpl.w  CurryRice_SelectCombatPhase_FacingRightAhead
+    bpl.s  CurryRice_SelectCombatPhase_FacingRightAhead
     move.w  #CurryRicePhase_FaceLeft, curryRiceState(a5)
     rts
 CurryRice_SelectCombatPhase_FacingRightAhead:
     cmpi.w  #0x60, d0
-    bmi.w  CurryRice_SelectCombatPhase_RollDecision
+    bmi.s  CurryRice_SelectCombatPhase_RollDecision
     rts
 /* No incoming route found from the three public selectors or shared entry. */
 CurryRice_UnrootedReanchorGate:
     cmpi.w  #CurryRice_Phase_WaitForBannerAndOscillate, curryRiceState(a5)
-    beq.w  CurryRice_SelectCombatPhase_Return
+    beq.s  CurryRice_SelectCombatPhase_Return
     move.w  #CurryRicePhase_InitialReanchor, curryRiceState(a5)
 CurryRice_SelectCombatPhase_Return:
     rts
@@ -1321,13 +1321,13 @@ CurryRice_SelectCombatPhase_RollDecision:
     move.w  RunningRank.w, d1
     move.w  (a0, d1.w), d1
     cmp.w  d0, d1
-    bpl.w  CurryRice_SelectCombatPhase_CheckPlayerHeight
+    bpl.s  CurryRice_SelectCombatPhase_CheckPlayerHeight
     rts
 CurryRice_SelectCombatPhase_CheckPlayerHeight:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  recScreenY(a0), d0
     cmp.w  CurryRiceLowerAnchorRecord+recScreenY.w, d0
-    bpl.w  CurryRice_SelectCombatPhase_SelectAirborne
+    bpl.s  CurryRice_SelectCombatPhase_SelectAirborne
     move.w  #CurryRicePhase_BeginSweep, curryRiceState(a5)
     rts
 CurryRice_SelectCombatPhase_SelectAirborne:
@@ -1360,16 +1360,16 @@ CurryRice_EnterContactReactionGatePhaseAndDisableSideContacts:
  */
 CurryRice_StopHorizontalMovementAtBounds:
     btst  #0x7, recMotionX(a5)
-    beq.w  CurryRice_StopHorizontalMovement_CheckRightBound
+    beq.s  CurryRice_StopHorizontalMovement_CheckRightBound
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.w  CurryRice_StopHorizontalMovement_WithinBounds
+    bpl.s  CurryRice_StopHorizontalMovement_WithinBounds
     move.l  #0x0, recMotionX(a5)
     move.w  #0x90, recScreenX(a5)
 CurryRice_StopHorizontalMovement_WithinBounds:
     rts
 CurryRice_StopHorizontalMovement_CheckRightBound:
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.w  CurryRice_StopHorizontalMovement_WithinBounds
+    bmi.s  CurryRice_StopHorizontalMovement_WithinBounds
     move.l  #0x0, recMotionX(a5)
     move.w  #0x1b0, recScreenX(a5)
     rts
@@ -1381,15 +1381,15 @@ CurryRice_StopHorizontalMovement_CheckRightBound:
 CurryRice_EnterDurabilityHitKnockbackPhaseAndDisableSideContacts:
     subi.w  #0x28, CurryRiceSharedDurability.w
     movea.w  #CurryRiceChain0RootRecord, a0
-    bsr.w  CurryRice_ClearSixRecordCollisionMembership
+    bsr.s  CurryRice_ClearSixRecordCollisionMembership
     movea.w  #CurryRiceChain2RootRecord, a0
-    bsr.w  CurryRice_ClearSixRecordCollisionMembership
+    bsr.s  CurryRice_ClearSixRecordCollisionMembership
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.l  #-0x20000, recMotionY(a5)
     btst  #CurryRiceFacing_MirroredBit, curryRiceFacingFlags(a5)
-    bne.w  CurryRice_SetLeftwardKnockback
+    bne.s  CurryRice_SetLeftwardKnockback
     move.l  #0x40000, recMotionX(a5)
-    bra.w  CurryRice_CommitDurabilityHitKnockbackPhase
+    bra.s  CurryRice_CommitDurabilityHitKnockbackPhase
 CurryRice_SetLeftwardKnockback:
     move.l  #-0x40000, recMotionX(a5)
 CurryRice_CommitDurabilityHitKnockbackPhase:
@@ -1404,7 +1404,7 @@ CurryRice_CommitDurabilityHitKnockbackPhase:
  */
 CurryRice_ClearSixRecordCollisionMembership:
     moveq  #0, d0
-    bra.w  CurryRice_WriteSixRecordCollisionMembership
+    bra.s  CurryRice_WriteSixRecordCollisionMembership
 /*
  * Set collision membership to $10 in six consecutive records at A0.
  */
@@ -1447,7 +1447,7 @@ CurryRice_UpdateTwoFrameAnimation:
     andi.w  #0x4, d1
     move.w  (a0, d0.w), recTileAttributes(a5)
     move.w  d1, d1
-    beq.w  CurryRice_ApplyLeaderAnimationVariants
+    beq.s  CurryRice_ApplyLeaderAnimationVariants
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
 CurryRice_ApplyLeaderAnimationVariants:
     movea.l  #CurryRice_LeaderSizeAndLink, a0
@@ -1475,9 +1475,9 @@ CurryRice_LeaderOffsets:
 CurryRice_SpawnPeriodicParticle:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  CurryRice_PeriodicParticleSpawnComplete
+    bne.s  CurryRice_PeriodicParticleSpawnComplete
     jsr  FindFreeRecord_D400.l
-    bne.w  CurryRice_PeriodicParticleSpawnComplete
+    bne.s  CurryRice_PeriodicParticleSpawnComplete
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Short, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1491,7 +1491,7 @@ CurryRice_PeriodicParticleSpawnComplete:
 CurryRice_SpawnDefeatRadialBurst:
     move.w  #0x10, ScreenShakeXCountdown.w
     jsr  FindFreeRecord_D400.l
-    bne.w  CurryRice_DefeatRadialBurstSpawnComplete
+    bne.s  CurryRice_DefeatRadialBurstSpawnComplete
     move.w  #ObjectSelector_PairedRadialEmitter, recType(a0)
     move.w  #0x60, PairedRadialEmitter_AnglePhase(a0)
     move.w  #0x10, PairedRadialEmitter_LastChildIndex(a0)

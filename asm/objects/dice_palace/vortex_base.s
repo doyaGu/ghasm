@@ -82,29 +82,29 @@
  */
 VortexBase_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  VortexBase_RunEncounter
+    beq.s  VortexBase_RunEncounter
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  VortexBase_CheckPlayer1Active
+    beq.s  VortexBase_CheckPlayer1Active
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  VortexBase_ReturnAfterPlayerLoss
+    bne.s  VortexBase_ReturnAfterPlayerLoss
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  VortexBase_RunEncounter
-    bra.w  VortexBase_ReturnAfterPlayerLoss
+    bne.s  VortexBase_RunEncounter
+    bra.s  VortexBase_ReturnAfterPlayerLoss
 VortexBase_CheckPlayer1Active:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  VortexBase_RunEncounter
+    bne.s  VortexBase_RunEncounter
 VortexBase_ReturnAfterPlayerLoss:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 VortexBase_RunEncounter:
     move.w  recVitality(a5), d0
-    bpl.w  VortexBase_UpdatePaletteFlash
+    bpl.s  VortexBase_UpdatePaletteFlash
     move.w  #VortexBasePhase_WaitForDefeatChild, vortexBaseState(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #0x0, recVitality(a5)
     move.w  #VortexBaseDefeatOrderOffset, vortexBaseSelectedOrderOffset(a5)
     jsr  FindFreeRecord_D400.l
-    beq.w  VortexBase_InstallDefeatHomingProjectile
+    beq.s  VortexBase_InstallDefeatHomingProjectile
     movea.w  #VortexBaseDefeatHomingFallbackRecord, a0
 VortexBase_InstallDefeatHomingProjectile:
     move.w  #ObjectSelector_VortexBaseDefeatHomingProjectile, recType(a0)
@@ -113,15 +113,15 @@ VortexBase_InstallDefeatHomingProjectile:
     move.w  #VortexBaseFloorY, recScreenY(a0)
 VortexBase_UpdatePaletteFlash:
     cmpi.w  #VortexBasePhase_WaitForDefeatChild, vortexBaseState(a5)
-    bpl.w  VortexBase_UseBrightPalette
+    bpl.s  VortexBase_UseBrightPalette
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  VortexBase_UseDimPalette
+    beq.s  VortexBase_UseDimPalette
 VortexBase_UseBrightPalette:
     subq.w  #0x1, vortexBasePaletteFlashTimer(a5)
-    bpl.w  VortexBase_UseDimPalette
+    bpl.s  VortexBase_UseDimPalette
     move.w  #0x3, vortexBasePaletteFlashTimer(a5)
     movea.l  #VortexBase_PalettePatchBright, a0
-    bra.w  VortexBase_WritePaletteAndDispatch
+    bra.s  VortexBase_WritePaletteAndDispatch
 VortexBase_UseDimPalette:
     movea.l  #VortexBase_PalettePatchDim, a0
 VortexBase_WritePaletteAndDispatch:
@@ -157,7 +157,7 @@ VortexBase_InitializeArena:
     jmp  PlaneA_InitializeHScrollRowsFromCamera.l
 VortexBase_WaitForOpeningBanner:
     cmpi.w  #BannerMode_Idle, BannerMode.w
-    bne.w  VortexBase_WaitForOpeningBannerReturn
+    bne.s  VortexBase_WaitForOpeningBannerReturn
     addq.w  #VortexBasePhase_Stride, vortexBaseState(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  #DicePalaceEncounterControllerRecord, BannerBossRecord.w
@@ -167,7 +167,7 @@ VortexBase_WaitForOpeningBannerReturn:
 VortexBase_WaitBeforeTargetSequence:
     /* Board conversion seeds +$4E=0; subsequent volleys seed $40 (65 calls). */
     subq.w  #0x1, vortexBasePhaseTimer(a5)
-    bpl.w  VortexBase_WaitBeforeTargetSequenceReturn
+    bpl.s  VortexBase_WaitBeforeTargetSequenceReturn
     addq.w  #VortexBasePhase_Stride, vortexBaseState(a5)
     move.w  #VortexBase_OrderPhase_First, vortexBaseOrderPhaseOffset(a5)
     move.w  #0x0, vortexBaseOrderCursor(a5)
@@ -181,7 +181,7 @@ VortexBase_SelectNextTarget:
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), vortexBasePhaseTimer(a5)
     cmpi.w  #VortexBasePhase_BeginVolleyDelay, vortexBaseState(a5)
-    bpl.w  VortexBase_SelectNextTargetReturn
+    bpl.s  VortexBase_SelectNextTargetReturn
     move.b  #0xa6, d0
     jmp  SoundCommandQueue_Enqueue.l
 VortexBase_SelectNextTargetReturn:
@@ -195,7 +195,7 @@ VortexBase_TargetFlashTimerByDifficulty:
 VortexBase_FlashSelectedTarget:
     movea.w  vortexBaseMoverTargetRecord(a5), a0
     subq.w  #0x1, vortexBasePhaseTimer(a5)
-    bpl.w  VortexBase_ShowSelectedTarget
+    bpl.s  VortexBase_ShowSelectedTarget
     move.w  #VortexBaseTargetTileAttributes, recTileAttributes(a0)
     subq.w  #VortexBasePhase_Stride, vortexBaseState(a5)
     rts
@@ -208,7 +208,7 @@ VortexBase_BeginVolleyDelay:
     rts
 VortexBase_InitializeVolley:
     subq.w  #0x1, vortexBasePhaseTimer(a5)
-    bpl.w  VortexBase_InitializeVolleyReturn
+    bpl.s  VortexBase_InitializeVolleyReturn
     addq.w  #VortexBasePhase_Stride, vortexBaseState(a5)
     /* +$48 masks the last preview step budget to 4/C; no consumer of that value is known. */
     addq.w  #0x4, 0x48(a5)
@@ -221,13 +221,13 @@ VortexBase_InitializeVolleyReturn:
     rts
 VortexBase_SpawnVolley:
     subq.w  #0x1, vortexBaseVolleySpawnTimer(a5)
-    bpl.w  VortexBase_SpawnVolleyReturn
+    bpl.s  VortexBase_SpawnVolleyReturn
     movea.l  #VortexBase_SpawnIntervalByDifficulty, a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), vortexBaseVolleySpawnTimer(a5)
     bsr.w  VortexBase_SpawnTargetMover
     subq.w  #0x1, vortexBaseVolleyRemaining(a5)
-    bpl.w  VortexBase_SpawnVolleyReturn
+    bpl.s  VortexBase_SpawnVolleyReturn
     addq.w  #VortexBasePhase_Stride, vortexBaseState(a5)
     addq.w  #0x1, vortexBaseVolleyCompletionCounter(a5)
     move.w  #0x100, vortexBasePhaseTimer(a5)
@@ -241,7 +241,7 @@ VortexBase_SpawnIntervalByDifficulty:
 VortexBase_WaitForVolleyResolutionAndPatrol:
     /* +$4E=$100 above is not a timeout here. Only a negative counter restarts. */
     move.w  vortexBaseVolleyCompletionCounter(a5), d0
-    bpl.w  VortexBase_PatrolAndWriteHScroll
+    bpl.s  VortexBase_PatrolAndWriteHScroll
     move.w  #VortexBasePhase_WaitBeforeTargetSequence, vortexBaseState(a5)
     move.w  #VortexBaseBetweenOrdersTimerSeed, vortexBasePhaseTimer(a5)
 VortexBase_PatrolAndWriteHScroll:
@@ -251,7 +251,7 @@ VortexBase_WaitForDefeatChild:
     rts
 VortexBase_ReturnAfterDefeatDelay:
     subq.w  #0x1, vortexBaseDefeatReturnTimer(a5)
-    bpl.w  VortexBase_ReturnAfterDefeatDelayReturn
+    bpl.s  VortexBase_ReturnAfterDefeatDelayReturn
     jsr  DicePalaceEncounter_ReturnToBoard.l
 VortexBase_ReturnAfterDefeatDelayReturn:
     rts
@@ -269,7 +269,7 @@ VortexBase_ReturnAfterDefeatDelayReturn:
  */
 VortexBaseTargetMover_Update:
     cmpi.w  #VortexBasePhase_WaitForDefeatChild, VortexBaseControllerState.w
-    bmi.w  VortexBaseTargetMover_Dispatch
+    bmi.s  VortexBaseTargetMover_Dispatch
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 VortexBaseTargetMover_Dispatch:
@@ -296,7 +296,7 @@ VortexBaseTargetMover_Initialize:
 VortexBaseTargetMover_FollowOrder:
     bsr.w  VortexBaseMover_AccelerateTowardTarget
     bsr.w  VortexBaseMover_IsStrictlyWithinEightPixelsOfTarget
-    bpl.w  VortexBaseTargetMover_FollowOrderReturn
+    bpl.s  VortexBaseTargetMover_FollowOrderReturn
     movea.w  vortexBaseMoverTargetRecord(a5), a0
     move.w  recScreenX(a0), recScreenX(a5)
     move.w  recScreenY(a0), recScreenY(a5)
@@ -348,7 +348,7 @@ VortexBaseDefeatHomingProjectile_VisitTargets:
     bsr.w  VortexBase_SpawnDefeatHomingEffect
     bsr.w  VortexBaseMover_AccelerateTowardTarget
     bsr.w  VortexBaseMover_IsStrictlyWithinEightPixelsOfTarget
-    bpl.w  VortexBaseDefeatHomingProjectile_VisitTargetsReturn
+    bpl.s  VortexBaseDefeatHomingProjectile_VisitTargetsReturn
     movea.w  vortexBaseMoverTargetRecord(a5), a0
     move.w  recScreenX(a0), recScreenX(a5)
     move.w  recScreenY(a0), recScreenY(a5)
@@ -375,7 +375,7 @@ VortexBaseDefeatHomingProjectile_ReturnToRoot:
     bsr.w  VortexBase_SpawnDefeatHomingEffect
     bsr.w  VortexBaseMover_AccelerateTowardTarget
     bsr.w  VortexBaseMover_IsStrictlyWithinEightPixelsOfTarget
-    bpl.w  VortexBaseDefeatHomingProjectile_ReturnToRootReturn
+    bpl.s  VortexBaseDefeatHomingProjectile_ReturnToRootReturn
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
     move.w  VortexBaseControllerX.w, recScreenX(a5)
@@ -450,12 +450,12 @@ VortexBase_SpawnTargetMover:
 VortexBase_SpawnTargetMoverWithPosition:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  VortexBase_AllocateTargetMover
+    bne.s  VortexBase_AllocateTargetMover
     move.b  #0xb6, d0
     jsr  SoundCommandQueue_Enqueue.l
 VortexBase_AllocateTargetMover:
     jsr  FindFreeRecord_D400.l
-    bne.w  VortexBase_SpawnTargetMoverReturn
+    bne.s  VortexBase_SpawnTargetMoverReturn
     move.w  #ObjectSelector_VortexBaseTargetMover, recType(a0)
     move.w  d1, recScreenX(a0)
     move.w  d2, recScreenY(a0)
@@ -484,19 +484,19 @@ VortexBaseMover_SelectNextTarget:
     addq.w  #0x1, vortexBaseOrderCursor(a5)
     move.b  (a0, d0.w), d1
     btst  #VortexBaseTargetOrderEndBit, d1
-    bne.w  VortexBaseMover_FinishTargetOrder
+    bne.s  VortexBaseMover_FinishTargetOrder
     movea.l  #VortexBase_TargetRecordPointers, a0
     move.w  (a0, d1.w), d1
     cmp.w  vortexBaseMoverTargetRecord(a5), d1
-    beq.w  VortexBaseMover_SelectNextTarget
+    beq.s  VortexBaseMover_SelectNextTarget
     move.w  d1, vortexBaseMoverTargetRecord(a5)
     bra.w  VortexBaseMover_AimAtTarget
 VortexBaseMover_FinishTargetOrder:
     addq.w  #VortexBase_OrderPhase_Stride, vortexBaseOrderPhaseOffset(a5)
     cmpi.w  #VortexBase_OrderPhase_Stride, vortexBaseOrderPhaseOffset(a5)
-    bpl.w  VortexBaseMover_AdvanceToRetirementPhaseAfterOrder
+    bpl.s  VortexBaseMover_AdvanceToRetirementPhaseAfterOrder
     move.w  #0x0, vortexBaseOrderCursor(a5)
-    bra.w  VortexBaseMover_SelectNextTarget
+    bra.s  VortexBaseMover_SelectNextTarget
 VortexBaseMover_AdvanceToRetirementPhaseAfterOrder:
     addq.w  #VortexBasePhase_Stride, vortexBaseState(a5)
     rts
@@ -585,7 +585,7 @@ VortexBaseMover_StepBudgetByDifficulty:
 VortexBaseMover_AccelerateTowardTarget:
     move.w  vortexBaseMoverTargetAngle(a5), d2
     move.w  vortexBaseMoverStepTimer(a5), d0
-    bmi.w  VortexBaseMover_AccelerateTowardTargetReturn
+    bmi.s  VortexBaseMover_AccelerateTowardTargetReturn
     movea.l  #SineTable, a0
     movea.l  #CosineTable, a1
     move.w  (a0, d2.w), d0
@@ -610,14 +610,14 @@ VortexBaseMover_IsStrictlyWithinEightPixelsOfTarget:
     move.w  recScreenX(a0), d0
     move.w  recScreenY(a0), d1
     sub.w  recScreenX(a5), d0
-    bpl.w  VortexBaseMover_CheckTargetYDistance
+    bpl.s  VortexBaseMover_CheckTargetYDistance
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
 VortexBaseMover_CheckTargetYDistance:
     cmpi.w  #VortexBaseTargetArrivalExtent, d0
-    bpl.w  VortexBaseMover_TargetDistanceResult
+    bpl.s  VortexBaseMover_TargetDistanceResult
     sub.w  recScreenY(a5), d1
-    bpl.w  VortexBaseMover_CompareTargetYDistance
+    bpl.s  VortexBaseMover_CompareTargetYDistance
     eori.w  #0xffff, d1
     addq.w  #0x1, d1
 VortexBaseMover_CompareTargetYDistance:
@@ -625,21 +625,21 @@ VortexBaseMover_CompareTargetYDistance:
 VortexBaseMover_TargetDistanceResult:
     rts
 VortexBase_PatrolHorizontallyAndWriteHScroll:
-    bsr.w  VortexBase_PatrolHorizontally
-    bra.w  VortexBase_WriteHScrollRows
+    bsr.s  VortexBase_PatrolHorizontally
+    bra.s  VortexBase_WriteHScrollRows
 VortexBase_PatrolHorizontally:
     /* Reverse after moving: left overshoots to $DF; right reaches $160. No clamp. */
     move.w  vortexBasePatrolDirection(a5), d0
-    bne.w  VortexBase_PatrolRight
+    bne.s  VortexBase_PatrolRight
     subq.w  #0x1, recScreenX(a5)
     cmpi.w  #VortexBasePatrolLeftBoundary, recScreenX(a5)
-    bpl.w  VortexBase_PatrolReturn
+    bpl.s  VortexBase_PatrolReturn
     move.w  #VortexBasePatrol_Right, vortexBasePatrolDirection(a5)
     rts
 VortexBase_PatrolRight:
     addq.w  #0x1, recScreenX(a5)
     cmpi.w  #VortexBasePatrolRightBoundary, recScreenX(a5)
-    bmi.w  VortexBase_PatrolReturn
+    bmi.s  VortexBase_PatrolReturn
     move.w  #VortexBasePatrol_Left, vortexBasePatrolDirection(a5)
 VortexBase_PatrolReturn:
     rts
@@ -701,9 +701,9 @@ VortexBase_PalettePatchBright:
 VortexBase_SpawnDefeatHomingEffect:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  VortexBase_SpawnDefeatHomingEffectReturn
+    bne.s  VortexBase_SpawnDefeatHomingEffectReturn
     jsr  FindFreeRecord_D400.l
-    bne.w  VortexBase_SpawnDefeatHomingEffectReturn
+    bne.s  VortexBase_SpawnDefeatHomingEffectReturn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)

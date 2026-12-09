@@ -75,7 +75,7 @@
  */
 SpawnRisingPickupByRandomBits:
     jsr  FindFreeRecord_C800.l
-    bne.w  SpawnRisingPickupByRandomBits_Return
+    bne.s  SpawnRisingPickupByRandomBits_Return
     move.w  RandomState.w, d0
     andi.w  #RisingDrop_PickupMask, d0
     move.w  RisingDropSelectorTable(pc, d0.w), recType(a0)
@@ -118,7 +118,7 @@ SpawnRisingDropDefaultVariant:
  */
 SpawnRisingDropVariant:
     jsr  FindFreeRecord_C800.l
-    bne.w  SpawnRisingDropVariant_Return
+    bne.s  SpawnRisingDropVariant_Return
     move.w  #ObjectSelector_FallingDebris, recType(a0)
     move.w  d7, RisingDrop_Variant(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -144,7 +144,7 @@ SpawnRisingDropVariant_Return:
  */
 RisingVariantParticle_Update:
     tst.w  RisingVariantParticle_LifecyclePhase(a5)
-    bne.w  RisingVariantParticle_AdvanceLifetime
+    bne.s  RisingVariantParticle_AdvanceLifetime
     addq.w  #RisingVariantParticle_RisingPhase, RisingVariantParticle_LifecyclePhase(a5)
     move.w  #RisingVariantParticle_ActiveRenderState, RisingVariantParticle_RenderState(a5)
     move.w  #RisingVariantParticle_FontTileAttributes, RisingVariantParticle_TileAttributes(a5)
@@ -156,11 +156,11 @@ RisingVariantParticle_Update:
     subi.w  #RisingVariantParticle_InitialOffsetY, recScreenY(a5)
     move.w  RisingVariantParticle_Variant(a5), d0
     cmpi.w  #RisingVariantParticle_FrameVariant28, d0
-    beq.w  RisingVariantParticle_SelectVariant28Frame
+    beq.s  RisingVariantParticle_SelectVariant28Frame
     cmpi.w  #RisingVariantParticle_FrameVariant14, d0
-    beq.w  RisingVariantParticle_SelectVariant14Frame
+    beq.s  RisingVariantParticle_SelectVariant14Frame
     cmpi.w  #RisingVariantParticle_FrameVariant0F, d0
-    beq.w  RisingVariantParticle_SelectVariant0FFrame
+    beq.s  RisingVariantParticle_SelectVariant0FFrame
     move.l  #RisingVariantParticle_DefaultFrame, RisingVariantParticle_MappingFrame(a5)
     rts
 RisingVariantParticle_SelectVariant0FFrame:
@@ -174,7 +174,7 @@ RisingVariantParticle_SelectVariant28Frame:
     rts
 RisingVariantParticle_AdvanceLifetime:
     subq.w  #0x1, RisingVariantParticle_Lifetime(a5)
-    bpl.w  RisingVariantParticle_ApplyGravity
+    bpl.s  RisingVariantParticle_ApplyGravity
     bset  #RecControl_RetireBit, RisingVariantParticle_RenderState(a5)
     rts
 RisingVariantParticle_ApplyGravity:

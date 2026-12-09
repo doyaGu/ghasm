@@ -82,54 +82,52 @@
  */
 ObjectRecordPools_UpdateAndBuildActiveList:
     tst.b  RuntimeControlFlags.w
-    bpl.w  ObjectPool_BeginFrame
+    bpl.s  ObjectPool_BeginFrame
     rts
 ObjectPool_BeginFrame:
     move.w  ObjectPoolRetirementCountdown.w, d0
-    bmi.w  ObjectPool_UpdateLivingPlayerMask
+    bmi.s  ObjectPool_UpdateLivingPlayerMask
     subq.w  #0x1, ObjectPoolRetirementCountdown.w
 ObjectPool_UpdateLivingPlayerMask:
     move.b  ActivePlayerMask.w, LivingPlayerMask.w
     tst.w  Player1Vitality.w
-    bmi.w  ObjectPool_ClearPlayer1LivingMaskBit
-    bne.w  ObjectPool_CheckPlayer2Vitality
+    bmi.s  ObjectPool_ClearPlayer1LivingMaskBit
+    bne.s  ObjectPool_CheckPlayer2Vitality
 ObjectPool_ClearPlayer1LivingMaskBit:
     bclr  #ActivePlayer1Bit, LivingPlayerMask.w
 ObjectPool_CheckPlayer2Vitality:
     tst.w  Player2Vitality.w
-    bmi.w  ObjectPool_ClearPlayer2LivingMaskBit
-    bne.w  ObjectPool_UpdateAuxiliaryAndMainRecords
+    bmi.s  ObjectPool_ClearPlayer2LivingMaskBit
+    bne.s  ObjectPool_UpdateAuxiliaryAndMainRecords
 ObjectPool_ClearPlayer2LivingMaskBit:
     bclr  #ActivePlayer2Bit, LivingPlayerMask.w
 ObjectPool_UpdateAuxiliaryAndMainRecords:
     jsr  ObjectPlacement_ProcessPending(pc)
-    nop
 /* Fixed record: never published. Post-handler work uses returned A5, which
  * finale phase $20 can leave at B480; BeginMainRecordPool installs C800 next. */
     lea.l  AuxiliaryObjectRecord.w, a5
     move.w  recType(a5), d0
-    beq.w  ObjectPool_BeginMainRecordPool
+    beq.s  ObjectPool_BeginMainRecordPool
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
     btst  #RecControl_RetireBit, recRenderState(a5)
-    bne.w  ObjectPool_ClearAuxiliaryRecord
+    bne.s  ObjectPool_ClearAuxiliaryRecord
     btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
-    beq.w  ObjectPool_BeginMainRecordPool
+    beq.s  ObjectPool_BeginMainRecordPool
     move.w  recScreenX(a5), d0
     subi.w  #ObjectCull_MinX, d0
     cmpi.w  #ObjectCull_Width, d0
-    bhi.w  ObjectPool_ClearAuxiliaryRecord
+    bhi.s  ObjectPool_ClearAuxiliaryRecord
     move.w  recScreenY(a5), d0
     subi.w  #ObjectCull_MinY, d0
     cmpi.w  #ObjectCull_Height, d0
-    bls.w  ObjectPool_BeginMainRecordPool
+    bls.s  ObjectPool_BeginMainRecordPool
 ObjectPool_ClearAuxiliaryRecord:
     /* Clears the $60-byte prefix only; +$DA/$DC/$E0 cache extension survives. */
     jsr  ObjectRecord_ClearBaseFields(pc)
-    nop
 /* Ascending sweep observes allocations and retirements made by earlier calls. */
 ObjectPool_BeginMainRecordPool:
     lea.l  MainObjectPoolStart.w, a5
@@ -180,7 +178,6 @@ ObjectPool_ClearMainRecord:
 ObjectPlacement_SelectPrimaryList:
     move.w  StageSelectionOffset.w, d0
     lea.l  ObjectPlacement_PrimaryListByStageTable(pc), a0
-    nop
     move.l  (a0, d0.w), ObjectPlacementListCursor.w
     rts
 
@@ -197,7 +194,6 @@ ObjectPlacement_SelectPrimaryList:
 ObjectPlacement_SelectAlternateList:
     move.w  StageSelectionOffset.w, d0
     lea.l  ObjectPlacement_AlternateListByStageTable(pc), a0
-    nop
     move.l  (a0, d0.w), ObjectPlacementListCursor.w
     rts
 
@@ -215,20 +211,19 @@ ObjectPlacement_SelectAlternateList:
  */
 ObjectPlacement_ProcessPending:
     btst  #Placement_InhibitBitA, SceneEventFlags.w
-    bne.w  ObjectPlacement_Return
+    bne.s  ObjectPlacement_Return
     btst  #Placement_InhibitBitB, SceneEventFlags.w
-    bne.w  ObjectPlacement_Return
+    bne.s  ObjectPlacement_Return
     tst.w  SceneCamera_PlaneA_VelocityX.w
-    bmi.w  ObjectPlacement_Return
+    bmi.s  ObjectPlacement_Return
 ObjectPlacement_ProcessVisible:
     move.w  SceneCamera_PlaneA_X.w, d7
     addi.w  #Placement_SpawnAheadPixels, d7
     movea.l  ObjectPlacementListCursor.w, a4
     movea.l  (a4), a4
     cmp.w  (a4), d7
-    blt.w  ObjectPlacement_Return
+    blt.s  ObjectPlacement_Return
     jsr  ObjectPlacement_SpawnCurrent(pc)
-    nop
     addi.l  #PlacementListEntrySize, ObjectPlacementListCursor.w
     bra.s  ObjectPlacement_ProcessVisible
 ObjectPlacement_Return:
@@ -250,19 +245,16 @@ ObjectPlacement_SpawnCurrent:
     movea.w  PlacementFirstRecord(a4), a5
     movea.w  PlacementEndRecord(a4), a0
     jsr  ObjectPlacement_FindEmptySlot(pc)
-    nop
-    beq.w  ObjectPlacement_InitializeRecord
+    beq.s  ObjectPlacement_InitializeRecord
 /*
  * Empty-slot failure leaves A5 at/past the stop address. The shipped code does
  * not restore the range's first candidate: eviction probes that overflow slot
  * for selector $00D8, rather than rescanning the requested placement window.
  */
     jsr  ObjectPlacement_FindEvictionCandidate(pc)
-    nop
-    bne.w  ObjectPlacement_SpawnReturn
+    bne.s  ObjectPlacement_SpawnReturn
 ObjectPlacement_InitializeRecord:
     jsr  ObjectRecord_ClearBaseFields(pc)
-    nop
     move.w  PlacementObjectSelector(a4), recType(a5)
     move.w  PlacementParameter(a4), recObjectParameter(a5)
     move.w  PlacementWorldX(a4), d0
@@ -288,7 +280,7 @@ ObjectPlacement_SpawnReturn:
  */
 ObjectPlacement_FindEmptySlot:
     tst.w  recType(a5)
-    beq.w  ObjectPlacement_FindEmptySlot_Return
+    beq.s  ObjectPlacement_FindEmptySlot_Return
     lea.l  ObjectRecordSize(a5), a5
     cmpa.l  a0, a5
     bcs.s  ObjectPlacement_FindEmptySlot
@@ -307,7 +299,7 @@ ObjectPlacement_FindEmptySlot_Return:
  */
 ObjectPlacement_FindEvictionCandidate:
     cmpi.w  #ObjectSelector_EvictionCandidate, recType(a5)
-    beq.w  ObjectPlacement_FindEvictionCandidate_Return
+    beq.s  ObjectPlacement_FindEvictionCandidate_Return
     lea.l  ObjectRecordSize(a5), a5
     cmpa.l  a0, a5
     bcs.s  ObjectPlacement_FindEvictionCandidate

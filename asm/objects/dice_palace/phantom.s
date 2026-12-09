@@ -63,40 +63,40 @@
  */
 Phantom_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  Phantom_UpdateActorLifecycle
+    beq.s  Phantom_UpdateActorLifecycle
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  Phantom_CheckPlayerOneStillActive
+    beq.s  Phantom_CheckPlayerOneStillActive
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  Phantom_AbortWhenEncounterPlayerGone
+    bne.s  Phantom_AbortWhenEncounterPlayerGone
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  Phantom_UpdateActorLifecycle
-    bra.w  Phantom_AbortWhenEncounterPlayerGone
+    bne.s  Phantom_UpdateActorLifecycle
+    bra.s  Phantom_AbortWhenEncounterPlayerGone
 Phantom_CheckPlayerOneStillActive:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  Phantom_UpdateActorLifecycle
+    bne.s  Phantom_UpdateActorLifecycle
 Phantom_AbortWhenEncounterPlayerGone:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 Phantom_UpdateActorLifecycle:
     movea.w  #PhantomActorRecord, a0
     tst.w  Phantom_LifecyclePhase(a5)
-    bne.w  Phantom_CheckActorRetired
+    bne.s  Phantom_CheckActorRetired
     move.w  #0x8, Phantom_CurrentPaletteLine1Color0.w
     move.w  #0xc, Phantom_CurrentPaletteLine1Color14.w
     tst.w  BannerMode.w
-    bne.w  Phantom_UpdateReturnPath
+    bne.s  Phantom_UpdateReturnPath
     addq.w  #0x4, Phantom_LifecyclePhase(a5)
     move.w  #PhantomActorSelector, recType(a0)
     clr.w  PhantomActorRecord_LifecyclePhase(a0)
     /* Melee variant row nine supplies the actor's reaction/vitality/XY profile. */
     move.w  #PhantomActorInitialVariantOffset, PhantomActorRecord_InitialVariantOffset(a0)
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bne.w  Phantom_UpdateReturnPath
+    bne.s  Phantom_UpdateReturnPath
     move.w  #ObjectSelector_PhantomHardModeMover, PhantomHardModeMoverRecord
     clr.w  PhantomHardModeMoverRecord_LifecyclePhase
 Phantom_CheckActorRetired:
     tst.w  recType(a0)
-    bne.w  Phantom_UpdateReturnPath
+    bne.s  Phantom_UpdateReturnPath
     jsr  DicePalaceEncounter_ReturnToBoard.l
 Phantom_UpdateReturnPath:
     rts
@@ -116,7 +116,7 @@ Phantom_UpdateReturnPath:
  */
 PhantomHardModeMover_Update:
     tst.w  PhantomHardModeMover_LifecyclePhase(a5)
-    bne.w  PhantomHardModeMover_ChooseRetargetAngle
+    bne.s  PhantomHardModeMover_ChooseRetargetAngle
     addq.w  #0x4, PhantomHardModeMover_LifecyclePhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.w  #PhantomHardModeMover_ResidentFontTile, recTileAttributes(a5)
@@ -132,28 +132,28 @@ PhantomHardModeMover_ChooseRetargetAngle:
     move.w  RandomState.w, d0
     andi.w  #0x7e, d0
     cmpi.w  #0x90, recScreenY(a5)
-    bpl.w  PhantomHardModeMover_CheckUpperYBoundary
+    bpl.s  PhantomHardModeMover_CheckUpperYBoundary
     addi.w  #0x40, d0
-    bra.w  PhantomHardModeMover_ApplyVelocityFromAngle
+    bra.s  PhantomHardModeMover_ApplyVelocityFromAngle
 PhantomHardModeMover_CheckUpperYBoundary:
     cmpi.w  #0xc0, recScreenY(a5)
-    bmi.w  PhantomHardModeMover_CheckLeftXBoundary
+    bmi.s  PhantomHardModeMover_CheckLeftXBoundary
     addi.w  #0x140, d0
-    bra.w  PhantomHardModeMover_ApplyVelocityFromAngle
+    bra.s  PhantomHardModeMover_ApplyVelocityFromAngle
 PhantomHardModeMover_CheckLeftXBoundary:
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  PhantomHardModeMover_CheckRightXBoundary
+    bpl.s  PhantomHardModeMover_CheckRightXBoundary
     addi.w  #0x1c0, d0
-    bra.w  PhantomHardModeMover_ApplyVelocityFromAngle
+    bra.s  PhantomHardModeMover_ApplyVelocityFromAngle
 PhantomHardModeMover_CheckRightXBoundary:
     cmpi.w  #0x1c0, recScreenX(a5)
-    bmi.w  PhantomHardModeMover_TickCenterBoxRetargetTimer
+    bmi.s  PhantomHardModeMover_TickCenterBoxRetargetTimer
     addi.w  #0xc0, d0
-    bra.w  PhantomHardModeMover_ApplyVelocityFromAngle
+    bra.s  PhantomHardModeMover_ApplyVelocityFromAngle
 PhantomHardModeMover_TickCenterBoxRetargetTimer:
     /* Timer 1 -> 0 holds velocity; 0 -> -1 retargets. Boundaries skip this tick. */
     subq.w  #0x1, PhantomHardModeMover_RetargetTimer(a5)
-    bpl.w  PhantomHardModeMover_Return
+    bpl.s  PhantomHardModeMover_Return
     move.w  RandomState.w, d0
 PhantomHardModeMover_ApplyVelocityFromAngle:
     andi.w  #TrigWave_OffsetMask, d0

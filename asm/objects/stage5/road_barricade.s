@@ -62,7 +62,7 @@
  */
 Stage5RoadBarricade_Update:
     tst.w  Stage5RoadBarricade_LifecyclePhase(a5)
-    bne.w  Stage5RoadBarricade_UpdateStandingOrKnockedAway
+    bne.s  Stage5RoadBarricade_UpdateStandingOrKnockedAway
     addq.w  #Stage5RoadBarricade_PhaseStep, Stage5RoadBarricade_LifecyclePhase(a5)
     move.w  #Stage5RoadBarricade_StandingRenderState, recRenderState(a5)
     move.w  #Stage5RoadBarricade_TileAttributes, recTileAttributes(a5)
@@ -76,9 +76,9 @@ Stage5RoadBarricade_Update:
 
 Stage5RoadBarricade_UpdateStandingOrKnockedAway:
     cmpi.w  #Stage5RoadBarricade_PhaseKnockedAway, Stage5RoadBarricade_LifecyclePhase(a5)
-    beq.w  Stage5RoadBarricade_ApplyGravityAndBlink
+    beq.s  Stage5RoadBarricade_ApplyGravityAndBlink
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.w  Stage5RoadBarricade_BeginKnockAway
+    bne.s  Stage5RoadBarricade_BeginKnockAway
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
     beq.w  SharedRecordUpdate_ReturnWithoutTransition
 
@@ -99,7 +99,7 @@ Stage5RoadBarricade_BeginKnockAway:
 Stage5RoadBarricade_ApplyGravityAndBlink:
     addi.l  #Stage5RoadBarricade_Gravity, recMotionY(a5)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  Stage5RoadBarricade_DisableRenderForFrame
+    bne.s  Stage5RoadBarricade_DisableRenderForFrame
 Stage5RoadBarricade_EnableRenderForFrame:
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts

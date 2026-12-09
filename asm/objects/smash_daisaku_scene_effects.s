@@ -93,7 +93,7 @@ SmashDaisaku_EncounterInitializer_Update:
  */
 SmashDaisaku_FallingSetPiece_Update:
     tst.w  SmashDaisaku_FallingSetPiece_LifecyclePhase(a5)
-    bne.w  SmashDaisaku_FallingSetPiece_Fall
+    bne.s  SmashDaisaku_FallingSetPiece_Fall
     addq.w  #0x4, SmashDaisaku_FallingSetPiece_LifecyclePhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -129,14 +129,14 @@ SmashDaisaku_FallingSetPiece_Fall:
     addi.l  #0x2000, recMotionY(a5)
     bmi.w  SmashDaisaku_Return
     cmpi.w  #0x8, StageSelectionOffset.w
-    bne.w  SmashDaisaku_FallingSetPiece_CheckFixedFloor
+    bne.s  SmashDaisaku_FallingSetPiece_CheckFixedFloor
     move.w  SmashDaisaku_FallingSetPiece_TrackedTargetY.w, d0
     addi.w  #0x10, d0
     sub.w  recScreenY(a5), d0
     bpl.w  SmashDaisaku_Return
     cmpi.w  #0xfff0, d0
-    bmi.w  SmashDaisaku_FallingSetPiece_CheckFixedFloor
-    bra.w  SmashDaisaku_FallingSetPiece_RetypeToImpactBurst
+    bmi.s  SmashDaisaku_FallingSetPiece_CheckFixedFloor
+    bra.s  SmashDaisaku_FallingSetPiece_RetypeToImpactBurst
 SmashDaisaku_FallingSetPiece_CheckFixedFloor:
     cmpi.w  #0x144, recScreenY(a5)
     bmi.w  SmashDaisaku_Return
@@ -160,7 +160,7 @@ SmashDaisaku_FallingSetPiece_RetypeToImpactBurst:
  */
 SmashDaisaku_ArcEscort_Update:
     tst.w  SmashDaisaku_ArcEscort_LifecyclePhase(a5)
-    bne.w  SmashDaisaku_ArcEscort_RideSineArc
+    bne.s  SmashDaisaku_ArcEscort_RideSineArc
 /*
  * Shared installation for $0390 and $0394; no arc step or child this call.
  * @input A5.l phase-zero escort with integer spawn Y and motion already supplied
@@ -176,7 +176,7 @@ SmashDaisaku_ArcEscort_InitializeArc:
     move.w  #SingleSprite_Center24x24, recSingleSpriteOffsets(a5)
     move.w  #0x0, SmashDaisaku_ArcEscort_SinePhase(a5)
     movea.w  a5, a0
-    bsr.w  SmashDaisaku_ArcEscort_StampEscortRecord
+    bsr.s  SmashDaisaku_ArcEscort_StampEscortRecord
     jmp  SharedAlternatingWeaponAppearance_Update.l
 
 /*
@@ -190,9 +190,9 @@ SmashDaisaku_ArcEscort_InitializeArc:
  */
 SmashDaisaku_ArcEscort_RideSineArc:
     cmpi.w  #0x7c, recScreenX(a5)
-    bmi.w  SmashDaisaku_ArcEscort_Retire
+    bmi.s  SmashDaisaku_ArcEscort_Retire
     cmpi.w  #0x1c4, recScreenX(a5)
-    bpl.w  SmashDaisaku_ArcEscort_Retire
+    bpl.s  SmashDaisaku_ArcEscort_Retire
     move.w  SmashDaisaku_ArcEscort_SinePhase(a5), d0
     add.w  SmashDaisaku_ArcEscort_SinePhaseStep(a5), d0
     andi.w  #TrigWave_OffsetMask, d0
@@ -214,14 +214,14 @@ SmashDaisaku_ArcEscort_RideSineArc:
  */
 SmashDaisaku_ArcEscort_TrySpawnEscortRecord:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  SmashDaisaku_ArcEscort_ContinueSharedAnimation
+    bne.s  SmashDaisaku_ArcEscort_ContinueSharedAnimation
     jsr  FindFreeRecord_D400.l
-    bne.w  SmashDaisaku_ArcEscort_ContinueSharedAnimation
+    bne.s  SmashDaisaku_ArcEscort_ContinueSharedAnimation
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmashDaisakuArcTrail, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
-    bsr.w  SmashDaisaku_ArcEscort_StampEscortRecord
+    bsr.s  SmashDaisaku_ArcEscort_StampEscortRecord
 SmashDaisaku_ArcEscort_ContinueSharedAnimation:
     jmp  SharedAlternatingWeaponAppearance_Update.l
 SmashDaisaku_ArcEscort_Retire:
@@ -263,9 +263,9 @@ SmashDaisaku_TargetedArcEscort_Update:
     move.w  (a0, d0.w), d0
     ext.l  d0
     tst.w  d5
-    bpl.w  SmashDaisaku_TargetedArcEscort_AddTargetVerticalAcceleration
+    bpl.s  SmashDaisaku_TargetedArcEscort_AddTargetVerticalAcceleration
     sub.l  d0, recMotionY(a5)
-    bra.w  SmashDaisaku_TargetedArcEscort_ContinueAfterTargetAcceleration
+    bra.s  SmashDaisaku_TargetedArcEscort_ContinueAfterTargetAcceleration
 SmashDaisaku_TargetedArcEscort_AddTargetVerticalAcceleration:
     add.l  d0, recMotionY(a5)
     bra.w  SmashDaisaku_TargetedArcEscort_ContinueAfterTargetAcceleration

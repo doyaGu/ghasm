@@ -71,7 +71,7 @@ VBlankInterrupt_WaitForVBlank:
     andi.w  #VDP_StatusVBlank,d0
     beq.s   VBlankInterrupt_WaitForVBlank
     btst    #IO_Version_PalBit,ConsoleVersion.w
-    beq.w   VBlankInterrupt_BeginFrameServices
+    beq.s   VBlankInterrupt_BeginFrameServices
     move.w  #VBlank_PalDelayDbraSeed,d0
 VBlankInterrupt_PalDelayLoop:
     dbra    d0,VBlankInterrupt_PalDelayLoop
@@ -79,7 +79,7 @@ VBlankInterrupt_BeginFrameServices:
     jsr     HIntMode_UpdateForVBlank.l
     bsr.w   VdpRegister0_ApplyCached
     tst.b   VBlankFullUpdateReady.w
-    bne.w   VBlankInterrupt_RunFullUpdate
+    bne.s   VBlankInterrupt_RunFullUpdate
     move.w  #InterruptMask_FrameServices,sr
     bsr.w   VBlank_RunDeferredAndSoundTasks
     movem.l (a7)+,d0-d7/a0-a5

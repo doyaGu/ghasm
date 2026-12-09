@@ -312,18 +312,18 @@
  * BCD 77776 once and enters $8C. $3C/$40 are live body-ram attacks, not defeat.
  */
 LinkedCombatController_Update:
-    bsr.w  LinkedCombatController_AdvancePhaseAndDispatch
+    bsr.s  LinkedCombatController_AdvancePhaseAndDispatch
     jmp  SmashDaisaku_PostUpdate.l
 LinkedCombatController_AdvancePhaseAndDispatch:
     addq.w  #0x1, LinkedCombatController_CombatCycle(a5)
     cmpi.w  #LccCycle_WrapLimit, LinkedCombatController_CombatCycle(a5)
-    bmi.w  LinkedCombatController_CheckDefeatPhase
+    bmi.s  LinkedCombatController_CheckDefeatPhase
     clr.w  LinkedCombatController_CombatCycle(a5)
 LinkedCombatController_CheckDefeatPhase:
     btst  #LccEvt_DefeatedBit, LinkedCombatController_CombatEventBits(a5)
     bne.w  LinkedCombatController_UpdateActiveBounds
     tst.w  recVitality(a5)
-    bpl.w  LinkedCombatController_UpdateActiveBounds
+    bpl.s  LinkedCombatController_UpdateActiveBounds
     move.l  #0x77776, d0 /* 77,776 pts (BCD) */
     jsr  AwardScore.l
     move.w  #LinkedCombatController_Phase_WallBreakLaunch, LinkedCombatController_LifecyclePhase(a5)
@@ -339,7 +339,7 @@ LinkedCombatController_CheckDefeatPhase:
     jsr  SoundCommandQueue_Enqueue.l
     move.l  #-0x44000, recMotionY(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  LinkedCombatController_SetDefeatMotionRight
+    bpl.s  LinkedCombatController_SetDefeatMotionRight
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #0x28000, recMotionX(a5)
     bra.w  LinkedCombatController_DispatchLifecyclePhase
@@ -349,22 +349,22 @@ LinkedCombatController_SetDefeatMotionRight:
     bra.w  LinkedCombatController_DispatchLifecyclePhase
 LinkedCombatController_UpdateActiveBounds:
     tst.w  LinkedCombatController_LifecyclePhase(a5)
-    beq.w  LinkedCombatController_CheckCollisionReaction
+    beq.s  LinkedCombatController_CheckCollisionReaction
     cmpi.w  #0x88, recScreenY(a5)
-    bpl.w  LinkedCombatController_ClampUpperBoundary
+    bpl.s  LinkedCombatController_ClampUpperBoundary
     move.w  #0x8a, recScreenY(a5)
 LinkedCombatController_ClampUpperBoundary:
     andi.b  #0xFF^LccBnd_WallMask, LinkedCombatController_BoundaryEventBits(a5)
     btst  #LccEvt_UnclampedBit, LinkedCombatController_CombatEventBits(a5)
-    bne.w  LinkedCombatController_CheckCollisionReaction
+    bne.s  LinkedCombatController_CheckCollisionReaction
     cmpi.w  #0x8c, recScreenX(a5)
-    bpl.w  LinkedCombatController_ClampRightBoundary
+    bpl.s  LinkedCombatController_ClampRightBoundary
     move.w  #0x8e, recScreenX(a5)
     bset  #LccBnd_LeftWallBit, LinkedCombatController_BoundaryEventBits(a5)
-    bra.w  LinkedCombatController_CheckCollisionReaction
+    bra.s  LinkedCombatController_CheckCollisionReaction
 LinkedCombatController_ClampRightBoundary:
     cmpi.w  #0x194, recScreenX(a5)
-    bmi.w  LinkedCombatController_CheckCollisionReaction
+    bmi.s  LinkedCombatController_CheckCollisionReaction
     move.w  #0x192, recScreenX(a5)
     bset  #LccBnd_RightWallBit, LinkedCombatController_BoundaryEventBits(a5)
 LinkedCombatController_CheckCollisionReaction:
@@ -373,7 +373,7 @@ LinkedCombatController_CheckCollisionReaction:
     btst  #LccEvt_NoContactBit, LinkedCombatController_CombatEventBits(a5)
     bne.w  LinkedCombatController_CheckCollisionLink
     tst.w  LinkedCombatController_CollisionHoldTimer(a5)
-    beq.w  LinkedCombatController_BeginCollisionReaction
+    beq.s  LinkedCombatController_BeginCollisionReaction
     bpl.w  LinkedCombatController_CheckCollisionLink
 LinkedCombatController_BeginCollisionReaction:
     move.b  #1<<LccEvt_NoContactBit, LinkedCombatController_CombatEventBits(a5)
@@ -381,9 +381,9 @@ LinkedCombatController_BeginCollisionReaction:
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     clr.w  recWordMappingTimer(a5)
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.w  LinkedCombatController_EnterWallCollisionPhase
+    bne.s  LinkedCombatController_EnterWallCollisionPhase
     subq.w  #0x1, LinkedCombatController_CollisionLaunchBudget(a5)
-    bmi.w  LinkedCombatController_EnterGroundCollisionPhase
+    bmi.s  LinkedCombatController_EnterGroundCollisionPhase
     move.w  #Lcc_Phase_WaitCollReact, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x3, LinkedCombatController_CollisionHoldTimer(a5)
     move.l  #LccAnim_GroundHold, recMappingFrame(a5)
@@ -392,7 +392,7 @@ LinkedCombatController_BeginCollisionReaction:
     bra.w  LinkedCombatController_DispatchLifecyclePhase
 LinkedCombatController_EnterGroundCollisionPhase:
     move.w  #Lcc_Phase_CollRecover, LinkedCombatController_LifecyclePhase(a5)
-    bra.w  LinkedCombatController_ConfigureCollisionLaunch
+    bra.s  LinkedCombatController_ConfigureCollisionLaunch
 LinkedCombatController_EnterWallCollisionPhase:
     move.w  #LinkedCombatController_Phase_BounceRecovery, LinkedCombatController_LifecyclePhase(a5)
 LinkedCombatController_ConfigureCollisionLaunch:
@@ -402,20 +402,20 @@ LinkedCombatController_ConfigureCollisionLaunch:
     move.l  #LccAnim_DefeatLaunch, recMappingFrame(a5)
     move.l  #-0x31000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  LinkedCombatController_SetCollisionLaunchMotionRight
+    bne.s  LinkedCombatController_SetCollisionLaunchMotionRight
     move.l  #-0x18000, recMotionX(a5)
-    bra.w  LinkedCombatController_DispatchLifecyclePhase
+    bra.s  LinkedCombatController_DispatchLifecyclePhase
 LinkedCombatController_SetCollisionLaunchMotionRight:
     move.l  #0x18000, recMotionX(a5)
-    bra.w  LinkedCombatController_DispatchLifecyclePhase
+    bra.s  LinkedCombatController_DispatchLifecyclePhase
 LinkedCombatController_CheckCollisionLink:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.w  LinkedCombatController_DispatchLifecyclePhase
+    beq.s  LinkedCombatController_DispatchLifecyclePhase
     move.w  recCollisionLink42(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.w  LinkedCombatController_EnterCollisionLinkReaction
+    beq.s  LinkedCombatController_EnterCollisionLinkReaction
     cmpi.w  #Player2Record, d0
-    bne.w  LinkedCombatController_DispatchLifecyclePhase
+    bne.s  LinkedCombatController_DispatchLifecyclePhase
 LinkedCombatController_EnterCollisionLinkReaction:
     move.w  #Lcc_Phase_ResolveLink, LinkedCombatController_LifecyclePhase(a5)
     clr.w  LinkedCombatController_CollisionHoldTimer(a5)
@@ -506,9 +506,9 @@ LinkedCombatController_ReturnWithoutPhaseTransition:
     rts
 LinkedCombatController_WaitForSceneTrigger:
     tst.w  BannerMode.w
-    bne.w  LinkedCombatController_ReturnWithoutPhaseTransition
+    bne.s  LinkedCombatController_ReturnWithoutPhaseTransition
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  LinkedCombatController_ReturnWithoutPhaseTransition
+    beq.s  LinkedCombatController_ReturnWithoutPhaseTransition
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.l  #SharedCommandDescendingLinkedCombat_InitialAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -517,7 +517,7 @@ LinkedCombatController_WaitForSceneTrigger:
     jsr  SoundCommandQueue_Enqueue.l
 LinkedCombatController_EnterCombat:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_ReturnWithoutPhaseTransition
+    bpl.s  LinkedCombatController_ReturnWithoutPhaseTransition
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.l  #SharedCommandDescendingLinkedCombat_ActiveAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -529,7 +529,7 @@ LinkedCombatController_EnterCombat:
     jmp  SoundCommandQueue_Enqueue.l
 LinkedCombatController_ArmCombatTracking:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_ReturnWithoutPhaseTransition
+    bpl.s  LinkedCombatController_ReturnWithoutPhaseTransition
 LinkedCombatController_InitializeCombatTracking:
     move.w  #Lcc_Phase_SelectAction, LinkedCombatController_LifecyclePhase(a5)
     move.w  recTileAttributes(a5), d0
@@ -550,20 +550,20 @@ LinkedCombatController_SelectCombatAction:
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     clr.w  d2
     cmpi.w  #0x110, recScreenY(a5)
-    bpl.w  LinkedCombatController_CompareTargetHeightHigh
+    bpl.s  LinkedCombatController_CompareTargetHeightHigh
     cmpi.w  #0xf8, recScreenY(a0)
-    bmi.w  LinkedCombatController_ContinueTargetHeightCheck
+    bmi.s  LinkedCombatController_ContinueTargetHeightCheck
     addq.w  #0x1, d2
-    bra.w  LinkedCombatController_ContinueTargetHeightCheck
+    bra.s  LinkedCombatController_ContinueTargetHeightCheck
 LinkedCombatController_CompareTargetHeightHigh:
     cmpi.w  #0xd1, recScreenY(a0)
-    bpl.w  LinkedCombatController_ContinueTargetHeightCheck
+    bpl.s  LinkedCombatController_ContinueTargetHeightCheck
     subq.w  #0x1, d2
 LinkedCombatController_ContinueTargetHeightCheck:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.w  LinkedCombatController_SelectCombatPhase
+    beq.s  LinkedCombatController_SelectCombatPhase
     cmpi.w  #0xf3c, recVitality(a5)
-    bpl.w  LinkedCombatController_CheckCombatEventPattern
+    bpl.s  LinkedCombatController_CheckCombatEventPattern
 LinkedCombatController_SelectCombatPhase:
     cmpi.w  #0x384, recVitality(a5)
     bmi.w  LinkedCombatController_SelectLowVitalityPattern
@@ -571,32 +571,32 @@ LinkedCombatController_SelectCombatPhase:
     bpl.w  LinkedCombatController_SelectLowVitalityPattern
     cmpi.w  #LccCycle_MidPhase, LinkedCombatController_CombatCycle(a5)
     bpl.w  LinkedCombatController_CheckLatePhasePattern
-    bra.w  LinkedCombatController_CheckAlternateCombatPhase
+    bra.s  LinkedCombatController_CheckAlternateCombatPhase
 LinkedCombatController_CheckCombatEventPattern:
     btst  #LccEvt_AttackArcBBit, LinkedCombatController_CombatEventBits(a5)
     bne.w  LinkedCombatController_UpdateAttackArcB
     tst.w  d2
-    beq.w  LinkedCombatController_CheckCloseTargetAttack
+    beq.s  LinkedCombatController_CheckCloseTargetAttack
     bmi.w  LinkedCombatController_BeginAirborneFall
     bra.w  LinkedCombatController_BeginDescendingFall
 LinkedCombatController_CheckCloseTargetAttack:
     cmpi.w  #0x5f, d0
-    bpl.w  LinkedCombatController_CheckHorizontalAttackRange
+    bpl.s  LinkedCombatController_CheckHorizontalAttackRange
     cmpi.w  #0x20, d0
     bmi.w  LinkedCombatController_EnterLinkedBodySetup
     cmpi.w  #RunningRank_Level3, RunningRank.w
-    bmi.w  LinkedCombatController_CheckPlayerCollisionOpportunity
+    bmi.s  LinkedCombatController_CheckPlayerCollisionOpportunity
     btst  #PadButton_BBit, playerHeldInput(a0)
     bne.w  LinkedCombatController_EnterPlayerCollisionAttack
 LinkedCombatController_CheckPlayerCollisionOpportunity:
     cmpi.w  #RunningRank_Level4, RunningRank.w
-    bmi.w  LinkedCombatController_CheckHorizontalAttackRange
+    bmi.s  LinkedCombatController_CheckHorizontalAttackRange
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
-    bne.w  LinkedCombatController_CheckHorizontalAttackRange
+    bne.s  LinkedCombatController_CheckHorizontalAttackRange
     cmpi.w  #0x40, d0
-    bpl.w  LinkedCombatController_CheckHorizontalAttackRange
+    bpl.s  LinkedCombatController_CheckHorizontalAttackRange
     btst  #CollisionList1Bit, recCollisionMembership(a0)
-    beq.w  LinkedCombatController_CheckHorizontalAttackRange
+    beq.s  LinkedCombatController_CheckHorizontalAttackRange
     btst  #CollisionPolicy_AttackTagBit, recCollisionPolicy(a0)
     bne.w  LinkedCombatController_EnterLinkedBodyOrbit
 LinkedCombatController_CheckHorizontalAttackRange:
@@ -611,25 +611,25 @@ LinkedCombatController_CheckAlternateCombatPhase:
     btst  #LccEvt_AttackArcBBit, LinkedCombatController_CombatEventBits(a5)
     bne.w  LinkedCombatController_CheckActiveAttackAnimation
     tst.w  d2
-    beq.w  LinkedCombatController_CheckCloseTargetAvoidance
+    beq.s  LinkedCombatController_CheckCloseTargetAvoidance
     bmi.w  LinkedCombatController_BeginAirborneFall
     bra.w  LinkedCombatController_BeginDescendingFall
 LinkedCombatController_CheckCloseTargetAvoidance:
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
     bne.w  LinkedCombatController_EnterPatternSpawnLoop
     cmpi.w  #0x34, d0
-    bpl.w  LinkedCombatController_CheckPlayerCollisionOpportunityAlt
+    bpl.s  LinkedCombatController_CheckPlayerCollisionOpportunityAlt
     move.w  SceneFrameCounter.w, d7
     andi.w  #0x3, d7
     beq.w  LinkedCombatController_BeginShortFall
     bra.w  LinkedCombatController_EnterProjectileLaunchSetup
 LinkedCombatController_CheckPlayerCollisionOpportunityAlt:
     cmpi.w  #RunningRank_Level3, RunningRank.w
-    bmi.w  LinkedCombatController_CheckMidRangeAttack
+    bmi.s  LinkedCombatController_CheckMidRangeAttack
     cmpi.w  #0x80, d0
-    bpl.w  LinkedCombatController_CheckMidRangeAttack
+    bpl.s  LinkedCombatController_CheckMidRangeAttack
     btst  #CollisionList1Bit, recCollisionMembership(a0)
-    beq.w  LinkedCombatController_CheckMidRangeAttack
+    beq.s  LinkedCombatController_CheckMidRangeAttack
     btst  #CollisionPolicy_AttackTagBit, recCollisionPolicy(a0)
     bne.w  LinkedCombatController_EnterLinkedBodyOrbit
 LinkedCombatController_CheckMidRangeAttack:
@@ -644,9 +644,9 @@ LinkedCombatController_CheckLatePhasePattern:
     move.w  LinkedCombatController_CombatCycle(a5), d7
     andi.w  #LccCycle_Mask32, d7
     cmpi.w  #LccCycle_Half32, d7
-    bmi.w  LinkedCombatController_CheckJumpOpportunity
+    bmi.s  LinkedCombatController_CheckJumpOpportunity
     tst.w  d2
-    beq.w  LinkedCombatController_CheckJumpOpportunity
+    beq.s  LinkedCombatController_CheckJumpOpportunity
     bmi.w  LinkedCombatController_BeginLongFall
     bra.w  LinkedCombatController_BeginBoundedFall
 LinkedCombatController_CheckJumpOpportunity:
@@ -655,13 +655,13 @@ LinkedCombatController_CheckJumpOpportunity:
     cmpi.w  #0x28, d0
     bmi.w  LinkedCombatController_EnterLinkedBodySetup
     cmpi.w  #RunningRank_Level2, RunningRank.w
-    bmi.w  LinkedCombatController_CheckLongRangeAttack
+    bmi.s  LinkedCombatController_CheckLongRangeAttack
     cmpi.w  #0x68, d0
-    bpl.w  LinkedCombatController_CheckLongRangeAttack
+    bpl.s  LinkedCombatController_CheckLongRangeAttack
     btst  #CollisionList1Bit, recCollisionMembership(a0)
-    beq.w  LinkedCombatController_CheckLongRangeAttack
+    beq.s  LinkedCombatController_CheckLongRangeAttack
     btst  #CollisionPolicy_AttackTagBit, recCollisionPolicy(a0)
-    beq.w  LinkedCombatController_CheckLongRangeAttack
+    beq.s  LinkedCombatController_CheckLongRangeAttack
     move.w  RandomState.w, d7
     andi.w  #0x3, d7
     beq.w  LinkedCombatController_EnterPlayerCollisionAttack
@@ -670,17 +670,17 @@ LinkedCombatController_CheckLongRangeAttack:
     move.w  LinkedCombatController_CombatCycle(a5), d7
     andi.w  #LccCycle_Mask128, d7
     cmpi.w  #LccCycle_LongRngGate, d7
-    bmi.w  LinkedCombatController_CheckLongRangePattern
+    bmi.s  LinkedCombatController_CheckLongRangePattern
     cmpi.w  #0x60, d0
     bpl.w  LinkedCombatController_EnterPatternSpawnLoop
 LinkedCombatController_CheckLongRangePattern:
     cmpi.w  #0x30, d0
-    bpl.w  LinkedCombatController_UpdateAttackArcA
+    bpl.s  LinkedCombatController_UpdateAttackArcA
     bra.w  LinkedCombatController_UpdateAttackArcB
 LinkedCombatController_SelectLowVitalityPattern:
     tst.w  d2
-    beq.w  LinkedCombatController_CheckLowVitalityRange
-    bmi.w  LinkedCombatController_SelectLowVitalityVerticalPattern
+    beq.s  LinkedCombatController_CheckLowVitalityRange
+    bmi.s  LinkedCombatController_SelectLowVitalityVerticalPattern
     btst  #0x0, RandomState_Byte1.w
     beq.w  LinkedCombatController_BeginDescendingFall
     bra.w  LinkedCombatController_BeginBoundedFall
@@ -709,9 +709,9 @@ LinkedCombatController_UpdateAttackArcA:
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.w  recScreenY(a5), d0
     tst.l  recMotionY(a5)
-    bne.w  LinkedCombatController_AdvanceAttackArcA
+    bne.s  LinkedCombatController_AdvanceAttackArcA
     cmp.w  LinkedCombatController_AttackTargetY(a5), d0
-    bpl.w  LinkedCombatController_CompleteAttackArcA
+    bpl.s  LinkedCombatController_CompleteAttackArcA
 LinkedCombatController_AdvanceAttackArcA:
     move.l  #LccFrame_ArcAInit, recMappingFrame(a5)
     addi.l  #0x2200, recMotionY(a5)
@@ -733,7 +733,7 @@ LinkedCombatController_CompleteAttackArcA:
     bset  #LccEvt_AttackArcBBit, LinkedCombatController_CombatEventBits(a5)
     move.l  #-0xe000, recMotionY(a5)
     tst.w  d1
-    bpl.w  LinkedCombatController_SetAttackArcAMotionRight
+    bpl.s  LinkedCombatController_SetAttackArcAMotionRight
     move.l  #-0x20000, recMotionX(a5)
     bra.w  LinkedCombatController_ReturnFromAttackArc
 LinkedCombatController_SetAttackArcAMotionRight:
@@ -743,16 +743,16 @@ LinkedCombatController_UpdateAttackArcB:
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.w  recScreenY(a5), d0
     tst.l  recMotionY(a5)
-    bne.w  LinkedCombatController_AdvanceAttackArcB
+    bne.s  LinkedCombatController_AdvanceAttackArcB
     cmp.w  LinkedCombatController_AttackTargetY(a5), d0
-    bpl.w  LinkedCombatController_CompleteAttackArcB
+    bpl.s  LinkedCombatController_CompleteAttackArcB
 LinkedCombatController_AdvanceAttackArcB:
     move.l  #LccFrame_ArcBInit, recMappingFrame(a5)
     addi.l  #0x2000, recMotionY(a5)
-    bmi.w  LinkedCombatController_ReturnFromAttackArc
+    bmi.s  LinkedCombatController_ReturnFromAttackArc
     move.l  #LccFrame_ArcBTarget, recMappingFrame(a5)
     cmp.w  LinkedCombatController_AttackTargetY(a5), d0
-    bmi.w  LinkedCombatController_ReturnFromAttackArc
+    bmi.s  LinkedCombatController_ReturnFromAttackArc
     move.w  #0x7, LinkedCombatController_FrameCountdown(a5)
     clr.l  recMotionY(a5)
     move.w  LinkedCombatController_AttackTargetY(a5), recScreenY(a5)
@@ -763,13 +763,13 @@ LinkedCombatController_CompleteAttackArcB:
     bclr  #LccEvt_AttackArcBBit, LinkedCombatController_CombatEventBits(a5)
     move.l  #LccFrame_ArcBRecov, recMappingFrame(a5)
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_ReturnFromAttackArc
+    bpl.s  LinkedCombatController_ReturnFromAttackArc
     bset  #LccEvt_AttackArcBBit, LinkedCombatController_CombatEventBits(a5)
     move.l  #-0xd000, recMotionY(a5)
     tst.w  d1
-    bmi.w  LinkedCombatController_SetAttackArcBMotionRight
+    bmi.s  LinkedCombatController_SetAttackArcBMotionRight
     move.l  #-0x14000, recMotionX(a5)
-    bra.w  LinkedCombatController_ReturnFromAttackArc
+    bra.s  LinkedCombatController_ReturnFromAttackArc
 LinkedCombatController_SetAttackArcBMotionRight:
     move.l  #0x14000, recMotionX(a5)
     bra.w  LinkedCombatController_ReturnFromAttackArc
@@ -792,7 +792,7 @@ LinkedCombatController_ReturnFromAttackArc:
 LinkedCombatController_FaceTargetHorizontally:
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bpl.w  LinkedCombatController_ClearFacingFlip
+    bpl.s  LinkedCombatController_ClearFacingFlip
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 LinkedCombatController_ClearFacingFlip:
@@ -824,14 +824,14 @@ LinkedCombatController_ResolveCollisionLink:
     rts
 LinkedCombatController_LeapAndAim:
     btst  #0x7, recMotionX(a5)
-    beq.w  LinkedCombatController_SetFacingFlipFromMotion
+    beq.s  LinkedCombatController_SetFacingFlipFromMotion
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  LinkedCombatController_ContinueWallBounce
+    bra.s  LinkedCombatController_ContinueWallBounce
 LinkedCombatController_SetFacingFlipFromMotion:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 LinkedCombatController_ContinueWallBounce:
     bclr  #LccBnd_RightWallBit, LinkedCombatController_BoundaryEventBits(a5)
-    beq.w  LinkedCombatController_ContinueWallBounceAfterCollision
+    beq.s  LinkedCombatController_ContinueWallBounceAfterCollision
     move.w  #Lcc_Phase_WallBounce, LinkedCombatController_LifecyclePhase(a5)
     move.l  #-0x14000, recMotionX(a5)
     move.w  #0x4, ScreenShakeXCountdown.w
@@ -883,7 +883,7 @@ LinkedCombatController_LeapTowardTarget:
     move.l  #-0x12000, recMotionY(a5)
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetLeapMotionRight
+    beq.s  LinkedCombatController_SetLeapMotionRight
     move.l  #-0xc000, recMotionX(a5)
     rts
 LinkedCombatController_SetLeapMotionRight:
@@ -908,7 +908,7 @@ LinkedCombatController_FallFromCombat:
     cmpi.w  #0x100, recScreenY(a5)
     bmi.w  LinkedCombatController_ReturnWithoutPhaseTransition
     bsr.w  LinkedCombatController_SettleVerticalAtOffset16
-    beq.w  LinkedCombatController_SelectAttackOrFanPattern
+    beq.s  LinkedCombatController_SelectAttackOrFanPattern
     move.w  #0x8, LinkedCombatController_FrameCountdown(a5)
 LinkedCombatController_EnterAttackPreparation:
     move.w  #Lcc_Phase_ArmTrack, LinkedCombatController_LifecyclePhase(a5)
@@ -926,7 +926,7 @@ LinkedCombatController_SelectAttackOrFanPattern:
     bra.w  LinkedCombatController_CheckLinkedBodyCollision
 LinkedCombatController_PrepareFanAttack:
     tst.w  LinkedCombatController_FrameCountdown(a5)
-    bne.w  LinkedCombatController_DescendAfterAttack
+    bne.s  LinkedCombatController_DescendAfterAttack
     bsr.w  LinkedCombatController_SpawnFanByRunningRank
 LinkedCombatController_DescendAfterAttack:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
@@ -938,19 +938,19 @@ LinkedCombatController_DescendAfterAttack:
     jsr  SoundCommandQueue_Enqueue.l
     clr.w  recWordMappingTimer(a5)
     cmpi.w  #Lcc_Phase_LandDescent, LinkedCombatController_LifecyclePhase(a5)
-    bne.w  LinkedCombatController_SelectLandingMapping
+    bne.s  LinkedCombatController_SelectLandingMapping
 LinkedCombatController_SelectDescendMapping:
     move.l  #LccAnim_DescendAtk, recMappingFrame(a5)
     rts
 LinkedCombatController_LandAndResumeCombat:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  LinkedCombatController_CheckHighRankLanding
+    bmi.s  LinkedCombatController_CheckHighRankLanding
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.w  LinkedCombatController_LifecyclePhase(a5), d0
     move.w  #Lcc_Phase_ApproachLand, LinkedCombatController_LifecyclePhase(a5)
     clr.w  recWordMappingTimer(a5)
     cmpi.w  #Lcc_Phase_LandDescent, d0
-    bne.w  LinkedCombatController_SelectDescendMapping
+    bne.s  LinkedCombatController_SelectDescendMapping
 LinkedCombatController_SelectLandingMapping:
     move.l  #LccAnim_GroundLand, recMappingFrame(a5)
 LinkedCombatController_ReturnFromDescent:
@@ -963,13 +963,13 @@ LinkedCombatController_CheckMidRankLanding:
     bmi.w  LinkedCombatController_KeepGroundCollision
 LinkedCombatController_CheckLinkedBodyCollision:
     btst  #LccBnd_AirborneFallBit, LinkedCombatController_BoundaryEventBits(a5)
-    beq.w  LinkedCombatController_KeepGroundCollision
+    beq.s  LinkedCombatController_KeepGroundCollision
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit|1<<CollisionList7Bit), recCollisionMembership(a5)
     move.l  #RecBounds(0, 12, -16, 16), recSecondaryBoundsLocalTop(a5)
     bclr  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.w  LinkedCombatController_ReturnFromDescent
+    beq.s  LinkedCombatController_ReturnFromDescent
     move.w  recCollisionLink40(a5), d0
-    beq.w  LinkedCombatController_ReturnFromDescent
+    beq.s  LinkedCombatController_ReturnFromDescent
 LinkedCombatController_BeginLinkedBodyRide:
     move.w  #LinkedCombatController_Phase_LinkedBodyStep, LinkedCombatController_LifecyclePhase(a5)
     move.l  #LccAnim_BodyRide, recMappingFrame(a5)
@@ -986,7 +986,7 @@ LinkedCombatController_BeginLinkedBodyRide:
     move.l  d0, recMotionX(a5)
     move.l  d0, recMotionY(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  LinkedCombatController_SetLinkedBodyFacingFlip
+    bpl.s  LinkedCombatController_SetLinkedBodyFacingFlip
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 LinkedCombatController_SetLinkedBodyFacingFlip:
@@ -998,13 +998,13 @@ LinkedCombatController_KeepGroundCollision:
 LinkedCombatController_ApproachTargetAfterLanding:
     addi.l  #0x4000, recMotionY(a5)
     btst  #LccBnd_LeftWallBit, LinkedCombatController_BoundaryEventBits(a5)
-    bne.w  LinkedCombatController_SetFacingLeftAtBoundary
+    bne.s  LinkedCombatController_SetFacingLeftAtBoundary
     btst  #LccBnd_RightWallBit, LinkedCombatController_BoundaryEventBits(a5)
-    bne.w  LinkedCombatController_SetFacingRightAtBoundary
+    bne.s  LinkedCombatController_SetFacingRightAtBoundary
     bsr.w  LinkedCombatController_SettleVerticalAtOffset16
     beq.w  LinkedCombatController_CheckMidRankLanding
     bclr  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.w  LinkedCombatController_ResumeGroundedAttack
+    beq.s  LinkedCombatController_ResumeGroundedAttack
     move.w  recCollisionLink40(a5), d0
     bne.w  LinkedCombatController_BeginLinkedBodyRide
 LinkedCombatController_ResumeGroundedAttack:
@@ -1013,7 +1013,7 @@ LinkedCombatController_ResumeGroundedAttack:
     bra.w  LinkedCombatController_EnterAttackPreparation
 LinkedCombatController_SetFacingLeftAtBoundary:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  LinkedCombatController_BeginCounterattackLaunch
+    bra.s  LinkedCombatController_BeginCounterattackLaunch
 LinkedCombatController_SetFacingRightAtBoundary:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 LinkedCombatController_BeginCounterattackLaunch:
@@ -1033,11 +1033,11 @@ LinkedCombatController_AerialCounterattack:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
     bpl.w  LinkedCombatController_ReturnFromDescent
     cmpi.w  #RunningRank_Level2, RunningRank.w
-    bmi.w  LinkedCombatController_ReturnToGroundedCombat
+    bmi.s  LinkedCombatController_ReturnToGroundedCombat
     cmpi.w  #RunningRank_Level3, RunningRank.w
-    bpl.w  LinkedCombatController_BeginAerialCounterattack
+    bpl.s  LinkedCombatController_BeginAerialCounterattack
     btst  #0x1, RandomState_Byte1.w
-    bne.w  LinkedCombatController_ReturnToGroundedCombat
+    bne.s  LinkedCombatController_ReturnToGroundedCombat
 LinkedCombatController_BeginAerialCounterattack:
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
@@ -1046,7 +1046,7 @@ LinkedCombatController_BeginAerialCounterattack:
     move.l  #-0x1c000, recMotionY(a5)
     move.l  #RecBounds(-1, 8, -16, 16), recSecondaryBoundsLocalTop(a5)
     move.w  #0x12, recDamage(a5)
-    bra.w  LinkedCombatController_FinalizeCounterattackMotion
+    bra.s  LinkedCombatController_FinalizeCounterattackMotion
 LinkedCombatController_ReturnToGroundedCombat:
     move.w  #Lcc_Phase_ApproachLand, LinkedCombatController_LifecyclePhase(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -1058,7 +1058,7 @@ LinkedCombatController_FinalizeCounterattackMotion:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     clr.w  recWordMappingTimer(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  LinkedCombatController_ReturnFromCounterattackSetup
+    bmi.s  LinkedCombatController_ReturnFromCounterattackSetup
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     neg.l  recMotionX(a5)
 LinkedCombatController_ReturnFromCounterattackSetup:
@@ -1076,7 +1076,7 @@ LinkedCombatController_PrepareBodyRam:
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetBodyRamMotionRight
+    beq.s  LinkedCombatController_SetBodyRamMotionRight
     move.l  #-0x80000, recMotionX(a5)
     rts
 LinkedCombatController_SetBodyRamMotionRight:
@@ -1085,17 +1085,17 @@ LinkedCombatController_SetBodyRamMotionRight:
 LinkedCombatController_BodyRamWithTrail:
     bsr.w  LinkedCombatController_SpawnBodyEveryFourthFrame
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_DecelerateBodyRamRight
+    beq.s  LinkedCombatController_DecelerateBodyRamRight
     addi.l  #0x4000, recMotionX(a5)
-    beq.w  LinkedCombatController_FinishBodyRam
+    beq.s  LinkedCombatController_FinishBodyRam
     cmpi.l  #-0x18000, recMotionX(a5)
-    bpl.w  LinkedCombatController_EnableContactNearRamEnd
+    bpl.s  LinkedCombatController_EnableContactNearRamEnd
     rts
 LinkedCombatController_DecelerateBodyRamRight:
     subi.l  #0x4000, recMotionX(a5)
-    beq.w  LinkedCombatController_FinishBodyRam
+    beq.s  LinkedCombatController_FinishBodyRam
     cmpi.l  #0x18000, recMotionX(a5)
-    bmi.w  LinkedCombatController_EnableContactNearRamEnd
+    bmi.s  LinkedCombatController_EnableContactNearRamEnd
     rts
 LinkedCombatController_EnableContactNearRamEnd:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -1107,47 +1107,47 @@ LinkedCombatController_FinishBodyRam:
     bra.w  LinkedCombatController_EnterCombatWithRankTimer
 LinkedCombatController_BodySyncWait:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_UpdateLinkedBodyPosition
+    bpl.s  LinkedCombatController_UpdateLinkedBodyPosition
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x40, LinkedCombatController_FrameCountdown(a5)
     move.l  #LccAnim_SyncAttack, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
-    bra.w  LinkedCombatController_UpdateLinkedBodyPosition
+    bra.s  LinkedCombatController_UpdateLinkedBodyPosition
 LinkedCombatController_BodySyncAttack:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_UpdateLinkedBodyPosition
+    bpl.s  LinkedCombatController_UpdateLinkedBodyPosition
     subq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x60, LinkedCombatController_FrameCountdown(a5)
     move.l  #LccAnim_BodyIdle, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
-    bra.w  LinkedCombatController_UpdateLinkedBodyPosition
+    bra.s  LinkedCombatController_UpdateLinkedBodyPosition
 LinkedCombatController_BodySyncReturn:
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_PositionLinkedBody
+    bpl.s  LinkedCombatController_PositionLinkedBody
     subq.w  #0x8, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x10, LinkedCombatController_FrameCountdown(a5)
     move.l  #LccAnim_BodyIdle, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
-    bra.w  LinkedCombatController_PositionLinkedBody
+    bra.s  LinkedCombatController_PositionLinkedBody
 LinkedCombatController_UpdateLinkedBodyPosition:
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     cmpi.w  #0x110, recScreenY(a5)
-    bpl.w  LinkedCombatController_CheckLinkedBodyHeight
+    bpl.s  LinkedCombatController_CheckLinkedBodyHeight
     cmpi.w  #0xf8, recScreenY(a0)
     bpl.w  LinkedCombatController_BeginDescendingFall
-    bra.w  LinkedCombatController_CheckLinkedBodyDistance
+    bra.s  LinkedCombatController_CheckLinkedBodyDistance
 LinkedCombatController_CheckLinkedBodyHeight:
     cmpi.w  #0xd1, recScreenY(a0)
     bmi.w  LinkedCombatController_BeginAirborneFall
 LinkedCombatController_CheckLinkedBodyDistance:
     cmpi.w  #0x60, d0
-    bpl.w  LinkedCombatController_CheckLinkedBodyRange
+    bpl.s  LinkedCombatController_CheckLinkedBodyRange
     bra.w  LinkedCombatController_InitializeCombatTracking
 LinkedCombatController_CheckLinkedBodyRange:
     move.w  LinkedCombatController_CombatCycle(a5), d1
     andi.w  #LccCycle_Mask512, d1
-    bne.w  LinkedCombatController_CheckLinkedBodyCadence
+    bne.s  LinkedCombatController_CheckLinkedBodyCadence
     cmpi.w  #0x90, d0
     bpl.w  LinkedCombatController_EnterPatternSpawnLoop
 LinkedCombatController_CheckLinkedBodyCadence:
@@ -1155,7 +1155,7 @@ LinkedCombatController_CheckLinkedBodyCadence:
     bpl.w  LinkedCombatController_StartLinkedBodyAnimation
 LinkedCombatController_StartLinkedBodyAnimation:
     btst  #LccEvt_EmitterAtkBit, LinkedCombatController_CombatEventBits(a5)
-    beq.w  LinkedCombatController_PositionLinkedBody
+    beq.s  LinkedCombatController_PositionLinkedBody
     move.w  #LinkedCombatController_Phase_BodySyncAttack, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x8, LinkedCombatController_FrameCountdown(a5)
     move.l  #LccAnim_SyncTrans, recMappingFrame(a5)
@@ -1166,7 +1166,7 @@ LinkedCombatController_PositionLinkedBody:
     move.w  recScreenY(a5), recScreenY(a0)
     subi.w  #0xb, recScreenY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_OffsetLinkedBodyRight
+    beq.s  LinkedCombatController_OffsetLinkedBodyRight
     subi.w  #0x24, recScreenX(a0)
     rts
 LinkedCombatController_OffsetLinkedBodyRight:
@@ -1176,10 +1176,10 @@ LinkedCombatController_BodySyncIdle:
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     cmpi.w  #0x110, recScreenY(a5)
-    bpl.w  LinkedCombatController_CheckLinkedBodyHeightAlt
+    bpl.s  LinkedCombatController_CheckLinkedBodyHeightAlt
     cmpi.w  #0xf8, recScreenY(a0)
     bpl.w  LinkedCombatController_BeginDescendingFall
-    bra.w  LinkedCombatController_CheckLinkedBodyDistanceAlt
+    bra.s  LinkedCombatController_CheckLinkedBodyDistanceAlt
 LinkedCombatController_CheckLinkedBodyHeightAlt:
     cmpi.w  #0xd0, recScreenY(a0)
     bmi.w  LinkedCombatController_BeginAirborneFall
@@ -1199,9 +1199,9 @@ LinkedCombatController_CheckLinkedBodyInput:
     rts
 LinkedCombatController_LinkedBodySetup:
     bclr  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.w  LinkedCombatController_ContinueLinkedBodyWait
+    beq.s  LinkedCombatController_ContinueLinkedBodyWait
     move.w  recCollisionLink40(a5), d0
-    bne.w  LinkedCombatController_BeginLinkedBodyCarry
+    bne.s  LinkedCombatController_BeginLinkedBodyCarry
 LinkedCombatController_ContinueLinkedBodyWait:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
     bpl.w  LinkedCombatController_ReturnFromDescent
@@ -1223,7 +1223,7 @@ LinkedCombatController_BeginLinkedBodyCarry:
     move.l  d0, recMotionX(a5)
     move.l  d0, recMotionY(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  LinkedCombatController_SetLinkedBodyCarryMotionRight
+    bpl.s  LinkedCombatController_SetLinkedBodyCarryMotionRight
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.w  #0x100, LinkedCombatController_GrabOrbitAngle(a5)
     move.l  #0xc000, recMotionX(a5)
@@ -1239,23 +1239,23 @@ LinkedCombatController_LinkedBodyOrbit:
     clr.l  recMotionX(a0)
     clr.l  recMotionY(a0)
     subq.w  #0x1, LinkedCombatController_CaptureHoldTimer(a5)
-    bmi.w  LinkedCombatController_ReleaseLinkedBodyAfterTimer
+    bmi.s  LinkedCombatController_ReleaseLinkedBodyAfterTimer
     bsr.w  LinkedCombatController_SpawnBodyEveryFourthFrame
-    bra.w  LinkedCombatController_UpdateLinkedBodyOrbit
+    bra.s  LinkedCombatController_UpdateLinkedBodyOrbit
 LinkedCombatController_ReleaseLinkedBodyAfterTimer:
     clr.l  recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  LinkedCombatController_AccelerateLinkedBodyLeft
+    bne.s  LinkedCombatController_AccelerateLinkedBodyLeft
     addi.w  #0x20, LinkedCombatController_GrabOrbitAngle(a5)
     cmpi.w  #0x1c0, LinkedCombatController_GrabOrbitAngle(a5)
-    bne.w  LinkedCombatController_UpdateLinkedBodyOrbit
+    bne.s  LinkedCombatController_UpdateLinkedBodyOrbit
     move.l  #0x64000, recMotionX(a0)
-    bra.w  LinkedCombatController_LaunchLinkedBody
+    bra.s  LinkedCombatController_LaunchLinkedBody
 LinkedCombatController_AccelerateLinkedBodyLeft:
     subi.w  #0x20, LinkedCombatController_GrabOrbitAngle(a5)
     andi.w  #TrigWave_OffsetMask, LinkedCombatController_GrabOrbitAngle(a5)
     cmpi.w  #0x140, LinkedCombatController_GrabOrbitAngle(a5)
-    bne.w  LinkedCombatController_UpdateLinkedBodyOrbit
+    bne.s  LinkedCombatController_UpdateLinkedBodyOrbit
     move.l  #-0x64000, recMotionX(a0)
 LinkedCombatController_LaunchLinkedBody:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a0)
@@ -1282,7 +1282,7 @@ LinkedCombatController_UpdateLinkedBodyOrbit:
     move.l  d1, recScreenX(a0)
     subq.w  #0x8, recScreenY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  LinkedCombatController_OffsetLinkedBodyLeft
+    bne.s  LinkedCombatController_OffsetLinkedBodyLeft
     addi.w  #0x10, recScreenX(a0)
     rts
 LinkedCombatController_OffsetLinkedBodyLeft:
@@ -1294,10 +1294,10 @@ LinkedCombatController_LinkedBodyStep:
     clr.l  recMotionX(a0)
     clr.l  recMotionY(a0)
     cmpi.w  #0x1, recWordMappingTimer(a5)
-    bne.w  LinkedCombatController_UpdateLinkedBodyStep
+    bne.s  LinkedCombatController_UpdateLinkedBodyStep
     addq.w  #0x4, LinkedCombatController_GrabStepOffset(a5)
     cmpi.w  #0x8, LinkedCombatController_GrabStepOffset(a5)
-    bmi.w  LinkedCombatController_UpdateLinkedBodyStep
+    bmi.s  LinkedCombatController_UpdateLinkedBodyStep
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a0)
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a0)
     move.l  #-0x48000, recMotionY(a0)
@@ -1307,7 +1307,7 @@ LinkedCombatController_LinkedBodyStep:
     move.l  #LccAnim_DescendAtk, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  LinkedCombatController_LaunchLinkedBodyReverse
+    bne.s  LinkedCombatController_LaunchLinkedBodyReverse
     move.l  #0x54000, recMotionX(a0)
     rts
 LinkedCombatController_LaunchLinkedBodyReverse:
@@ -1320,7 +1320,7 @@ LinkedCombatController_UpdateLinkedBodyStep:
     addq.w  #0x2, d0
     move.w  (a1, d0.w), d2
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_ApplyLinkedBodyStepOffset
+    beq.s  LinkedCombatController_ApplyLinkedBodyStepOffset
     neg.w  d1
 LinkedCombatController_ApplyLinkedBodyStepOffset:
     add.w  recScreenX(a5), d1
@@ -1339,7 +1339,7 @@ LinkedCombatController_CapturedPlayerStepOffsets:
 
 LinkedCombatController_ProjectileLaunchSetup:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_ReturnFromProjectileLaunch
+    bpl.s  LinkedCombatController_ReturnFromProjectileLaunch
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x4, ScreenShakeXCountdown.w
     move.l  #LccFrame_ProjLaunch, recMappingFrame(a5)
@@ -1348,7 +1348,7 @@ LinkedCombatController_ProjectileLaunchSetup:
     move.w  #0xe, recDamage(a5)
     move.l  #-0x58000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetProjectileLaunchMotionRight
+    beq.s  LinkedCombatController_SetProjectileLaunchMotionRight
     move.l  #-0x40000, recMotionX(a5)
     move.l  #0x4000, LinkedCombatController_LaunchAcceleration(a5)
     rts
@@ -1359,12 +1359,12 @@ LinkedCombatController_ReturnFromProjectileLaunch:
     rts
 LinkedCombatController_ProjectileArc:
     tst.l  recMotionX(a5)
-    beq.w  LinkedCombatController_ApplyProjectileArcAcceleration
+    beq.s  LinkedCombatController_ApplyProjectileArcAcceleration
     move.l  LinkedCombatController_LaunchAcceleration(a5), d0
     add.l  d0, recMotionX(a5)
 LinkedCombatController_ApplyProjectileArcAcceleration:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  LinkedCombatController_ReturnFromProjectileArc
+    bmi.s  LinkedCombatController_ReturnFromProjectileArc
     move.w  #Lcc_Phase_ApproachLand, LinkedCombatController_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.l  #LccAnim_GroundLand, recMappingFrame(a5)
@@ -1379,26 +1379,26 @@ LinkedCombatController_OrbitRecovery:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
     bmi.w  LinkedCombatController_InitializeCombatTracking
     bclr  #LccEvt_FollowerHitBit, LinkedCombatController_CombatEventBits(a5)
-    beq.w  LinkedCombatController_ReturnFromOrbitUpdate
+    beq.s  LinkedCombatController_ReturnFromOrbitUpdate
     addq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
     move.l  #LccFrame_BodyOrbit, recMappingFrame(a5)
     btst  #LccBnd_PlayerAboveBit, LinkedCombatController_BoundaryEventBits(a5)
-    beq.w  LinkedCombatController_ApplyOrbitHorizontalDeceleration
+    beq.s  LinkedCombatController_ApplyOrbitHorizontalDeceleration
     move.l  #LccFrame_OrbitHigh, recMappingFrame(a5)
 LinkedCombatController_ApplyOrbitHorizontalDeceleration:
     move.l  recMotionX(a5), d0
-    beq.w  LinkedCombatController_ReturnFromOrbitUpdate
+    beq.s  LinkedCombatController_ReturnFromOrbitUpdate
     tst.l  d0
-    bpl.w  LinkedCombatController_ApplyOrbitHorizontalAcceleration
+    bpl.s  LinkedCombatController_ApplyOrbitHorizontalAcceleration
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     cmpi.l  #-0x3000, d0
-    bpl.w  LinkedCombatController_StopOrbitHorizontalMotion
+    bpl.s  LinkedCombatController_StopOrbitHorizontalMotion
     addi.l  #0x2000, d0
     rts
 LinkedCombatController_ApplyOrbitHorizontalAcceleration:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     cmpi.l  #0x3000, d0
-    bmi.w  LinkedCombatController_StopOrbitHorizontalMotion
+    bmi.s  LinkedCombatController_StopOrbitHorizontalMotion
     subi.l  #0x2000, d0
     rts
 LinkedCombatController_StopOrbitHorizontalMotion:
@@ -1407,7 +1407,7 @@ LinkedCombatController_ReturnFromOrbitUpdate:
     rts
 LinkedCombatController_PatternSpawnLoop:
     bclr  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.w  LinkedCombatController_ContinuePatternSpawn
+    beq.s  LinkedCombatController_ContinuePatternSpawn
     tst.w  recCollisionLink40(a5)
     bne.w  LinkedCombatController_BeginLinkedBodyCarry
 LinkedCombatController_ContinuePatternSpawn:
@@ -1415,11 +1415,11 @@ LinkedCombatController_ContinuePatternSpawn:
     bpl.w  LinkedCombatController_ReturnFromDescent
     move.w  #0x8, LinkedCombatController_FrameCountdown(a5)
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.w  LinkedCombatController_SelectPatternSpawnCadence
+    bmi.s  LinkedCombatController_SelectPatternSpawnCadence
     move.w  #0x4, LinkedCombatController_FrameCountdown(a5)
 LinkedCombatController_SelectPatternSpawnCadence:
     subq.w  #0x1, LinkedCombatController_PatternBudget(a5)
-    bpl.w  LinkedCombatController_BeginPatternSpawn
+    bpl.s  LinkedCombatController_BeginPatternSpawn
     move.w  #LinkedCombatController_Phase_EnterCombat, LinkedCombatController_LifecyclePhase(a5)
     move.w  #0x8, LinkedCombatController_FrameCountdown(a5)
 LinkedCombatController_BeginPatternSpawn:
@@ -1430,7 +1430,7 @@ LinkedCombatController_BeginPatternSpawn:
     bra.w  LinkedCombatController_SelectSpreadAngleAndVelocity
 LinkedCombatController_PatternSpawnRecovery:
     bclr  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.w  LinkedCombatController_ContinuePatternRecovery
+    beq.s  LinkedCombatController_ContinuePatternRecovery
     tst.w  recCollisionLink40(a5)
     bne.w  LinkedCombatController_BeginLinkedBodyCarry
 LinkedCombatController_ContinuePatternRecovery:
@@ -1443,9 +1443,9 @@ LinkedCombatController_ContinuePatternRecovery:
     bra.w  LinkedCombatController_FaceTargetHorizontally
 LinkedCombatController_WallBreakLaunch:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  LinkedCombatController_BusyWaitForTransition
+    bmi.s  LinkedCombatController_BusyWaitForTransition
     bsr.w  LinkedCombatController_SettleVerticalAtOffset16
-    beq.w  LinkedCombatController_BusyWaitForTransition
+    beq.s  LinkedCombatController_BusyWaitForTransition
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     bset  #PlayerEncounterTransitionLatchBit, Player1EncounterTransitionField.w
     bset  #PlayerEncounterTransitionLatchBit, Player2EncounterTransitionField.w
@@ -1466,10 +1466,10 @@ LinkedCombatController_BusyWaitLoop:
     rts
 LinkedCombatController_WallBreakDescent:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  LinkedCombatController_BusyWaitForTransition
+    bmi.s  LinkedCombatController_BusyWaitForTransition
     move.w  LinkedCombatController_DefeatReturnY(a5), d0
     cmp.w  recScreenY(a5), d0
-    bpl.w  LinkedCombatController_BusyWaitForTransition
+    bpl.s  LinkedCombatController_BusyWaitForTransition
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     move.w  LinkedCombatController_DefeatReturnY(a5), recScreenY(a5)
     move.l  #LccAnim_BounceRecov, recMappingFrame(a5)
@@ -1480,19 +1480,19 @@ LinkedCombatController_WallBreakDescent:
     move.w  #0x13, LinkedCombatController_DefeatReturnY(a5)
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
-    bra.w  LinkedCombatController_BusyWaitForTransition
+    bra.s  LinkedCombatController_BusyWaitForTransition
 /* Install CB00 $0604 without clearing its other fields. Retire the CBC0..E000,
  * A800 and C800..C980 populations with selectors 0/0; CB00 and CB60 survive.
  * CB60 waits at $98 for its defeat piece to mark it retired. */
 LinkedCombatController_FinalizeEncounter:
     subq.w  #0x1, LinkedCombatController_FrameCountdown(a5)
-    bpl.w  LinkedCombatController_BusyWaitForTransition
+    bpl.s  LinkedCombatController_BusyWaitForTransition
     addq.w  #0x4, LinkedCombatController_LifecyclePhase(a5)
     movea.w  a5, a0
     suba.w  #ObjectRecordSize, a0
     move.w  #ObjectSelector_FallingDebrisAnchorController, recType(a0)
     clr.w  FallingDebrisAnchorController_LifecyclePhase(a0)
-    bsr.w  LinkedCombatController_BusyWaitForTransition
+    bsr.s  LinkedCombatController_BusyWaitForTransition
     clr.w  d0
     clr.w  d1
     jmp  FinalStageSceneRecords_RetireExceptSelectorPair.l
@@ -1502,7 +1502,7 @@ LinkedCombatController_FinalLifecyclePhase:
 /* Retained entry with no maintained caller; enables contact before shared fall. */
 LinkedCombatController_UncalledAirborneContactFall:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList7Bit), recCollisionMembership(a5)
-    bra.w  LinkedCombatController_ApplyAirborneFallSetup
+    bra.s  LinkedCombatController_ApplyAirborneFallSetup
 LinkedCombatController_BeginAirborneFall:
     clr.b  recCollisionMembership(a5)
 LinkedCombatController_ApplyAirborneFallSetup:
@@ -1524,16 +1524,16 @@ LinkedCombatController_BeginShortFall:
     move.l  #-0x30000, recMotionY(a5)
     move.w  #0x4, LinkedCombatController_FrameCountdown(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetShortFallMotionRight
+    beq.s  LinkedCombatController_SetShortFallMotionRight
     move.l  #-0x30000, recMotionX(a5)
-    bra.w  LinkedCombatController_StoreFallMotionAndAnimate
+    bra.s  LinkedCombatController_StoreFallMotionAndAnimate
 LinkedCombatController_SetShortFallMotionRight:
     move.l  #0x30000, recMotionX(a5)
-    bra.w  LinkedCombatController_StoreFallMotionAndAnimate
+    bra.s  LinkedCombatController_StoreFallMotionAndAnimate
 LinkedCombatController_BeginLongFall:
-    bsr.w  LinkedCombatController_BeginAirborneFall
+    bsr.s  LinkedCombatController_BeginAirborneFall
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetLongFallMotionRight
+    beq.s  LinkedCombatController_SetLongFallMotionRight
     move.l  #-0x32000, LinkedCombatController_SavedMotionX(a5)
     rts
 LinkedCombatController_SetLongFallMotionRight:
@@ -1544,7 +1544,7 @@ LinkedCombatController_BeginFanFall:
     move.w  #Lcc_Phase_PrepFanAtk, LinkedCombatController_LifecyclePhase(a5)
     move.l  #-0x30000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetFanFallMotionLeft
+    beq.s  LinkedCombatController_SetFanFallMotionLeft
     move.l  #0x30000, LinkedCombatController_SavedMotionX(a5)
     rts
 LinkedCombatController_SetFanFallMotionLeft:
@@ -1554,7 +1554,7 @@ LinkedCombatController_SetFanFallMotionLeft:
 /* Retained entry with no maintained caller; descending contact variant. */
 LinkedCombatController_UncalledDescendingContactFall:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList7Bit), recCollisionMembership(a5)
-    bra.w  LinkedCombatController_ApplyDescendingFallSetup
+    bra.s  LinkedCombatController_ApplyDescendingFallSetup
 LinkedCombatController_BeginDescendingFall:
     clr.b  recCollisionMembership(a5)
 LinkedCombatController_ApplyDescendingFallSetup:
@@ -1569,10 +1569,10 @@ LinkedCombatController_ApplyDescendingFallSetup:
     move.b  #1<<LccEvt_NoContactBit, LinkedCombatController_CombatEventBits(a5)
     rts
 LinkedCombatController_BeginBoundedFall:
-    bsr.w  LinkedCombatController_BeginDescendingFall
+    bsr.s  LinkedCombatController_BeginDescendingFall
     move.b  #1<<LccBnd_AirborneFallBit, LinkedCombatController_BoundaryEventBits(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetBoundedFallMotionRight
+    beq.s  LinkedCombatController_SetBoundedFallMotionRight
     move.l  #-0x20000, recMotionX(a5)
     rts
 LinkedCombatController_SetBoundedFallMotionRight:
@@ -1592,7 +1592,7 @@ LinkedCombatController_EnterPlayerCollisionAttack:
     move.w  #0x12, LinkedCombatController_FrameCountdown(a5)
     bsr.w  LinkedCombatController_FaceTargetHorizontally
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCombatController_SetPlayerCollisionMotionLeft
+    beq.s  LinkedCombatController_SetPlayerCollisionMotionLeft
     move.l  #-0xc000, recMotionX(a5)
     rts
 LinkedCombatController_SetPlayerCollisionMotionLeft:
@@ -1658,7 +1658,7 @@ LinkedCombatController_EnterPatternSpawnLoop:
     move.w  #0x8, LinkedCombatController_FrameCountdown(a5)
     move.w  #0x6, LinkedCombatController_PatternBudget(a5)
     cmpi.w  #RunningRank_Level4, RunningRank.w
-    bmi.w  LinkedCombatController_ConfigureAdvancedCollision
+    bmi.s  LinkedCombatController_ConfigureAdvancedCollision
     move.b  #(1<<CollisionList6Bit|1<<CollisionList7Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-4, 8, -12, 12), recSecondaryBoundsLocalTop(a5)
     rts
@@ -1687,9 +1687,9 @@ LinkedCombatController_TimerByRunningRank:
 LinkedCombatController_SpawnBodyEveryFourthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  LinkedCombatController_ReturnFromTimedBodySpawn
+    bne.s  LinkedCombatController_ReturnFromTimedBodySpawn
     jsr  FindFreeRecord_D400.l
-    bne.w  LinkedCombatController_ReturnFromTimedBodySpawn
+    bne.s  LinkedCombatController_ReturnFromTimedBodySpawn
     move.w  #ObjectSelector_TimedRetireEffect, recType(a0)
     move.w  #0xc, LifetimeEffect_Lifetime(a0)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY, recRenderState(a0)
@@ -1719,7 +1719,7 @@ LinkedCombatController_VelocityFromAngleTable:
     ext.l  d3
     asl.l  #0x4, d4
     asl.l  #0x4, d3
-    bra.w  LinkedCombatController_InitializeFanRecord
+    bra.s  LinkedCombatController_InitializeFanRecord
 
 /*
  * Indexed by DifficultySetting, the difficulty setting; masks RandomState.
@@ -1736,12 +1736,12 @@ LinkedCombatController_SpreadBaseByDifficultySetting:
  * angles $E0/$100/$120. Scratch advances $20 even on allocation failure. */
 LinkedCombatController_SpawnFanByRunningRank:
     cmpi.w  #RunningRank_Level2, RunningRank.w
-    bmi.w  LinkedCombatController_ReturnWithoutFanSpawn
+    bmi.s  LinkedCombatController_ReturnWithoutFanSpawn
     cmpi.w  #RunningRank_Level4, RunningRank.w
-    bpl.w  LinkedCombatController_SelectTripleFanBase
+    bpl.s  LinkedCombatController_SelectTripleFanBase
     move.w  #0x100, LinkedCombatController_FanAngleScratch.w
     moveq  #0, d2
-    bra.w  LinkedCombatController_EmitFanVelocity
+    bra.s  LinkedCombatController_EmitFanVelocity
 LinkedCombatController_SelectTripleFanBase:
     move.w  #0xe0, LinkedCombatController_FanAngleScratch.w
     moveq  #2, d2
@@ -1750,7 +1750,7 @@ LinkedCombatController_EmitFanVelocity:
     moveq  #-16, d6
     moveq  #0, d7
     move.w  LinkedCombatController_FanAngleScratch.w, d0
-    bsr.w  LinkedCombatController_VelocityFromAngleTable
+    bsr.s  LinkedCombatController_VelocityFromAngleTable
     addi.w  #0x20, LinkedCombatController_FanAngleScratch.w
     dbra  d2, LinkedCombatController_EmitFanVelocity
 LinkedCombatController_ReturnWithoutFanSpawn:
@@ -1761,12 +1761,12 @@ LinkedCombatController_ReturnWithoutFanSpawn:
  * no sound. Phase, fractions, render and collision are left for the child. */
 LinkedCombatController_InitializeFanRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  LinkedCombatController_ReturnFromFanSpawn
+    bne.s  LinkedCombatController_ReturnFromFanSpawn
     move.b  #0xdb, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #ObjectSelector_EscapingDebris, recType(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  LinkedCombatController_ApplyFanVelocityAndPosition
+    bne.s  LinkedCombatController_ApplyFanVelocityAndPosition
     neg.w  d5
     neg.l  d3
 LinkedCombatController_ApplyFanVelocityAndPosition:
@@ -1794,7 +1794,7 @@ LinkedCombatController_ReturnFromFanSpawn:
  */
 AttachedBodyEmitter_Update:
     tst.w  AttachedBodyEmitter_LifecyclePhase(a5)
-    bne.w  AttachedBodyEmitter_UpdateControllerDrivenPhase
+    bne.s  AttachedBodyEmitter_UpdateControllerDrivenPhase
     addq.w  #0x4, AttachedBodyEmitter_LifecyclePhase(a5)
     clr.w  recRenderState(a5)
     move.w  #0xffff, AttachedBodyEmitter_Timer(a5)
@@ -1805,9 +1805,9 @@ AttachedBodyEmitter_UpdateControllerDrivenPhase:
     beq.w  AttachedBodyEmitter_ResetWhenControllerInactive
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     tst.w  AttachedBodyEmitter_Timer(a5)
-    bmi.w  AttachedBodyEmitter_HandleCollisionAfterTimer
+    bmi.s  AttachedBodyEmitter_HandleCollisionAfterTimer
     subq.w  #0x1, AttachedBodyEmitter_Timer(a5)
-    bra.w  AttachedBodyEmitter_UpdateActiveFrameTiming
+    bra.s  AttachedBodyEmitter_UpdateActiveFrameTiming
 AttachedBodyEmitter_HandleCollisionAfterTimer:
     bclr  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
     beq.w  AttachedBodyEmitter_ClearControllerActivation
@@ -1817,7 +1817,7 @@ AttachedBodyEmitter_HandleCollisionAfterTimer:
 AttachedBodyEmitter_UpdateActiveFrameTiming:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  AttachedBodyEmitter_RenderAndSpawnActiveFrame
+    bne.s  AttachedBodyEmitter_RenderAndSpawnActiveFrame
     move.b  #0xb7, d0
     jsr  SoundCommandQueue_Enqueue.l
 AttachedBodyEmitter_RenderAndSpawnActiveFrame:
@@ -1834,9 +1834,9 @@ AttachedBodyEmitter_RenderAndSpawnActiveFrame:
     move.w  (a0, d0.w), recSingleSpriteSizeAndLink(a5)
     addq.w  #0x2, d0
     move.w  (a0, d0.w), recSingleSpriteOffsets(a5)
-    bsr.w  AttachedBodyEmitter_SpawnBodyEveryOtherFrame
+    bsr.s  AttachedBodyEmitter_SpawnBodyEveryOtherFrame
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  AttachedBodyEmitter_SetOddFramePriority
+    bne.s  AttachedBodyEmitter_SetOddFramePriority
     move.b  #0x8, recRenderPriorityBucket(a5)
     rts
 AttachedBodyEmitter_SetOddFramePriority:
@@ -1851,9 +1851,9 @@ AttachedBodyEmitter_ClearControllerActivation:
     rts
 AttachedBodyEmitter_SpawnBodyEveryOtherFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  AttachedBodyEmitter_ReturnFromBodySpawn
+    bne.s  AttachedBodyEmitter_ReturnFromBodySpawn
     jsr  FindFreeRecord_D400.l
-    bne.w  AttachedBodyEmitter_ReturnFromBodySpawn
+    bne.s  AttachedBodyEmitter_ReturnFromBodySpawn
     move.w  #ObjectSelector_VelocityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1862,12 +1862,12 @@ AttachedBodyEmitter_SpawnBodyEveryOtherFrame:
     move.w  #0x1000, GreenAppearanceChild_DeltaXLowWord(a0)
     movea.w  recCollisionLink42(a5), a1
     tst.w  recMotionX(a1)
-    bpl.w  AttachedBodyEmitter_SelectBodyVerticalMotion
+    bpl.s  AttachedBodyEmitter_SelectBodyVerticalMotion
     move.w  #0xfffe, recMotionX(a0)
     move.l  #-0x1000, AppearanceRecord_MotionDeltaX(a0)
 AttachedBodyEmitter_SelectBodyVerticalMotion:
     tst.w  RandomState.w
-    bmi.w  AttachedBodyEmitter_SetBodyMotionVariantB
+    bmi.s  AttachedBodyEmitter_SetBodyMotionVariantB
     move.w  #0xfffc, recMotionY(a0)
     move.w  #0x3000, GreenAppearanceChild_DeltaYLowWord(a0)
     rts
@@ -1888,30 +1888,30 @@ AttachedBodyEmitter_ReturnFromBodySpawn:
  */
 AttachedBodyFollower_Update:
     tst.w  AttachedBodyFollower_LifecyclePhase(a5)
-    bne.w  AttachedBodyFollower_UpdateAttachedBody
+    bne.s  AttachedBodyFollower_UpdateAttachedBody
     addq.w  #0x4, AttachedBodyFollower_LifecyclePhase(a5)
     clr.w  recRenderState(a5)
     move.l  #RecBounds(-12, 16, -16, 16), recPrimaryBoundsLocalTop(a5)
 AttachedBodyFollower_UpdateAttachedBody:
     movea.w  #LinkedCombatController_RootRecordOffset, a0
     btst  #LccEvt_FollowerActBit, AttachedBodyFollower_ControllerFlags(a0)
-    beq.w  AttachedBodyFollower_ResetInactiveAttachment
+    beq.s  AttachedBodyFollower_ResetInactiveAttachment
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.w  recScreenX(a0), recScreenX(a5)
     move.w  recScreenY(a0), recScreenY(a5)
     bclr  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  AttachedBodyFollower_ClearAttachmentTrigger
+    beq.s  AttachedBodyFollower_ClearAttachmentTrigger
     cmpi.w  #Player1Record, recCollisionLink42(a5)
-    beq.w  AttachedBodyFollower_PropagateLinkedMotion
+    beq.s  AttachedBodyFollower_PropagateLinkedMotion
     cmpi.w  #Player2Record, recCollisionLink42(a5)
-    bne.w  AttachedBodyFollower_ClearAttachmentTrigger
+    bne.s  AttachedBodyFollower_ClearAttachmentTrigger
 AttachedBodyFollower_PropagateLinkedMotion:
     bset  #LccEvt_FollowerHitBit, AttachedBodyFollower_ControllerFlags(a0)
     movea.w  recCollisionLink42(a5), a1
     move.l  recMotionX(a1), recMotionX(a0)
     move.w  recScreenY(a1), d0
     cmp.w  recScreenY(a5), d0
-    bpl.w  AttachedBodyFollower_ClearRelativeHeightFlag
+    bpl.s  AttachedBodyFollower_ClearRelativeHeightFlag
     bset  #LccBnd_PlayerAboveBit, AttachedBodyFollower_ControllerStatus(a0)
     rts
 AttachedBodyFollower_ClearRelativeHeightFlag:
@@ -1935,7 +1935,7 @@ AttachedBodyFollower_ClearAttachmentTrigger:
  */
 EscapingDebris_Update:
     tst.w  EscapingDebris_LifecyclePhase(a5)
-    bne.w  EscapingDebris_UpdateFlightPhase
+    bne.s  EscapingDebris_UpdateFlightPhase
     addq.w  #0x4, EscapingDebris_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingCulled|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
     move.w  #0x47C|VDP_TilePalette3, recTileAttributes(a5)
@@ -1947,15 +1947,15 @@ EscapingDebris_Update:
     move.w  #0x2, recDamage(a5)
 EscapingDebris_UpdateFlightPhase:
     cmpi.w  #EscapeDebris_Phase_Fly, EscapingDebris_LifecyclePhase(a5)
-    bne.w  EscapingDebris_ApplyGravity
+    bne.s  EscapingDebris_ApplyGravity
     cmpi.w  #0x12c, recScreenY(a5)
-    bpl.w  EscapingDebris_BeginEscapeFlight
+    bpl.s  EscapingDebris_BeginEscapeFlight
     cmpi.w  #0x1a0, recScreenX(a5)
-    bpl.w  EscapingDebris_BeginEscapeFlight
+    bpl.s  EscapingDebris_BeginEscapeFlight
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  EscapingDebris_ConvertCollisionToExplosion
+    bne.s  EscapingDebris_ConvertCollisionToExplosion
     tst.w  EscapingDebris_ModeGate(a5)
-    beq.w  EscapingDebris_ReturnAfterTimerCheck
+    beq.s  EscapingDebris_ReturnAfterTimerCheck
     rts
 
 /* No maintained caller: award BCD 1 then join escape. Not ordinary expiry. */
@@ -2027,17 +2027,17 @@ FallingDebrisAnchorController_InitializeDrop:
     move.w  #0xffff, recMotionX(a5)
     subi.w  #0x18, recScreenX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a1)
-    beq.w  FallingDebrisAnchorController_ApplyGravityAndBounce
+    beq.s  FallingDebrisAnchorController_ApplyGravityAndBounce
     move.w  #0x1, recMotionX(a5)
     addi.w  #0x30, recScreenX(a5)
 FallingDebrisAnchorController_ApplyGravityAndBounce:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  FallingDebrisAnchorController_ReturnWithoutPhaseTransition
+    bmi.s  FallingDebrisAnchorController_ReturnWithoutPhaseTransition
     move.w  recScreenY(a5), d0
     cmp.w  FallingDebrisAnchorController_TargetY(a5), d0
-    bmi.w  FallingDebrisAnchorController_ReturnWithoutPhaseTransition
+    bmi.s  FallingDebrisAnchorController_ReturnWithoutPhaseTransition
     subq.w  #0x1, FallingDebrisAnchorController_BounceCount(a5)
-    bpl.w  FallingDebrisAnchorController_ApplyBounceDamping
+    bpl.s  FallingDebrisAnchorController_ApplyBounceDamping
     addq.w  #0x4, FallingDebrisAnchorController_LifecyclePhase(a5)
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
@@ -2053,16 +2053,16 @@ FallingDebrisAnchorController_ReturnWithoutPhaseTransition:
     rts
 FallingDebrisAnchorController_FlashAndShake:
     cmpi.w  #0x30, FallingDebrisAnchorController_FlashTimer(a5)
-    bpl.w  FallingDebrisAnchorController_AdvanceFlashTimer
+    bpl.s  FallingDebrisAnchorController_AdvanceFlashTimer
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.w  FallingDebrisAnchorController_ClearFlashFrame
+    beq.s  FallingDebrisAnchorController_ClearFlashFrame
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
-    bra.w  FallingDebrisAnchorController_AdvanceFlashTimer
+    bra.s  FallingDebrisAnchorController_AdvanceFlashTimer
 FallingDebrisAnchorController_ClearFlashFrame:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
 FallingDebrisAnchorController_AdvanceFlashTimer:
     subq.w  #0x1, FallingDebrisAnchorController_FlashTimer(a5)
-    bpl.w  FallingDebrisAnchorController_ReturnWithoutPhaseTransition
+    bpl.s  FallingDebrisAnchorController_ReturnWithoutPhaseTransition
     addq.w  #0x4, FallingDebrisAnchorController_LifecyclePhase(a5)
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     clr.w  FallingDebrisAnchorController_Timer(a5)
@@ -2076,13 +2076,13 @@ FallingDebrisAnchorController_AdvanceFlashTimer:
     jmp  SoundCommandQueue_Enqueue.l
 FallingDebrisAnchorController_SpawnFadeDebris:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  FallingDebrisAnchorController_AnimateDebrisFade
+    bne.s  FallingDebrisAnchorController_AnimateDebrisFade
     addq.w  #0x1, PaletteEffectLine0Value.w
     addq.w  #0x1, PaletteEffectLine1Value.w
     addq.w  #0x1, PaletteEffectLine2Value.w
     addq.w  #0x1, PaletteEffectLine3Value.w
     cmpi.w  #PaletteFade_MaxWhite, PaletteEffectLine0Value.w
-    bmi.w  FallingDebrisAnchorController_AnimateDebrisFade
+    bmi.s  FallingDebrisAnchorController_AnimateDebrisFade
     addq.w  #0x4, FallingDebrisAnchorController_LifecyclePhase(a5)
     move.w  #0x40, FallingDebrisAnchorController_Timer(a5)
     jmp  PaletteFade_SetTargetAndStep.l
@@ -2100,7 +2100,7 @@ FallingDebrisAnchorController_AnimateDebrisFade:
  * A2 from the advanced cursor. Do not normalize failure to pointer advancement. */
 FallingDebrisAnchorController_SpawnDebrisFromPlacement:
     jsr  FindFreeRecord_D400.l
-    bne.w  FallingDebrisAnchorController_AdvanceDebrisPlacementCursor
+    bne.s  FallingDebrisAnchorController_AdvanceDebrisPlacementCursor
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, AppearanceRecord_ScriptCursor(a0)
     move.w  (a2)+, d0
@@ -2165,12 +2165,12 @@ FallingDebrisAnchorController_RetireCombatRoot:
     rts
 FallingDebrisAnchorController_CompleteFade:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  FallingDebrisAnchorController_AnimateFinalPaletteFade
+    bne.s  FallingDebrisAnchorController_AnimateFinalPaletteFade
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
     subq.w  #0x1, PaletteEffectLine3Value.w
-    bne.w  FallingDebrisAnchorController_AnimateFinalPaletteFade
+    bne.s  FallingDebrisAnchorController_AnimateFinalPaletteFade
     bset  #RecControl_RetireBit, recRenderState(a5)
 FallingDebrisAnchorController_AnimateFinalPaletteFade:
     jmp  PaletteFade_SetTargetAndStep.l

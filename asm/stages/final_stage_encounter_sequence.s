@@ -418,7 +418,7 @@ FinalStageEncounterSequence_ClearStageRecords:
  */
 FinalStageEncounterSequence_WaitForOpeningThreshold:
     cmpi.w  #0x2D0, MapCamera_PlaneA_X.w
-    bmi.w  FinalStageEncounterSequence_WaitForOpeningThreshold_Return
+    bmi.s  FinalStageEncounterSequence_WaitForOpeningThreshold_Return
     addq.w  #0x2, recState(a5)
     bset  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     move.w  #BannerMode_BeginMessage, BannerMode.w
@@ -432,7 +432,7 @@ FinalStageEncounterSequence_WaitForOpeningThreshold_Return:
  */
 FinalStageEncounterSequence_WaitForSceneFlag:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  FinalStageEncounterSequence_Return
+    beq.s  FinalStageEncounterSequence_Return
     addq.w  #0x2, recState(a5)
     move.w  #ObjectSelector_DuckBattalion, d0
     bra.w  FinalStageSceneRecords_ResetFixedSlot
@@ -442,7 +442,7 @@ FinalStageEncounterSequence_WaitForSceneFlag:
  */
 FinalStageEncounterSequence_StartOpeningStream:
     tst.w  (FinalStageSceneRecords_Encounter+recType).w
-    bne.w  FinalStageEncounterSequence_StartOpeningStream_Return
+    bne.s  FinalStageEncounterSequence_StartOpeningStream_Return
 /*
  * Clear the banner handshake and begin actor 0's companion entrance.
  */
@@ -471,7 +471,7 @@ FinalStageEncounterSequence_BeginSpawnThresholds:
  */
 FinalStageEncounterSequence_EmitThresholdSpawn:
     cmpi.w  #0x870, MapCamera_PlaneA_X.w
-    bmi.w  FinalStageEncounterSequence_EmitThresholdSpawn_CheckNext
+    bmi.s  FinalStageEncounterSequence_EmitThresholdSpawn_CheckNext
     addq.w  #0x2, recState(a5)
     bset  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     move.w  #BannerMode_LabelAt114A0Begin, BannerMode.w
@@ -481,11 +481,11 @@ FinalStageEncounterSequence_EmitThresholdSpawn_CheckNext:
     move.w  FinalStageEncounterSequence_SpawnThresholdCursor(a5), d1
     move.w  (a1, d1.w), d2
     sub.w  MapCamera_PlaneA_X.w, d2
-    bpl.w  FinalStageEncounterSequence_EmitThresholdSpawn_Return
+    bpl.s  FinalStageEncounterSequence_EmitThresholdSpawn_Return
     addq.w  #0x4, FinalStageEncounterSequence_SpawnThresholdCursor(a5)
     addi.w  #0x1D0, d2
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.w  FinalStageEncounterSequence_EmitThresholdSpawn_Return
+    bne.s  FinalStageEncounterSequence_EmitThresholdSpawn_Return
     addq.w  #0x2, d1
     move.w  (a1, d1.w), d3
     move.w  d3, d4
@@ -523,7 +523,7 @@ FinalStageEncounterSequence_SpawnThresholds:
  */
 FinalStageEncounterSequence_WaitForPrimarySequence:
     cmpi.w  #0xC, ScenePrimarySequenceStep.w
-    bmi.w  FinalStageEncounterSequence_WaitForPrimarySequence_Return
+    bmi.s  FinalStageEncounterSequence_WaitForPrimarySequence_Return
     addq.w  #0x2, recState(a5)
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
 FinalStageEncounterSequence_WaitForPrimarySequence_Return:
@@ -534,7 +534,7 @@ FinalStageEncounterSequence_WaitForPrimarySequence_Return:
  */
 FinalStageEncounterSequence_WaitForMidpointThreshold:
     cmpi.w  #0xA60, MapCamera_PlaneA_X.w
-    bmi.w  FinalStageEncounterSequence_WaitForMidpointThreshold_Return
+    bmi.s  FinalStageEncounterSequence_WaitForMidpointThreshold_Return
     addq.w  #0x2, recState(a5)
     bset  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     move.w  #BannerMode_WarningBegin, BannerMode.w
@@ -558,7 +558,7 @@ FinalStageEncounterSequence_WaitForMidpointFlag:
  */
 FinalStageEncounterSequence_WaitForMidEncounterSlot:
     tst.w  (FinalStageSceneRecords_Encounter+recType).w
-    bne.w  FinalStageEncounterSequence_WaitForMidEncounterSlot_Return
+    bne.s  FinalStageEncounterSequence_WaitForMidEncounterSlot_Return
     addq.w  #0x2, recState(a5)
     move.w  #0x40, FinalStageEncounterSequence_PhaseTimer(a5)
     move.w  #0x30, (FinalStageSceneRecords_Actor0+recState).w
@@ -582,7 +582,7 @@ FinalStageEncounterSequence_StartMidEncounter:
  */
 FinalStageEncounterSequence_WaitForLateThreshold:
     cmpi.w  #0xF50, MapCamera_PlaneA_X.w
-    bmi.w  FinalStageEncounterSequence_WaitForLateThreshold_Return
+    bmi.s  FinalStageEncounterSequence_WaitForLateThreshold_Return
     addq.w  #0x2, recState(a5)
     bset  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     move.w  #BannerMode_WarningBegin, BannerMode.w
@@ -626,7 +626,7 @@ CommandStream_FontDecode:
 /* Completion latch: do not emit scaled widths until the queued decode clears. */
 FinalStageEncounterSequence_WaitForFontDecode:
     tst.w  CommandInterpreterControl.w
-    bne.w  FinalStageEncounterSequence_WaitForFontDecode_Return
+    bne.s  FinalStageEncounterSequence_WaitForFontDecode_Return
     addq.w  #0x2, recState(a5)
     move.w  #0x7000, FinalStageEncounterSequence_FontResampleVramCursor(a5)
     move.w  #0x1F, FinalStageEncounterSequence_FontResampleWidth(a5)
@@ -653,7 +653,7 @@ FinalStageEncounterSequence_EmitScaledFontWidths:
     addi.w  #0x200, FinalStageEncounterSequence_FontResampleVramCursor(a5)
     subq.w  #0x1, FinalStageEncounterSequence_FontResampleWidth(a5)
     cmpi.w  #0x10, FinalStageEncounterSequence_FontResampleWidth(a5)
-    bpl.w  FinalStageEncounterSequence_WaitForFontDecode_Return
+    bpl.s  FinalStageEncounterSequence_WaitForFontDecode_Return
     addq.w  #0x2, recState(a5)
     move.w  #ObjectSelector_LinkedArenaCombatPhaseController, d0
     movea.w  #AuxiliaryObjectRecord, a0
@@ -737,7 +737,7 @@ FinalStageEncounterSequence_WaitForBackdropDuration:
  */
 FinalStageEncounterSequence_StartBackdropStream:
     tst.w  (FinalStageSceneRecords_Encounter+recType).w
-    bne.w  FinalStageEncounterSequence_StartBackdropStream_Return
+    bne.s  FinalStageEncounterSequence_StartBackdropStream_Return
 /*
  * Advance state and initialize the backdrop-stream delay timer.
  */
@@ -785,7 +785,7 @@ FinalStageEncounterSequence_CompleteBackdrop:
  */
 FinalStageEncounterSequence_WaitForFinalThreshold:
     cmpi.w  #0x13F0, MapCamera_PlaneA_X.w
-    bmi.w  FinalStageEncounterSequence_WaitForFinalThreshold_Return
+    bmi.s  FinalStageEncounterSequence_WaitForFinalThreshold_Return
     addq.w  #0x2, recState(a5)
     bset  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     move.w  #BannerMode_WarningBegin, BannerMode.w
@@ -801,7 +801,7 @@ FinalStageEncounterSequence_WaitForFinalThreshold_Return:
  */
 FinalStageEncounterSequence_WaitForFinalSlot:
     tst.w  (FinalStageSceneRecords_Encounter+recType).w
-    bne.w  FinalStageEncounterSequence_WaitForFinalSlot_Return
+    bne.s  FinalStageEncounterSequence_WaitForFinalSlot_Return
     addq.w  #0x2, recState(a5)
 FinalStageEncounterSequence_WaitForFinalSlot_Return:
     rts
@@ -850,16 +850,16 @@ FinalStageEncounterSequence_HoldFinal:
  */
 FinalStageEncounterSequence_InitializeRecordPools:
     moveq  #3, d7
-    bsr.w  FinalStageSceneRecords_InitializeSlots
-    bra.w  FinalStageSceneRecords_InitializeAnchorRecord
+    bsr.s  FinalStageSceneRecords_InitializeSlots
+    bra.s  FinalStageSceneRecords_InitializeAnchorRecord
 
 /*
  * Alternate byte-distinct entry with the same observed call sequence; no confirmed static caller yet.
  */
 FinalStageEncounterSequence_InitializeRecordPoolsAlternate:
     moveq  #3, d7
-    bsr.w  FinalStageSceneRecords_InitializeSlots
-    bra.w  FinalStageSceneRecords_InitializeAnchorRecord
+    bsr.s  FinalStageSceneRecords_InitializeSlots
+    bra.s  FinalStageSceneRecords_InitializeAnchorRecord
 
 /*
  * Initialize d7+1 records at $FFFFC9E0 with stride $60 from the packed table at $050090.
@@ -989,12 +989,12 @@ FinalStageEncounterSequence_QueueFixed4x4Transfers:
  */
 FinalStageSceneRecords_ApplyVariantA:
     moveq  #0, d0
-    bsr.w  FinalStageSceneRecords_ApplyAnchorVariant
-    bra.w  FinalStageSceneRecords_ApplyVariantCommon
+    bsr.s  FinalStageSceneRecords_ApplyAnchorVariant
+    bra.s  FinalStageSceneRecords_ApplyVariantCommon
 FinalStageSceneRecords_ApplyVariantB:
     moveq  #2, d0
-    bsr.w  FinalStageSceneRecords_ApplyAnchorVariant
-    bra.w  FinalStageSceneRecords_ApplyVariantCommon
+    bsr.s  FinalStageSceneRecords_ApplyAnchorVariant
+    bra.s  FinalStageSceneRecords_ApplyVariantCommon
 /*
  * @trash A0 A1 A2 D0 D1 D7
  * @effect requests variant C on A800 and four scene actors whose lock is zero
@@ -1004,11 +1004,11 @@ FinalStageSceneRecords_ApplyVariantB:
  */
 FinalStageSceneRecords_ApplyVariantC:
     moveq  #4, d0
-    bsr.w  FinalStageSceneRecords_ApplyAnchorVariant
-    bra.w  FinalStageSceneRecords_ApplyVariantCommon
+    bsr.s  FinalStageSceneRecords_ApplyAnchorVariant
+    bra.s  FinalStageSceneRecords_ApplyVariantCommon
 FinalStageSceneRecords_ApplyVariantD:
     moveq  #6, d0
-    bsr.w  FinalStageSceneRecords_ApplyAnchorVariant
+    bsr.s  FinalStageSceneRecords_ApplyAnchorVariant
 /*
  * Walk C9E0/CA40/CAA0/CB00. A locked or replaced actor is skipped without
  * advancing the phase-row index: later eligible actors then use an earlier row.
@@ -1021,10 +1021,10 @@ FinalStageSceneRecords_ApplyVariantCommon:
     move.w  #0x3, d7
 FinalStageSceneRecords_ApplyVariantLoop:
     tst.b  FinalStageSceneActor_VariantLock(a0)
-    bne.w  FinalStageSceneRecords_AdvanceSlot
+    bne.s  FinalStageSceneRecords_AdvanceSlot
     move.w  recType(a0), d1
     cmp.w  (a2), d1
-    bne.w  FinalStageSceneRecords_AdvanceSlot
+    bne.s  FinalStageSceneRecords_AdvanceSlot
     move.w  (a1, d0.w), recState(a0)
     addq.w  #0x8, d0
 FinalStageSceneRecords_AdvanceSlot:
@@ -1040,9 +1040,9 @@ FinalStageSceneRecords_AdvanceSlot:
 FinalStageSceneRecords_ApplyAnchorVariant:
     movea.w  #AuxiliaryObjectRecord, a0
     tst.b  FinalStageSceneActor_VariantLock(a0)
-    bne.w  FinalStageSceneRecords_ApplyAnchorVariant_Return
+    bne.s  FinalStageSceneRecords_ApplyAnchorVariant_Return
     cmpi.w  #ObjectSelector_FinalStageCachedExitActor, recType(a0)
-    bne.w  FinalStageSceneRecords_ApplyAnchorVariant_Return
+    bne.s  FinalStageSceneRecords_ApplyAnchorVariant_Return
     move.w  FinalStageSceneRecords_AnchorPhaseValues(pc, d0.w), recState(a0)
 FinalStageSceneRecords_ApplyAnchorVariant_Return:
     rts
@@ -1192,7 +1192,7 @@ FinalStageCompanionChoreography_Return:
  */
 FinalStageCompanionChoreography_AdvanceMapping:
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_Return
+    bpl.s  FinalStageCompanionChoreography_Return
     addq.w  #0x2, recState(a5)
     move.l  #CommandListMultiPhaseSprite_SecondaryLoopAnimation, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -1204,7 +1204,7 @@ FinalStageCompanionChoreography_AdvanceMapping:
  */
 FinalStageCompanionChoreography_WaitForCycle:
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_Return
+    bpl.s  FinalStageCompanionChoreography_Return
     subq.w  #0x4, recState(a5)
     rts
 
@@ -1224,7 +1224,7 @@ FinalStageCompanionChoreography_BeginSecondaryLoop:
  */
 FinalStageCompanionChoreography_BeginTertiaryLoop:
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_Return
+    bpl.s  FinalStageCompanionChoreography_Return
     addq.w  #0x2, recState(a5)
     move.w  #0x1C, FinalStageCompanionChoreography_PhaseTimer(a5)
     move.l  #CommandListMultiPhaseSprite_InitialAnimation, recMappingFrame(a5)
@@ -1236,9 +1236,9 @@ FinalStageCompanionChoreography_BeginTertiaryLoop:
  */
 FinalStageCompanionChoreography_RepeatOrFinish:
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_Return
+    bpl.s  FinalStageCompanionChoreography_Return
     subq.w  #0x1, FinalStageCompanionChoreography_RepeatCount(a5)
-    bpl.w  FinalStageCompanionChoreography_RepeatPulseSetup
+    bpl.s  FinalStageCompanionChoreography_RepeatPulseSetup
     clr.w  recState(a5)
     rts
 FinalStageCompanionChoreography_RepeatPulseSetup:
@@ -1384,7 +1384,7 @@ FinalStageCompanionChoreography_MoveCompanionBack:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
     move.b  #0x4, recRenderPriorityBucket(a0)
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_RepeatCompanionReturn
+    bpl.s  FinalStageCompanionChoreography_RepeatCompanionReturn
     addq.w  #0x2, recState(a5)
     move.w  #0x15C, recScreenY(a0)
     move.w  #0x40, FinalStageCompanionChoreography_PhaseTimer(a5)
@@ -1430,9 +1430,9 @@ FinalStageCompanionChoreography_BeginTransitionPulse:
  * Phase $28
  */
 FinalStageCompanionChoreography_FlickerTransition:
-    bsr.w  FinalStageCompanionChoreography_UpdateTransitionFlicker
+    bsr.s  FinalStageCompanionChoreography_UpdateTransitionFlicker
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_WaitReturn
+    bpl.s  FinalStageCompanionChoreography_WaitReturn
     addq.w  #0x2, recState(a5)
     move.l  #CommandListMultiPhaseSprite_InitialAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -1441,7 +1441,7 @@ FinalStageCompanionChoreography_FlickerTransition:
     rts
 FinalStageCompanionChoreography_UpdateTransitionFlicker:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  FinalStageCompanionChoreography_UseLowerTransitionPosition
+    bne.s  FinalStageCompanionChoreography_UseLowerTransitionPosition
     move.w  #0x158, recScreenY(a5)
     rts
 FinalStageCompanionChoreography_UseLowerTransitionPosition:
@@ -1453,7 +1453,7 @@ FinalStageCompanionChoreography_UseLowerTransitionPosition:
  */
 FinalStageCompanionChoreography_QueueSecondTransition:
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_WaitReturn
+    bpl.s  FinalStageCompanionChoreography_WaitReturn
     addq.w  #0x2, recState(a5)
     move.l  #CommandListMultiPhaseSprite_TransitionAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -1551,7 +1551,7 @@ FinalStageCompanionChoreography_ReleaseEndpointMarkers:
     clr.l  recMotionY(a5)
     clr.w  BannerMode.w
     move.w  #0x5C, d1
-    bsr.w  FinalStageCompanionChoreography_SpawnEndpointMarker
+    bsr.s  FinalStageCompanionChoreography_SpawnEndpointMarker
     move.w  #0x1E8, d1
 FinalStageCompanionChoreography_SpawnEndpointMarker:
     jsr  FindFreeRecord_CE00.l
@@ -1663,7 +1663,7 @@ FinalStageCompanionChoreography_QueueImpactSound:
  */
 FinalStageCompanionChoreography_ExpandImpact:
     subq.w  #0x1, FinalStageCompanionChoreography_PhaseTimer(a5)
-    bpl.w  FinalStageCompanionChoreography_UpdateImpactFlicker
+    bpl.s  FinalStageCompanionChoreography_UpdateImpactFlicker
     addq.w  #0x2, recState(a5)
     move.l  #CommandListMultiPhaseSprite_ImpactExpansionAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -1672,14 +1672,14 @@ FinalStageCompanionChoreography_ExpandImpact:
     rts
 FinalStageCompanionChoreography_UpdateImpactFlicker:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  FinalStageCompanionChoreography_ClearImpactDisplayBit
+    bne.s  FinalStageCompanionChoreography_ClearImpactDisplayBit
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
-    bra.w  FinalStageCompanionChoreography_UpdateImpactVerticalFlicker
+    bra.s  FinalStageCompanionChoreography_UpdateImpactVerticalFlicker
 FinalStageCompanionChoreography_ClearImpactDisplayBit:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
 FinalStageCompanionChoreography_UpdateImpactVerticalFlicker:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  FinalStageCompanionChoreography_UseLowerImpactPosition
+    bne.s  FinalStageCompanionChoreography_UseLowerImpactPosition
     move.w  #0x140, recScreenY(a5)
     rts
 FinalStageCompanionChoreography_UseLowerImpactPosition:
@@ -1692,9 +1692,9 @@ FinalStageCompanionChoreography_UseLowerImpactPosition:
 FinalStageCompanionChoreography_EmitParticleTrail:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  FinalStageCompanionChoreography_UpdateTrailPriority
+    bne.s  FinalStageCompanionChoreography_UpdateTrailPriority
     jsr  FindFreeRecord_D400.l
-    bne.w  FinalStageCompanionChoreography_UpdateTrailPriority
+    bne.s  FinalStageCompanionChoreography_UpdateTrailPriority
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Short, AppearanceRecord_ScriptCursor(a0)
     move.w  RandomState.w, d0
@@ -1710,7 +1710,7 @@ FinalStageCompanionChoreography_EmitParticleTrail:
     move.w  #0xFFFF, recMotionY(a0)
 FinalStageCompanionChoreography_UpdateTrailPriority:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  FinalStageCompanionChoreography_UseHighTrailPriority
+    bne.s  FinalStageCompanionChoreography_UseHighTrailPriority
     clr.b  recRenderPriorityBucket(a5)
     rts
 FinalStageCompanionChoreography_UseHighTrailPriority:
@@ -1726,7 +1726,7 @@ FinalStageSceneActor_SetScreenYByFrameBit:
  * Alternate entry consumes the caller's Z; subsequent MOVE replaces CCR.
  */
 FinalStageSceneActor_SetScreenYByConditionCodes:
-    bne.w  FinalStageSceneActor_UseAlternateScreenY
+    bne.s  FinalStageSceneActor_UseAlternateScreenY
     move.w  #0x15C, recScreenY(a0)
     rts
 FinalStageSceneActor_UseAlternateScreenY:
@@ -1793,7 +1793,7 @@ FinalStageLeapingActor_Return:
  */
 FinalStageLeapingActor_AdvanceMapping:
     subq.w  #0x1, FinalStageLeapingActor_PhaseTimer(a5)
-    bpl.w  FinalStageLeapingActor_Return
+    bpl.s  FinalStageLeapingActor_Return
     addq.w  #0x2, recState(a5)
     move.l  #SharedCommandDescendingLinkedCombat_ActiveAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -1805,7 +1805,7 @@ FinalStageLeapingActor_AdvanceMapping:
  */
 FinalStageLeapingActor_WaitForCycle:
     subq.w  #0x1, FinalStageLeapingActor_PhaseTimer(a5)
-    bpl.w  FinalStageLeapingActor_Return
+    bpl.s  FinalStageLeapingActor_Return
     subq.w  #0x4, recState(a5)
     rts
 
@@ -1824,7 +1824,7 @@ FinalStageLeapingActor_BeginDescent:
  */
 FinalStageLeapingActor_HoldDescent:
     subq.w  #0x1, FinalStageLeapingActor_PhaseTimer(a5)
-    bpl.w  FinalStageLeapingActor_Return
+    bpl.s  FinalStageLeapingActor_Return
     addq.w  #0x2, recState(a5)
     move.l  #CommandListDescendingSprite_DescentAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -1851,7 +1851,7 @@ FinalStageLeapingActor_BeginLongActiveAnimation:
  */
 FinalStageLeapingActor_ResetCycle:
     subq.w  #0x1, FinalStageLeapingActor_PhaseTimer(a5)
-    bpl.w  FinalStageLeapingActor_Return
+    bpl.s  FinalStageLeapingActor_Return
     clr.w  recState(a5)
     rts
 
@@ -2019,12 +2019,12 @@ FinalStageBouncingActor_Return:
  */
 FinalStageBouncingActor_SelectAlternateMapping:
     subq.w  #0x1, FinalStageBouncingActor_PhaseTimer(a5)
-    bpl.w  FinalStageBouncingActor_Return
+    bpl.s  FinalStageBouncingActor_Return
     addq.w  #0x2, recState(a5)
     clr.w  recWordMappingTimer(a5)
     move.w  #0x30, FinalStageBouncingActor_PhaseTimer(a5)
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  FinalStageBouncingActor_UseAlternateMapping
+    bne.s  FinalStageBouncingActor_UseAlternateMapping
     move.l  #CommandListThresholdLandingSprite_LandingAnimation, recMappingFrame(a5)
     rts
 FinalStageBouncingActor_UseAlternateMapping:
@@ -2036,7 +2036,7 @@ FinalStageBouncingActor_UseAlternateMapping:
  */
 FinalStageBouncingActor_WaitForCycle:
     subq.w  #0x1, FinalStageBouncingActor_PhaseTimer(a5)
-    bpl.w  FinalStageBouncingActor_Return
+    bpl.s  FinalStageBouncingActor_Return
     subq.w  #0x4, recState(a5)
     rts
 
@@ -2055,7 +2055,7 @@ FinalStageBouncingActor_BeginLanding:
  */
 FinalStageBouncingActor_ResetCycle:
     subq.w  #0x1, FinalStageBouncingActor_PhaseTimer(a5)
-    bpl.w  FinalStageBouncingActor_Return
+    bpl.s  FinalStageBouncingActor_Return
     clr.w  recState(a5)
     rts
 
@@ -2104,9 +2104,9 @@ FinalStageBouncingActor_BeginDescent:
  */
 FinalStageBouncingActor_TrackThreshold:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  FinalStageBouncingActor_UseLowerPosition
+    bne.s  FinalStageBouncingActor_UseLowerPosition
     move.w  #0x158, recScreenY(a5)
-    bra.w  FinalStageBouncingActor_CheckHorizontalThreshold
+    bra.s  FinalStageBouncingActor_CheckHorizontalThreshold
 FinalStageBouncingActor_UseLowerPosition:
     move.w  #0x15A, recScreenY(a5)
 FinalStageBouncingActor_CheckHorizontalThreshold:
@@ -2207,7 +2207,7 @@ FinalStageCachedExitActor_Return:
  */
 FinalStageCachedExitActor_AdvanceMapping:
     subq.w  #0x1, FinalStageCachedExitActor_PhaseTimer(a5)
-    bpl.w  FinalStageCachedExitActor_Return
+    bpl.s  FinalStageCachedExitActor_Return
     addq.w  #0x2, recState(a5)
     move.l  #SharedWordTimedSpriteMapping_Approach, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -2219,7 +2219,7 @@ FinalStageCachedExitActor_AdvanceMapping:
  */
 FinalStageCachedExitActor_WaitForCycle:
     subq.w  #0x1, FinalStageCachedExitActor_PhaseTimer(a5)
-    bpl.w  FinalStageCachedExitActor_Return
+    bpl.s  FinalStageCachedExitActor_Return
     subq.w  #0x4, recState(a5)
     rts
 
@@ -2238,7 +2238,7 @@ FinalStageCachedExitActor_BeginExitAnimation:
  */
 FinalStageCachedExitActor_ResetCycle:
     subq.w  #0x1, FinalStageCachedExitActor_PhaseTimer(a5)
-    bpl.w  FinalStageCachedExitActor_Return
+    bpl.s  FinalStageCachedExitActor_Return
     clr.w  recState(a5)
     rts
 
@@ -2355,7 +2355,7 @@ FinalStagePairedExitActor_Return:
  */
 FinalStagePairedExitActor_AdvanceMapping:
     subq.w  #0x1, FinalStagePairedExitActor_PhaseTimer(a5)
-    bpl.w  FinalStagePairedExitActor_Return
+    bpl.s  FinalStagePairedExitActor_Return
     addq.w  #0x2, recState(a5)
     move.l  #CommandListLinkedPairExit_ActiveAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -2367,7 +2367,7 @@ FinalStagePairedExitActor_AdvanceMapping:
  */
 FinalStagePairedExitActor_WaitForCycle:
     subq.w  #0x1, FinalStagePairedExitActor_PhaseTimer(a5)
-    bpl.w  FinalStagePairedExitActor_Return
+    bpl.s  FinalStagePairedExitActor_Return
     subq.w  #0x4, recState(a5)
     rts
 
@@ -2386,7 +2386,7 @@ FinalStagePairedExitActor_BeginLinkedExit:
  */
 FinalStagePairedExitActor_ResetCycle:
     subq.w  #0x1, FinalStagePairedExitActor_PhaseTimer(a5)
-    bpl.w  FinalStagePairedExitActor_Return
+    bpl.s  FinalStagePairedExitActor_Return
     clr.w  recState(a5)
     rts
 

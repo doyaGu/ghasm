@@ -165,7 +165,7 @@
  */
 ShieldBarrier_Controller_Update:
     move.w  recVitality(a5), d0
-    bpl.w  ShieldBarrier_Controller_DispatchPhase
+    bpl.s  ShieldBarrier_Controller_DispatchPhase
     move.w  #ShieldBarrierPhase_Defeat, ShieldBarrier_Controller_Phase(a5)
     clr.w  recVitality(a5)
     clr.b  recCollisionMembership(a5)
@@ -205,7 +205,7 @@ ShieldBarrier_Controller_InitializeVariantPhase:
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), ShieldBarrier_Controller_PhaseTimer(a5)
     move.w  ShieldBarrier_Controller_Variant(a5), d0
-    bne.w  ShieldBarrier_Controller_InitializeAlternateVariant
+    bne.s  ShieldBarrier_Controller_InitializeAlternateVariant
     move.w  #ShieldBarrierPhase_WaitForScene, ShieldBarrier_Controller_Phase(a5)
     move.w  #ShieldBarrier_Controller_PrimaryControl, recRenderState(a5)
     move.w  #ShieldCtrl_RelVitality, recVitality(a5)
@@ -220,9 +220,9 @@ ShieldBarrier_Controller_EnterApproachPhase:
     cmpi.w  #ShieldBarrier_Controller_EntryRetireX, recScreenX(a5)
     bmi.w  ShieldBarrier_Controller_RetireWhenLeftOfViewport
     subq.w  #0x1, ShieldBarrier_Controller_PhaseTimer(a5)
-    bpl.w  ShieldBarrier_Controller_AnimateBeforeEntry
+    bpl.s  ShieldBarrier_Controller_AnimateBeforeEntry
     cmpi.w  #ShieldBarrier_Controller_EntryReadyX, recScreenX(a5)
-    bmi.w  ShieldBarrier_Controller_AnimateBeforeEntry
+    bmi.s  ShieldBarrier_Controller_AnimateBeforeEntry
     addq.w  #ShieldBarrierPhase_Stride, ShieldBarrier_Controller_Phase(a5)
     move.w  #0x40, ShieldBarrier_Controller_PhaseTimer(a5)
     rts
@@ -235,7 +235,7 @@ ShieldBarrier_Controller_EnterSpawnWindowPhase:
 ShieldBarrier_Controller_RunSpawnWindowPhase:
     bsr.w  ShieldBarrier_Controller_SpawnStandardEnemyIfPrimaryVariant
     subq.w  #0x1, ShieldBarrier_Controller_PhaseTimer(a5)
-    bpl.w  ShieldBarrier_Controller_AnimateDuringSpawnWindow
+    bpl.s  ShieldBarrier_Controller_AnimateDuringSpawnWindow
     addq.w  #ShieldBarrierPhase_Stride, ShieldBarrier_Controller_Phase(a5)
     move.w  #0x90, ShieldBarrier_Controller_PhaseTimer(a5)
     move.w  #0x0, ShieldCtrl_ProjAngle(a5)
@@ -252,12 +252,12 @@ ShieldBarrier_Controller_RunProjectilePulsePhase:
     bsr.w  ShieldBarrier_Controller_SpawnStandardEnemyIfPrimaryVariant
     move.w  #0x4, ScreenShakeXCountdown.w
     subq.w  #0x1, ShieldBarrier_Controller_PhaseTimer(a5)
-    bpl.w  ShieldBarrier_Controller_EmitProjectilePulse
+    bpl.s  ShieldBarrier_Controller_EmitProjectilePulse
     movea.l  #ShieldBarrier_Controller_PhaseTimerByRank, a0
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), ShieldBarrier_Controller_PhaseTimer(a5)
     move.w  ShieldBarrier_Controller_Variant(a5), d0
-    bne.w  ShieldBarrier_Controller_RestartAlternatePhase
+    bne.s  ShieldBarrier_Controller_RestartAlternatePhase
     move.w  #ShieldBarrierPhase_ChooseDirection, ShieldBarrier_Controller_Phase(a5)
     move.w  #0x20, ShieldBarrier_Controller_PhaseTimer(a5)
     rts
@@ -269,7 +269,7 @@ ShieldBarrier_Controller_EmitProjectilePulse:
     bsr.w  ShieldBarrier_Controller_QueueShieldTilePairFromCondition
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  ShieldBarrier_Controller_SkipProjectilePulse
+    bne.s  ShieldBarrier_Controller_SkipProjectilePulse
     bsr.w  ShieldBarrier_Controller_SpawnProjectileAndTrail
     move.b  #0xcb, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -278,21 +278,21 @@ ShieldBarrier_Controller_SkipProjectilePulse:
 ShieldBarrier_Controller_RunDefeatPhase:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  ShieldBarrier_Controller_UpdateVariantResources
+    bne.s  ShieldBarrier_Controller_UpdateVariantResources
     move.b  #0xc5, d0
     jsr  SoundCommandQueue_Enqueue.l
 ShieldBarrier_Controller_UpdateVariantResources:
     move.w  ShieldBarrier_Controller_Variant(a5), d0
-    bne.w  ShieldBarrier_Controller_AdvanceEmitterLifetime
+    bne.s  ShieldBarrier_Controller_AdvanceEmitterLifetime
     bsr.w  ShieldBarrier_Controller_UpdatePlaneARowScrollFromX
 ShieldBarrier_Controller_AdvanceEmitterLifetime:
     move.w  #0x7, ScreenShakeXCountdown.w
     subq.w  #0x1, ShieldBarrier_Controller_Emitter_Lifetime(a5)
-    bmi.w  ShieldBarrier_Controller_BeginShieldTeardown
+    bmi.s  ShieldBarrier_Controller_BeginShieldTeardown
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  ShieldBarrier_Controller_RestoreSavedScreenX
+    bne.s  ShieldBarrier_Controller_RestoreSavedScreenX
     move.w  #0x40, recScreenX(a5)
-    bra.w  ShieldBarrier_Controller_QueueShieldAndSpawnConfiguredEmitter
+    bra.s  ShieldBarrier_Controller_QueueShieldAndSpawnConfiguredEmitter
 ShieldBarrier_Controller_RestoreSavedScreenX:
     move.w  ShieldBarrier_Controller_SavedScreenX(a5), recScreenX(a5)
 ShieldBarrier_Controller_QueueShieldAndSpawnConfiguredEmitter:
@@ -307,7 +307,7 @@ ShieldBarrier_Controller_RunTeardownPhase:
     move.w  #RecControl_Retire, recRenderState(a5)
     bsr.w  ShieldBarrier_Controller_RemoveShieldBaseAndBody
     move.w  ShieldBarrier_Controller_Variant(a5), d0
-    bne.w  ShieldBarrier_Controller_EnterAlternateSceneResourceCleanup
+    bne.s  ShieldBarrier_Controller_EnterAlternateSceneResourceCleanup
     bclr  #ShieldCtrl_BanRelBit, SceneEventFlags.w
     move.w  #ShieldCtrl_TeardownBan, BannerMode.w
     rts
@@ -362,15 +362,15 @@ ShieldBarrier_Controller_SelectHorizontalDirectionPhase:
     addi.w  #ShieldCtrl_DirTimerBias, d0
     move.w  d0, ShieldBarrier_Controller_PhaseTimer(a5)
     btst  #0x0, RandomState_Byte1.w
-    bne.w  ShieldBarrier_Controller_CheckRightwardEntry
+    bne.s  ShieldBarrier_Controller_CheckRightwardEntry
     cmpi.w  #ShieldBarrier_Controller_LeftEntryBoundaryX, recScreenX(a5)
-    bmi.w  ShieldBarrier_Controller_SetRightwardMovement
+    bmi.s  ShieldBarrier_Controller_SetRightwardMovement
 ShieldBarrier_Controller_SetLeftwardMovement:
     move.w  #0x0, ShieldCtrl_TravelDir(a5)
     rts
 ShieldBarrier_Controller_CheckRightwardEntry:
     cmpi.w  #ShieldBarrier_Controller_RightEntryBoundaryX, recScreenX(a5)
-    bpl.w  ShieldBarrier_Controller_SetLeftwardMovement
+    bpl.s  ShieldBarrier_Controller_SetLeftwardMovement
 ShieldBarrier_Controller_SetRightwardMovement:
     move.w  #0x2, ShieldCtrl_TravelDir(a5)
     rts
@@ -380,7 +380,7 @@ ShieldBarrier_Controller_SetRightwardMovement:
 ShieldBarrier_Controller_AccelerateTowardScrollEdgePhase:
     bsr.w  ShieldBarrier_Controller_SpawnStandardEnemyEvery64Frames
     subq.w  #0x1, ShieldBarrier_Controller_PhaseTimer(a5)
-    bpl.w  ShieldBarrier_Controller_UpdateHorizontalAcceleration
+    bpl.s  ShieldBarrier_Controller_UpdateHorizontalAcceleration
 ShieldBarrier_Controller_BeginScrollPhase:
     addq.w  #ShieldBarrierPhase_Stride, ShieldBarrier_Controller_Phase(a5)
     move.l  #0x0, recMotionX(a5)
@@ -390,23 +390,23 @@ ShieldBarrier_Controller_BeginScrollPhase:
     rts
 ShieldBarrier_Controller_UpdateHorizontalAcceleration:
     move.w  ShieldCtrl_TravelDir(a5), d0
-    bne.w  ShieldBarrier_Controller_AccelerateRight
+    bne.s  ShieldBarrier_Controller_AccelerateRight
     cmpi.l  #ShieldBarrier_Controller_LeftSpeedLimit, recMotionX(a5)
-    bmi.w  ShieldBarrier_Controller_CheckLeftBoundary
+    bmi.s  ShieldBarrier_Controller_CheckLeftBoundary
     subi.l  #ShieldCtrl_AccelStepX, recMotionX(a5)
 ShieldBarrier_Controller_CheckLeftBoundary:
     cmpi.w  #ShieldBarrier_Controller_LeftScrollBoundaryX, recScreenX(a5)
-    bmi.w  ShieldBarrier_Controller_BeginScrollPhase
-    bra.w  ShieldBarrier_Controller_QueueShieldAndScroll
+    bmi.s  ShieldBarrier_Controller_BeginScrollPhase
+    bra.s  ShieldBarrier_Controller_QueueShieldAndScroll
 ShieldBarrier_Controller_AccelerateRight:
     cmpi.l  #ShieldBarrier_Controller_RightSpeedLimit, recMotionX(a5)
-    bpl.w  ShieldBarrier_Controller_CheckRightBoundary
+    bpl.s  ShieldBarrier_Controller_CheckRightBoundary
     addi.l  #ShieldCtrl_AccelStepX, recMotionX(a5)
 ShieldBarrier_Controller_CheckRightBoundary:
     cmpi.w  #ShieldCtrl_RightBoundX, recScreenX(a5)
-    bpl.w  ShieldBarrier_Controller_BeginScrollPhase
+    bpl.s  ShieldBarrier_Controller_BeginScrollPhase
 ShieldBarrier_Controller_QueueShieldAndScroll:
-    bsr.w  ShieldBarrier_Controller_QueueAnimatedShieldTilePair
+    bsr.s  ShieldBarrier_Controller_QueueAnimatedShieldTilePair
     bra.w  ShieldBarrier_Controller_UpdatePlaneARowScrollFromX
 /* Publish scroll using the previous X, THEN choose this frame's X. Two of each
  * four ticks spend the +$4A offset countdown; the other two hold anchor X. */
@@ -415,11 +415,11 @@ ShieldBarrier_Controller_RunOffsetRampPhase:
     addq.w  #0x1, ShieldBarrier_Controller_ScrollPhase(a5)
     bsr.w  ShieldBarrier_Controller_UpdatePlaneARowScrollFromX
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bsr.w  ShieldBarrier_Controller_QueueShieldTilePairFromCondition
+    bsr.s  ShieldBarrier_Controller_QueueShieldTilePairFromCondition
     btst  #0x1, ShieldBarrier_Controller_ScrollPhaseLowByte(a5)
-    bne.w  ShieldBarrier_Controller_HoldAtAnchorX
+    bne.s  ShieldBarrier_Controller_HoldAtAnchorX
     subq.w  #0x1, ShieldBarrier_Controller_ScrollOffsetTimer(a5)
-    bmi.w  ShieldBarrier_Controller_FinishOffsetRamp
+    bmi.s  ShieldBarrier_Controller_FinishOffsetRamp
     move.w  ShieldBarrier_Controller_AnchorScreenX(a5), d0
     add.w  ShieldBarrier_Controller_ScrollOffsetTimer(a5), d0
     move.w  d0, recScreenX(a5)
@@ -441,7 +441,7 @@ ShieldBarrier_Controller_FinishOffsetRamp:
  * @note CCR/X unspecified; DMA service preserves all data/address registers.
  */
 ShieldBarrier_Controller_QueueShieldTilePairFromCondition:
-    bne.w  ShieldBarrier_Controller_QueueShieldFrame1
+    bne.s  ShieldBarrier_Controller_QueueShieldFrame1
     movea.l  #ShieldBarrier_Controller_VramDestinationByVariant, a0
     move.w  ShieldBarrier_Controller_Variant(a5), d0
     move.w  (a0, d0.w), d1
@@ -460,7 +460,7 @@ ShieldBarrier_Controller_QueueShieldTilePairFromCondition:
  */
 ShieldBarrier_Controller_QueueAnimatedShieldTilePair:
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  ShieldBarrier_Controller_QueueShieldFrame2
+    bne.s  ShieldBarrier_Controller_QueueShieldFrame2
 ShieldBarrier_Controller_QueueShieldFrame1:
     movea.l  #ShieldBarrier_Controller_VramDestinationByVariant, a0
     move.w  ShieldBarrier_Controller_Variant(a5), d0
@@ -526,14 +526,14 @@ ShieldBarrier_Controller_RemoveShieldBaseAndBody:
     move.w  d1, d2
     addi.l  #0x600, d1
     move.w  ShieldBarrier_Controller_Variant(a5), d6
-    bne.w  ShieldBarrier_Controller_RemoveShieldBaseAndBody_AlternateDestination
+    bne.s  ShieldBarrier_Controller_RemoveShieldBaseAndBody_AlternateDestination
     move.l  #ShieldBarrier_BlankMetatile, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
     move.w  d2, d1
     addi.l  #0x608, d1
     move.l  #ShieldBarrier_BlankMetatile, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
-    bra.w  ShieldBarrier_Controller_RemoveShieldBaseAndBody_BodyRows
+    bra.s  ShieldBarrier_Controller_RemoveShieldBaseAndBody_BodyRows
 ShieldBarrier_Controller_RemoveShieldBaseAndBody_AlternateDestination:
     move.l  #ShieldBarrier_AlternateRestoreMetatile, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -590,16 +590,16 @@ ShieldBarrier_Controller_SpawnProjectileAndTrail:
     addi.w  #0x42, d0
     move.w  d0, recScreenY(a0)
     move.w  ShieldCtrl_SweepDir(a5), d0
-    bne.w  ShieldBarrier_Controller_SpawnProjectileAndTrail_DecreaseLaunchAngle
+    bne.s  ShieldBarrier_Controller_SpawnProjectileAndTrail_DecreaseLaunchAngle
     addq.w  #0x8, ShieldCtrl_ProjAngle(a5)
     cmpi.w  #0x40, ShieldCtrl_ProjAngle(a5)
-    bmi.w  ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle
+    bmi.s  ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle
     move.w  #0x40, ShieldCtrl_ProjAngle(a5)
     move.w  #0x2, ShieldCtrl_SweepDir(a5)
-    bra.w  ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle
+    bra.s  ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle
 ShieldBarrier_Controller_SpawnProjectileAndTrail_DecreaseLaunchAngle:
     subq.w  #0x8, ShieldCtrl_ProjAngle(a5)
-    bpl.w  ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle
+    bpl.s  ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle
     move.w  #0x0, ShieldCtrl_ProjAngle(a5)
     move.w  #0x0, ShieldCtrl_SweepDir(a5)
 ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle:
@@ -608,7 +608,7 @@ ShieldBarrier_Controller_SpawnProjectileAndTrail_ConfigureProjectileAngle:
     andi.w  #0x1fe, d0
     move.w  d0, ShieldBarrier_Projectile_TravelAngle(a0)
     jsr  FindFreeRecord_D400.l
-    bne.w  ShieldBarrier_Controller_SpawnProjectileAndTrail_ReturnIfNoRecord
+    bne.s  ShieldBarrier_Controller_SpawnProjectileAndTrail_ReturnIfNoRecord
     move.w  #ShieldBarrier_AppearanceEffectChildSelector, recType(a0)
     move.l  #AppearanceScript_ImpactFlashPal0Fast, ShieldApp_AnimScript(a0)
     move.w  recScreenX(a5), d0
@@ -680,7 +680,7 @@ ShieldBarrier_Controller_OpenAlternateChunkDefinitions:
  */
 ShieldBarrier_Controller_SpawnStandardEnemyIfPrimaryVariant:
     move.w  ShieldBarrier_Controller_Variant(a5), d0
-    bne.w  ShieldBarrier_Controller_ReturnWithoutEnemySpawn
+    bne.s  ShieldBarrier_Controller_ReturnWithoutEnemySpawn
 /*
  * Every 64 frames, allocate a melee/grab enemy from CC80..CDA0. Only frame
  * count low byte $00 chooses X=$80; $40/$80/$C0 choose X=$1C0 (not alternating).
@@ -692,15 +692,15 @@ ShieldBarrier_Controller_SpawnStandardEnemyIfPrimaryVariant:
 ShieldBarrier_Controller_SpawnStandardEnemyEvery64Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.w  ShieldBarrier_Controller_ReturnWithoutEnemySpawn
+    bne.s  ShieldBarrier_Controller_ReturnWithoutEnemySpawn
     movea.w  #FixedRecordC9E0+0x2A0, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  ShieldBarrier_Controller_ReturnWithoutEnemySpawn
+    bne.s  ShieldBarrier_Controller_ReturnWithoutEnemySpawn
     move.w  #ShieldBarrier_StandardEnemyChildSelector, recType(a0)
     move.w  #0x0, ShieldEnemy_InitRow(a0)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xc0, d0
-    bne.w  ShieldBarrier_Controller_PlaceStandardEnemyAtRightSide
+    bne.s  ShieldBarrier_Controller_PlaceStandardEnemyAtRightSide
     move.w  #0x80, recScreenX(a0)
     rts
 ShieldBarrier_Controller_PlaceStandardEnemyAtRightSide:
@@ -723,7 +723,7 @@ ShieldBarrier_Controller_ReturnWithoutEnemySpawn:
  */
 ShieldBarrier_Projectile_Update:
     move.w  ShieldBarrier_Projectile_FlightPhase(a5), d0
-    bne.w  ShieldBarrier_Projectile_AdvanceFlightPhase
+    bne.s  ShieldBarrier_Projectile_AdvanceFlightPhase
     addq.w  #ShieldBarrier_Projectile_FlightPhase_Active, ShieldBarrier_Projectile_FlightPhase(a5)
     move.w  #ShieldBarrier_Projectile_FlightRenderState, recRenderState(a5)
     move.w  #ShieldProj_FlightTile, recTileAttributes(a5)
@@ -746,11 +746,11 @@ ShieldBarrier_Projectile_Update:
     rts
 ShieldBarrier_Projectile_AdvanceFlightPhase:
     btst  #ShieldBarrier_Projectile_DamageGroupAHitBit, recCollisionStatus(a5)
-    bne.w  ShieldBarrier_Projectile_ConvertToImpactAppearance
+    bne.s  ShieldBarrier_Projectile_ConvertToImpactAppearance
     btst  #ShieldBarrier_Projectile_DamageGroupBHitBit, recCollisionStatus(a5)
-    bne.w  ShieldBarrier_Projectile_ConvertToImpactAppearance
+    bne.s  ShieldBarrier_Projectile_ConvertToImpactAppearance
     cmpi.w  #ShieldBarrier_Projectile_ExitBoundaryY, recScreenY(a5)
-    bmi.w  ShieldBarrier_Projectile_AnimateFlightFrame
+    bmi.s  ShieldBarrier_Projectile_AnimateFlightFrame
 ShieldBarrier_Projectile_ConvertToImpactAppearance:
     move.w  #ShieldBarrier_AppearanceEffectChildSelector, recType(a5)
     move.l  #AppearanceScript_ImpactFlashPal0, ShieldApp_AnimScript(a5)
@@ -763,7 +763,7 @@ ShieldBarrier_Projectile_ConvertToImpactAppearance:
     rts
 ShieldBarrier_Projectile_AnimateFlightFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  ShieldBarrier_Projectile_AnimateAlternateFlightFrame
+    bne.s  ShieldBarrier_Projectile_AnimateAlternateFlightFrame
     move.w  #ShieldProj_AltTileAttr, recTileAttributes(a5)
     move.w  #ShieldProj_AltFrame, recMappingFrame(a5)
     move.w  #ShieldProj_AltSprOff, recSingleSpriteXOffset(a5)

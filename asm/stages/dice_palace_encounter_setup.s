@@ -161,12 +161,12 @@
  * @evidence Confirmed
  */
 DicePalaceEncounter_LoadPalette:
-    bsr.w  DicePalace_ApplyPaletteFixup
+    bsr.s  DicePalace_ApplyPaletteFixup
     moveq  #0, d0
     moveq  #0, d1
     movea.l  #DicePalacePaletteHalfPairs, a0
     move.w  dicePalaceEncounterIndex(a5), d0
-    beq.w  DicePalaceEncounter_LoadPaletteReturn
+    beq.s  DicePalaceEncounter_LoadPaletteReturn
     asr.w  #0x1, d0
     adda.l  d0, a0
     move.b  (a0), d0
@@ -202,10 +202,10 @@ DicePalace_ApplyPaletteFixup:
     adda.w  #0x80, a2
 DicePalace_ApplyPaletteFixupLoop:
     move.w  (a0)+, d0
-    bmi.w  DicePalaceEncounter_LoadPaletteReturn
+    bmi.s  DicePalaceEncounter_LoadPaletteReturn
     move.w  d0, (a1)+
     move.w  d0, (a2)+
-    bra.w  DicePalace_ApplyPaletteFixupLoop
+    bra.s  DicePalace_ApplyPaletteFixupLoop
 DicePalaceEncounter_LoadPaletteReturn:
     rts
 
@@ -346,12 +346,12 @@ DicePalacePaletteFixup0B:
 DicePalaceEncounter_StartBanner:
     move.w  #BannerMode_BeginMessage, BannerMode.w
     cmpi.w  #DiceEncounter_BlackBeat, dicePalaceEncounterIndex(a5)
-    bne.w  DicePalace_SelectBannerListTable
+    bne.s  DicePalace_SelectBannerListTable
     move.w  #BannerMode_DicePalaceBegin, BannerMode.w
 DicePalace_SelectBannerListTable:
     movea.l  #DicePalaceBannerLists, a0
     btst  #IO_Version_OverseasBit, ConsoleVersion.w
-    beq.w  DicePalace_LoadBannerListCursor
+    beq.s  DicePalace_LoadBannerListCursor
     movea.l  #DicePalaceBannerListsAlternate, a0
 DicePalace_LoadBannerListCursor:
     move.w  dicePalaceEncounterIndex(a5), d0
@@ -463,7 +463,7 @@ DicePalaceEncounter_RequestMusic:
     movea.l  d0, a0
     move.b  (a0), d0
     cmpi.w  #DiceEncounter_BlackBeat, dicePalaceEncounterIndex(a5)
-    beq.w  DicePalaceEncounter_RequestMusicReturn
+    beq.s  DicePalaceEncounter_RequestMusicReturn
     jmp  SoundCommandQueue_Enqueue.l
 DicePalaceEncounter_RequestMusicReturn:
     rts
@@ -499,7 +499,7 @@ DicePalaceTransition_BuildHScrollLoop:
     muls.w  d1, d2
     swap  d2
     btst  #0x0, d7
-    beq.w  DicePalace_StoreHScrollSinePair
+    beq.s  DicePalace_StoreHScrollSinePair
     eori.w  #0xffff, d2
     addq.w  #0x1, d2
 DicePalace_StoreHScrollSinePair:
@@ -551,7 +551,7 @@ DicePalace_BuildVScrollSineLoop:
  */
 DicePalaceTransition_ClearWideScroll:
     move.b  #VDP_HScroll_PerLine+VDP_VScroll_PerTwoTiles, VdpRegisterCache_ScrollModeValue.w
-    bra.w  DicePalace_ClearHScrollSineTable
+    bra.s  DicePalace_ClearHScrollSineTable
 /*
  * Clear transition scroll and select per-line H/whole-plane V scrolling.
  * @trash D7 A1
@@ -739,9 +739,9 @@ DicePalaceBoardSlotToMarkerTarget:
  */
 DicePalaceBoard_MoveInactiveMarkerTowardSlot:
     cmpi.w  #DicePalacePlayer1MarkerRecord, DicePalaceActiveMarkerRecord.w
-    beq.w  DicePalace_UsePlayer2AsInactiveMarker
+    beq.s  DicePalace_UsePlayer2AsInactiveMarker
     movea.w  #DicePalacePlayer1MarkerRecord, a0
-    bra.w  DicePalace_MoveInactiveMarkerTowardBoardSlot
+    bra.s  DicePalace_MoveInactiveMarkerTowardBoardSlot
 DicePalace_UsePlayer2AsInactiveMarker:
     movea.w  #DicePalacePlayer2MarkerRecord, a0
 DicePalace_MoveInactiveMarkerTowardBoardSlot:
@@ -752,8 +752,8 @@ DicePalace_MoveInactiveMarkerTowardBoardSlot:
     asr.w  #0x4, d0
     addi.w  #0x90, d0
     sub.w  recScreenX(a0), d0
-    beq.w  DicePalaceBoard_MoveInactiveMarkerTowardSlotReturn
-    bmi.w  DicePalace_MoveInactiveMarkerLeft
+    beq.s  DicePalaceBoard_MoveInactiveMarkerTowardSlotReturn
+    bmi.s  DicePalace_MoveInactiveMarkerLeft
     addq.w  #0x2, recScreenX(a0)
     rts
 DicePalace_MoveInactiveMarkerLeft:
@@ -770,14 +770,14 @@ DicePalaceBoard_MoveInactiveMarkerTowardSlotReturn:
  */
 DicePalaceBoard_SeparateOverlappingMarkers:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  DicePalace_SeparateMarkersReturn
+    bne.s  DicePalace_SeparateMarkersReturn
     move.w  DicePalacePlayer1BoardSlot.w, d0
     cmp.w  DicePalacePlayer2BoardSlot.w, d0
-    bne.w  DicePalace_SeparateMarkersReturn
+    bne.s  DicePalace_SeparateMarkersReturn
     move.w  DicePalacePlayer2MarkerX.w, d0
     sub.w  DicePalacePlayer1MarkerX.w, d0
     cmpi.w  #0x14, d0
-    bpl.w  DicePalace_SeparateMarkersReturn
+    bpl.s  DicePalace_SeparateMarkersReturn
     subq.w  #0x1, DicePalacePlayer1MarkerX.w
     addq.w  #0x1, DicePalacePlayer2MarkerX.w
 DicePalace_SeparateMarkersReturn:
@@ -801,34 +801,34 @@ DicePalaceBoard_MoveActiveMarkerToTarget:
     sub.w  DicePalaceMarkerTargetX.w, d0
     bne.w  DicePalace_EvaluateMarkerHorizontalDelta
 DicePalace_EvaluateMarkerHorizontalDelta:
-    bmi.w  DicePalace_MoveMarkerRight
+    bmi.s  DicePalace_MoveMarkerRight
     cmpi.w  #0x5, d0
-    bmi.w  DicePalace_SnapMarkerXToTarget
+    bmi.s  DicePalace_SnapMarkerXToTarget
     subq.w  #0x4, recScreenX(a0)
     ori.w  #0x800, d2
-    bra.w  DicePalace_UpdateMarkerY
+    bra.s  DicePalace_UpdateMarkerY
 DicePalace_MoveMarkerRight:
     cmpi.w  #0xfffd, d0
-    bpl.w  DicePalace_SnapMarkerXToTarget
+    bpl.s  DicePalace_SnapMarkerXToTarget
     addq.w  #0x4, recScreenX(a0)
     andi.w  #0xf7ff, d2
-    bra.w  DicePalace_UpdateMarkerY
+    bra.s  DicePalace_UpdateMarkerY
 DicePalace_SnapMarkerXToTarget:
     move.w  DicePalaceMarkerTargetX.w, recScreenX(a0)
     bclr  #0x0, d1
 DicePalace_UpdateMarkerY:
     move.w  recScreenY(a0), d0
     sub.w  DicePalaceMarkerTargetY.w, d0
-    bmi.w  DicePalace_MoveMarkerDown
+    bmi.s  DicePalace_MoveMarkerDown
     cmpi.w  #0x5, d0
-    bmi.w  DicePalace_SnapMarkerYToTarget
+    bmi.s  DicePalace_SnapMarkerYToTarget
     subq.w  #0x4, recScreenY(a0)
-    bra.w  DicePalace_FinishMarkerMovement
+    bra.s  DicePalace_FinishMarkerMovement
 DicePalace_MoveMarkerDown:
     cmpi.w  #0xfffd, d0
-    bpl.w  DicePalace_SnapMarkerYToTarget
+    bpl.s  DicePalace_SnapMarkerYToTarget
     addq.w  #0x4, recScreenY(a0)
-    bra.w  DicePalace_FinishMarkerMovement
+    bra.s  DicePalace_FinishMarkerMovement
 DicePalace_SnapMarkerYToTarget:
     move.w  DicePalaceMarkerTargetY.w, recScreenY(a0)
     bclr  #0x1, d1
@@ -849,23 +849,23 @@ DicePalace_FinishMarkerMovement:
  */
 DicePalaceTurn_SelectNextPlayerPrompt:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.w  DicePalace_ReadCommittedPlayerMask
+    beq.s  DicePalace_ReadCommittedPlayerMask
     move.w  #0x3, DicePalaceTurnPrompt.w
     rts
 DicePalace_ReadCommittedPlayerMask:
     move.b  DicePalaceCommittedPlayerMask.w, d0
-    bne.w  DicePalace_CheckAllPlayersCommitted
+    bne.s  DicePalace_CheckAllPlayersCommitted
     move.w  #0x3, DicePalaceTurnPrompt.w
     rts
 DicePalace_CheckAllPlayersCommitted:
     cmpi.b  #ActivePlayerBothMask, DicePalaceCommittedPlayerMask.w
-    bne.w  DicePalace_SelectUncommittedPlayerPrompt
+    bne.s  DicePalace_SelectUncommittedPlayerPrompt
     move.b  #DiceCommitted_None, DicePalaceCommittedPlayerMask.w
     move.w  #0x3, DicePalaceTurnPrompt.w
     rts
 DicePalace_SelectUncommittedPlayerPrompt:
     btst  #ActivePlayer1Bit, DicePalaceCommittedPlayerMask.w
-    bne.w  DicePalace_SelectPlayer2Prompt
+    bne.s  DicePalace_SelectPlayer2Prompt
     move.w  #0x1, DicePalaceTurnPrompt.w
     rts
 DicePalace_SelectPlayer2Prompt:
@@ -911,16 +911,16 @@ DicePalaceEncounter_ReturnToBoard:
  */
 DicePalaceBoard_CommitActivePlayerSlot:
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    bne.w  DicePalace_CommitPlayer2Slot
+    bne.s  DicePalace_CommitPlayer2Slot
     move.w  DicePalacePlayer1BoardSlot.w, d0
     bset  #ActivePlayer1Bit, DicePalaceCommittedPlayerMask.w
-    bra.w  DicePalace_MarkCommittedGridSlot
+    bra.s  DicePalace_MarkCommittedGridSlot
 DicePalace_CommitPlayer2Slot:
     move.w  DicePalacePlayer2BoardSlot.w, d0
     bset  #ActivePlayer2Bit, DicePalaceCommittedPlayerMask.w
 DicePalace_MarkCommittedGridSlot:
     tst.w  DicePalaceSuppressBoardStamp.w
-    bne.w  DicePalace_ClearCommitSuppression
+    bne.s  DicePalace_ClearCommitSuppression
     movea.w  #DicePalaceBoardEntries, a0
     move.w  (a0, d0.w), d1
     bset  #0x5, d1
@@ -947,7 +947,7 @@ DicePalaceBoard_StampPlayerNameplatesLoop:
     move.w  (a0, d0.w), d1
     move.w  d1, d2
     andi.w  #0x1f, d1
-    bne.w  DicePalace_AdvanceNameplateGridSlot
+    bne.s  DicePalace_AdvanceNameplateGridSlot
     move.w  d2, d3
     move.w  d2, d4
     andi.w  #0x180, d2
@@ -961,7 +961,7 @@ DicePalaceBoard_StampPlayerNameplatesLoop:
     asr.w  #0x8, d4
     asr.w  #0x1, d4
     btst  #0x3, d4
-    beq.w  DicePalace_StampNameplateGlyph
+    beq.s  DicePalace_StampNameplateGlyph
     move.w  d4, d5
     andi.w  #0x7, d4
     addi.w  #0x40, d4
@@ -974,7 +974,7 @@ DicePalace_StampNameplateGlyph:
 DicePalace_AdvanceNameplateGridSlot:
     addq.w  #0x2, d0
     cmpi.w  #0x5, d1
-    bne.w  DicePalaceBoard_StampPlayerNameplatesLoop
+    bne.s  DicePalaceBoard_StampPlayerNameplatesLoop
     rts
 
 /*
@@ -994,7 +994,7 @@ NameplateGlyphColumns:
  */
 DicePalaceBoard_ClearActivePlayerSlot:
     cmpi.w  #DicePalacePlayer1MarkerRecord, DicePalaceActiveMarkerRecord.w
-    beq.w  DicePalace_ClearPlayer1Slot
+    beq.s  DicePalace_ClearPlayer1Slot
     move.w  #0x0, DicePalacePlayer2BoardSlot.w
     rts
 DicePalace_ClearPlayer1Slot:

@@ -302,7 +302,7 @@ MultiPartFormation_ApproachGuide_Initialize:
     move.w  #0x60, recScreenX(a5)
     rts
 MultiPartFormation_ApproachGuide_TrackTargetX:
-    bsr.w  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocityTowardTargetX
+    bsr.s  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocityTowardTargetX
     rts
 /*
  * Auxiliary record X-48 is the target, not either player. Speed thresholds
@@ -314,15 +314,15 @@ MultiPartFormation_ApproachGuide_AdjustHorizontalVelocityTowardTargetX:
     move.w  AuxiliaryObjectRecord+recScreenX.w, d0
     subi.w  #0x30, d0
     sub.w  recScreenX(a5), d0
-    bpl.w  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_TargetRight
+    bpl.s  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_TargetRight
     cmpi.l  #-0x22000, recMotionX(a5)
-    bmi.w  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_Return
+    bmi.s  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_Return
     subi.l  #0x2000, recMotionX(a5)
 MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_Return:
     rts
 MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_TargetRight:
     cmpi.l  #0x22000, recMotionX(a5)
-    bpl.w  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_Return
+    bpl.s  MultiPartFormation_ApproachGuide_AdjustHorizontalVelocity_Return
     addi.l  #0x2000, recMotionX(a5)
     rts
 /*
@@ -402,9 +402,9 @@ BravooMan_EntryTrigger_Dispatch:
     rts
 BravooMan_WaitForBannerAndPlayCue:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  BravooMan_BannerWait_NotReady
+    beq.s  BravooMan_BannerWait_NotReady
     move.w  CommandInterpreterControl.w, d0
-    bne.w  BravooMan_BannerWait_NotReady
+    bne.s  BravooMan_BannerWait_NotReady
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
     move.b  #Song_BravooMan, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -429,7 +429,7 @@ BravooMan_StartOffsetsByDifficulty_Data:
  * Palette helper also reads incoming D0.w: stage-$18 selects its extra triple. */
 BravooMan_InitializeFormation:
     cmpi.w  #BannerMode_Idle, BannerMode.w
-    bne.w  BravooMan_ReturnFromBannerWait
+    bne.s  BravooMan_ReturnFromBannerWait
     movea.l  #PaletteTriple_Primary_BravooMan, a0
     jsr  Palette_WritePrimaryTripleFromA0.l
     move.w  #0x7fff, recVitality(a5)
@@ -472,11 +472,10 @@ BravooMan_InitializeFollowerRecords:
     jsr  MotionWave_Begin.l
     move.w  #0x0, FormationPhaseTimer.w
     jmp  BravooMan_Layout_LoadFormationSlotMotion(pc)
-    nop
 BravooMan_WaitForFormationWave:
     move.w  #0x7fff, recVitality(a5)
     jsr  MotionWave_BuildNextChunk.l
-    bmi.w  BravooMan_FormationWaveWait_Pending
+    bmi.s  BravooMan_FormationWaveWait_Pending
     move.w  #BravooMan_Phase_AdvanceIntoArena, BravooMan_LifecyclePhase(a5)
     move.b  #0xba, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -486,7 +485,7 @@ BravooMan_AdvanceFormationIntoArena:
     move.w  #0x7fff, recVitality(a5)
     bsr.w  BravooMan_Layout_AdvanceFormationMotion
     cmpi.l  #-0x28000, recMotionY(a5)
-    bne.w  BravooMan_AdvanceIntoArena_Moving
+    bne.s  BravooMan_AdvanceIntoArena_Moving
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.b  #Sfx_BravooManEntry, d0
@@ -497,7 +496,7 @@ BravooMan_RotateFormationIntoEntry:
     move.w  #0x7fff, recVitality(a5)
     subq.w  #0x4, BravooMan_FormationSlotAngle(a5)
     andi.w  #0x1f8, BravooMan_FormationSlotAngle(a5)
-    bne.w  BravooMan_RotateIntoEntry_UpdatePrimaryAngle
+    bne.s  BravooMan_RotateIntoEntry_UpdatePrimaryAngle
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
     move.w  #0x180, d0
     move.w  d0, FormationBoundaryAngleA.w
@@ -514,9 +513,9 @@ BravooMan_RotateIntoEntry_UpdatePrimaryAngle:
 BravooMan_DescendFormationAndSelectSide:
     move.w  #0x7f00, recVitality(a5)
     addi.l  #0x1800, recMotionY(a5)
-    bmi.w  BravooMan_DescendSelectSide_UpdateFormation
+    bmi.s  BravooMan_DescendSelectSide_UpdateFormation
     cmpi.w  #0x145, FormationExitBoundaryY.w
-    bmi.w  BravooMan_DescendSelectSide_UpdateFormation
+    bmi.s  BravooMan_DescendSelectSide_UpdateFormation
     move.w  #0x10, ScreenShakeXCountdown.w
     move.b  #0xd0, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -527,10 +526,10 @@ BravooMan_DescendFormationAndSelectSide:
     move.w  #0x80, BravooMan_FormationPrimaryAngle(a5)
     move.w  #0x0, BravooMan_FormationSecondaryAngle(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  BravooMan_DescendSelectSide_RightOfCenter
+    bpl.s  BravooMan_DescendSelectSide_RightOfCenter
     move.w  #BravooMan_Anchor_Alternate, BravooMan_AnchorSelector(a5)
     move.w  #BravooMan_Phase_SweepAngleNegative, BravooMan_LifecyclePhase(a5)
-    bra.w  BravooMan_DescendSelectSide_UpdateFormation
+    bra.s  BravooMan_DescendSelectSide_UpdateFormation
 BravooMan_DescendSelectSide_RightOfCenter:
     move.w  #BravooMan_Anchor_Primary, BravooMan_AnchorSelector(a5)
     move.w  #BravooMan_Phase_SweepAnglePositive, BravooMan_LifecyclePhase(a5)
@@ -544,22 +543,22 @@ BravooMan_AlignFormationToTarget:
     movea.l  #BravooMan_Layout_TargetAngles_Neutral, a0
     bsr.w  BravooMan_Layout_StepEightSlotAnglesBy4
     move.w  BravooMan_FormationSecondaryAngle(a5), d0
-    beq.w  BravooMan_AlignTarget_AdvancePrimary
+    beq.s  BravooMan_AlignTarget_AdvancePrimary
     subq.w  #0x4, BravooMan_FormationSecondaryAngle(a5)
     andi.w  #0x1fc, BravooMan_FormationSecondaryAngle(a5)
     moveq  #1, d3
 BravooMan_AlignTarget_AdvancePrimary:
     move.w  BravooMan_FormationPrimaryAngle(a5), d0
     cmp.w  FormationTargetAngle.w, d0
-    beq.w  BravooMan_AlignTarget_PrimaryReached
+    beq.s  BravooMan_AlignTarget_PrimaryReached
     move.w  FormationAngleStep.w, d1
     add.w  d1, d0
     andi.w  #0x1f8, d0
     move.w  d0, BravooMan_FormationPrimaryAngle(a5)
-    bra.w  BravooMan_AlignTarget_UpdateFormation
+    bra.s  BravooMan_AlignTarget_UpdateFormation
 BravooMan_AlignTarget_PrimaryReached:
     move.w  d3, d3
-    bne.w  BravooMan_AlignTarget_UpdateFormation
+    bne.s  BravooMan_AlignTarget_UpdateFormation
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
 BravooMan_AlignTarget_UpdateFormation:
     bsr.w  BravooMan_Layout_RebuildFormationPreservingAngle56
@@ -570,17 +569,17 @@ BravooMan_SweepFormationAnglePositive:
     addi.w  #0x4, BravooMan_FormationPrimaryAngle(a5)
     andi.w  #0x1fe, BravooMan_FormationPrimaryAngle(a5)
     cmpi.w  #0x100, BravooMan_FormationPrimaryAngle(a5)
-    bne.w  BravooMan_AdvanceMotion_UpdateBoundaries
+    bne.s  BravooMan_AdvanceMotion_UpdateBoundaries
     move.w  #BravooMan_Phase_AdvanceMotion, BravooMan_LifecyclePhase(a5)
     move.w  RunningRank.w, FormationPatternValue.w
-    bra.w  BravooMan_AdvanceMotion_UpdateBoundaries
+    bra.s  BravooMan_AdvanceMotion_UpdateBoundaries
 BravooMan_SweepFormationAngleNegative:
     subi.w  #0x4, BravooMan_FormationPrimaryAngle(a5)
     andi.w  #0x1fe, BravooMan_FormationPrimaryAngle(a5)
-    bne.w  BravooMan_AdvanceMotion_UpdateBoundaries
+    bne.s  BravooMan_AdvanceMotion_UpdateBoundaries
     move.w  #BravooMan_Phase_AdvanceMotion, BravooMan_LifecyclePhase(a5)
     move.w  RunningRank.w, FormationPatternValue.w
-    bra.w  BravooMan_AdvanceMotion_UpdateBoundaries
+    bra.s  BravooMan_AdvanceMotion_UpdateBoundaries
 BravooMan_AdvanceFormationMotion:
     bsr.w  BravooMan_SelectBoundaryTurnResponse
 BravooMan_AdvanceMotion_UpdateBoundaries:
@@ -599,34 +598,34 @@ BravooMan_AdvanceMotion_UpdateBoundaries:
     addi.w  #0x80, d5
     andi.w  #0x1fe, d5
     cmpi.w  #0x100, d5
-    bpl.w  BravooMan_AdvanceMotion_ResolveAnchor
+    bpl.s  BravooMan_AdvanceMotion_ResolveAnchor
     addi.w  #0x30, d2
     andi.w  #0x1fe, d2
     addi.w  #0x30, d4
     andi.w  #0x1fe, d4
 BravooMan_AdvanceMotion_ResolveAnchor:
     move.w  BravooMan_AnchorSelector(a5), d5
-    bne.w  BravooMan_AdvanceMotion_ResolveAlternateAnchor
+    bne.s  BravooMan_AdvanceMotion_ResolveAlternateAnchor
     add.w  FormationBaseAngle.w, d0
     andi.w  #0x1fe, d0
     cmpi.w  #0x100, d0
-    bpl.w  BravooMan_AdvanceMotion_CommitAngles
+    bpl.s  BravooMan_AdvanceMotion_CommitAngles
     cmpi.w  #0x3e, d0
-    bmi.w  BravooMan_AdvanceMotion_CommitAngles
+    bmi.s  BravooMan_AdvanceMotion_CommitAngles
     move.w  #0x8, ScreenShakeXCountdown.w
     move.l  d0, -(a7)
     move.b  #0xd0, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.l  (a7)+, d0
     move.w  #BravooMan_Anchor_Alternate, BravooMan_AnchorSelector(a5)
-    bra.w  BravooMan_AdvanceMotion_CommitAngles
+    bra.s  BravooMan_AdvanceMotion_CommitAngles
 BravooMan_AdvanceMotion_ResolveAlternateAnchor:
     sub.w  FormationBaseAngle.w, d0
     andi.w  #0x1fe, d0
     cmpi.w  #0x100, d0
-    bmi.w  BravooMan_AdvanceMotion_CommitAngles
+    bmi.s  BravooMan_AdvanceMotion_CommitAngles
     cmpi.w  #0x1c4, d0
-    bpl.w  BravooMan_AdvanceMotion_CommitAngles
+    bpl.s  BravooMan_AdvanceMotion_CommitAngles
     move.w  #0x8, ScreenShakeXCountdown.w
     move.l  d0, -(a7)
     move.b  #0xd0, d0
@@ -642,9 +641,9 @@ BravooMan_AdvanceMotion_CommitAngles:
     move.w  d0, d3
     move.w  d0, d4
     move.w  BravooMan_AnchorSelector(a5), d5
-    bne.w  BravooMan_AdvanceMotion_ReflectSecondaryBoundary
+    bne.s  BravooMan_AdvanceMotion_ReflectSecondaryBoundary
     cmpi.w  #0x100, d4
-    bmi.w  BravooMan_AdvanceMotion_ReflectPrimaryBoundary
+    bmi.s  BravooMan_AdvanceMotion_ReflectPrimaryBoundary
     eori.w  #0xffff, d4
     addq.w  #0x1, d4
 BravooMan_AdvanceMotion_ReflectPrimaryBoundary:
@@ -660,9 +659,9 @@ BravooMan_AdvanceMotion_ReflectSecondaryBoundary:
     move.w  d0, d1
     move.w  d0, d2
     move.w  BravooMan_AnchorSelector(a5), d5
-    beq.w  BravooMan_AdvanceMotion_CommitPhaseAngles
+    beq.s  BravooMan_AdvanceMotion_CommitPhaseAngles
     cmpi.w  #0x100, d2
-    bmi.w  BravooMan_AdvanceMotion_ReflectSelectedBoundary
+    bmi.s  BravooMan_AdvanceMotion_ReflectSelectedBoundary
     eori.w  #0xffff, d2
     addq.w  #0x1, d2
 BravooMan_AdvanceMotion_ReflectSelectedBoundary:
@@ -681,19 +680,19 @@ BravooMan_AdvanceMotion_CommitPhaseAngles:
     addi.w  #0x80, d0
     andi.w  #0x1fe, d0
     move.w  BravooMan_AnchorSelector(a5), d5
-    beq.w  BravooMan_AdvanceMotion_SelectPrimaryAnchor
+    beq.s  BravooMan_AdvanceMotion_SelectPrimaryAnchor
     cmpi.w  #0x100, d0
-    bmi.w  BravooMan_AdvanceMotion_SelectFarAnchor
+    bmi.s  BravooMan_AdvanceMotion_SelectFarAnchor
     movea.l  #FormationPart10Record, a1
-    bra.w  BravooMan_AdvanceMotion_TranslateFromAnchor
+    bra.s  BravooMan_AdvanceMotion_TranslateFromAnchor
 BravooMan_AdvanceMotion_SelectFarAnchor:
     movea.l  #FormationAnchorRecordB, a1
-    bra.w  BravooMan_AdvanceMotion_TranslateFromAnchor
+    bra.s  BravooMan_AdvanceMotion_TranslateFromAnchor
 BravooMan_AdvanceMotion_SelectPrimaryAnchor:
     cmpi.w  #0x100, d0
-    bmi.w  BravooMan_AdvanceMotion_SelectNearAnchor
+    bmi.s  BravooMan_AdvanceMotion_SelectNearAnchor
     movea.l  #FormationPart12Record, a1
-    bra.w  BravooMan_AdvanceMotion_TranslateFromAnchor
+    bra.s  BravooMan_AdvanceMotion_TranslateFromAnchor
 BravooMan_AdvanceMotion_SelectNearAnchor:
     movea.l  #FormationAnchorRecordA, a1
 BravooMan_AdvanceMotion_TranslateFromAnchor:
@@ -756,7 +755,7 @@ BravooMan_ExitFormation:
     andi.w  #0x1fe, BravooMan_FormationPrimaryAngle(a5)
     addi.l  #0x1800, recMotionY(a5)
     cmpi.w  #0x145, FormationExitBoundaryY.w
-    bmi.w  BravooMan_UpdateSelectedSlotGroup_Rebuild
+    bmi.s  BravooMan_UpdateSelectedSlotGroup_Rebuild
     move.w  #0x10, ScreenShakeXCountdown.w
     move.b  #0xd0, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -774,7 +773,7 @@ BravooMan_ExitFormation:
     move.w  #BravooMan_FlashOff, FormationAnchorRecordB+BravooMan_Layout_AttackFlashFlag.w
     move.l  #0x0, recMotionY(a5)
     move.w  #BravooMan_Phase_AlignToTarget, BravooMan_LifecyclePhase(a5)
-    bra.w  BravooMan_UpdateSelectedSlotGroup_Rebuild
+    bra.s  BravooMan_UpdateSelectedSlotGroup_Rebuild
 BravooMan_UpdateSelectedSlotGroup:
     movea.l  FormationAnchorTablePtr.w, a0
     bsr.w  BravooMan_Layout_StepEightSlotAnglesBy8
@@ -790,9 +789,9 @@ BravooMan_DriveSelectedGroup:
     andi.w  #0x1f8, d0
     move.w  d0, BravooMan_FormationPrimaryAngle(a5)
     cmp.w  FormationTargetAngle.w, d0
-    bne.w  BravooMan_DriveSelectedGroup_MapSlotAngle
+    bne.s  BravooMan_DriveSelectedGroup_MapSlotAngle
     subq.w  #0x1, FormationMotionTimer.w
-    bpl.w  BravooMan_DriveSelectedGroup_MapSlotAngle
+    bpl.s  BravooMan_DriveSelectedGroup_MapSlotAngle
     bclr  #0x4, FormationPart07Record+recCollisionMembership.w
     move.w  #BravooMan_FlashOff, FormationPart07Record+BravooMan_Layout_AttackFlashFlag.w
     bclr  #0x4, FormationPart13Record+recCollisionMembership.w
@@ -802,19 +801,19 @@ BravooMan_DriveSelectedGroup:
     move.w  #BravooMan_Phase_AlignToTarget, BravooMan_LifecyclePhase(a5)
 BravooMan_DriveSelectedGroup_MapSlotAngle:
     cmpi.w  #0x108, d0
-    bpl.w  BravooMan_DriveSelectedGroup_MapUpperHalf
+    bpl.s  BravooMan_DriveSelectedGroup_MapUpperHalf
     cmpi.w  #0x88, d0
-    bmi.w  BravooMan_DriveSelectedGroup_MapLowerHalf
+    bmi.s  BravooMan_DriveSelectedGroup_MapLowerHalf
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
     andi.w  #0x70, d0
 BravooMan_DriveSelectedGroup_MapLowerHalf:
     lsr.w  #0x2, d0
     move.w  d0, BravooMan_FormationSlotAngle(a5)
-    bra.w  BravooMan_DriveSelectedGroup_UpdateFormation
+    bra.s  BravooMan_DriveSelectedGroup_UpdateFormation
 BravooMan_DriveSelectedGroup_MapUpperHalf:
     cmpi.w  #0x188, d0
-    bmi.w  BravooMan_DriveSelectedGroup_FoldUpperAngle
+    bmi.s  BravooMan_DriveSelectedGroup_FoldUpperAngle
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
 BravooMan_DriveSelectedGroup_FoldUpperAngle:
@@ -832,17 +831,17 @@ BravooMan_DriveSelectedGroup_UpdateFormation:
     bra.w  BravooMan_Layout_AssignDrawPriorities
 BravooMan_MoveFormationAngleTowardCenter:
     cmpi.w  #0x80, BravooMan_FormationPrimaryAngle(a5)
-    beq.w  BravooMan_MoveAngleTowardCenter_ReachedCenter
+    beq.s  BravooMan_MoveAngleTowardCenter_ReachedCenter
     cmpi.w  #0x80, BravooMan_FormationPrimaryAngle(a5)
-    bmi.w  BravooMan_MoveAngleTowardCenter_IncreaseAngle
+    bmi.s  BravooMan_MoveAngleTowardCenter_IncreaseAngle
     cmpi.w  #0x180, BravooMan_FormationPrimaryAngle(a5)
-    bmi.w  BravooMan_MoveAngleTowardCenter_DecreaseAngle
+    bmi.s  BravooMan_MoveAngleTowardCenter_DecreaseAngle
 BravooMan_MoveAngleTowardCenter_IncreaseAngle:
     addi.w  #0x8, BravooMan_FormationPrimaryAngle(a5)
-    bra.w  BravooMan_MoveAngleTowardCenter_UpdateFormation
+    bra.s  BravooMan_MoveAngleTowardCenter_UpdateFormation
 BravooMan_MoveAngleTowardCenter_DecreaseAngle:
     subi.w  #0x8, BravooMan_FormationPrimaryAngle(a5)
-    bra.w  BravooMan_MoveAngleTowardCenter_UpdateFormation
+    bra.s  BravooMan_MoveAngleTowardCenter_UpdateFormation
 BravooMan_MoveAngleTowardCenter_ReachedCenter:
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
     move.w  #0x0, BravooMan_FormationSecondaryAngle(a5)
@@ -857,7 +856,7 @@ BravooMan_AlignFormationForTransition:
     bsr.w  BravooMan_Layout_RebuildFormationFromRawAngles
     movea.l  #BravooMan_Layout_TargetAngles_InitialDrop, a0
     bsr.w  BravooMan_Layout_StepEightSlotAnglesBy4
-    bne.w  BravooMan_AlignFormationForTransition_Update
+    bne.s  BravooMan_AlignFormationForTransition_Update
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
     move.w  #0x13, FormationPhaseTimer.w
     move.b  #0xb5, d0
@@ -867,27 +866,27 @@ BravooMan_AlignFormationForTransition_Update:
     bra.w  BravooMan_Layout_AssignDrawPriorities
 BravooMan_ApproachNextFormationPhase:
     cmpi.w  #0x0, FormationPhaseTimer.w
-    bmi.w  BravooMan_ApproachNextPhase_AfterTimer
+    bmi.s  BravooMan_ApproachNextPhase_AfterTimer
     subi.w  #0x1, FormationPhaseTimer.w
-    bra.w  BravooMan_ApproachNextPhase_UpdateMotion
+    bra.s  BravooMan_ApproachNextPhase_UpdateMotion
 BravooMan_ApproachNextPhase_AfterTimer:
     move.w  FormationTargetAngle.w, d0
     move.w  BravooMan_FormationSlotAngle(a5), d1
     move.w  FormationTurnIncrement.w, d2
     cmp.w  d0, d1
-    beq.w  BravooMan_ApproachNextPhase_TargetReached
+    beq.s  BravooMan_ApproachNextPhase_TargetReached
     add.w  d2, BravooMan_FormationSlotAngle(a5)
     andi.w  #0x1fc, BravooMan_FormationSlotAngle(a5)
-    bra.w  BravooMan_ApproachNextPhase_UpdateMotion
+    bra.s  BravooMan_ApproachNextPhase_UpdateMotion
 BravooMan_ApproachNextPhase_TargetReached:
     move.w  d2, d2
-    bmi.w  BravooMan_ApproachNextPhase_CheckNegativeBoundary
+    bmi.s  BravooMan_ApproachNextPhase_CheckNegativeBoundary
     cmpi.w  #0x160, recScreenX(a5)
-    bpl.w  BravooMan_ApproachNextPhase_BeginRotation
-    bra.w  BravooMan_ApproachNextPhase_UpdateMotion
+    bpl.s  BravooMan_ApproachNextPhase_BeginRotation
+    bra.s  BravooMan_ApproachNextPhase_UpdateMotion
 BravooMan_ApproachNextPhase_CheckNegativeBoundary:
     cmpi.w  #0xc0, recScreenX(a5)
-    bpl.w  BravooMan_ApproachNextPhase_UpdateMotion
+    bpl.s  BravooMan_ApproachNextPhase_UpdateMotion
 BravooMan_ApproachNextPhase_BeginRotation:
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
     move.w  #0x80, FormationPhaseTimer.w
@@ -908,7 +907,7 @@ BravooMan_RotateFormationToPhase:
     move.w  FormationTurnIncrement.w, d0
     add.w  d0, BravooMan_FormationSlotAngle(a5)
     andi.w  #0x1fc, BravooMan_FormationSlotAngle(a5)
-    bne.w  BravooMan_RotateFormationToPhase_UpdateMotion
+    bne.s  BravooMan_RotateFormationToPhase_UpdateMotion
     addq.w  #0x4, BravooMan_LifecyclePhase(a5)
 BravooMan_RotateFormationToPhase_UpdateMotion:
     move.w  FormationPhaseDuration.w, d0
@@ -941,7 +940,7 @@ BravooMan_DescendFormationForBurst:
     addi.w  #0x100, d1
     andi.w  #0x1fe, d1
     cmp.w  d1, d0
-    bne.w  BravooMan_DescendFormationForBurst_Update
+    bne.s  BravooMan_DescendFormationForBurst_Update
     bclr  #0x4, FormationPart07Record+recCollisionMembership.w
     move.w  #BravooMan_FlashOff, FormationPart07Record+BravooMan_Layout_AttackFlashFlag.w
     bclr  #0x4, FormationPart13Record+recCollisionMembership.w
@@ -956,12 +955,12 @@ BravooMan_DescendFormationForBurst_Update:
     rts
 BravooMan_DescendFormationForBurstTrigger:
     cmpi.w  #0x168, recScreenY(a5)
-    bmi.w  BravooMan_BurstTrigger_ContinueDescent
+    bmi.s  BravooMan_BurstTrigger_ContinueDescent
     move.w  #0x40, BravooMan_BurstCountdownTimer(a5)
     move.w  #BravooMan_Phase_BurstCountdown, BravooMan_LifecyclePhase(a5)
 BravooMan_CountdownBeforeBurst:
     subq.w  #0x1, BravooMan_BurstCountdownTimer(a5)
-    bpl.w  BravooMan_BurstTrigger_ContinueDescent
+    bpl.s  BravooMan_BurstTrigger_ContinueDescent
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
     movea.w  a5, a0
     move.w  #BravooMan_RecordLastIndex, d7
@@ -983,7 +982,7 @@ BravooMan_BurstTrigger_AdvanceRecordMotion:
 /* Uncalled alternate target entry; normal phase $54 selects angle $30. */
 BravooMan_MoveFormationToZeroAngle:
     moveq  #0, d7
-    bra.w  BravooMan_MoveFormationToNextTarget_Update
+    bra.s  BravooMan_MoveFormationToNextTarget_Update
 BravooMan_MoveFormationToNextTarget:
     move.w  #0x30, d7
 BravooMan_MoveFormationToNextTarget_Update:
@@ -992,21 +991,21 @@ BravooMan_MoveFormationToNextTarget_Update:
     andi.w  #0x1f8, BravooMan_FormationSecondaryAngle(a5)
     move.w  BravooMan_FormationSecondaryAngle(a5), d0
     cmp.w  BravooMan_FormationSecondaryAngle(a5), d7
-    beq.w  BravooMan_MoveFormationToNextTarget_TargetReached
+    beq.s  BravooMan_MoveFormationToNextTarget_TargetReached
     cmpi.w  #0x130, BravooMan_FormationSecondaryAngle(a5)
-    bpl.w  BravooMan_MoveFormationToNextTarget_AdjustPositive
+    bpl.s  BravooMan_MoveFormationToNextTarget_AdjustPositive
     cmpi.w  #0x30, BravooMan_FormationSecondaryAngle(a5)
-    bmi.w  BravooMan_MoveFormationToNextTarget_AdjustPositive
+    bmi.s  BravooMan_MoveFormationToNextTarget_AdjustPositive
     subi.w  #0x8, BravooMan_FormationSecondaryAngle(a5)
-    bra.w  BravooMan_MoveFormationToNextTarget_ApplyAngle
+    bra.s  BravooMan_MoveFormationToNextTarget_ApplyAngle
 BravooMan_MoveFormationToNextTarget_AdjustPositive:
     addi.w  #0x8, BravooMan_FormationSecondaryAngle(a5)
 BravooMan_MoveFormationToNextTarget_ApplyAngle:
     andi.w  #0x1f8, BravooMan_FormationSecondaryAngle(a5)
-    bra.w  BravooMan_MoveFormationToNextTarget_UpdateFormation
+    bra.s  BravooMan_MoveFormationToNextTarget_UpdateFormation
 BravooMan_MoveFormationToNextTarget_TargetReached:
     move.w  d3, d3
-    bne.w  BravooMan_MoveFormationToNextTarget_UpdateFormation
+    bne.s  BravooMan_MoveFormationToNextTarget_UpdateFormation
     bsr.w  BravooMan_ConfigureNextFormationPhase
 BravooMan_MoveFormationToNextTarget_UpdateFormation:
     bsr.w  BravooMan_Layout_RebuildFormationPreservingAngle56
@@ -1087,7 +1086,7 @@ BravooMan_UpdateVelocityAndFormation:
  * angular fields, without changing the controller's velocity first.
  */
 BravooMan_UpdateFormationFromCurrentVelocity:
-    bsr.w  BravooMan_Layout_CalculateFormationOffsets
+    bsr.s  BravooMan_Layout_CalculateFormationOffsets
     bsr.w  BravooMan_Layout_TranslateFormationByController
     bsr.w  BravooMan_Layout_AssignDrawPriorities
     rts
@@ -1110,7 +1109,7 @@ BravooMan_Layout_RebuildFormationPreservingAngle56:
     move.w  #0x0, BravooMan_FormationSlotAngle(a5)
     bsr.w  BravooMan_Layout_CalculateSecondaryScaledVectors
     move.w  FormationSavedSlotAngle.w, BravooMan_FormationSlotAngle(a5)
-    bra.w  BravooMan_Layout_StoreCalculatedSlotOffsets
+    bra.s  BravooMan_Layout_StoreCalculatedSlotOffsets
 /*
  * Rebuild the formation after writing unscaled trig vectors into the eight
  * follower records and loading both the primary and quarter-turn basis vectors.
@@ -1119,7 +1118,7 @@ BravooMan_Layout_RebuildFormationFromRawAngles:
     movem.l  d7/a0-a4, -(a7)
     bsr.w  BravooMan_Layout_UpdateEightFollowerRawVectors
     bsr.w  BravooMan_Layout_LoadPrimaryAndQuarterTurnVectors
-    bra.w  BravooMan_Layout_StoreCalculatedSlotOffsets
+    bra.s  BravooMan_Layout_StoreCalculatedSlotOffsets
 BravooMan_Layout_CalculateFormationOffsets:
     movem.l  d7/a0-a4, -(a7)
     bsr.w  BravooMan_Layout_LoadPrimaryAngleVectors
@@ -1413,7 +1412,7 @@ BravooMan_Layout_UpdateEightFollowerScaledVectors:
     move.w  #BravooMan_VectorLastIndex, d6
 BravooMan_Layout_UpdateEightFollowerScaledVectors_NextFollower:
     move.w  BravooMan_Layout_Angle(a3), d0
-    bsr.w  BravooMan_Layout_CalculateScaledFollowerVector
+    bsr.s  BravooMan_Layout_CalculateScaledFollowerVector
     move.w  d3, BravooMan_Layout_VectorX(a3)
     move.w  d4, BravooMan_Layout_VectorY(a3)
     lea.l  ObjectRecordSize(a3), a3
@@ -1455,7 +1454,7 @@ BravooMan_Layout_CalculateScaledFollowerVector:
  */
 BravooMan_Layout_SetSelectedAnchorY145:
     move.w  BravooMan_AnchorSelector(a5), d5
-    beq.w  BravooMan_Layout_SetSelectedAnchorY145_UseCec0Anchor
+    beq.s  BravooMan_Layout_SetSelectedAnchorY145_UseCec0Anchor
     movea.l  #FormationAnchorRecordB, a1
     move.w  #0x145, recScreenY(a1)
     rts
@@ -1465,18 +1464,18 @@ BravooMan_Layout_SetSelectedAnchorY145_UseCec0Anchor:
     rts
 BravooMan_Layout_TranslateFormationAroundSelectedAnchor:
     move.w  BravooMan_AnchorSelector(a5), d5
-    beq.w  BravooMan_Layout_TranslateFormationAroundSelectedAnchor_UseCec0Anchor
+    beq.s  BravooMan_Layout_TranslateFormationAroundSelectedAnchor_UseCec0Anchor
 BravooMan_Layout_TranslateFormationAroundCf80Anchor:
     movea.l  #FormationAnchorRecordB, a1
     move.w  #0x145, recScreenY(a1)
-    bra.w  BravooMan_Layout_TranslateFormationAroundAnchor
+    bra.s  BravooMan_Layout_TranslateFormationAroundAnchor
 BravooMan_Layout_TranslateFormationAroundSelectedAnchor_UseCec0Anchor:
     movea.l  #FormationAnchorRecordA, a1
     move.w  #0x145, recScreenY(a1)
-    bra.w  BravooMan_Layout_TranslateFormationAroundAnchor
+    bra.s  BravooMan_Layout_TranslateFormationAroundAnchor
 BravooMan_Layout_TranslateFormationByController:
     movea.l  #0x0, a1
-    bra.w  BravooMan_Layout_TranslateFormation_ApplyFollowerOffsets
+    bra.s  BravooMan_Layout_TranslateFormation_ApplyFollowerOffsets
 BravooMan_Layout_TranslateFormationAroundAnchor:
     move.w  recScreenX(a1), d0
     sub.w  BravooMan_Layout_OffsetX(a1), d0
@@ -1489,7 +1488,7 @@ BravooMan_Layout_TranslateFormation_ApplyFollowerOffsets:
     moveq  #BravooMan_FollowerLastIndex, d6
 BravooMan_Layout_TranslateFormation_UpdateFollowerPosition:
     cmpa.w  a0, a1
-    beq.w  BravooMan_Layout_TranslateFormation_SkipSelectedFollower
+    beq.s  BravooMan_Layout_TranslateFormation_SkipSelectedFollower
     move.w  BravooMan_Layout_OffsetX(a0), d0
     add.w  recScreenX(a5), d0
     move.w  d0, recScreenX(a0)
@@ -1508,20 +1507,20 @@ BravooMan_SelectBoundaryTurnResponse:
     move.w  RandomState.w, d2
     andi.w  #0x3, d2
     cmpi.w  #ObjectSelector_BravooManEntryTrigger, recType(a5)
-    beq.w  BravooMan_SelectBoundaryTurnResponse_CheckEntryTrigger
+    beq.s  BravooMan_SelectBoundaryTurnResponse_CheckEntryTrigger
     cmpi.w  #BravooMan_Phase_AdvanceMotion, BravooMan_LifecyclePhase(a5)
-    bne.w  BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange
+    bne.s  BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange
     move.w  BravooMan_FormationPrimaryAngle(a5), d1
-    bne.w  BravooMan_SelectBoundaryTurnResponse_CheckPrimaryAngleNonzero
+    bne.s  BravooMan_SelectBoundaryTurnResponse_CheckPrimaryAngleNonzero
     cmpi.w  #0x180, recScreenX(a5)
-    bmi.w  BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange
+    bmi.s  BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange
     move.w  d2, d2
     beq.w  BravooMan_ConfigureNextFormationPhase_InstallCenteringPhase
     move.w  #BravooMan_Phase_SweepAnglePositive, BravooMan_LifecyclePhase(a5)
     rts
 BravooMan_SelectBoundaryTurnResponse_CheckPrimaryAngleNonzero:
     cmpi.w  #0xa0, recScreenX(a5)
-    bpl.w  BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange
+    bpl.s  BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange
     move.w  d2, d2
     beq.w  BravooMan_ConfigureNextFormationPhase_InstallCenteringPhase
     move.w  #BravooMan_Phase_SweepAngleNegative, BravooMan_LifecyclePhase(a5)
@@ -1530,37 +1529,37 @@ BravooMan_SelectBoundaryTurnResponse_ReturnWithoutChange:
 /* The entry-trigger selector uses the target-relative threshold path below. */
 BravooMan_SelectBoundaryTurnResponse_CheckEntryTrigger:
     cmpi.w  #BravooMan_Phase_AdvanceMotion, BravooMan_LifecyclePhase(a5)
-    bne.w  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
+    bne.s  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
     move.w  RunningRank.w, d2
     eori.w  #RunningRank_Max, d2
     asl.w  #0x4, d2
     movea.l  FormationTargetRecord.w, a0
     move.w  recScreenX(a0), d0
     move.w  BravooMan_FormationPrimaryAngle(a5), d1
-    bne.w  BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerAngleNonzero
+    bne.s  BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerAngleNonzero
     eori.w  #0xffff, d2
     cmpi.w  #0x1a0, recScreenX(a5)
-    bmi.w  BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaNegative
+    bmi.s  BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaNegative
     move.w  #BravooMan_Phase_SweepAnglePositive, BravooMan_LifecyclePhase(a5)
     rts
 BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerAngleNonzero:
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaPositive
+    bpl.s  BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaPositive
     move.w  #BravooMan_Phase_SweepAngleNegative, BravooMan_LifecyclePhase(a5)
 BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger:
     rts
 BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaNegative:
     sub.w  recScreenX(a5), d0
-    bpl.w  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
+    bpl.s  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
     cmp.w  d2, d0
-    bpl.w  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
+    bpl.s  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
     move.w  #BravooMan_Phase_SweepAnglePositive, BravooMan_LifecyclePhase(a5)
     rts
 BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaPositive:
     sub.w  recScreenX(a5), d0
-    bmi.w  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
+    bmi.s  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
     cmp.w  d2, d0
-    bmi.w  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
+    bmi.s  BravooMan_SelectBoundaryTurnResponse_ReturnEntryTrigger
     move.w  #BravooMan_Phase_SweepAngleNegative, BravooMan_LifecyclePhase(a5)
     rts
 /*
@@ -1569,9 +1568,9 @@ BravooMan_SelectBoundaryTurnResponse_CheckEntryTriggerTargetDeltaPositive:
  */
 BravooMan_CheckPlayersAndChooseNextMotion:
     cmpi.w  #BravooMan_Phase_AdvanceMotion, BravooMan_LifecyclePhase(a5)
-    bne.w  BravooMan_CheckPlayers_ReturnNoTrigger
+    bne.s  BravooMan_CheckPlayers_ReturnNoTrigger
     cmpi.w  #ObjectSelector_BravooMan, recType(a5)
-    beq.w  BravooMan_CheckPlayers_SetProximityThresholds
+    beq.s  BravooMan_CheckPlayers_SetProximityThresholds
     move.w  #0x30, d1
     move.w  #0xffd0, d2
     bra.w  BravooMan_CheckPlayers_SetProximityThresholds
@@ -1583,17 +1582,17 @@ BravooMan_CheckPlayers_SetProximityThresholds:
 BravooMan_CheckPlayers_TestNextPlayer:
     move.w  (a0), d0
     cmpi.w  #0x100, BravooMan_FormationPrimaryAngle(a5)
-    beq.w  BravooMan_CheckPlayers_CheckPrimaryAngle100
+    beq.s  BravooMan_CheckPlayers_CheckPrimaryAngle100
     sub.w  recScreenX(a5), d0
-    bmi.w  BravooMan_CheckPlayers_AdvanceToNextPlayer
+    bmi.s  BravooMan_CheckPlayers_AdvanceToNextPlayer
     cmp.w  d1, d0
-    bpl.w  BravooMan_CheckPlayers_AdvanceToNextPlayer
-    bra.w  BravooMan_CheckPlayers_SetTurnIncrementPositive
+    bpl.s  BravooMan_CheckPlayers_AdvanceToNextPlayer
+    bra.s  BravooMan_CheckPlayers_SetTurnIncrementPositive
 BravooMan_CheckPlayers_CheckPrimaryAngle100:
     sub.w  recScreenX(a5), d0
-    bpl.w  BravooMan_CheckPlayers_AdvanceToNextPlayer
+    bpl.s  BravooMan_CheckPlayers_AdvanceToNextPlayer
     cmp.w  d2, d0
-    bpl.w  BravooMan_CheckPlayers_SetTurnIncrementNegative
+    bpl.s  BravooMan_CheckPlayers_SetTurnIncrementNegative
 BravooMan_CheckPlayers_AdvanceToNextPlayer:
     movea.l  #Player2Record+0x10, a0
     dbra  d4, BravooMan_CheckPlayers_TestNextPlayer
@@ -1601,28 +1600,28 @@ BravooMan_CheckPlayers_ReturnNoTrigger:
     rts
 BravooMan_CheckPlayers_SetTurnIncrementPositive:
     move.w  #0x8, FormationTurnIncrement.w
-    bra.w  BravooMan_CheckPlayers_SetAngleStepFromSecondaryAngle
+    bra.s  BravooMan_CheckPlayers_SetAngleStepFromSecondaryAngle
 BravooMan_CheckPlayers_SetTurnIncrementNegative:
     move.w  #0xfff8, FormationTurnIncrement.w
 BravooMan_CheckPlayers_SetAngleStepFromSecondaryAngle:
     cmpi.w  #0x100, BravooMan_FormationSecondaryAngle(a5)
-    bpl.w  BravooMan_CheckPlayers_SetAngleStepPositive
+    bpl.s  BravooMan_CheckPlayers_SetAngleStepPositive
     move.w  #0xfff8, FormationAngleStep.w
-    bra.w  BravooMan_CheckPlayers_CommitPhaseSelection
+    bra.s  BravooMan_CheckPlayers_CommitPhaseSelection
 BravooMan_CheckPlayers_SetAngleStepPositive:
     move.w  #0x8, FormationAngleStep.w
 BravooMan_CheckPlayers_CommitPhaseSelection:
     move.w  BravooMan_FormationPrimaryAngle(a5), FormationTargetAngle.w
     cmpi.w  #0xa0, recScreenX(a5)
-    bmi.w  BravooMan_CheckPlayers_FallbackToMoveToTarget
+    bmi.s  BravooMan_CheckPlayers_FallbackToMoveToTarget
     cmpi.w  #0x180, recScreenX(a5)
-    bpl.w  BravooMan_CheckPlayers_FallbackToMoveToTarget
+    bpl.s  BravooMan_CheckPlayers_FallbackToMoveToTarget
     move.w  RandomState.w, d0
     andi.w  #0x1, d0
     move.w  d0, FormationSideSelector.w
     move.w  RandomState_Byte2.w, d0
     andi.w  #0x30, d0
-    bne.w  BravooMan_CheckPlayers_FallbackToMoveToTarget
+    bne.s  BravooMan_CheckPlayers_FallbackToMoveToTarget
     move.w  RunningRank.w, FormationPatternValue.w
     move.w  #BravooMan_Phase_AdvancePhaseAngle, BravooMan_LifecyclePhase(a5)
     rts
@@ -1638,7 +1637,7 @@ BravooMan_ConfigureNextFormationPhase:
     cmpi.w  #ObjectSelector_BravooManEntryTrigger, recType(a5)
     beq.w  BravooMan_ConfigurePhaseFromSlot
     move.w  FormationPatternValue.w, d1
-    beq.w  BravooMan_ConfigureNextFormationPhase_InstallAttackPattern
+    beq.s  BravooMan_ConfigureNextFormationPhase_InstallAttackPattern
     move.w  RandomState.w, d1
     move.w  d1, d2
     andi.w  #0x3, d1
@@ -1667,7 +1666,7 @@ BravooMan_ConfigureNextFormationPhase_InstallAttackPattern:
     move.w  #BravooMan_Anchor_Alternate, BravooMan_AnchorSelector(a5)
     move.l  #-0x34000, recMotionY(a5)
     cmpi.w  #0x100, BravooMan_FormationPrimaryAngle(a5)
-    beq.w  BravooMan_ConfigureNextFormationPhase_SetMotionForPrimaryAngle100
+    beq.s  BravooMan_ConfigureNextFormationPhase_SetMotionForPrimaryAngle100
     move.l  #0x8000, recMotionX(a5)
     rts
 BravooMan_ConfigureNextFormationPhase_SetMotionForPrimaryAngle100:
@@ -1722,7 +1721,7 @@ BravooMan_ConfigureNextFormationPhase_InstallCenteringPhase:
     move.w  (a0, d0.w), FormationPhaseDuration.w
     move.l  #0x0, recMotionX(a5)
     move.w  BravooMan_FormationPrimaryAngle(a5), d0
-    beq.w  BravooMan_SetPhaseMotion80Minus4
+    beq.s  BravooMan_SetPhaseMotion80Minus4
     move.w  #0x180, FormationTargetAngle.w
     move.w  #0x4, FormationTurnIncrement.w
     rts
@@ -1744,12 +1743,12 @@ BravooMan_ConfigurePhaseFromSlot:
     move.w  #0x10, FormationAngleStep.w
     move.w  #BravooMan_Anchor_Alternate, BravooMan_AnchorSelector(a5)
     move.w  FormationSideSelector.w, d0
-    bne.w  BravooMan_ConfigurePhaseFromSlot_InstallHoldPhaseC
+    bne.s  BravooMan_ConfigurePhaseFromSlot_InstallHoldPhaseC
     move.w  #BravooMan_Phase_HoldPhaseB, BravooMan_LifecyclePhase(a5)
     move.w  #0x0, BravooMan_FormationSlotAngle(a5)
     move.l  #-0x5e000, recMotionY(a5)
     cmpi.w  #0x100, BravooMan_FormationPrimaryAngle(a5)
-    beq.w  BravooMan_ConfigurePhaseFromSlot_SetMotionForPrimaryAngle100
+    beq.s  BravooMan_ConfigurePhaseFromSlot_SetMotionForPrimaryAngle100
     move.l  #0x28000, recMotionX(a5)
     rts
 BravooMan_ConfigurePhaseFromSlot_SetMotionForPrimaryAngle100:
@@ -1759,7 +1758,7 @@ BravooMan_ConfigurePhaseFromSlot_InstallHoldPhaseC:
     move.w  #BravooMan_Phase_HoldPhaseC, BravooMan_LifecyclePhase(a5)
     move.l  #-0x20000, recMotionY(a5)
     cmpi.w  #0x100, BravooMan_FormationPrimaryAngle(a5)
-    beq.w  BravooMan_ConfigurePhaseFromSlot_SetMotionForPrimaryAngle100_Alt
+    beq.s  BravooMan_ConfigurePhaseFromSlot_SetMotionForPrimaryAngle100_Alt
     move.l  #0x28000, recMotionX(a5)
     rts
 BravooMan_ConfigurePhaseFromSlot_SetMotionForPrimaryAngle100_Alt:
@@ -1771,7 +1770,7 @@ BravooMan_EnterRotatePhase:
     move.l  d0, recMotionY(a5)
     move.l  #-0x20000, recMotionY(a5)
     cmpi.w  #0x100, BravooMan_FormationPrimaryAngle(a5)
-    beq.w  BravooMan_EnterRotatePhase_SetMotionForPrimaryAngle100
+    beq.s  BravooMan_EnterRotatePhase_SetMotionForPrimaryAngle100
     move.l  #0x58000, recMotionX(a5)
     move.w  #0xfff0, FormationTurnIncrement.w
     rts
@@ -1791,9 +1790,9 @@ BravooMan_Layout_AssignDrawPriorities:
     add.w  BravooMan_FormationPrimaryAngle(a5), d0
     andi.w  #0x1fe, d0
     cmpi.w  #0x100, d0
-    bpl.w  BravooMan_Layout_AssignDrawPriorities_SelectReverseOrder
+    bpl.s  BravooMan_Layout_AssignDrawPriorities_SelectReverseOrder
     movea.l  #BravooMan_Layout_SlotOrderPrimary, a1
-    bra.w  BravooMan_Layout_AssignDrawPriorities_Begin
+    bra.s  BravooMan_Layout_AssignDrawPriorities_Begin
 BravooMan_Layout_AssignDrawPriorities_SelectReverseOrder:
     movea.l  #BravooMan_Layout_SlotOrderReversed, a1
 BravooMan_Layout_AssignDrawPriorities_Begin:
@@ -1855,7 +1854,7 @@ BravooMan_Layout_SlotOrderReversed:
 BravooMan_Layout_StepEightSlotAnglesBy4:
     move.w  #0x4, d4
     move.w  #0x1fc, d5
-    bra.w  BravooMan_Layout_StepEightSlotAngles_Begin
+    bra.s  BravooMan_Layout_StepEightSlotAngles_Begin
 /*
  * Alternate entry using an eight-unit step and eight-unit alignment.
  */
@@ -1870,13 +1869,13 @@ BravooMan_Layout_StepEightSlotAngles_AdjustNext:
     move.w  (a0)+, d1
     move.w  (a1), d2
     cmp.w  d2, d1
-    beq.w  BravooMan_Layout_StepEightSlotAngles_Advance
+    beq.s  BravooMan_Layout_StepEightSlotAngles_Advance
     sub.w  d2, d1
     andi.w  #0x1fe, d1
     cmpi.w  #0x100, d1
-    bpl.w  BravooMan_Layout_StepEightSlotAngles_StepBackward
+    bpl.s  BravooMan_Layout_StepEightSlotAngles_StepBackward
     add.w  d4, d2
-    bra.w  BravooMan_Layout_StepEightSlotAngles_Commit
+    bra.s  BravooMan_Layout_StepEightSlotAngles_Commit
 BravooMan_Layout_StepEightSlotAngles_StepBackward:
     sub.w  d4, d2
 BravooMan_Layout_StepEightSlotAngles_Commit:
@@ -1979,9 +1978,9 @@ BravooMan_Layout_ApplyRotatingTileAttributes:
 BravooMan_Layout_ApplyRotatingTileAttributes_ApplyNextRecord:
     move.w  d2, recTileAttributes(a0)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.w  BravooMan_Layout_ApplyRotatingTileAttributes_CommitLeader
+    beq.s  BravooMan_Layout_ApplyRotatingTileAttributes_CommitLeader
     btst  #BravooMan_FlashBit, BravooMan_AttackFlashLow(a0)
-    beq.w  BravooMan_Layout_ApplyRotatingTileAttributes_CommitLeader
+    beq.s  BravooMan_Layout_ApplyRotatingTileAttributes_CommitLeader
     andi.w  #VDP_TilePaletteClearMask, recTileAttributes(a0)
     ori.w  #BravooMan_FlashPal0, recTileAttributes(a0)
 BravooMan_Layout_ApplyRotatingTileAttributes_CommitLeader:
@@ -2091,7 +2090,7 @@ BravooMan_SpawnDefeatBurstParticles:
     move.w  #0x8, d7
 BravooMan_BurstSpawnLoop:
     jsr  FindFreeRecord_D400.l
-    bne.w  BravooMan_BurstSpawnComplete
+    bne.s  BravooMan_BurstSpawnComplete
     move.w  #ObjectSelector_BravooManDefeatBurstParticle, recType(a0)
     move.w  d6, recScreenX(a0)
     move.w  #0x140, recScreenY(a0)
@@ -2124,7 +2123,7 @@ BravooMan_DefeatBurstSpawnParameters_Data:
 BravooMan_DefeatBurstParticle_InitializeAndRise:
 BravooMan_DefeatBurstParticle_Update:
     tst.w  BravooBurst_Phase(a5)
-    bne.w  BravooMan_DefeatBurstParticle_ApplyRiseVelocity
+    bne.s  BravooMan_DefeatBurstParticle_ApplyRiseVelocity
     addq.w  #0x4, BravooBurst_Phase(a5)
     move.w  #RecControl_RenderMovingCulled, recRenderState(a5)
     move.w  #0x1AB|VDP_TilePalette1, recTileAttributes(a5)
@@ -2182,14 +2181,14 @@ PapayaDance_InitializeArenaSequence:
     move.w  #0xb8, recScreenY(a5)
     move.l  #RecBounds(-16, 28, -32, 32), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
-    bra.w  PapayaDance_UpdateArenaScrollAndDeformation
+    bra.s  PapayaDance_UpdateArenaScrollAndDeformation
 PapayaDance_WaitForSceneCue:
     move.w  #0x7fff, recVitality(a5)
     bset  #PlaneScroll_ManualHorizontalBit, PlaneA_ScrollControlFlags.w
     tst.w  BannerMode.w
-    bne.w  PapayaDance_SetArenaShakeForFrame
+    bne.s  PapayaDance_SetArenaShakeForFrame
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  PapayaDance_SetArenaShakeForFrame
+    beq.s  PapayaDance_SetArenaShakeForFrame
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  a5, BannerBossRecord.w
     addq.w  #0x4, PapayaDance_LifecyclePhase(a5)
@@ -2198,10 +2197,10 @@ PapayaDance_SetArenaShakeForFrame:
     move.w  #0x3, ScreenShakeXCountdown.w
 PapayaDance_UpdateArenaScrollAndDeformation:
     bsr.w  PapayaDance_FillPlaneALineScrollBase
-    bra.w  PapayaDance_UpdateArenaVisualEffects
+    bra.s  PapayaDance_UpdateArenaVisualEffects
 PapayaDance_SpawnArenaHazards:
     move.w  recVitality(a5), d0
-    bpl.w  PapayaDance_SpawnDifficultyRecordsAndContinue
+    bpl.s  PapayaDance_SpawnDifficultyRecordsAndContinue
     clr.b  recCollisionMembership(a5)
     clr.w  recVitality(a5)
     addq.w  #0x4, PapayaDance_LifecyclePhase(a5)
@@ -2220,9 +2219,9 @@ PapayaDance_WaitForHazardsToClear:
     bsr.w  PapayaDance_UpdateDeformationAmplitude
     bsr.w  PapayaDance_BuildPlaneALineScrollGradient
     move.w  PapayaDance_DeformationTarget(a5), d0
-    bne.w  PapayaDance_DeformationStillActive
+    bne.s  PapayaDance_DeformationStillActive
     move.w  PapayaDance_DeformationAmplitude(a5), d0
-    bne.w  PapayaDance_DeformationStillActive
+    bne.s  PapayaDance_DeformationStillActive
     move.l  #0x29400, d0 /* 29,400 pts (BCD) */
     jsr  AwardScore.l
     bclr  #PlaneScroll_ManualHorizontalBit, PlaneA_ScrollControlFlags.w
@@ -2235,18 +2234,18 @@ PapayaDance_DeformationStillActive:
 PapayaDance_SpawnFallingEnemies:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  PapayaDance_UpdateFallingEnemyTimer
+    bne.s  PapayaDance_UpdateFallingEnemyTimer
     move.b  #0xc8, d0
     jsr  SoundCommandQueue_Enqueue.l
 PapayaDance_UpdateFallingEnemyTimer:
     move.w  #0xa, ScreenShakeXCountdown.w
     subq.w  #0x1, PapayaDance_EnemySpawnTimer(a5)
-    bpl.w  PapayaDance_InitializeFallingEnemyRecord
+    bpl.s  PapayaDance_InitializeFallingEnemyRecord
     addq.w  #0x4, PapayaDance_LifecyclePhase(a5)
     move.w  #0x40, PapayaDance_EnemySpawnTimer(a5)
 PapayaDance_InitializeFallingEnemyRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  PapayaDance_FallingEnemySpawnComplete
+    bne.s  PapayaDance_FallingEnemySpawnComplete
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, PapayaHazardApp_Script(a0)
     move.w  #0x120, recScreenX(a0)
@@ -2260,7 +2259,7 @@ PapayaDance_InitializeFallingEnemyRecord:
     ext.l  d2
     asl.l  #0x4, d2
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  PapayaDance_SetFallingEnemyHorizontalVelocity
+    bne.s  PapayaDance_SetFallingEnemyHorizontalVelocity
     eori.l  #0xffffffff, d2
 PapayaDance_SetFallingEnemyHorizontalVelocity:
     move.l  d2, recMotionX(a0)
@@ -2296,7 +2295,7 @@ PapayaDance_HazardVelocityScaleY:
 
 PapayaDance_SpawnFinalProjectiles:
     subq.w  #0x1, PapayaDance_EnemySpawnTimer(a5)
-    bpl.w  PapayaDance_SpawnProjectileOnCadence
+    bpl.s  PapayaDance_SpawnProjectileOnCadence
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #BannerMode_LabelAt188E8Begin, BannerMode.w
@@ -2304,9 +2303,9 @@ PapayaDance_SpawnFinalProjectiles:
 PapayaDance_SpawnProjectileOnCadence:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  PapayaDance_ProjectilesNotDue
+    bne.s  PapayaDance_ProjectilesNotDue
     jsr  FindFreeRecord_D400.l
-    bne.w  PapayaDance_ProjectilesNotDue
+    bne.s  PapayaDance_ProjectilesNotDue
     move.w  #ObjectSelector_AirborneSmokeEmitter, recType(a0)
     move.w  #0x118, recScreenX(a0)
     move.w  #0x118, recScreenY(a0)
@@ -2314,7 +2313,7 @@ PapayaDance_SpawnProjectileOnCadence:
     moveq  #0, d0
     move.w  RandomState.w, d0
     btst  #0x0, RandomState.w
-    bne.w  PapayaDance_CommitProjectileHorizontalVelocity
+    bne.s  PapayaDance_CommitProjectileHorizontalVelocity
     eori.l  #0xffffffff, d0
 PapayaDance_CommitProjectileHorizontalVelocity:
     move.l  d0, recMotionX(a0)
@@ -2330,46 +2329,46 @@ PapayaDance_ProjectilesNotDue:
  */
 PapayaDance_UpdateDeformationAmplitude:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  PapayaDance_ApplyDeformationTarget
+    beq.s  PapayaDance_ApplyDeformationTarget
     move.w  recCollisionLink42(a5), d0
-    beq.w  PapayaDance_ApplyDeformationTarget
+    beq.s  PapayaDance_ApplyDeformationTarget
     movea.w  d0, a0
     move.w  recMotionX(a0), d0
-    bpl.w  PapayaDance_DeformationMotionAtOrRight
+    bpl.s  PapayaDance_DeformationMotionAtOrRight
 PapayaDance_SetDeformationDirectionNegative:
     move.w  #0xffff, PapayaDance_DeformationDirection(a5)
-    bra.w  PapayaDance_AccumulateDeformationTarget
+    bra.s  PapayaDance_AccumulateDeformationTarget
 PapayaDance_DeformationMotionAtOrRight:
-    bne.w  PapayaDance_ResetDeformationDirection
+    bne.s  PapayaDance_ResetDeformationDirection
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  PapayaDance_SetDeformationDirectionNegative
+    bpl.s  PapayaDance_SetDeformationDirectionNegative
 PapayaDance_ResetDeformationDirection:
     move.w  #0x0, PapayaDance_DeformationDirection(a5)
 PapayaDance_AccumulateDeformationTarget:
     cmpi.w  #0xc00, PapayaDance_DeformationTarget(a5)
-    bpl.w  PapayaDance_ApplyDeformationTarget
+    bpl.s  PapayaDance_ApplyDeformationTarget
     addi.w  #0x600, PapayaDance_DeformationTarget(a5)
 PapayaDance_ApplyDeformationTarget:
     move.w  PapayaDance_DeformationTarget(a5), d0
-    bne.w  PapayaDance_AdvanceDeformationAmplitude
+    bne.s  PapayaDance_AdvanceDeformationAmplitude
     move.w  PapayaDance_DeformationAmplitude(a5), d0
-    beq.w  PapayaDance_DeformationUpdateComplete
+    beq.s  PapayaDance_DeformationUpdateComplete
 PapayaDance_AdvanceDeformationAmplitude:
     move.w  PapayaDance_DeformationAmplitude(a5), d0
     move.w  PapayaDance_DeformationDirection(a5), d1
-    bmi.w  PapayaDance_DeformationDecreaseAmplitude
+    bmi.s  PapayaDance_DeformationDecreaseAmplitude
     cmpi.w  #0x1200, d0
-    bpl.w  PapayaDance_DeformationApplyDownwardStep
+    bpl.s  PapayaDance_DeformationApplyDownwardStep
 PapayaDance_DeformationApplyUpwardStep:
     addi.w  #0x200, d0
     andi.w  #0xfe00, d0
     move.w  d0, PapayaDance_DeformationAmplitude(a5)
     cmp.w  PapayaDance_DeformationTarget(a5), d0
-    beq.w  PapayaDance_DeformationReachedAscendingTarget
-    bmi.w  PapayaDance_DeformationUpdateComplete
+    beq.s  PapayaDance_DeformationReachedAscendingTarget
+    bmi.s  PapayaDance_DeformationUpdateComplete
 PapayaDance_DeformationReachedAscendingTarget:
     move.w  PapayaDance_DeformationTarget(a5), d0
-    beq.w  PapayaDance_ResetDeformationAfterTargetReached
+    beq.s  PapayaDance_ResetDeformationAfterTargetReached
     subi.w  #0x200, PapayaDance_DeformationTarget(a5)
 PapayaDance_ResetDeformationAfterTargetReached:
     move.w  #0xffff, PapayaDance_DeformationDirection(a5)
@@ -2377,7 +2376,7 @@ PapayaDance_DeformationStepComplete:
     rts
 PapayaDance_DeformationDecreaseAmplitude:
     cmpi.w  #0xee00, d0
-    bmi.w  PapayaDance_DeformationApplyUpwardStep
+    bmi.s  PapayaDance_DeformationApplyUpwardStep
 PapayaDance_DeformationApplyDownwardStep:
     move.w  PapayaDance_DeformationTarget(a5), d1
     eori.w  #0xffff, d1
@@ -2386,14 +2385,14 @@ PapayaDance_DeformationApplyDownwardStep:
     andi.w  #0xfe00, d0
     move.w  d0, PapayaDance_DeformationAmplitude(a5)
     cmp.w  d1, d0
-    beq.w  PapayaDance_DeformationReachedDescendingTarget
-    bpl.w  PapayaDance_DeformationUpdateComplete
+    beq.s  PapayaDance_DeformationReachedDescendingTarget
+    bpl.s  PapayaDance_DeformationUpdateComplete
 PapayaDance_DeformationReachedDescendingTarget:
     move.w  PapayaDance_DeformationTarget(a5), d0
-    beq.w  PapayaDance_ResetDeformationAfterTargetReached
+    beq.s  PapayaDance_ResetDeformationAfterTargetReached
     subi.w  #0x200, PapayaDance_DeformationTarget(a5)
     clr.w  PapayaDance_DeformationDirection(a5)
-    bra.w  PapayaDance_DeformationStepComplete
+    bra.s  PapayaDance_DeformationStepComplete
 PapayaDance_DeformationUpdateComplete:
     rts
 /*
@@ -2417,7 +2416,7 @@ PapayaDance_BuildPlaneALineScrollGradient:
     lea.l  (HScrollDefaultBuffer+0x2A0).w, a0
     move.w  SceneFrameCounter.w, d0
     btst  #0x0, d0
-    beq.w  PapayaDance_BuildGradientSelectStartLane
+    beq.s  PapayaDance_BuildGradientSelectStartLane
     suba.w  #0x4, a0
 PapayaDance_BuildGradientSelectStartLane:
     move.w  #0x47, d7
@@ -2482,12 +2481,12 @@ PapayaDance_QueueArenaTileTransfers:
  */
 PapayaDance_SpawnDifficultyGatedRecords:
     cmpi.w  #Difficulty_Easy, DifficultySetting.w
-    beq.w  PapayaDance_SpawnDifficultyGatedRecords_CheckCadence
+    beq.s  PapayaDance_SpawnDifficultyGatedRecords_CheckCadence
     subq.w  #0x1, PapayaDance_SpawnTimer(a5)
-    bpl.w  PapayaDance_SpawnDifficultyGatedRecords_CheckCadence
+    bpl.s  PapayaDance_SpawnDifficultyGatedRecords_CheckCadence
     movea.l  #PapayaDance_MeterRecord, a0
     move.w  recType(a0), d0
-    bne.w  PapayaDance_SpawnDifficultyGatedRecords_CheckCadence
+    bne.s  PapayaDance_SpawnDifficultyGatedRecords_CheckCadence
     move.w  #ObjectSelector_PapayaDanceArcMeter, recType(a0)
     move.w  #0x100, recScreenX(a0)
     move.w  #0x100, recScreenY(a0)
@@ -2498,9 +2497,9 @@ PapayaDance_SpawnDifficultyGatedRecords_CheckCadence:
     move.w  (a0, d1.w), d1
     move.w  SceneFrameCounter.w, d0
     and.w  d1, d0
-    bne.w  PapayaDance_SpawnDifficultyGatedRecords_Return
+    bne.s  PapayaDance_SpawnDifficultyGatedRecords_Return
     jsr  FindFreeRecord_D400.l
-    bne.w  PapayaDance_SpawnDifficultyGatedRecords_Return
+    bne.s  PapayaDance_SpawnDifficultyGatedRecords_Return
     move.w  #ObjectSelector_PapayaDanceFallingHazard, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -2568,7 +2567,7 @@ PapayaDance_FallingHazard_LifecycleReturn:
     rts
 PapayaDance_FallingHazard_FallIntoArena:
     cmpi.w  #0x88, recScreenY(a5)
-    bpl.w  PapayaDance_FallingHazard_LifecycleReturn
+    bpl.s  PapayaDance_FallingHazard_LifecycleReturn
     addq.w  #0x4, PapayaHazard_Phase(a5)
     move.b  RandomState.w, d0
     andi.w  #0x1f, d0
@@ -2577,7 +2576,7 @@ PapayaDance_FallingHazard_FallIntoArena:
     rts
 PapayaDance_FallingHazard_DriftBeforeExit:
     subq.w  #0x1, PapayaHazard_TimerOrScript(a5)
-    bpl.w  PapayaDance_FallingHazard_LifecycleReturn
+    bpl.s  PapayaDance_FallingHazard_LifecycleReturn
     addq.w  #0x4, PapayaHazard_Phase(a5)
     move.w  RandomState.w, d0
     andi.w  #0x7f, d0
@@ -2607,9 +2606,9 @@ PapayaDance_FallingHazard_XSpawnOffsets:
 
 PapayaDance_FallingHazard_HandleDefeatOrRetire:
     move.w  recVitality(a5), d0
-    bmi.w  PapayaDance_FallingHazard_RetireAfterHitOrBoundary
+    bmi.s  PapayaDance_FallingHazard_RetireAfterHitOrBoundary
     cmpi.w  #0x148, recScreenY(a5)
-    bpl.w  PapayaDance_FallingHazard_RetireAfterHitOrBoundary
+    bpl.s  PapayaDance_FallingHazard_RetireAfterHitOrBoundary
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
     beq.w  PapayaDance_FallingHazard_LifecycleReturn
 PapayaDance_FallingHazard_RetireAfterHitOrBoundary:
@@ -2662,7 +2661,7 @@ PapayaDance_ArcMeter_InitializeMeter:
     move.w  #0x2, recMotionY(a5)
     move.w  #0x88, recScreenY(a5)
     andi.w  #0x2, d0
-    beq.w  PapayaDance_ArcMeter_InitializeMeter_SelectRightSide
+    beq.s  PapayaDance_ArcMeter_InitializeMeter_SelectRightSide
     move.w  #0xb0, recScreenX(a5)
     move.w  #0x0, PapayaDance_ArcMeter_ArcSide(a5)
     rts
@@ -2691,9 +2690,9 @@ PapayaDance_ArcMeter_SpawnMeterSegments:
     move.w  #0xce00, d0
     move.w  #PapayaDance_SegmentLastIndex, d7
     move.w  PapayaDance_ArcMeter_ArcSide(a5), d3
-    beq.w  PapayaDance_ArcMeter_SpawnMeterSegments_SelectLeftTileAttributes
+    beq.s  PapayaDance_ArcMeter_SpawnMeterSegments_SelectLeftTileAttributes
     move.w  #0x4181, d3
-    bra.w  PapayaDance_ArcMeter_SpawnMeterSegments_InitializeNextSegment
+    bra.s  PapayaDance_ArcMeter_SpawnMeterSegments_InitializeNextSegment
 PapayaDance_ArcMeter_SpawnMeterSegments_SelectLeftTileAttributes:
     move.w  #0x4981, d3
 PapayaDance_ArcMeter_SpawnMeterSegments_InitializeNextSegment:
@@ -2718,7 +2717,7 @@ PapayaDance_ArcMeter_SpawnMeterSegments_InitializeNextSegment:
     addi.w  #0x10, PapayaDance_LastSegmentRecord+recTileAttributes.w
     move.w  #0xb00, PapayaDance_LastSegmentRecord+recSingleSpriteSizeAndLink.w
     move.w  PapayaDance_ArcMeter_ArcSide(a5), d3
-    beq.w  PapayaDance_ArcMeter_SpawnMeterSegments_ConfigureLeftEndpointOffsets
+    beq.s  PapayaDance_ArcMeter_SpawnMeterSegments_ConfigureLeftEndpointOffsets
     move.w  #0xe0f0, PapayaDance_FirstSegmentRecord+recSingleSpriteOffsets.w
     move.w  #0x1f0, PapayaDance_LastSegmentRecord+recSingleSpriteOffsets.w
     rts
@@ -2752,17 +2751,17 @@ PapayaDance_ArcMeter_UpdateMeterArc_UpdateNextSegment:
     lea.l  ObjectRecordSize(a3), a3
     dbra  d7, PapayaDance_ArcMeter_UpdateMeterArc_UpdateNextSegment
     move.w  PapayaDance_ArcMeter_ArcSide(a5), d0
-    bne.w  PapayaDance_ArcMeter_UpdateMeterArc_AdvanceRightSideTimer
+    bne.s  PapayaDance_ArcMeter_UpdateMeterArc_AdvanceRightSideTimer
     addq.w  #0x2, PapayaDance_ArcMeter_ArcTimer(a5)
     cmpi.w  #0x20, PapayaDance_ArcMeter_ArcTimer(a5)
-    bmi.w  PapayaDance_ArcMeter_LifecycleFrameDone
+    bmi.s  PapayaDance_ArcMeter_LifecycleFrameDone
 PapayaDance_ArcMeter_UpdateMeterArc_EnterSweepPhase:
     addq.w  #0x4, PapayaDance_ArcMeter_LifecyclePhase(a5)
     rts
 PapayaDance_ArcMeter_UpdateMeterArc_AdvanceRightSideTimer:
     subq.w  #0x2, PapayaDance_ArcMeter_ArcTimer(a5)
     cmpi.w  #0xffe0, PapayaDance_ArcMeter_ArcTimer(a5)
-    bmi.w  PapayaDance_ArcMeter_UpdateMeterArc_EnterSweepPhase
+    bmi.s  PapayaDance_ArcMeter_UpdateMeterArc_EnterSweepPhase
     rts
 PapayaDance_ArcMeter_SweepMeterArc:
     cmpi.w  #0x10, PapayaDance_ControllerRecord+PapayaDance_LifecyclePhase.w
@@ -2773,11 +2772,11 @@ PapayaDance_ArcMeter_SweepMeterArc:
     bpl.w  PapayaDance_ArcMeter_RetireMeterRecords
     cmpi.w  #0x40, recScreenX(a5)
     bmi.w  PapayaDance_ArcMeter_RetireMeterRecords
-    bsr.w  PapayaDance_ArcMeter_UpdateSevenRecordArc
+    bsr.s  PapayaDance_ArcMeter_UpdateSevenRecordArc
     move.w  PapayaDance_ArcMeter_ArcDirection(a5), d0
-    bne.w  PapayaDance_ArcMeter_SweepMeterArc_ExpandAmplitude
+    bne.s  PapayaDance_ArcMeter_SweepMeterArc_ExpandAmplitude
     subq.w  #0x1, PapayaDance_ArcMeter_ArcAmplitude(a5)
-    bmi.w  PapayaDance_ArcMeter_SweepMeterArc_ReverseAtMinimum
+    bmi.s  PapayaDance_ArcMeter_SweepMeterArc_ReverseAtMinimum
     bne.w  PapayaDance_ArcMeter_LifecycleFrameDone
 PapayaDance_ArcMeter_SweepMeterArc_ReverseAtMinimum:
     move.w  #0x1, PapayaDance_ArcMeter_ArcDirection(a5)
@@ -2801,10 +2800,10 @@ PapayaDance_ArcMeter_UpdateSevenRecordArc:
     move.w  PapayaDance_ArcMeter_ArcAmplitude(a5), d4
     move.w  d4, d1
     move.w  PapayaDance_ArcMeter_ArcSide(a5), d0
-    bne.w  PapayaDance_ArcMeter_UpdateSevenRecordArc_SelectRightOpening
+    bne.s  PapayaDance_ArcMeter_UpdateSevenRecordArc_SelectRightOpening
     move.w  #0x20, d5
     sub.w  d1, d5
-    bra.w  PapayaDance_ArcMeter_UpdateSevenRecordArc_InitializeLoop
+    bra.s  PapayaDance_ArcMeter_UpdateSevenRecordArc_InitializeLoop
 PapayaDance_ArcMeter_UpdateSevenRecordArc_SelectRightOpening:
     move.w  #0xffe0, d5
     add.w  d1, d5
@@ -2822,17 +2821,17 @@ PapayaDance_ArcMeter_UpdateSevenRecordArc_UpdateNextSegment:
     swap  d2
     swap  d3
     move.w  PapayaDance_ArcMeter_ArcDirection(a5), d1
-    beq.w  PapayaDance_ArcMeter_UpdateSevenRecordArc_CheckTrailingEndpoint
+    beq.s  PapayaDance_ArcMeter_UpdateSevenRecordArc_CheckTrailingEndpoint
     cmpa.w  #PapayaDance_FirstSegmentRecord, a3
-    bne.w  PapayaDance_ArcMeter_UpdateSevenRecordArc_ApplySegmentX
+    bne.s  PapayaDance_ArcMeter_UpdateSevenRecordArc_ApplySegmentX
 PapayaDance_ArcMeter_UpdateSevenRecordArc_AnchorControllerToEndpoint:
     move.w  recScreenX(a3), d1
     sub.w  d3, d1
     move.w  d1, recScreenX(a5)
-    bra.w  PapayaDance_ArcMeter_UpdateSevenRecordArc_ApplySegmentYAndAdvance
+    bra.s  PapayaDance_ArcMeter_UpdateSevenRecordArc_ApplySegmentYAndAdvance
 PapayaDance_ArcMeter_UpdateSevenRecordArc_CheckTrailingEndpoint:
     cmpa.w  #PapayaDance_LastSegmentRecord, a3
-    beq.w  PapayaDance_ArcMeter_UpdateSevenRecordArc_AnchorControllerToEndpoint
+    beq.s  PapayaDance_ArcMeter_UpdateSevenRecordArc_AnchorControllerToEndpoint
 PapayaDance_ArcMeter_UpdateSevenRecordArc_ApplySegmentX:
     add.w  recScreenX(a5), d3
     move.w  d3, recScreenX(a3)

@@ -71,20 +71,20 @@
  */
 SpriteRenderer_BuildFrame:
     tst.b  SpriteRendererFrameActive.w
-    bne.w  SpriteRenderer_BuildFrame_BeginRecordTraversal
+    bne.s  SpriteRenderer_BuildFrame_BeginRecordTraversal
     bsr.w  SpriteRenderer_BeginFrame
 SpriteRenderer_BuildFrame_BeginRecordTraversal:
     moveq  #0x0, d3
     move.b  SpriteRendererEmittedEntryCount.w, d4
     movea.w  SpriteRendererSatWriteCursor.w, a3
     lea.l  Player1Record.w, a5
-    bsr.w  SpriteRenderer_ProcessWordStateRecord
+    bsr.s  SpriteRenderer_ProcessWordStateRecord
     lea.l  Player2Record.w, a5
-    bsr.w  SpriteRenderer_ProcessWordStateRecord
+    bsr.s  SpriteRenderer_ProcessWordStateRecord
     lea.l  AuxiliaryObjectRecord.w, a5
     bsr.w  SpriteRenderer_ProcessByteStateRecord
     move.w  ActiveRecordCount.w, d2
-    beq.w  SpriteRenderer_BuildFrame_Finish
+    beq.s  SpriteRenderer_BuildFrame_Finish
     subq.w  #0x1, d2
     lea.l  ActiveRecordList.w, a2
 SpriteRenderer_BuildFrame_ActiveRecordLoop:
@@ -129,13 +129,13 @@ SpriteRenderer_BuildFrame_CheckAnimatedRecord:
  */
 SpriteRenderer_ProcessWordStateRecord:
     move.w  recRenderState(a5), d7
-    bmi.w  SpriteRenderer_WordState_HasMapping
+    bmi.s  SpriteRenderer_WordState_HasMapping
     beq.s  SpriteRenderer_WordState_Return
     movea.l  recMappingFrame(a5), a4
     bra.w  SpriteMapping_SelectByteTimedFrame
 SpriteRenderer_WordState_HasMapping:
     move.l  recMappingFrame(a5), d0
-    beq.w  SpriteRenderer_WordState_Return
+    beq.s  SpriteRenderer_WordState_Return
     movea.l  d0, a4
     bsr.w  SpriteMapping_SelectByteTimedFrame
     btst  #RecRenderPosition_DirectPackedBit, d7
@@ -147,7 +147,7 @@ SpriteRenderer_WordState_HasMapping:
     bsr.w  SpriteRenderer_EmitCachedPiecesRecordAttributes
     lea.l  recCachedTileSourceList(a5), a4
     cmpa.w  a4, a2
-    beq.w  SpriteRenderer_WordState_Return
+    beq.s  SpriteRenderer_WordState_Return
     movea.w  VdpDmaQueue_Cursor.w, a0
     move.w  recCachedTileDestination(a5), d0
 SpriteRenderer_WordState_UploadLoop:
@@ -171,20 +171,20 @@ SpriteRenderer_WordState_Return:
  */
 SpriteRenderer_ProcessByteStateRecord:
     move.b  recRenderState(a5), d7
-    bmi.w  SpriteRenderer_ByteState_HasMapping
-    beq.w  SpriteRenderer_ByteState_Return
+    bmi.s  SpriteRenderer_ByteState_HasMapping
+    beq.s  SpriteRenderer_ByteState_Return
     add.b  d7, d7
-    bpl.w  SpriteRenderer_ByteState_Return
+    bpl.s  SpriteRenderer_ByteState_Return
     add.b  d7, d7
-    bpl.w  SpriteRenderer_ByteState_Return
+    bpl.s  SpriteRenderer_ByteState_Return
     movea.l  recMappingFrame(a5), a4
     bra.w  SpriteMapping_SelectWordTimedFrame
 SpriteRenderer_ByteState_HasMapping:
     move.l  recMappingFrame(a5), d0
-    beq.w  SpriteRenderer_ByteState_Return
+    beq.s  SpriteRenderer_ByteState_Return
     movea.l  d0, a4
     btst  #RecControl_TimedMappingBit, d7
-    beq.w  SpriteRenderer_ByteState_PrepareCachedMapping
+    beq.s  SpriteRenderer_ByteState_PrepareCachedMapping
     movea.l  recMappingFrame(a5), a4
     bsr.w  SpriteMapping_SelectWordTimedFrame
 SpriteRenderer_ByteState_PrepareCachedMapping:
@@ -195,7 +195,7 @@ SpriteRenderer_ByteState_PrepareCachedMapping:
     bsr.w  SpriteRenderer_EmitCachedPiecesPreservePalette
     lea.l  recCachedTileSourceList(a5), a4
     cmpa.w  a4, a2
-    beq.w  SpriteRenderer_ByteState_Return
+    beq.s  SpriteRenderer_ByteState_Return
     movea.w  VdpDmaQueue_Cursor.w, a0
     move.w  recCachedTileDestination(a5), d0
 SpriteRenderer_ByteState_UploadLoop:
@@ -218,14 +218,14 @@ SpriteRenderer_ByteState_Return:
 SpriteRenderer_ProcessSingleRecord_Unreferenced:
     moveq  #0x0, d3
     move.b  recRenderState(a5), d7
-    bmi.w  SpriteRenderer_SingleRecord_HasMapping
-    beq.w  SpriteRenderer_SingleRecord_Return
+    bmi.s  SpriteRenderer_SingleRecord_HasMapping
+    beq.s  SpriteRenderer_SingleRecord_Return
     add.b  d7, d7
-    bpl.w  SpriteRenderer_SingleRecord_Return
+    bpl.s  SpriteRenderer_SingleRecord_Return
     add.b  d7, d7
-    bpl.w  SpriteRenderer_SingleRecord_Return
+    bpl.s  SpriteRenderer_SingleRecord_Return
     movea.l  recMappingFrame(a5), a4
-    bra.w  SpriteMapping_SelectWordTimedFrame
+    bra.s  SpriteMapping_SelectWordTimedFrame
 SpriteRenderer_SingleRecord_HasMapping:
     move.b  SpriteRendererEmittedEntryCount.w, d4
     movea.w  SpriteRendererSatWriteCursor.w, a3
@@ -233,8 +233,8 @@ SpriteRenderer_SingleRecord_HasMapping:
     bpl.s  SpriteRenderer_SingleRecord_EmitSingle
     movea.l  recMappingFrame(a5), a4
     add.b  d7, d7
-    bpl.w  SpriteRenderer_SingleRecord_EmitPacked
-    bsr.w  SpriteMapping_SelectWordTimedFrame
+    bpl.s  SpriteRenderer_SingleRecord_EmitPacked
+    bsr.s  SpriteMapping_SelectWordTimedFrame
 SpriteRenderer_SingleRecord_EmitPacked:
     bsr.w  SpriteRenderer_EmitPackedPieces6Byte
     move.b  d4, SpriteRendererEmittedEntryCount.w
@@ -300,7 +300,7 @@ SpriteMapping_SelectByteTimedFrame:
     ext.w  d1
     adda.w  d1, a4
     move.b  SpriteByteTiming_Duration(a4), d0
-    bra.w  SpriteMapping_ByteTickTimer
+    bra.s  SpriteMapping_ByteTickTimer
 SpriteMapping_ByteLoadCursor:
     move.b  recByteMappingCursor(a5), d1
     ext.w  d1
@@ -310,13 +310,13 @@ SpriteMapping_ByteLoadCursor:
 SpriteMapping_ByteTickTimer:
     subq.b  #0x1, d0
     move.b  d0, recByteMappingTimer(a5)
-    bne.w  SpriteMapping_ByteResolveFrame
+    bne.s  SpriteMapping_ByteResolveFrame
     movea.l  a4, a2
     addq.w  #0x4, a2
     addq.w  #0x4, d1
 SpriteMapping_ByteFindNextFrame:
     move.b  SpriteByteTiming_Duration(a2), d0
-    beq.w  SpriteMapping_ByteFollowLink
+    beq.s  SpriteMapping_ByteFollowLink
     move.b  d0, recByteMappingTimer(a5)
     move.b  d1, recByteMappingCursor(a5)
     adda.w  (a4), a4
@@ -352,7 +352,7 @@ SpriteRenderer_BeginFrame_ClearBucketLoop:
     addq.w  #SpritePriority_BucketBytes, d0
     dbra  d2, SpriteRenderer_BeginFrame_ClearBucketLoop
     move.w  SpriteRendererReservedEntryCount.w, d0
-    bne.w  SpriteRenderer_BeginFrame_SetCursor
+    bne.s  SpriteRenderer_BeginFrame_SetCursor
     moveq  #0x1, d0
 SpriteRenderer_BeginFrame_SetCursor:
     move.b  d0, SpriteRendererEmittedEntryCount.w
@@ -378,7 +378,7 @@ SpriteRenderer_EndFrame:
     moveq  #SpritePriority_Buckets-1, d2
     movea.w  #SpriteRendererPriorityBucketHeads, a0
     move.w  SpriteRendererReservedEntryCount.w, d0
-    bne.w  SpriteRenderer_EndFrame_SetFirstEntry
+    bne.s  SpriteRenderer_EndFrame_SetFirstEntry
     moveq  #0x1, d0
 SpriteRenderer_EndFrame_SetFirstEntry:
     asl.w  #0x3, d0
@@ -420,11 +420,11 @@ SpriteRenderer_EmitSingle:
     ext.w  d6
     add.w  recScreenY(a5), d6
     tst.b  recRenderPositionFlags(a5)
-    bmi.w  SpriteRenderer_EmitSingle_CheckY
+    bmi.s  SpriteRenderer_EmitSingle_CheckY
     add.w  ScreenShakeXOffset.w, d6
 SpriteRenderer_EmitSingle_CheckY:
     cmpi.w  #SpriteSat_CoordinateLimit, d6
-    bcs.w  SpriteRenderer_EmitSingle_WriteY
+    bcs.s  SpriteRenderer_EmitSingle_WriteY
     clr.w  d6
 SpriteRenderer_EmitSingle_WriteY:
     move.w  d6, (a3)+
@@ -437,7 +437,7 @@ SpriteRenderer_EmitSingle_WriteY:
     ext.w  d5
     add.w  recScreenX(a5), d5
     cmpi.w  #SpriteSat_CoordinateLimit, d5
-    bcs.w  SpriteRenderer_EmitSingle_NormalizeX
+    bcs.s  SpriteRenderer_EmitSingle_NormalizeX
     clr.w  SpriteSat_Y-SpriteSat_X(a3)
 SpriteRenderer_EmitSingle_NormalizeX:
     andi.w  #SpriteSat_CoordinateMask, d5
@@ -475,7 +475,7 @@ SpriteRenderer_EmitPackedPieces6Byte:
     move.w  recScreenX(a5), d5
     move.w  recScreenY(a5), d6
     tst.b  recRenderPositionFlags(a5)
-    bmi.w  SpriteRenderer_Packed6_SelectFlipPath
+    bmi.s  SpriteRenderer_Packed6_SelectFlipPath
     add.w  ScreenShakeXOffset.w, d6
 SpriteRenderer_Packed6_SelectFlipPath:
     move.b  recRenderPriorityBucket(a5), d0
@@ -579,7 +579,7 @@ SpriteRenderer_EmitCachedPiecesRecordAttributes:
     move.w  recScreenX(a5), d5
     move.w  recScreenY(a5), d6
     tst.b  recRenderPositionFlags(a5)
-    bmi.w  SpriteRenderer_CachedRecordAttributes_SelectFlipPath
+    bmi.s  SpriteRenderer_CachedRecordAttributes_SelectFlipPath
     add.w  ScreenShakeXOffset.w, d6
 SpriteRenderer_CachedRecordAttributes_SelectFlipPath:
     move.b  recRenderPriorityBucket(a5), d0
@@ -616,7 +616,7 @@ SpriteRenderer_CachedRecordAttributes_Loop:
 SpriteRenderer_CachedRecordAttributes_WriteY:
     add.w  d6, d0
     cmpi.w  #SpriteSat_CoordinateLimit, d0
-    bcs.w  SpriteRenderer_CachedRecordAttributes_YReady
+    bcs.s  SpriteRenderer_CachedRecordAttributes_YReady
     clr.w  d0
 SpriteRenderer_CachedRecordAttributes_YReady:
     move.w  d0, (a3)+
@@ -764,7 +764,7 @@ SpriteRenderer_EmitCachedPiecesPreservePalette:
     move.w  recScreenX(a5), d5
     move.w  recScreenY(a5), d6
     tst.b  recRenderPositionFlags(a5)
-    bmi.w  SpriteRenderer_CachedPreservePalette_SelectFlipPath
+    bmi.s  SpriteRenderer_CachedPreservePalette_SelectFlipPath
     add.w  ScreenShakeXOffset.w, d6
 SpriteRenderer_CachedPreservePalette_SelectFlipPath:
     move.b  recRenderPriorityBucket(a5), d0
@@ -801,7 +801,7 @@ SpriteRenderer_CachedPreservePalette_Loop:
 SpriteRenderer_CachedPreservePalette_WriteY:
     add.w  d6, d0
     cmpi.w  #SpriteSat_CoordinateLimit, d0
-    bcs.w  SpriteRenderer_CachedPreservePalette_YReady
+    bcs.s  SpriteRenderer_CachedPreservePalette_YReady
     clr.w  d0
 SpriteRenderer_CachedPreservePalette_YReady:
     move.w  d0, (a3)+
@@ -939,19 +939,19 @@ SpriteRenderer_CachedPalHit_Return:
  */
 SpriteMapping_AdvancePreserveHighBit:
     move.b  recMappingAdvanceTimer(a5), d0
-    beq.w  SpriteMapping_PreserveHighBit_LoadCurrent
+    beq.s  SpriteMapping_PreserveHighBit_LoadCurrent
     cmpi.b  #0xFF, d0
-    beq.w  SpriteMapping_PreserveHighBit_Return
+    beq.s  SpriteMapping_PreserveHighBit_Return
     subq.b  #0x1, recMappingAdvanceTimer(a5)
-    beq.w  SpriteMapping_PreserveHighBit_Advance
+    beq.s  SpriteMapping_PreserveHighBit_Advance
 SpriteMapping_PreserveHighBit_Return:
     rts
 SpriteMapping_PreserveHighBit_LoadCurrent:
     move.w  recMappingDescriptorOffset(a5), d0
-    bra.w  SpriteMapping_PreserveHighBit_Resolve
+    bra.s  SpriteMapping_PreserveHighBit_Resolve
 SpriteMapping_PreserveHighBit_FollowLink:
     move.w  d1, d0
-    bra.w  SpriteMapping_PreserveHighBit_Resolve
+    bra.s  SpriteMapping_PreserveHighBit_Resolve
 SpriteMapping_PreserveHighBit_Advance:
     move.w  recMappingDescriptorOffset(a5), d0
     addq.w  #SpriteAppearance_EntryBytes, d0
@@ -977,19 +977,19 @@ SpriteMapping_PreserveHighBit_Resolve:
  */
 SpriteMapping_AdvanceReplaceTile:
     move.b  recMappingAdvanceTimer(a5), d0
-    beq.w  SpriteMapping_ReplaceTile_LoadCurrent
+    beq.s  SpriteMapping_ReplaceTile_LoadCurrent
     cmpi.b  #0xFF, d0
-    beq.w  SpriteMapping_ReplaceTile_Return
+    beq.s  SpriteMapping_ReplaceTile_Return
     subq.b  #0x1, recMappingAdvanceTimer(a5)
-    beq.w  SpriteMapping_ReplaceTile_Advance
+    beq.s  SpriteMapping_ReplaceTile_Advance
 SpriteMapping_ReplaceTile_Return:
     rts
 SpriteMapping_ReplaceTile_LoadCurrent:
     move.w  recMappingDescriptorOffset(a5), d0
-    bra.w  SpriteMapping_ReplaceTile_Resolve
+    bra.s  SpriteMapping_ReplaceTile_Resolve
 SpriteMapping_ReplaceTile_FollowLink:
     move.w  d1, d0
-    bra.w  SpriteMapping_ReplaceTile_Resolve
+    bra.s  SpriteMapping_ReplaceTile_Resolve
 SpriteMapping_ReplaceTile_Advance:
     move.w  recMappingDescriptorOffset(a5), d0
     addq.w  #SpriteAppearance_EntryBytes, d0
@@ -1063,7 +1063,7 @@ SpriteRenderer_AppendPositionedEntriesLoop:
     move.w  (a0), d6
     add.w  ScreenShakeXOffset.w, d6
     cmpi.w  #SpriteSat_CoordinateLimit, d6
-    bcs.w  SpriteRenderer_AppendPositionedEntriesWriteY
+    bcs.s  SpriteRenderer_AppendPositionedEntriesWriteY
     clr.w  d6
 SpriteRenderer_AppendPositionedEntriesWriteY:
     move.w  d6, (a3)+
@@ -1074,7 +1074,7 @@ SpriteRenderer_AppendPositionedEntriesWriteY:
     move.w  SpriteSat_TileAttributes(a0), (a3)+
     move.w  SpriteSat_X(a0), d5
     cmpi.w  #SpriteSat_CoordinateLimit, d5
-    bcs.w  SpriteRenderer_AppendPositionedEntriesNormalizeX
+    bcs.s  SpriteRenderer_AppendPositionedEntriesNormalizeX
     clr.w  SpriteSat_Y-SpriteSat_X(a3)
 SpriteRenderer_AppendPositionedEntriesNormalizeX:
     andi.w  #SpriteSat_CoordinateMask, d5

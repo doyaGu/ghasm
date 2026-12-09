@@ -266,25 +266,25 @@ TilemapDmaQueue_AppendDecimalValue:
     move.b  d4, d2
     move.w  d2, -(a1)
     move.w  d3, d2
-    bne.w  DecimalValue_UseExplicitWidth
+    bne.s  DecimalValue_UseExplicitWidth
     moveq  #DecimalField_DefaultWidth, d3
     move.w  #DecimalField_LastDivisorOffset, d2
     andi.l  #0xFFFF, d1
-    bra.w  DecimalValue_SkipLeadingZero
+    bra.s  DecimalValue_SkipLeadingZero
 DecimalValue_UseExplicitWidth:
     subq.w  #0x1, d2
     asl.w  #0x1, d2
     andi.l  #0xFFFF, d1
-    bra.w  DecimalValue_EmitRemainingDigits
+    bra.s  DecimalValue_EmitRemainingDigits
 DecimalValue_SkipLeadingZero:
     divu.w  DecimalPlaceValues(pc, d2.w), d1
-    bne.w  DecimalValue_EmitDigit
+    bne.s  DecimalValue_EmitDigit
     move.b  #NumberTile_LeadingBlank, d0
     move.w  d0, (a2)+
     swap  d1
     subq.w  #0x2, d2
     bpl.s  DecimalValue_SkipLeadingZero
-    bra.w  DecimalValue_Finish
+    bra.s  DecimalValue_Finish
 DecimalValue_EmitRemainingDigits:
     divu.w  DecimalPlaceValues(pc, d2.w), d1
 DecimalValue_EmitDigit:
@@ -340,25 +340,25 @@ TilemapDmaQueue_AppendHexValue:
     move.b  d4, d2
     move.w  d2, -(a1)
     move.w  d3, d2
-    bne.w  HexValue_UseExplicitWidth
+    bne.s  HexValue_UseExplicitWidth
     moveq  #DecimalField_DefaultWidth, d3
     move.w  #DecimalField_LastDivisorOffset, d2
     andi.l  #0xFFFF, d1
-    bra.w  HexValue_SkipLeadingZero
+    bra.s  HexValue_SkipLeadingZero
 HexValue_UseExplicitWidth:
     subq.w  #0x1, d2
     asl.w  #0x1, d2
     andi.l  #0xFFFF, d1
-    bra.w  HexValue_EmitRemainingDigits
+    bra.s  HexValue_EmitRemainingDigits
 HexValue_SkipLeadingZero:
     divu.w  HexPlaceValues(pc, d2.w), d1
-    bne.w  HexValue_EmitDigit
+    bne.s  HexValue_EmitDigit
     move.b  #NumberTile_LeadingBlank, d0
     move.w  d0, (a2)+
     swap  d1
     subq.w  #0x2, d2
     bpl.s  HexValue_SkipLeadingZero
-    bra.w  HexValue_Finish
+    bra.s  HexValue_Finish
 HexValue_EmitRemainingDigits:
     divu.w  HexPlaceValues(pc, d2.w), d1
 HexValue_EmitDigit:
@@ -407,7 +407,7 @@ VdpDmaQueue_Append4x4Block:
 VdpDmaQueue_Append4x4BlockWithShadow:
     movem.l  d0-d2/a0-a1, -(a7)
     cmpi.w  #GameVram_PlaneB, d1
-    bcc.w  VdpDmaQueue_Append4x4Rows
+    bcc.s  VdpDmaQueue_Append4x4Rows
     move.w  MapCamera_PlaneA_Y.w, d2
     lsl.w  #0x4, d2
     andi.w  #0x1000, d2
@@ -581,10 +581,10 @@ VdpDmaQueue_AppendLengthPrefixedTransfer:
 PaletteLoader_LoadFourLines:
     lea.l  CurrentPaletteBuffer.w, a2
     lea.l  TargetPaletteBuffer.w, a3
-    bsr.w  PaletteLoader_CopyLine
-    bsr.w  PaletteLoader_CopyLine
-    bsr.w  PaletteLoader_CopyLine
-    bsr.w  PaletteLoader_CopyLine
+    bsr.s  PaletteLoader_CopyLine
+    bsr.s  PaletteLoader_CopyLine
+    bsr.s  PaletteLoader_CopyLine
+    bsr.s  PaletteLoader_CopyLine
     rts
 
 /* Private one-line worker; LoadFourLines supplies destination cursors.
@@ -599,7 +599,7 @@ PaletteLoader_LoadFourLines:
  */
 PaletteLoader_CopyLine:
     move.l  (a0)+, d0
-    beq.w  PaletteLoader_SkipEmptyLine
+    beq.s  PaletteLoader_SkipEmptyLine
     movea.l  d0, a1
     move.l  (a1), (a2)+
     move.l  (a1)+, (a3)+

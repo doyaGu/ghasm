@@ -102,10 +102,10 @@
  */
 AnimationRetireWrapper_Update:
     btst  #RecControl_ApplyMotionXBit, recRenderState(a5)
-    beq.w  AnimationRetireWrapper_RetireWhenAnimationInactive
+    beq.s  AnimationRetireWrapper_RetireWhenAnimationInactive
     jsr  ScriptedAppearance_Update.l
     cmpi.w  #RecControl_Retire, recRenderState(a5)
-    bne.w  AnimationRetireWrapper_ReturnAfterAnimationUpdate
+    bne.s  AnimationRetireWrapper_ReturnAfterAnimationUpdate
     move.w  #RecControl_RenderEnabled|RecControl_CameraLinked, recRenderState(a5)
     movea.l  #AnimationRetireWrapper_FrameRecords, a0
     move.w  AnimationRetireWrapper_FrameOffset(a5), d0
@@ -145,36 +145,36 @@ AnimationRetireWrapper_FrameRecords:
  *       CCR is that cull's result, not spawn or defeat status.
  */
 AimedBurstAttacker_Update:
-    bsr.w  AimedBurstAttacker_UpdateLifecycleAndDefeat
+    bsr.s  AimedBurstAttacker_UpdateLifecycleAndDefeat
     bra.w  ArenaBounds_RetireOutside
 AimedBurstAttacker_UpdateLifecycleAndDefeat:
     tst.w  recVitality(a5)
-    bpl.w  AimedBurstAttacker_InitializeAttackLifecycle
+    bpl.s  AimedBurstAttacker_InitializeAttackLifecycle
     move.l  #0x1210, d0 /* 1,210 pts (BCD) */
     jsr  AwardScore.l
     clr.w  AnimationRetireWrapper_FrameOffset(a5)
     bra.w  DefeatTransition_ConvertToAnimationWrapper
 AimedBurstAttacker_InitializeAttackLifecycle:
     tst.w  AimedBurstAttacker_AttackPhase(a5)
-    bne.w  AimedBurstAttacker_UpdateBurstTimers
+    bne.s  AimedBurstAttacker_UpdateBurstTimers
     move.w  #0x220, AimedBurstAttacker_FiringWindow(a5)
     move.w  #0x20, AimedBurstAttacker_AttackTimer(a5)
-    bsr.w  AimedBurstAttacker_LoadBurstCount
+    bsr.s  AimedBurstAttacker_LoadBurstCount
     movea.l  #OrbitingInitializer_Record00, a0
     moveq  #OrbitingInitStage_WithContact, d7
     bra.w  OrbitingInitializer_ApplyAndAdvance
 AimedBurstAttacker_UpdateBurstTimers:
     tst.w  AimedBurstAttacker_FiringWindow(a5)
-    bmi.w  AimedBurstAttacker_AnimateWhileAttacking
+    bmi.s  AimedBurstAttacker_AnimateWhileAttacking
     subq.w  #0x1, AimedBurstAttacker_FiringWindow(a5)
     subq.w  #0x1, AimedBurstAttacker_AttackTimer(a5)
-    bpl.w  AimedBurstAttacker_AnimateWhileAttacking
+    bpl.s  AimedBurstAttacker_AnimateWhileAttacking
     bsr.w  DifficultyProjectile_SpawnAimedShotAtPlayer
     move.w  #0xa, AimedBurstAttacker_AttackTimer(a5)
     subq.w  #0x1, AimedBurstAttacker_BurstAttemptsMinusOne(a5)
-    bpl.w  AimedBurstAttacker_AnimateWhileAttacking
-    bsr.w  AimedBurstAttacker_ReloadAttackTimer
-    bsr.w  AimedBurstAttacker_LoadBurstCount
+    bpl.s  AimedBurstAttacker_AnimateWhileAttacking
+    bsr.s  AimedBurstAttacker_ReloadAttackTimer
+    bsr.s  AimedBurstAttacker_LoadBurstCount
 AimedBurstAttacker_AnimateWhileAttacking:
     bra.w  TwoFrameAnimation_Update
 AimedBurstAttacker_ReloadAttackTimer:
@@ -216,7 +216,7 @@ AimedBurstAttacker_BurstCountByRank:
  *       CCR is the render comparison or child-retire MOVE, not spawn status.
  */
 OrbitingBurstController_Update:
-    bsr.w  OrbitingBurstController_UpdateLifecycleAndDefeat
+    bsr.s  OrbitingBurstController_UpdateLifecycleAndDefeat
     bsr.w  ArenaBounds_RetireOutside
     cmpi.w  #RecControl_Retire, recRenderState(a5)
     bne.w  OrbitingRadialBank_Return
@@ -226,17 +226,17 @@ OrbitingBurstController_HideOrbitingChild:
     rts
 OrbitingBurstController_UpdateLifecycleAndDefeat:
     tst.w  OrbitingParent_LifecyclePhase(a5)
-    beq.w  OrbitingChildController_InitializeShared
+    beq.s  OrbitingChildController_InitializeShared
     tst.w  recVitality(a5)
-    bpl.w  OrbitingBurstController_UpdateAliveOrbitLifecycle
+    bpl.s  OrbitingBurstController_UpdateAliveOrbitLifecycle
     move.l  #0x3090, d0 /* 3,090 pts (BCD) */
     jsr  AwardScore.l
     move.w  #0x6, AnimationRetireWrapper_FrameOffset(a5)
     bsr.w  DefeatTransition_ConvertToAnimationWrapper
-    bra.w  OrbitingBurstController_HideOrbitingChild
+    bra.s  OrbitingBurstController_HideOrbitingChild
 OrbitingBurstController_UpdateAliveOrbitLifecycle:
     tst.w  OrbitingParent_LifecyclePhase(a5)
-    bne.w  OrbitingBurstController_UpdateOrbitAndSpawn
+    bne.s  OrbitingBurstController_UpdateOrbitAndSpawn
 /*
  * @input A5.l selector $0450 or $0484 parent record in its initial phase
  * @effect sets orbit fields, allocates and links its fixed-pool child, then
@@ -294,11 +294,11 @@ OrbitingBurstController_UpdateOrbitAndSpawn:
  * @preserve A5
  */
 OrbitingSatelliteController_Update:
-    bsr.w  OrbitingSatelliteController_HandleDefeatAndDispatch
+    bsr.s  OrbitingSatelliteController_HandleDefeatAndDispatch
     bra.w  ArenaBounds_RetireOutside
 OrbitingSatelliteController_HandleDefeatAndDispatch:
     tst.w  recVitality(a5)
-    bpl.w  OrbitingSatelliteController_DispatchOrbitPhaseWhenAlive
+    bpl.s  OrbitingSatelliteController_DispatchOrbitPhaseWhenAlive
     move.l  #0x2424, d0 /* 2,424 pts (BCD) */
     jsr  AwardScore.l
     move.w  #0xc, AnimationRetireWrapper_FrameOffset(a5)
@@ -324,7 +324,7 @@ OrbitingSatelliteLifecycle_ReturnWhilePhaseTimerActive:
     rts
 OrbitingSatelliteLifecycle_WaitInitialPhaseTimer:
     subq.w  #0x1, OrbitingSatelliteLifecycle_EntryDelay(a5)
-    bpl.w  OrbitingSatelliteLifecycle_ReturnWhilePhaseTimerActive
+    bpl.s  OrbitingSatelliteLifecycle_ReturnWhilePhaseTimerActive
     addq.w  #0x4, OrbitingSatelliteController_OrbitPhase(a5)
     clr.w  OrbitingSatelliteLifecycle_AnimationPhase(a5)
     rts
@@ -333,7 +333,7 @@ OrbitingSatelliteLifecycle_AnimateSatellitePhase:
      * The active timer starts next update, not in this phase-changing call. */
     addq.w  #0x1, OrbitingSatelliteLifecycle_AnimationPhase(a5)
     cmpi.w  #0xc, OrbitingSatelliteLifecycle_AnimationPhase(a5)
-    bmi.w  OrbitingSatelliteLifecycle_ApplyPhaseAnimationRecord
+    bmi.s  OrbitingSatelliteLifecycle_ApplyPhaseAnimationRecord
     addq.w  #0x4, OrbitingSatelliteController_OrbitPhase(a5)
     move.w  #0x100, OrbitingSatelliteLifecycle_AnimationTimer(a5)
 OrbitingSatelliteLifecycle_ApplyPhaseAnimationRecord:
@@ -352,20 +352,20 @@ OrbitingSatelliteLifecycle_EmitChildEffect:
      * attempts; $0508 gets only timer 151. Its initial motion/vertical accel
      * are zero, X acceleration +$6000, startup delay zero. Failure is spent. */
     cmpi.w  #0x80, OrbitingSatelliteLifecycle_AnimationTimer(a5)
-    bmi.w  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
+    bmi.s  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
     cmpi.w  #0x98, OrbitingSatelliteLifecycle_AnimationTimer(a5)
-    bpl.w  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
+    bpl.s  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
     cmpi.w  #ObjectSelector_OrbitingSatelliteController, recType(a5)
-    beq.w  OrbitingSatelliteLifecycle_SpawnDelayedHomingChaserForOrbitingSatellite
+    beq.s  OrbitingSatelliteLifecycle_SpawnDelayedHomingChaserForOrbitingSatellite
     cmpi.w  #0x97, OrbitingSatelliteLifecycle_AnimationTimer(a5)
-    bne.w  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
+    bne.s  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
     moveq  #0, d7
     move.l  d7, d3
     move.l  d7, d4
     move.l  #0x6000, d5
     move.l  d7, d6
     bsr.w  AcceleratingBurstBody_SpawnFromRegisters
-    bra.w  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
+    bra.s  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
 /* Every eighth scene frame: one D400 attempt. Birth seeds selector/integer XY
  * and full X motion +2, retaining phase, fractions and Y motion. No retry or
  * queue write on failure; success queues $CA before the parent's timer tick.
@@ -373,9 +373,9 @@ OrbitingSatelliteLifecycle_EmitChildEffect:
 OrbitingSatelliteLifecycle_SpawnDelayedHomingChaserForOrbitingSatellite:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
+    bne.s  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
     jsr  FindFreeRecord_D400.l
-    bne.w  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
+    bne.s  OrbitingSatelliteLifecycle_AdvanceAnimationTimer
     move.w  #ObjectSelector_DelayedHomingChaser, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -395,7 +395,7 @@ OrbitingSatelliteLifecycle_RepeatOrRetireByDifficulty:
     subq.w  #0x1, OrbitingSatelliteLifecycle_AnimationPhase(a5)
     bpl.w  OrbitingSatelliteLifecycle_ApplyPhaseAnimationRecord
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.w  OrbitingSatelliteLifecycle_RetireAfterLowDifficultySequence
+    bmi.s  OrbitingSatelliteLifecycle_RetireAfterLowDifficultySequence
     move.w  #OrbitingSatelliteLifecycle_Phase_WaitInitialPhaseTimer, OrbitingSatelliteController_OrbitPhase(a5)
     move.w  #RecControl_CameraLinked, recRenderState(a5)
     move.w  #0x100, OrbitingSatelliteLifecycle_EntryDelay(a5)

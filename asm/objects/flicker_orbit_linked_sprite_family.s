@@ -69,7 +69,7 @@
  */
 DirectSpriteFlickerLifetime_Update:
     move.w  DirectSpriteFlickerLifetime_FlickerPhase(a5), d0
-    bne.w  DirectSpriteFlickerLifetime_UpdateFlickerFrame
+    bne.s  DirectSpriteFlickerLifetime_UpdateFlickerFrame
     move.w  #RecControl_RenderMovingCulled, recRenderState(a5)
     move.w  #0x260|VDP_TilePalette2, recTileAttributes(a5)
     move.w  #SingleSprite_Size32x32, recSingleSpriteSizeAndLink(a5)
@@ -80,16 +80,16 @@ DirectSpriteFlickerLifetime_UpdateFlickerFrame:
     move.w  SceneFrameCounter.w, d0
     move.w  DirectSpriteFlickerLifetime_FrameFlickerMask(a5), d1
     and.w  d1, d0
-    beq.w  DirectSpriteFlickerLifetime_ShowAlternateFrame
+    beq.s  DirectSpriteFlickerLifetime_ShowAlternateFrame
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CullOutsideExtendedBounds, recRenderState(a5)
     subq.w  #0x1, DirectSpriteFlickerLifetime_LifetimeTimer(a5)
-    bpl.w  DirectSpriteFlickerLifetime_ReturnWhileAlive
+    bpl.s  DirectSpriteFlickerLifetime_ReturnWhileAlive
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 DirectSpriteFlickerLifetime_ShowAlternateFrame:
     move.w  #RecControl_RenderMovingCulled, recRenderState(a5)
     subq.w  #0x1, DirectSpriteFlickerLifetime_LifetimeTimer(a5)
-    bpl.w  DirectSpriteFlickerLifetime_ReturnWhileAlive
+    bpl.s  DirectSpriteFlickerLifetime_ReturnWhileAlive
     move.w  #RecControl_Retire, recRenderState(a5)
 DirectSpriteFlickerLifetime_ReturnWhileAlive:
     rts
@@ -111,13 +111,13 @@ DualOrbitLinkedRecords_Update:
     move.l  #0x40000, recMotionX(a5)
     addq.w  #0x1, DualOrbitLinkedRecords_LifecyclePhase(a5)
     jsr  FindFreeRecord_C980.l
-    bne.w  DualOrbitLinkedRecords_AllocationFailed
+    bne.s  DualOrbitLinkedRecords_AllocationFailed
     move.l  a0, DualOrbitLinkedRecords_FirstOrbitRecord(a5)
     /* If the first slot is DFA0, this becomes E000. The continuation allocator
      * probes that address before its stop check; no bound repair in shipped code. */
     lea.l  ObjectRecordSize(a0), a0
     jsr  FindFreeRecord_C980_FromA0.l
-    bne.w  DualOrbitLinkedRecords_AllocationFailed
+    bne.s  DualOrbitLinkedRecords_AllocationFailed
     move.l  a0, DualOrbitLinkedRecords_SecondOrbitRecord(a5)
     movea.l  DualOrbitLinkedRecords_FirstOrbitRecord(a5), a1
     move.w  #ObjectSelector_InactiveRecord, recType(a1)
@@ -137,15 +137,15 @@ DualOrbitLinkedRecords_AllocationFailed:
     rts
 DualOrbitLinkedRecords_UpdateLifecycle:
     cmpi.w  #DualOrbitLinkedRecords_Phase_Decelerate, d0
-    beq.w  DualOrbitLinkedRecords_DecelerateAndRetire
+    beq.s  DualOrbitLinkedRecords_DecelerateAndRetire
     cmpi.w  #0x1A0, recScreenX(a5)
-    bmi.w  DualOrbitLinkedRecords_UpdateOrbit
+    bmi.s  DualOrbitLinkedRecords_UpdateOrbit
     addq.w  #0x1, DualOrbitLinkedRecords_LifecyclePhase(a5)
-    bra.w  DualOrbitLinkedRecords_UpdateOrbit
+    bra.s  DualOrbitLinkedRecords_UpdateOrbit
 DualOrbitLinkedRecords_DecelerateAndRetire:
     subi.l  #0x8000, recMotionX(a5)
     cmpi.w  #0x70, recScreenX(a5)
-    bpl.w  DualOrbitLinkedRecords_UpdateOrbit
+    bpl.s  DualOrbitLinkedRecords_UpdateOrbit
     movea.l  DualOrbitLinkedRecords_FirstOrbitRecord(a5), a0
     move.w  #RecControl_Retire, recRenderState(a0)
     movea.l  DualOrbitLinkedRecords_SecondOrbitRecord(a5), a0
@@ -170,9 +170,9 @@ DualOrbitLinkedRecords_UpdateOrbitRecordLoop:
     sub.w  d4, d5
     andi.w  #0x1FE, d5
     cmpi.w  #0x100, d5
-    bpl.w  DualOrbitLinkedRecords_SelectReverseMapping
+    bpl.s  DualOrbitLinkedRecords_SelectReverseMapping
     move.w  DualOrbitChild_BaseTileAttributes(a0), recTileAttributes(a0)
-    bra.w  DualOrbitLinkedRecords_UpdateOrbitRecordPosition
+    bra.s  DualOrbitLinkedRecords_UpdateOrbitRecordPosition
 DualOrbitLinkedRecords_SelectReverseMapping:
     move.w  DualOrbitChild_BaseTileAttributes(a0), d0
     eori.w  #VDP_TileFlipMask, d0
@@ -208,7 +208,7 @@ DualOrbitLinkedRecords_UpdateOrbitRecordPosition:
  */
 AnimatedLinkedBody_Update:
     move.w  AnimatedLinkedBody_LifecyclePhase(a5), d0
-    bne.w  AnimatedLinkedBody_UpdateDescent
+    bne.s  AnimatedLinkedBody_UpdateDescent
     move.w  #RecControl_RenderMovingPackedCulled, recRenderState(a5)
     move.w  #0x200, recTileAttributes(a5)
     move.l  #SharedLinkedOrbitBody_StaticFrame, recMappingFrame(a5)
@@ -220,7 +220,7 @@ AnimatedLinkedBody_Update:
 AnimatedLinkedBody_UpdateDescent:
     addi.l  #0x8000, recMotionY(a5)
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.w  AnimatedLinkedBody_ReturnWhileDescending
+    bmi.s  AnimatedLinkedBody_ReturnWhileDescending
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a5)
@@ -242,7 +242,7 @@ AnimatedLinkedBody_ReturnWhileDescending:
  */
 AttributeVariantSprite_Update:
     move.w  AttributeVariantSprite_LifecyclePhase(a5), d0
-    bne.w  AttributeVariantSprite_CheckHorizontalBounds
+    bne.s  AttributeVariantSprite_CheckHorizontalBounds
     addq.w  #0x1, AttributeVariantSprite_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingCulled, recRenderState(a5)
     movea.l  #AttributeVariantSprite_TileAttributeTable, a0
@@ -261,13 +261,13 @@ AttributeVariantSprite_TileAttributeTable:
 
 AttributeVariantSprite_CheckHorizontalBounds:
     move.w  AttributeVariantSprite_MotionXInteger(a5), d0
-    bpl.w  AttributeVariantSprite_CheckRightBound
+    bpl.s  AttributeVariantSprite_CheckRightBound
     cmpi.w  #0xC0, recScreenX(a5)
-    bmi.w  AttributeVariantSprite_RetireOutsideBounds
+    bmi.s  AttributeVariantSprite_RetireOutsideBounds
     rts
 AttributeVariantSprite_CheckRightBound:
     cmpi.w  #0x180, recScreenX(a5)
-    bpl.w  AttributeVariantSprite_RetireOutsideBounds
+    bpl.s  AttributeVariantSprite_RetireOutsideBounds
     rts
 AttributeVariantSprite_RetireOutsideBounds:
     move.w  #RecControl_Retire, recRenderState(a5)

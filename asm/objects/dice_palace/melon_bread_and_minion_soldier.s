@@ -97,23 +97,23 @@
  */
 MelonBread_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  MelonBread_Update_ProcessActivePlayer
+    beq.s  MelonBread_Update_ProcessActivePlayer
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  MelonBread_Update_CheckPlayerOneMask
+    beq.s  MelonBread_Update_CheckPlayerOneMask
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  MelonBread_Update_ReturnToBoard
+    bne.s  MelonBread_Update_ReturnToBoard
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  MelonBread_Update_ProcessActivePlayer
-    bra.w  MelonBread_Update_ReturnToBoard
+    bne.s  MelonBread_Update_ProcessActivePlayer
+    bra.s  MelonBread_Update_ReturnToBoard
 MelonBread_Update_CheckPlayerOneMask:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  MelonBread_Update_ProcessActivePlayer
+    bne.s  MelonBread_Update_ProcessActivePlayer
 MelonBread_Update_ReturnToBoard:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 MelonBread_Update_ProcessActivePlayer:
     move.w  recVitality(a5), d0
-    bpl.w  MelonBread_Update_RefreshPalette
+    bpl.s  MelonBread_Update_RefreshPalette
     move.w  #0x0, recVitality(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #MelonBreadPhase_Defeat, melonBreadState(a5)
@@ -127,14 +127,14 @@ MelonBread_Update_ProcessActivePlayer:
     jsr  AwardScore.l
 MelonBread_Update_RefreshPalette:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  MelonBread_Update_UseNormalPalette
+    beq.s  MelonBread_Update_UseNormalPalette
     move.w  #0xeee, MelonBread_CurrentColor12.w
     move.w  #0xeee, MelonBread_TargetColor12.w
     move.w  #0xccc, MelonBread_CurrentColor13.w
     move.w  #0xccc, MelonBread_TargetColor13.w
     move.w  #0xaaa, MelonBread_CurrentColor14.w
     move.w  #0xaaa, MelonBread_TargetColor14.w
-    bra.w  MelonBread_Update_DispatchLifecyclePhase
+    bra.s  MelonBread_Update_DispatchLifecyclePhase
 MelonBread_Update_UseNormalPalette:
     move.w  #0x46e, MelonBread_CurrentColor12.w
     move.w  #0x46e, MelonBread_TargetColor12.w
@@ -183,11 +183,11 @@ MelonBread_Initialize:
     rts
 MelonBread_RiseAndOrbit:
     cmpi.w  #0x68, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_RiseAndOrbit_RetractTrailingBodies
+    bpl.s  MelonBread_RiseAndOrbit_RetractTrailingBodies
     bset  #MelonBreadTrailingPair_RetractBit, melonBreadTrailingBodyFlags(a5)
 MelonBread_RiseAndOrbit_RetractTrailingBodies:
     subq.w  #0x1, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_RiseAndOrbit_UpdateFormation
+    bpl.s  MelonBread_RiseAndOrbit_UpdateFormation
     addq.w  #RecordHandlerEntrySize, melonBreadState(a5)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
@@ -204,19 +204,19 @@ MelonBread_RiseAndOrbit_UpdateFormation:
     bra.w  MelonBread_PlaceBodiesInFormation
 MelonBread_DescendAndTrackPlayer:
     cmpi.w  #0x80, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_Descend_CheckTrailingBodyWindow
+    bpl.s  MelonBread_Descend_CheckTrailingBodyWindow
     cmpi.w  #0x48, melonBreadPhaseTimer(a5)
-    bmi.w  MelonBread_Descend_ReleaseTrailingBodies
+    bmi.s  MelonBread_Descend_ReleaseTrailingBodies
     bset  #MelonBreadTrailingPair_RetractBit, melonBreadTrailingBodyFlags(a5)
-    bra.w  MelonBread_Descend_AdvancePhaseTimer
+    bra.s  MelonBread_Descend_AdvancePhaseTimer
 MelonBread_Descend_CheckTrailingBodyWindow:
     cmpi.w  #0x160, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_Descend_AdvancePhaseTimer
+    bpl.s  MelonBread_Descend_AdvancePhaseTimer
 MelonBread_Descend_ReleaseTrailingBodies:
     bclr  #MelonBreadTrailingPair_RetractBit, melonBreadTrailingBodyFlags(a5)
 MelonBread_Descend_AdvancePhaseTimer:
     subq.w  #0x1, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_Descend_UpdateFormation
+    bpl.s  MelonBread_Descend_UpdateFormation
     addq.w  #RecordHandlerEntrySize, melonBreadState(a5)
     move.w  #MelonBreadHeadPhase_LowerFromApex, melonBreadHeadAngleState(a5)
     move.w  #MelonBreadSweepPhase_ReturnToCenter, melonBreadSweepState(a5)
@@ -228,7 +228,7 @@ MelonBread_Descend_UpdateFormation:
 MelonBread_RiseToApex:
     subq.w  #0x2, recScreenY(a5)
     cmpi.w  #0xe8, recScreenY(a5)
-    bpl.w  MelonBread_RiseToApex_UpdateFormation
+    bpl.s  MelonBread_RiseToApex_UpdateFormation
     addq.w  #RecordHandlerEntrySize, melonBreadState(a5)
     move.w  #0x20, melonBreadPhaseTimer(a5)
     move.l  #0x0, recMotionY(a5)
@@ -238,7 +238,7 @@ MelonBread_RiseToApex_UpdateFormation:
     bra.w  MelonBread_PlaceBodiesInFormation
 MelonBread_HoldAtApex:
     subq.w  #0x1, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_HoldAtApex_UpdateFormation
+    bpl.s  MelonBread_HoldAtApex_UpdateFormation
     addq.w  #RecordHandlerEntrySize, melonBreadState(a5)
     move.w  #0x30, melonBreadPhaseTimer(a5)
     move.w  #MelonBreadHeadPhase_RaiseToApex, melonBreadHeadAngleState(a5)
@@ -250,11 +250,11 @@ MelonBread_HoldAtApex_UpdateFormation:
 MelonBread_SpawnPatrolAndLoop:
     /* Timer equality permits one attempt in this phase; failure is not retried. */
     cmpi.w  #MelonBread_PatrolSpawnTimerValue, melonBreadPhaseTimer(a5)
-    bne.w  MelonBread_SpawnPatrol_AdvanceTimer
+    bne.s  MelonBread_SpawnPatrol_AdvanceTimer
     bsr.w  MelonBread_SpawnPatrolChild
 MelonBread_SpawnPatrol_AdvanceTimer:
     subq.w  #0x1, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_SpawnPatrol_UpdateFormation
+    bpl.s  MelonBread_SpawnPatrol_UpdateFormation
     move.w  #MelonBreadPhase_RiseAndOrbit, melonBreadState(a5)
     move.w  RandomState.w, d0
     andi.w  #0x3f, d0
@@ -272,7 +272,7 @@ MelonBread_DefeatSequence:
     /* The defeat call itself decrements seed $100. Return is call 257 including
        that first call, with 256 formation/effect updates on the normal path. */
     subq.w  #0x1, melonBreadPhaseTimer(a5)
-    bpl.w  MelonBread_DefeatSequence_UpdateFormation
+    bpl.s  MelonBread_DefeatSequence_UpdateFormation
     jsr  DicePalaceEncounter_ReturnToBoard.l
     rts
 MelonBread_DefeatSequence_UpdateFormation:
@@ -407,28 +407,28 @@ MelonBread_PlaceBodiesInFormation_Loop:
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, MelonBread_PlaceBodiesInFormation_Loop
     btst  #MelonBreadTrailingPair_RetractBit, melonBreadTrailingBodyFlags(a5)
-    bne.w  MelonBread_PlaceBodies_ReturnTrailingAnglesToOrigin
+    bne.s  MelonBread_PlaceBodies_ReturnTrailingAnglesToOrigin
     move.w  melonBreadTrailingAngleA(a5), d1
     move.w  melonBreadFormationAngleA(a5), d0
     sub.w  melonBreadTrailingAngleA(a5), d0
-    bsr.w  MelonBread_StepAngleTowardTarget
+    bsr.s  MelonBread_StepAngleTowardTarget
     move.w  d1, melonBreadTrailingAngleA(a5)
     move.w  melonBreadTrailingAngleB(a5), d1
     move.w  melonBreadFormationAngleB(a5), d0
     sub.w  melonBreadTrailingAngleB(a5), d0
-    bsr.w  MelonBread_StepAngleTowardTarget
+    bsr.s  MelonBread_StepAngleTowardTarget
     move.w  d1, melonBreadTrailingAngleB(a5)
-    bra.w  MelonBread_PlaceBodies_ProjectTrailingBodies
+    bra.s  MelonBread_PlaceBodies_ProjectTrailingBodies
 MelonBread_PlaceBodies_ReturnTrailingAnglesToOrigin:
     move.w  melonBreadTrailingAngleA(a5), d1
     moveq  #0, d0
     sub.w  melonBreadTrailingAngleA(a5), d0
-    bsr.w  MelonBread_StepAngleTowardTarget
+    bsr.s  MelonBread_StepAngleTowardTarget
     move.w  d1, melonBreadTrailingAngleA(a5)
     move.w  melonBreadTrailingAngleB(a5), d1
     moveq  #0, d0
     sub.w  melonBreadTrailingAngleB(a5), d0
-    bsr.w  MelonBread_StepAngleTowardTarget
+    bsr.s  MelonBread_StepAngleTowardTarget
     move.w  d1, melonBreadTrailingAngleB(a5)
 MelonBread_PlaceBodies_ProjectTrailingBodies:
     move.w  melonBreadTrailingAngleA(a5), d0
@@ -461,20 +461,20 @@ MelonBread_PlaceBodies_ProjectTrailingBodies:
  * SP balanced; CCR depends on hold/step path, X changes only on an angle step.
  */
 MelonBread_StepAngleTowardTarget:
-    bmi.w  MelonBread_StepAngle_CheckNegativeDelta
+    bmi.s  MelonBread_StepAngle_CheckNegativeDelta
     cmpi.w  #MelonBreadAngle_TrailingStep, d0
-    bmi.w  MelonBread_StepAngle_HoldAtTarget
+    bmi.s  MelonBread_StepAngle_HoldAtTarget
     cmpi.w  #MelonBreadAngle_HalfCycleBytes, d0
-    bpl.w  MelonBread_StepAngle_StepNegative
+    bpl.s  MelonBread_StepAngle_StepNegative
 MelonBread_StepAngle_StepPositive:
     addq.w  #MelonBreadAngle_TrailingStep, d1
     andi.w  #MelonBreadAngle_CycleByteMask, d1
     rts
 MelonBread_StepAngle_CheckNegativeDelta:
     cmpi.w  #-MelonBreadAngle_TrailingStep, d0
-    bpl.w  MelonBread_StepAngle_HoldAtTarget
+    bpl.s  MelonBread_StepAngle_HoldAtTarget
     cmpi.w  #-MelonBreadAngle_HalfCycleBytes, d0
-    bmi.w  MelonBread_StepAngle_StepPositive
+    bmi.s  MelonBread_StepAngle_StepPositive
 MelonBread_StepAngle_StepNegative:
     subq.w  #MelonBreadAngle_TrailingStep, d1
     andi.w  #MelonBreadAngle_CycleByteMask, d1
@@ -497,7 +497,7 @@ MelonBread_VerticalDriftPhaseTable:
 MelonBread_VerticalDrift_RiseUntilThreshold:
     move.l  #-0x2000, recMotionY(a5)
     cmpi.w  #0xe0, recScreenY(a5)
-    bpl.w  MelonBread_VerticalDrift_RiseReachedThreshold
+    bpl.s  MelonBread_VerticalDrift_RiseReachedThreshold
     andi.w  #MelonBreadDriftKeepUpperBits, melonBreadVerticalDriftControl(a5)
     ori.w  #MelonBreadDriftPhase_Descend, melonBreadVerticalDriftControl(a5)
 MelonBread_VerticalDrift_RiseReachedThreshold:
@@ -505,21 +505,21 @@ MelonBread_VerticalDrift_RiseReachedThreshold:
 MelonBread_VerticalDrift_DescendUntilThreshold:
     move.l  #0x2000, recMotionY(a5)
     cmpi.w  #0xf4, recScreenY(a5)
-    bmi.w  MelonBread_VerticalDrift_DescendReachedThreshold
+    bmi.s  MelonBread_VerticalDrift_DescendReachedThreshold
     andi.w  #MelonBreadDriftKeepUpperBits, melonBreadVerticalDriftControl(a5)
 MelonBread_VerticalDrift_DescendReachedThreshold:
     rts
 MelonBread_VerticalDrift_RiseAndBrake:
     move.l  #-0x8000, recMotionY(a5)
     cmpi.w  #0xe0, recScreenY(a5)
-    bpl.w  MelonBread_VerticalDrift_RiseReachedBrakePoint
+    bpl.s  MelonBread_VerticalDrift_RiseReachedBrakePoint
     move.l  #0x0, recMotionY(a5)
 MelonBread_VerticalDrift_RiseReachedBrakePoint:
     rts
 MelonBread_VerticalDrift_DescendAndBrake:
     move.l  #MelonBreadPatrol_Gravity, recMotionY(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MelonBread_VerticalDrift_DescendReachedBrakePoint
+    bmi.s  MelonBread_VerticalDrift_DescendReachedBrakePoint
     move.l  #0x0, recMotionY(a5)
 MelonBread_VerticalDrift_DescendReachedBrakePoint:
     rts
@@ -538,13 +538,13 @@ MelonBread_Sweep_TrackCenterAndWander:
        these channels are not screen-X/screen-Y directions. */
     bsr.w  MelonBread_DriftTowardMiddle
     tst.w  melonBreadSweepWanderCounterA(a5)
-    bmi.w  MelonBread_Sweep_WanderPositiveA
+    bmi.s  MelonBread_Sweep_WanderPositiveA
     subq.w  #0x1, melonBreadSweepWanderCounterA(a5)
-    bmi.w  MelonBread_Sweep_RandomizeNegativeA
+    bmi.s  MelonBread_Sweep_RandomizeNegativeA
     cmpi.w  #0x100, melonBreadFormationAngleA(a5)
-    bmi.w  MelonBread_Sweep_ApplyNegativeAStep
+    bmi.s  MelonBread_Sweep_ApplyNegativeAStep
     cmpi.w  #0x1e0, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_ApplyNegativeAStep
+    bpl.s  MelonBread_Sweep_ApplyNegativeAStep
 MelonBread_Sweep_RandomizeNegativeA:
     move.w  RandomState.w, d0
     andi.w  #0xf, d0
@@ -552,14 +552,14 @@ MelonBread_Sweep_RandomizeNegativeA:
     move.w  d0, melonBreadSweepWanderCounterA(a5)
 MelonBread_Sweep_ApplyNegativeAStep:
     subq.w  #0x2, melonBreadFormationAngleA(a5)
-    bra.w  MelonBread_Sweep_BeginWanderB
+    bra.s  MelonBread_Sweep_BeginWanderB
 MelonBread_Sweep_WanderPositiveA:
     addq.w  #0x1, melonBreadSweepWanderCounterA(a5)
-    bpl.w  MelonBread_Sweep_RandomizePositiveA
+    bpl.s  MelonBread_Sweep_RandomizePositiveA
     cmpi.w  #0x100, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_ApplyPositiveAStep
+    bpl.s  MelonBread_Sweep_ApplyPositiveAStep
     cmpi.w  #0x20, melonBreadFormationAngleA(a5)
-    bmi.w  MelonBread_Sweep_ApplyPositiveAStep
+    bmi.s  MelonBread_Sweep_ApplyPositiveAStep
 MelonBread_Sweep_RandomizePositiveA:
     move.w  RandomState.w, d0
     andi.w  #0xf, d0
@@ -569,13 +569,13 @@ MelonBread_Sweep_ApplyPositiveAStep:
     addq.w  #0x2, melonBreadFormationAngleA(a5)
 MelonBread_Sweep_BeginWanderB:
     tst.w  melonBreadSweepWanderCounterB(a5)
-    bmi.w  MelonBread_Sweep_WanderPositiveB
+    bmi.s  MelonBread_Sweep_WanderPositiveB
     subq.w  #0x1, melonBreadSweepWanderCounterB(a5)
-    bmi.w  MelonBread_Sweep_RandomizeNegativeB
+    bmi.s  MelonBread_Sweep_RandomizeNegativeB
     cmpi.w  #0x100, melonBreadFormationAngleB(a5)
-    bmi.w  MelonBread_Sweep_ApplyNegativeBStep
+    bmi.s  MelonBread_Sweep_ApplyNegativeBStep
     cmpi.w  #0x1b8, melonBreadFormationAngleB(a5)
-    bpl.w  MelonBread_Sweep_ApplyNegativeBStep
+    bpl.s  MelonBread_Sweep_ApplyNegativeBStep
 MelonBread_Sweep_RandomizeNegativeB:
     move.w  RandomState.w, d0
     andi.w  #0x1f, d0
@@ -583,14 +583,14 @@ MelonBread_Sweep_RandomizeNegativeB:
     move.w  d0, melonBreadSweepWanderCounterB(a5)
 MelonBread_Sweep_ApplyNegativeBStep:
     subq.w  #0x4, melonBreadFormationAngleB(a5)
-    bra.w  MelonBread_Sweep_NormalizeAngles
+    bra.s  MelonBread_Sweep_NormalizeAngles
 MelonBread_Sweep_WanderPositiveB:
     addq.w  #0x1, melonBreadSweepWanderCounterB(a5)
-    bpl.w  MelonBread_Sweep_RandomizePositiveB
+    bpl.s  MelonBread_Sweep_RandomizePositiveB
     cmpi.w  #0x100, melonBreadFormationAngleB(a5)
-    bpl.w  MelonBread_Sweep_ApplyPositiveBStep
+    bpl.s  MelonBread_Sweep_ApplyPositiveBStep
     cmpi.w  #0x48, melonBreadFormationAngleB(a5)
-    bmi.w  MelonBread_Sweep_ApplyPositiveBStep
+    bmi.s  MelonBread_Sweep_ApplyPositiveBStep
 MelonBread_Sweep_RandomizePositiveB:
     move.w  RandomState.w, d0
     andi.w  #0x1f, d0
@@ -604,21 +604,21 @@ MelonBread_Sweep_NormalizeAngles:
     rts
 MelonBread_Sweep_TrackPlayer:
     tst.w  melonBreadSweepTrackingDirection(a5)
-    bmi.w  MelonBread_Sweep_TrackPlayer_PositiveA
+    bmi.s  MelonBread_Sweep_TrackPlayer_PositiveA
     cmpi.w  #0x160, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_TrackPlayer_ForceNegativeA
+    bpl.s  MelonBread_Sweep_TrackPlayer_ForceNegativeA
     cmpi.w  #0x50, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_TrackPlayer_StepNegativeA
+    bpl.s  MelonBread_Sweep_TrackPlayer_StepNegativeA
 MelonBread_Sweep_TrackPlayer_ForceNegativeA:
     move.w  #0xffff, melonBreadSweepTrackingDirection(a5)
 MelonBread_Sweep_TrackPlayer_StepNegativeA:
     subq.w  #0x4, melonBreadFormationAngleA(a5)
-    bra.w  MelonBread_Sweep_TrackPlayer_NormalizeAngleA
+    bra.s  MelonBread_Sweep_TrackPlayer_NormalizeAngleA
 MelonBread_Sweep_TrackPlayer_PositiveA:
     cmpi.w  #0x160, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_TrackPlayer_StepPositiveA
+    bpl.s  MelonBread_Sweep_TrackPlayer_StepPositiveA
     cmpi.w  #0x60, melonBreadFormationAngleA(a5)
-    bmi.w  MelonBread_Sweep_TrackPlayer_StepPositiveA
+    bmi.s  MelonBread_Sweep_TrackPlayer_StepPositiveA
     move.w  #0x0, melonBreadSweepTrackingDirection(a5)
 MelonBread_Sweep_TrackPlayer_StepPositiveA:
     addq.w  #0x4, melonBreadFormationAngleA(a5)
@@ -627,29 +627,29 @@ MelonBread_Sweep_TrackPlayer_NormalizeAngleA:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  recScreenX(a0), d0
     cmp.w  MelonBread_LeadingBodyX.w, d0
-    bpl.w  MelonBread_Sweep_TrackPlayer_PlayerRight
+    bpl.s  MelonBread_Sweep_TrackPlayer_PlayerRight
     move.l  #-0xe000, recMotionX(a5)
     cmpi.w  #0xe0, recScreenX(a5)
-    bpl.w  MelonBread_Sweep_TrackPlayer_StopAtLeftEdge
+    bpl.s  MelonBread_Sweep_TrackPlayer_StopAtLeftEdge
     move.l  #0x0, recMotionX(a5)
 MelonBread_Sweep_TrackPlayer_StopAtLeftEdge:
     cmpi.w  #0x1c8, melonBreadFormationAngleB(a5)
-    bpl.w  MelonBread_Sweep_TrackPlayer_StepNegativeB
+    bpl.s  MelonBread_Sweep_TrackPlayer_StepNegativeB
     cmpi.w  #0x100, melonBreadFormationAngleB(a5)
-    bpl.w  MelonBread_Sweep_TrackPlayer_StepPositiveB
+    bpl.s  MelonBread_Sweep_TrackPlayer_StepPositiveB
 MelonBread_Sweep_TrackPlayer_StepNegativeB:
     subq.w  #0x2, melonBreadFormationAngleB(a5)
-    bra.w  MelonBread_Sweep_TrackPlayer_NormalizeAngles
+    bra.s  MelonBread_Sweep_TrackPlayer_NormalizeAngles
 MelonBread_Sweep_TrackPlayer_PlayerRight:
     move.l  #0xe000, recMotionX(a5)
     cmpi.w  #0x160, recScreenX(a5)
-    bmi.w  MelonBread_Sweep_TrackPlayer_StopAtRightEdge
+    bmi.s  MelonBread_Sweep_TrackPlayer_StopAtRightEdge
     move.l  #0x0, recMotionX(a5)
 MelonBread_Sweep_TrackPlayer_StopAtRightEdge:
     cmpi.w  #0x38, melonBreadFormationAngleB(a5)
-    bmi.w  MelonBread_Sweep_TrackPlayer_StepPositiveB
+    bmi.s  MelonBread_Sweep_TrackPlayer_StepPositiveB
     cmpi.w  #0x100, melonBreadFormationAngleB(a5)
-    bmi.w  MelonBread_Sweep_TrackPlayer_StepNegativeB
+    bmi.s  MelonBread_Sweep_TrackPlayer_StepNegativeB
 MelonBread_Sweep_TrackPlayer_StepPositiveB:
     addq.w  #0x2, melonBreadFormationAngleB(a5)
 MelonBread_Sweep_TrackPlayer_NormalizeAngles:
@@ -658,15 +658,15 @@ MelonBread_Sweep_TrackPlayer_NormalizeAngles:
 MelonBread_Sweep_ReturnAngleToCenter:
     move.l  #0x0, recMotionX(a5)
     cmpi.w  #0x100, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_ReturnCenter_IncreaseAngle
+    bpl.s  MelonBread_Sweep_ReturnCenter_IncreaseAngle
     cmpi.w  #0x8, melonBreadFormationAngleA(a5)
-    bmi.w  MelonBread_Sweep_ReturnCenter_ClampToCenter
+    bmi.s  MelonBread_Sweep_ReturnCenter_ClampToCenter
     subq.w  #0x8, melonBreadFormationAngleA(a5)
     andi.w  #MelonBreadAngle_CycleByteMask, melonBreadFormationAngleA(a5)
     rts
 MelonBread_Sweep_ReturnCenter_IncreaseAngle:
     cmpi.w  #0x1f8, melonBreadFormationAngleA(a5)
-    bpl.w  MelonBread_Sweep_ReturnCenter_ClampToCenter
+    bpl.s  MelonBread_Sweep_ReturnCenter_ClampToCenter
     addq.w  #0x8, melonBreadFormationAngleA(a5)
     andi.w  #MelonBreadAngle_CycleByteMask, melonBreadFormationAngleA(a5)
     rts
@@ -675,7 +675,7 @@ MelonBread_Sweep_ReturnCenter_ClampToCenter:
     rts
 MelonBread_DriftTowardMiddle:
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  MelonBread_DriftTowardMiddle_MoveLeft
+    bpl.s  MelonBread_DriftTowardMiddle_MoveLeft
     move.l  #0x8000, recMotionX(a5)
     rts
 MelonBread_DriftTowardMiddle_MoveLeft:
@@ -691,7 +691,7 @@ MelonBread_DriftTowardMiddle_MoveLeft:
  * SP balanced, CCR internal; no allocation, queue, random-state or port write.
  */
 MelonBread_PropagateSegmentAngles:
-    bsr.w  MelonBread_DispatchHeadAnglePhase
+    bsr.s  MelonBread_DispatchHeadAnglePhase
     move.w  MelonBread_HeadSegmentAngle.w, d0
     move.w  d0, MelonBread_FollowerAngles.w
     move.w  d0, MelonBread_FollowerAngles+1*ObjectRecordSize.w
@@ -729,20 +729,20 @@ MelonBread_HeadAnglePhaseTable:
 MelonBread_HeadAngle_RaiseToUpperArc:
     addq.w  #0x2, MelonBread_HeadSegmentAngle.w
     cmpi.w  #0x50, MelonBread_HeadSegmentAngle.w
-    bmi.w  MelonBread_HeadAngle_RaiseToUpperArc_Continue
+    bmi.s  MelonBread_HeadAngle_RaiseToUpperArc_Continue
     addq.w  #RecordHandlerEntrySize, melonBreadHeadAngleState(a5)
 MelonBread_HeadAngle_RaiseToUpperArc_Continue:
     rts
 MelonBread_HeadAngle_LowerToLowerArc:
     subq.w  #0x4, MelonBread_HeadSegmentAngle.w
     cmpi.w  #0x40, MelonBread_HeadSegmentAngle.w
-    bpl.w  MelonBread_HeadAngle_LowerToLowerArc_Continue
+    bpl.s  MelonBread_HeadAngle_LowerToLowerArc_Continue
     subq.w  #RecordHandlerEntrySize, melonBreadHeadAngleState(a5)
 MelonBread_HeadAngle_LowerToLowerArc_Continue:
     rts
 MelonBread_HeadAngle_RaiseToApex:
     cmpi.w  #0x68, MelonBread_HeadSegmentAngle.w
-    bpl.w  MelonBread_HeadAngle_RaiseToApex_Hold
+    bpl.s  MelonBread_HeadAngle_RaiseToApex_Hold
     addq.w  #0x6, MelonBread_HeadSegmentAngle.w
     rts
 MelonBread_HeadAngle_RaiseToApex_Hold:
@@ -750,7 +750,7 @@ MelonBread_HeadAngle_RaiseToApex_Hold:
     rts
 MelonBread_HeadAngle_LowerFromApex:
     cmpi.w  #0x44, MelonBread_HeadSegmentAngle.w
-    bmi.w  MelonBread_HeadAngle_LowerFromApex_Hold
+    bmi.s  MelonBread_HeadAngle_LowerFromApex_Hold
     subq.w  #0x6, MelonBread_HeadSegmentAngle.w
     rts
 MelonBread_HeadAngle_LowerFromApex_Hold:
@@ -759,11 +759,11 @@ MelonBread_HeadAngle_LowerFromApex_Hold:
 MelonBread_HeadAngle_RaiseAndAdvance:
     addq.w  #0x4, MelonBread_HeadSegmentAngle.w
     cmpi.w  #0x80, MelonBread_HeadSegmentAngle.w
-    bpl.w  MelonBread_HeadAngle_RaiseAndAdvance_AdvancePhase
+    bpl.s  MelonBread_HeadAngle_RaiseAndAdvance_AdvancePhase
     cmpi.w  #0x70, MelonBread_HeadSegmentAngle.w
-    bmi.w  MelonBread_HeadAngle_RaiseAndAdvance_Continue
+    bmi.s  MelonBread_HeadAngle_RaiseAndAdvance_Continue
     btst  #0x0, RandomState_Byte1.w
-    bne.w  MelonBread_HeadAngle_RaiseAndAdvance_Continue
+    bne.s  MelonBread_HeadAngle_RaiseAndAdvance_Continue
 MelonBread_HeadAngle_RaiseAndAdvance_AdvancePhase:
     addq.w  #RecordHandlerEntrySize, melonBreadHeadAngleState(a5)
 MelonBread_HeadAngle_RaiseAndAdvance_Continue:
@@ -771,10 +771,10 @@ MelonBread_HeadAngle_RaiseAndAdvance_Continue:
 MelonBread_HeadAngle_LowerAndChoose:
     subq.w  #0x8, MelonBread_HeadSegmentAngle.w
     cmpi.w  #0x40, MelonBread_HeadSegmentAngle.w
-    bpl.w  MelonBread_HeadAngle_LowerAndChoose_Continue
+    bpl.s  MelonBread_HeadAngle_LowerAndChoose_Continue
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
-    bne.w  MelonBread_HeadAngle_LowerAndChoose_RetryLowerArc
+    bne.s  MelonBread_HeadAngle_LowerAndChoose_RetryLowerArc
     addq.w  #RecordHandlerEntrySize, melonBreadHeadAngleState(a5)
     move.w  #0x38, melonBreadHeadAngleHoldTimer(a5)
     rts
@@ -784,7 +784,7 @@ MelonBread_HeadAngle_LowerAndChoose_Continue:
     rts
 MelonBread_HeadAngle_HoldBeforeRaising:
     subq.w  #0x1, melonBreadHeadAngleHoldTimer(a5)
-    bpl.w  MelonBread_HeadAngle_HoldBeforeRaising_Continue
+    bpl.s  MelonBread_HeadAngle_HoldBeforeRaising_Continue
     move.w  #MelonBreadHeadPhase_RaiseAndAdvance, melonBreadHeadAngleState(a5)
 MelonBread_HeadAngle_HoldBeforeRaising_Continue:
     rts
@@ -803,14 +803,14 @@ MelonBread_HeadAngle_HoldBeforeRaising_Continue:
 MelonBread_SpawnDefeatSmokeEmitter:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  MelonBread_SpawnDefeatSmokeEmitter_CheckFrameParity
+    bne.s  MelonBread_SpawnDefeatSmokeEmitter_CheckFrameParity
     move.b  #0xac, d0
     jsr  SoundCommandQueue_Enqueue.l
 MelonBread_SpawnDefeatSmokeEmitter_CheckFrameParity:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  MelonBread_SpawnDefeatSmokeEmitter_Return
+    bne.s  MelonBread_SpawnDefeatSmokeEmitter_Return
     jsr  FindFreeRecord_D400.l
-    bne.w  MelonBread_SpawnDefeatSmokeEmitter_Return
+    bne.s  MelonBread_SpawnDefeatSmokeEmitter_Return
     move.w  #ObjectSelector_AirborneSmokeEmitter, recType(a0)
     move.w  MelonBread_DefeatSmokeOriginY.w, recScreenY(a0)
     addi.w  #0x4, recScreenY(a0)
@@ -832,12 +832,12 @@ MelonBread_SpawnDefeatSmokeEmitter_Return:
  */
 MelonBread_SpawnPatrolChild:
     jsr  FindFreeRecord_D400.l
-    bne.w  MelonBread_SpawnPatrolChild_Return
+    bne.s  MelonBread_SpawnPatrolChild_Return
     move.w  #ObjectSelector_MelonBreadPatrolChild, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     cmpi.w  #0x100, melonBreadFormationAngleB(a5)
-    bpl.w  MelonBread_SpawnPatrolChild_SetLeftwardMotion
+    bpl.s  MelonBread_SpawnPatrolChild_SetLeftwardMotion
     move.l  #0x8000, recMotionX(a0)
     rts
 MelonBread_SpawnPatrolChild_SetLeftwardMotion:
@@ -860,7 +860,7 @@ MelonBread_SpawnPatrolChild_Return:
  */
 MelonBreadPatrolChild_Update:
     tst.w  melonBreadPatrolChildState(a5)
-    bne.w  MelonBreadPatrolChild_UpdateActive
+    bne.s  MelonBreadPatrolChild_UpdateActive
     addq.w  #0x4, melonBreadPatrolChildState(a5)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
@@ -870,23 +870,23 @@ MelonBreadPatrolChild_Update:
     move.w  #MelonBreadPatrol_Damage, recDamage(a5)
     move.w  #MelonBreadPatrol_BounceBudgetSeed, melonBreadPatrolChildBounceBudget(a5)
 MelonBreadPatrolChild_UpdateActive:
-    bsr.w  MelonBreadPatrolChild_TurnAtScreenEdge
+    bsr.s  MelonBreadPatrolChild_TurnAtScreenEdge
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  MelonBreadPatrolChild_ConvertToGenericEffect
+    bne.s  MelonBreadPatrolChild_ConvertToGenericEffect
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  MelonBreadPatrolChild_SetAlternateTileAttributes
+    bne.s  MelonBreadPatrolChild_SetAlternateTileAttributes
     move.w  #MelonBreadPatrol_Tile, recTileAttributes(a5)
-    bra.w  MelonBreadPatrolChild_ApplyGravity
+    bra.s  MelonBreadPatrolChild_ApplyGravity
 MelonBreadPatrolChild_SetAlternateTileAttributes:
     move.w  #MelonBreadPatrol_AlternateTile, recTileAttributes(a5)
 MelonBreadPatrolChild_ApplyGravity:
     addi.l  #MelonBreadPatrol_Gravity, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.w  MelonBreadPatrolChild_ContinueAirborne
+    bne.s  MelonBreadPatrolChild_ContinueAirborne
     cmpi.w  #MelonBreadPatrol_FloorY, recScreenY(a5)
-    bmi.w  MelonBreadPatrolChild_ContinueAirborne
+    bmi.s  MelonBreadPatrolChild_ContinueAirborne
     subq.w  #0x1, melonBreadPatrolChildBounceBudget(a5)
-    bmi.w  MelonBreadPatrolChild_ConvertToGenericEffect
+    bmi.s  MelonBreadPatrolChild_ConvertToGenericEffect
     move.l  #MelonBreadPatrol_BounceMotionY, recMotionY(a5)
     move.b  #Dpcm_Bounce, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -909,13 +909,13 @@ MelonBreadPatrolChild_ConvertToGenericEffect:
  */
 MelonBreadPatrolChild_TurnAtScreenEdge:
     btst  #0x7, recMotionX(a5)
-    bne.w  MelonBreadPatrolChild_CheckLeftBoundary
+    bne.s  MelonBreadPatrolChild_CheckLeftBoundary
     cmpi.w  #MelonBreadPatrol_RightBoundary, recScreenX(a5)
-    bpl.w  MelonBreadPatrolChild_ReverseHorizontalMotion
+    bpl.s  MelonBreadPatrolChild_ReverseHorizontalMotion
     rts
 MelonBreadPatrolChild_CheckLeftBoundary:
     cmpi.w  #MelonBreadPatrol_LeftBoundary, recScreenX(a5)
-    bpl.w  MelonBreadPatrolChild_EdgeCheckComplete
+    bpl.s  MelonBreadPatrolChild_EdgeCheckComplete
 MelonBreadPatrolChild_ReverseHorizontalMotion:
     eori.l  #0xffffffff, recMotionX(a5)
     addq.l  #0x1, recMotionX(a5)
@@ -939,25 +939,25 @@ MelonBreadPatrolChild_EdgeCheckComplete:
  */
 MinionSoldier_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  MinionSoldier_ProcessActiveCombat
+    beq.s  MinionSoldier_ProcessActiveCombat
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  MinionSoldier_PlayerOneMaskClearPath
+    beq.s  MinionSoldier_PlayerOneMaskClearPath
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  MinionSoldier_ReturnToBoardWhenPlayerInactive
+    bne.s  MinionSoldier_ReturnToBoardWhenPlayerInactive
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  MinionSoldier_ProcessActiveCombat
-    bra.w  MinionSoldier_ReturnToBoardWhenPlayerInactive
+    bne.s  MinionSoldier_ProcessActiveCombat
+    bra.s  MinionSoldier_ReturnToBoardWhenPlayerInactive
 MinionSoldier_PlayerOneMaskClearPath:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  MinionSoldier_ProcessActiveCombat
+    bne.s  MinionSoldier_ProcessActiveCombat
 MinionSoldier_ReturnToBoardWhenPlayerInactive:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 MinionSoldier_ProcessActiveCombat:
     cmpi.w  #MinionSoldierPhase_ChoosePursuitDirection, minionSoldierState(a5)
-    bmi.w  MinionSoldier_ProcessMovementAndCollision
+    bmi.s  MinionSoldier_ProcessMovementAndCollision
     move.w  recVitality(a5), d0
-    bpl.w  MinionSoldier_ProcessMovementAndCollision
+    bpl.s  MinionSoldier_ProcessMovementAndCollision
     move.l  #0x84004, d0 /* 84,004 pts (BCD) */
     jsr  AwardScore.l
     move.w  #0x4, ObjectPoolRetirementCountdown.w
@@ -974,11 +974,11 @@ MinionSoldier_ProcessActiveCombat:
     move.w  #0x100, minionSoldierActionTimer(a5)
     move.b  #0xa3, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bra.w  MinionSoldier_DispatchCombatPhase
+    bra.s  MinionSoldier_DispatchCombatPhase
 MinionSoldier_ProcessMovementAndCollision:
     bsr.w  MinionCombat_ClampToArenaBounds
     btst  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.w  MinionSoldier_ApplyKnockbackOnCollision
+    beq.s  MinionSoldier_ApplyKnockbackOnCollision
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
     move.w  #MinionSoldierPhase_StandAfterHit, minionSoldierState(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -987,7 +987,7 @@ MinionSoldier_ProcessMovementAndCollision:
     move.l  #0x0, recMotionY(a5)
     move.l  #MinionCombat_AnimationScript_StandingHold, AppearanceRecord_ScriptCursor(a5)
     bsr.w  MinionCombat_RestartAppearanceFacingPlayer
-    bra.w  MinionSoldier_DispatchCombatPhase
+    bra.s  MinionSoldier_DispatchCombatPhase
 MinionSoldier_ApplyKnockbackOnCollision:
     bsr.w  MinionCombat_ApplyCollisionKnockback
 MinionSoldier_DispatchCombatPhase:
@@ -1037,7 +1037,7 @@ MinionSoldier_Initialize:
     rts
 MinionSoldier_EnterFromRight:
     tst.w  BannerMode.w
-    bne.w  MinionSoldier_EntryHoldDuringBanner
+    bne.s  MinionSoldier_EntryHoldDuringBanner
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.w  #0x40, minionSoldierActionTimer(a5)
     move.w  #0x1b0, recScreenX(a5)
@@ -1048,7 +1048,7 @@ MinionSoldier_EntryHoldDuringBanner:
     rts
 MinionSoldier_LandFromEntry:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
-    bne.w  MinionSoldier_EntryLandingWait
+    bne.s  MinionSoldier_EntryLandingWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
@@ -1060,7 +1060,7 @@ MinionSoldier_EntryLandingWait:
 /* Entry braking follows velocity sign, not arrival at a center coordinate. */
 MinionSoldier_BrakeEntryMotion:
     addi.l  #0x2000, recMotionX(a5)
-    bmi.w  MinionSoldier_EntryBrakeWait
+    bmi.s  MinionSoldier_EntryBrakeWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #MinionCombat_AnimationScript_WalkLoop, AppearanceRecord_ScriptCursor(a5)
     bra.w  MinionCombat_RestartAppearanceFlipped
@@ -1068,7 +1068,7 @@ MinionSoldier_EntryBrakeWait:
     rts
 MinionSoldier_StopAfterEntryBrake:
     addi.l  #0x2000, recMotionX(a5)
-    bmi.w  MinionSoldier_EntryStopWait
+    bmi.s  MinionSoldier_EntryStopWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.w  #0x40, minionSoldierActionTimer(a5)
     move.l  #0x0, recMotionX(a5)
@@ -1078,7 +1078,7 @@ MinionSoldier_EntryStopWait:
     rts
 MinionSoldier_ActivateBattle:
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionSoldier_BattleActivationWait
+    bpl.s  MinionSoldier_BattleActivationWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.b  #0x0, minionSoldierControlFlags(a5)
     move.w  #0x7d9, recVitality(a5)
@@ -1090,11 +1090,11 @@ MinionSoldier_BattleActivationWait:
     bra.w  MinionCombat_ContinueAppearanceFlipped
 MinionSoldier_ChoosePursuitDirection:
     subq.w  #0x1, minionSoldierRecoveryTimer(a5)
-    bpl.w  MinionSoldier_PursuitSelectionWait
+    bpl.s  MinionSoldier_PursuitSelectionWait
     move.l  #MinionCombat_AnimationScript_RunLoop, AppearanceRecord_ScriptCursor(a5)
     move.w  recScreenX(a6), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  MinionSoldier_SelectRightPursuit
+    bpl.s  MinionSoldier_SelectRightPursuit
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #-0x22000, recMotionX(a5)
     bra.w  MinionCombat_RestartAppearance
@@ -1125,7 +1125,7 @@ MinionSoldier_KnockbackRecovery:
     rts
 MinionSoldier_AfterHitDecision:
     subq.w  #0x1, minionSoldierRecoveryTimer(a5)
-    bpl.w  MinionSoldier_AfterHitDecisionWait
+    bpl.s  MinionSoldier_AfterHitDecisionWait
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
     beq.w  MinionSoldier_BeginReinforcementBurst
@@ -1134,14 +1134,14 @@ MinionSoldier_AfterHitDecisionWait:
     rts
 MinionSoldier_StandAfterHit:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  MinionSoldier_StandAfterHitWait
+    bne.s  MinionSoldier_StandAfterHitWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     bsr.w  MinionCombat_ContinueAppearanceFacingVelocity
 MinionSoldier_StandAfterHitWait:
     rts
 MinionSoldier_SufferLandingDamage:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
-    bne.w  MinionSoldier_LandingDamageWait
+    bne.s  MinionSoldier_LandingDamageWait
     subq.w  #0x4, recVitality(a5)
     move.b  #0xac, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -1167,7 +1167,7 @@ MinionSoldier_StartLinkedGrab:
     move.w  #0x8, minionSoldierActionTimer(a5)
     move.l  #MinionCombat_AnimationScript_LandingHold, AppearanceRecord_ScriptCursor(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  MinionSoldier_LinkedGrabSetLeftFacing
+    bmi.s  MinionSoldier_LinkedGrabSetLeftFacing
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
     bra.w  MinionCombat_RestartAppearanceFacingPlayer
@@ -1177,13 +1177,13 @@ MinionSoldier_LinkedGrabSetLeftFacing:
     bra.w  MinionCombat_RestartAppearanceFacingPlayer
 MinionSoldier_LaunchLinkedTarget:
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionSoldier_LinkedLaunchTrackTarget
+    bpl.s  MinionSoldier_LinkedLaunchTrackTarget
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #-0x70000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MinionSoldier_LinkedLaunchSetRightVelocity
+    bne.s  MinionSoldier_LinkedLaunchSetRightVelocity
     move.l  #0x8000, recMotionX(a5)
-    bra.w  MinionSoldier_LinkedLaunchTrackTarget
+    bra.s  MinionSoldier_LinkedLaunchTrackTarget
 MinionSoldier_LinkedLaunchSetRightVelocity:
     move.l  #-0x8000, recMotionX(a5)
 MinionSoldier_LinkedLaunchTrackTarget:
@@ -1196,7 +1196,7 @@ MinionSoldier_LinkedLaunchTrackTarget:
     bra.w  MinionCombat_ContinueAppearanceFacingPlayer
 MinionSoldier_TrackLinkedLaunch:
     addi.l  #MinionCombat_Gravity, recMotionY(a5)
-    bmi.w  MinionSoldier_LinkedLaunchRiseWait
+    bmi.s  MinionSoldier_LinkedLaunchRiseWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.w  #0x8, minionSoldierActionTimer(a5)
     move.l  #MinionCombat_AnimationScript_StandingHold, AppearanceRecord_ScriptCursor(a5)
@@ -1209,7 +1209,7 @@ MinionSoldier_TrackLinkedLaunch:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a0)
     move.l  #0x4000, recMotionY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MinionSoldier_LinkedLaunchReleaseLeft
+    bne.s  MinionSoldier_LinkedLaunchReleaseLeft
     move.l  #-0x48000, recMotionX(a0)
     rts
 MinionSoldier_LinkedLaunchReleaseLeft:
@@ -1225,7 +1225,7 @@ MinionSoldier_LinkedLaunchRiseWait:
 MinionSoldier_DescendAfterLinkedLaunch:
     addi.l  #MinionCombat_Gravity, recMotionY(a5)
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionSoldier_LinkedLaunchDescentWait
+    bpl.s  MinionSoldier_LinkedLaunchDescentWait
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #MinionCombat_AnimationScript_AerialAction, AppearanceRecord_ScriptCursor(a5)
     bra.w  MinionCombat_RestartAppearanceFacingPlayer
@@ -1233,7 +1233,7 @@ MinionSoldier_LinkedLaunchDescentWait:
     rts
 MinionSoldier_ResumeAfterLinkedLaunch:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
-    bne.w  MinionSoldier_ResumeAfterLaunchFallWait
+    bne.s  MinionSoldier_ResumeAfterLaunchFallWait
 MinionSoldier_AerialActionLanded:
     move.w  #0x10, minionSoldierRecoveryTimer(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -1243,7 +1243,7 @@ MinionSoldier_AerialActionLanded:
     move.l  #0x0, recMotionX(a5)
     move.w  #0x7fff, AppearanceRecord_FrameTimer(a5)
     cmpa.w  #FixedRecordC980, a5
-    bne.w  MinionSoldier_ResumeAfterLaunchSecondary
+    bne.s  MinionSoldier_ResumeAfterLaunchSecondary
     move.w  #MinionSoldierPhase_ChoosePursuitDirection, minionSoldierState(a5)
     rts
 MinionSoldier_ResumeAfterLaunchSecondary:
@@ -1255,14 +1255,14 @@ MinionSoldier_ResumeAfterLaunchFallWait:
  * The later MOVEQ clears D0 before the HIGH PRNG BYTE supplies X. */
 MinionSoldier_PrepareRandomJump:
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionSoldier_RandomJumpContinueAnimation
+    bpl.s  MinionSoldier_RandomJumpContinueAnimation
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
     swap  d0
     asr.l  #0x2, d0
     btst  #0x0, SceneFrameCounter.w
-    bne.w  MinionSoldier_RandomJumpFinishVerticalSeed
+    bne.s  MinionSoldier_RandomJumpFinishVerticalSeed
     addi.l  #-0x24000, d0
 MinionSoldier_RandomJumpFinishVerticalSeed:
     addi.l  #-0x44000, d0
@@ -1276,9 +1276,9 @@ MinionSoldier_RandomJumpFinishVerticalSeed:
     move.l  d0, recMotionX(a5)
     move.w  recScreenX(a6), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  MinionSoldier_RandomJumpFaceRight
+    bpl.s  MinionSoldier_RandomJumpFaceRight
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  MinionSoldier_RandomJumpContinueAnimation
+    bra.s  MinionSoldier_RandomJumpContinueAnimation
 MinionSoldier_RandomJumpFaceRight:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 MinionSoldier_RandomJumpContinueAnimation:
@@ -1286,9 +1286,9 @@ MinionSoldier_RandomJumpContinueAnimation:
 MinionSoldier_PounceApproach:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
     bsr.w  MinionCombat_TryTriggerPounce
-    beq.w  MinionSoldier_PounceApproachContinue
+    beq.s  MinionSoldier_PounceApproachContinue
     btst  #0x7, recMotionY(a5)
-    bne.w  MinionSoldier_PounceApproachContinue
+    bne.s  MinionSoldier_PounceApproachContinue
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #MinionCombat_AnimationScript_AerialAction, AppearanceRecord_ScriptCursor(a5)
     bra.w  MinionCombat_RestartAppearanceFacingPlayer
@@ -1303,7 +1303,7 @@ MinionSoldier_PounceRecovery:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
     beq.w  MinionSoldier_AerialActionLanded
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionSoldier_PounceRecoveryContinue
+    bpl.s  MinionSoldier_PounceRecoveryContinue
     move.w  #MinionSoldierPhase_ResumeAfterLinkedLaunch, minionSoldierState(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.l  #MinionCombat_AnimationScript_AerialAction, AppearanceRecord_ScriptCursor(a5)
@@ -1323,22 +1323,22 @@ MinionSoldier_SpawnProjectileBurst:
     bsr.w  MinionCombat_SpawnGroundPlacementMarker
     bsr.w  MinionCombat_FaceActivePlayer
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionSoldier_ProjectileBurstContinue
+    bpl.s  MinionSoldier_ProjectileBurstContinue
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.w  #0x8, minionSoldierActionTimer(a5)
     move.l  #-0x3c000, recMotionY(a5)
     move.l  #MinionCombat_AnimationScript_ProjectileBurst, AppearanceRecord_ScriptCursor(a5)
     bsr.w  MinionCombat_RestartAppearanceFacingPlayer
     tst.w  minionSoldierProjectileVariant(a5)
-    beq.w  MinionSoldier_ProjectileBurstCheckFacing
+    beq.s  MinionSoldier_ProjectileBurstCheckFacing
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  MinionSoldier_ProjectileBurstSetNegativeVelocity
+    beq.s  MinionSoldier_ProjectileBurstSetNegativeVelocity
 MinionSoldier_ProjectileBurstSetPositiveVelocity:
     move.l  #0x11000, recMotionX(a5)
     rts
 MinionSoldier_ProjectileBurstCheckFacing:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  MinionSoldier_ProjectileBurstSetPositiveVelocity
+    beq.s  MinionSoldier_ProjectileBurstSetPositiveVelocity
 MinionSoldier_ProjectileBurstSetNegativeVelocity:
     move.l  #-0x11000, recMotionX(a5)
 MinionSoldier_ProjectileBurstContinue:
@@ -1362,7 +1362,7 @@ MinionSoldier_ReleaseCircularEmitter:
     subq.w  #0x1, minionSoldierActionTimer(a5)
     bne.w  MinionCombat_ContinueAppearanceFacingPlayer
     jsr  FindFreeRecord_D400.l
-    bne.w  MinionSoldier_ReleaseEmitterUnavailable
+    bne.s  MinionSoldier_ReleaseEmitterUnavailable
     move.b  #0xca, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #ObjectSelector_CircularProjectileEmitter, recType(a0)
@@ -1370,7 +1370,7 @@ MinionSoldier_ReleaseCircularEmitter:
     move.w  recScreenY(a5), recScreenY(a0)
     move.w  minionSoldierProjectileVariant(a5), CircularProjectileEmitter_SpawnVariant(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MinionSoldier_SeedEmitterPositiveMotion
+    bne.s  MinionSoldier_SeedEmitterPositiveMotion
     move.w  #0xff00, recMotionX(a0)
     rts
 MinionSoldier_SeedEmitterPositiveMotion:
@@ -1380,9 +1380,9 @@ MinionSoldier_ReleaseEmitterUnavailable:
 MinionSoldier_DefeatExitSequence:
     move.w  #0x2, ScreenShakeXCountdown.w
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bmi.w  MinionSoldier_DefeatExitReturnToBoard
+    bmi.s  MinionSoldier_DefeatExitReturnToBoard
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.w  MinionSoldier_DefeatExitRestoreAnchorPosition
+    beq.s  MinionSoldier_DefeatExitRestoreAnchorPosition
     move.w  #0x220, recScreenX(a5)
     bra.w  TimedEffectRecord_SpawnNearCurrentRecord
 MinionSoldier_DefeatExitRestoreAnchorPosition:
@@ -1408,7 +1408,7 @@ MinionSoldier_DefeatExitReturnToBoard:
 MinionCombat_SpawnReinforcementChild:
     movea.w  #ObjectPoolD400Start, a0
     jsr  FindFreeRecord_CheckCurrentAndNext8.l
-    bne.w  MinionCombat_SpawnReinforcementChild_NoFreeRecord
+    bne.s  MinionCombat_SpawnReinforcementChild_NoFreeRecord
     move.w  #ObjectSelector_MinionReinforcement, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -1442,34 +1442,34 @@ MinionSoldier_SelectAttackPhase:
     andi.w  #0x3ff, d1
     beq.w  MinionSoldier_BeginReinforcementBurst
     tst.w  DifficultySetting.w
-    beq.w  MinionSoldier_AttackSelectionEvaluateRange
+    beq.s  MinionSoldier_AttackSelectionEvaluateRange
     btst  #0x2, SceneFrameCounter.w
-    beq.w  MinionSoldier_AttackSelectionEvaluateRange
+    beq.s  MinionSoldier_AttackSelectionEvaluateRange
     btst  #0x1, SceneFrameCounter.w
     beq.w  MinionSoldier_AttackSelectionLinkedGrabGate
 MinionSoldier_AttackSelectionEvaluateRange:
     cmpi.w  #0x130, recScreenY(a6)
-    bmi.w  MinionSoldier_AttackSelectionCheckCloseRange
+    bmi.s  MinionSoldier_AttackSelectionCheckCloseRange
     cmpi.w  #0x12, d0
     bmi.w  MinionSoldier_BeginLinkedGrabAttack
 MinionSoldier_AttackSelectionCheckCloseRange:
     cmpi.w  #0x48, d0
     bmi.w  MinionSoldier_BeginRandomJumpAttack
     btst  #0x1, SceneFrameCounter.w
-    bne.w  MinionSoldier_AttackSelectionSkipFrame
+    bne.s  MinionSoldier_AttackSelectionSkipFrame
     btst  #0x2, SceneFrameCounter.w
-    bne.w  MinionSoldier_AttackSelectionPeriodicGate
+    bne.s  MinionSoldier_AttackSelectionPeriodicGate
     move.w  SceneFrameCounter.w, d1
     andi.w  #0xff, d1
-    beq.w  MinionSoldier_BeginProjectileBurst
+    beq.s  MinionSoldier_BeginProjectileBurst
     move.b  RandomState.w, d1
     andi.w  #0xf, d1
-    beq.w  MinionSoldier_BeginProjectileBurst
+    beq.s  MinionSoldier_BeginProjectileBurst
     rts
 MinionSoldier_AttackSelectionPeriodicGate:
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x7f, d1
-    beq.w  MinionSoldier_BeginProjectileBurst
+    beq.s  MinionSoldier_BeginProjectileBurst
     rts
 /*
  * @input A5.l Minion Soldier combat root; RunningRank word and PRNG byte1
@@ -1488,9 +1488,9 @@ MinionSoldier_BeginProjectileBurst:
     move.l  #MinionCombat_AnimationScript_ProjectileBurstStart, AppearanceRecord_ScriptCursor(a5)
     bsr.w  MinionCombat_RestartAppearanceFacingPlayer
     cmpi.w  #RunningRank_Level4, RunningRank.w
-    bmi.w  MinionSoldier_ProjectileBurstShortVariant
+    bmi.s  MinionSoldier_ProjectileBurstShortVariant
     btst  #0x1, RandomState_Byte1.w
-    bne.w  MinionSoldier_ProjectileBurstShortVariant
+    bne.s  MinionSoldier_ProjectileBurstShortVariant
     move.w  #0x40, minionSoldierActionTimer(a5)
     move.w  #0x1, minionSoldierProjectileVariant(a5)
     rts
@@ -1512,7 +1512,7 @@ MinionSoldier_ConfigureRandomJumpAttack:
     bra.w  MinionCombat_RestartAppearanceFacingPlayer
 MinionSoldier_AttackSelectionLinkedGrabGate:
     cmpi.w  #0x12, d0
-    bpl.w  MinionSoldier_AttackSelectionSkipFrame
+    bpl.s  MinionSoldier_AttackSelectionSkipFrame
 MinionSoldier_BeginLinkedGrabAttack:
     move.w  #MinionSoldierPhase_StartLinkedGrab, minionSoldierState(a5)
     move.b  #MinionControl_InhibitKnockbackMask, minionSoldierControlFlags(a5)
@@ -1550,24 +1550,24 @@ MinionCombat_ReinforcementBurstDurationByRank:
 MinionCombat_TryTriggerPounce:
     move.w  recScreenX(a6), d0
     sub.w  recScreenX(a5), d0
-    bpl.w  MinionCombat_PounceCheckHorizontalDistance
+    bpl.s  MinionCombat_PounceCheckHorizontalDistance
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
 MinionCombat_PounceCheckHorizontalDistance:
     cmpi.w  #0x30, d0
-    bpl.w  MinionCombat_PounceOutOfRange
+    bpl.s  MinionCombat_PounceOutOfRange
     move.w  recScreenY(a6), d0
     sub.w  recScreenY(a5), d0
-    bpl.w  MinionCombat_PounceCheckVerticalDistance
+    bpl.s  MinionCombat_PounceCheckVerticalDistance
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
 MinionCombat_PounceCheckVerticalDistance:
     cmpi.w  #0x28, d0
-    bpl.w  MinionCombat_PounceOutOfRange
+    bpl.s  MinionCombat_PounceOutOfRange
     cmpa.w  #FixedRecordC980, a5
-    bne.w  MinionCombat_PounceSelectRootOrChildPhase
+    bne.s  MinionCombat_PounceSelectRootOrChildPhase
     move.w  #MinionSoldierPhase_PounceRecovery, minionSoldierState(a5)
-    bra.w  MinionCombat_PounceEnterFlightPhase
+    bra.s  MinionCombat_PounceEnterFlightPhase
 MinionCombat_PounceSelectRootOrChildPhase:
     move.w  #MinionReinforcementPhase_PounceRecovery, minionSoldierState(a5)
 MinionCombat_PounceEnterFlightPhase:
@@ -1590,7 +1590,7 @@ MinionCombat_PounceOutOfRange:
  */
 TimedEffectRecord_SpawnNearCurrentRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  TimedEffectRecord_SpawnNearCurrentRecord_AllocationFailed
+    bne.s  TimedEffectRecord_SpawnNearCurrentRecord_AllocationFailed
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SparkPal0Fade, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState.w, d0
@@ -1609,9 +1609,9 @@ TimedEffectRecord_SpawnNearCurrentRecord_AllocationFailed:
     rts
 MinionCombat_SpawnGroundPlacementMarker:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  MinionCombat_SpawnGroundPlacementMarker_SpawnSkipped
+    bne.s  MinionCombat_SpawnGroundPlacementMarker_SpawnSkipped
     jsr  FindFreeRecord_D400.l
-    bne.w  MinionCombat_SpawnGroundPlacementMarker_SpawnSkipped
+    bne.s  MinionCombat_SpawnGroundPlacementMarker_SpawnSkipped
     move.w  #ObjectSelector_OrbitingRing, recType(a0)
     move.w  recScreenX(a5), dicePalacePlacementMarkerX(a0)
     move.w  recScreenY(a5), dicePalacePlacementMarkerY(a0)
@@ -1622,7 +1622,7 @@ MinionCombat_SpawnGroundPlacementMarker_SpawnSkipped:
 MinionCombat_FaceActivePlayer:
     move.w  recScreenX(a6), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  MinionCombat_FaceActivePlayer_SetFacingRight
+    bpl.s  MinionCombat_FaceActivePlayer_SetFacingRight
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 MinionCombat_FaceActivePlayer_SetFacingRight:
@@ -1637,7 +1637,7 @@ MinionCombat_EnterPursuitRecovery_KeepTimer:
     bsr.w  MinionCombat_RestartAppearanceFacingVelocity
     move.l  #0x0, recMotionX(a5)
     cmpa.w  #FixedRecordC980, a5
-    bne.w  MinionCombat_EnterPursuitRecovery_SelectRootOrChildPhase
+    bne.s  MinionCombat_EnterPursuitRecovery_SelectRootOrChildPhase
     move.w  #MinionSoldierPhase_ChoosePursuitDirection, minionSoldierState(a5)
     rts
 MinionCombat_EnterPursuitRecovery_SelectRootOrChildPhase:
@@ -1650,7 +1650,7 @@ MinionCombat_EnterLandingDamageRecovery:
     bsr.w  MinionCombat_RestartAppearanceFacingVelocity
     move.l  #0x0, recMotionX(a5)
     cmpa.w  #FixedRecordC980, a5
-    bne.w  MinionCombat_EnterLandingDamageRecovery_SelectRootOrChildPhase
+    bne.s  MinionCombat_EnterLandingDamageRecovery_SelectRootOrChildPhase
     move.w  #MinionSoldierPhase_AfterHitDecision, minionSoldierState(a5)
     rts
 MinionCombat_EnterLandingDamageRecovery_SelectRootOrChildPhase:
@@ -1666,18 +1666,18 @@ MinionCombat_EnterLandingDamageRecovery_SelectRootOrChildPhase:
 MinionCombat_ClampToArenaBounds:
     andi.b  #MinionControl_KeepNonWallBits, minionSoldierControlFlags(a5)
     cmpi.w  #MinionArena_LeftBoundary, recScreenX(a5)
-    bpl.w  MinionCombat_ClampToArenaBounds_CheckRightBoundary
+    bpl.s  MinionCombat_ClampToArenaBounds_CheckRightBoundary
     bset  #MinionControl_LeftWallBit, minionSoldierControlFlags(a5)
     btst  #MinionControl_UnclampedEntryBit, minionSoldierControlFlags(a5)
-    bne.w  MinionCombat_ClampToArenaBounds_Complete
+    bne.s  MinionCombat_ClampToArenaBounds_Complete
     move.w  #MinionArena_LeftClampX, recScreenX(a5)
     rts
 MinionCombat_ClampToArenaBounds_CheckRightBoundary:
     cmpi.w  #MinionArena_RightBoundary, recScreenX(a5)
-    bmi.w  MinionCombat_ClampToArenaBounds_Complete
+    bmi.s  MinionCombat_ClampToArenaBounds_Complete
     bset  #MinionControl_RightWallBit, minionSoldierControlFlags(a5)
     btst  #MinionControl_UnclampedEntryBit, minionSoldierControlFlags(a5)
-    bne.w  MinionCombat_ClampToArenaBounds_Complete
+    bne.s  MinionCombat_ClampToArenaBounds_Complete
     move.w  #MinionArena_RightClampX, recScreenX(a5)
 MinionCombat_ClampToArenaBounds_Complete:
     rts
@@ -1691,15 +1691,15 @@ MinionCombat_ClampToArenaBounds_Complete:
  */
 MinionCombat_ApplyCollisionKnockback:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  MinionCombat_ApplyCollisionKnockback_NoCollision
+    beq.s  MinionCombat_ApplyCollisionKnockback_NoCollision
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.w  MinionCombat_ApplyCollisionKnockback_NoCollision
+    beq.s  MinionCombat_ApplyCollisionKnockback_NoCollision
     btst  #MinionControl_InhibitKnockbackBit, minionSoldierControlFlags(a5)
-    bne.w  MinionCombat_ApplyCollisionKnockback_NoCollision
+    bne.s  MinionCombat_ApplyCollisionKnockback_NoCollision
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MinionCombat_ApplyCollisionKnockback_SetNegativeVelocity
+    bne.s  MinionCombat_ApplyCollisionKnockback_SetNegativeVelocity
     move.l  #0x12000, recMotionX(a5)
-    bra.w  MinionCombat_ApplyCollisionKnockback_EnterRecovery
+    bra.s  MinionCombat_ApplyCollisionKnockback_EnterRecovery
 MinionCombat_ApplyCollisionKnockback_SetNegativeVelocity:
     move.l  #-0x12000, recMotionX(a5)
 MinionCombat_ApplyCollisionKnockback_EnterRecovery:
@@ -1707,9 +1707,9 @@ MinionCombat_ApplyCollisionKnockback_EnterRecovery:
     move.b  #MinionControl_InhibitKnockbackMask, minionSoldierControlFlags(a5)
     move.l  #-0x28000, recMotionY(a5)
     move.l  #MinionCombat_AnimationScript_StandingHold, AppearanceRecord_ScriptCursor(a5)
-    bsr.w  MinionCombat_RestartAppearanceFacingPlayer
+    bsr.s  MinionCombat_RestartAppearanceFacingPlayer
     cmpa.w  #FixedRecordC980, a5
-    bne.w  MinionCombat_ApplyCollisionKnockback_SelectRootOrChildPhase
+    bne.s  MinionCombat_ApplyCollisionKnockback_SelectRootOrChildPhase
     move.w  #MinionSoldierPhase_KnockbackRecovery, minionSoldierState(a5)
     rts
 MinionCombat_ApplyCollisionKnockback_SelectRootOrChildPhase:
@@ -1728,9 +1728,9 @@ MinionCombat_ApplyCollisionKnockback_NoCollision:
 MinionCombat_ApplyGravityAndCheckFloor:
     addi.l  #MinionCombat_Gravity, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.w  MinionCombat_GravityCheck_Rising
+    bne.s  MinionCombat_GravityCheck_Rising
     cmpi.w  #MinionArena_FloorY, recScreenY(a5)
-    bmi.w  MinionCombat_GravityCheck_AboveFloor
+    bmi.s  MinionCombat_GravityCheck_AboveFloor
     move.w  #MinionArena_FloorY, recScreenY(a5)
     move.l  #0x0, recMotionY(a5)
     rts
@@ -1740,24 +1740,24 @@ MinionCombat_GravityCheck_Rising:
     rts
 MinionCombat_RestartAppearanceFacingPlayer:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MinionCombat_RestartAppearanceFlipped
-    bra.w  MinionCombat_RestartAppearance
+    bne.s  MinionCombat_RestartAppearanceFlipped
+    bra.s  MinionCombat_RestartAppearance
 MinionCombat_RestartAppearanceFacingVelocity:
     btst  #0x7, recMotionX(a5)
-    beq.w  MinionCombat_RestartAppearance
+    beq.s  MinionCombat_RestartAppearance
 MinionCombat_RestartAppearanceFlipped:
-    bsr.w  MinionCombat_RestartAppearance
+    bsr.s  MinionCombat_RestartAppearance
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     rts
 MinionCombat_ContinueAppearanceFacingPlayer:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MinionCombat_ContinueAppearanceFlipped
-    bra.w  MinionCombat_AdvanceAppearance
+    bne.s  MinionCombat_ContinueAppearanceFlipped
+    bra.s  MinionCombat_AdvanceAppearance
 MinionCombat_ContinueAppearanceFacingVelocity:
     btst  #0x7, recMotionX(a5)
-    beq.w  MinionCombat_AdvanceAppearance
+    beq.s  MinionCombat_AdvanceAppearance
 MinionCombat_ContinueAppearanceFlipped:
-    bsr.w  MinionCombat_AdvanceAppearance
+    bsr.s  MinionCombat_AdvanceAppearance
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     rts
 /* Timer zero makes this call load the first row immediately. */
@@ -1777,7 +1777,7 @@ MinionCombat_RestartAppearance:
 MinionCombat_AdvanceAppearance:
     jsr  AppearanceScript_StepLooping.l
     cmpa.w  #FixedRecordC980, a5
-    beq.w  MinionCombat_AdvanceAppearance_KeepPrimaryAttributes
+    beq.s  MinionCombat_AdvanceAppearance_KeepPrimaryAttributes
     andi.w  #~VDP_TilePalette1&0xFFFF, recTileAttributes(a5)
 MinionCombat_AdvanceAppearance_KeepPrimaryAttributes:
     rts
@@ -1857,9 +1857,9 @@ MinionCombat_AnimationScript_ProjectileBurstStart:
  */
 MinionReinforcement_Update:
     tst.w  ObjectPoolRetirementCountdown.w
-    bpl.w  MinionReinforcement_ConvertToGenericEffect
+    bpl.s  MinionReinforcement_ConvertToGenericEffect
     move.w  recVitality(a5), d0
-    bpl.w  MinionReinforcement_ProcessActiveCombat
+    bpl.s  MinionReinforcement_ProcessActiveCombat
     moveq  #16, d0 /* 10 pts (BCD: 0x10) */
     jsr  AwardScore.l
 MinionReinforcement_ConvertToGenericEffect:
@@ -1875,7 +1875,7 @@ MinionReinforcement_ConvertToGenericEffect:
 MinionReinforcement_ProcessActiveCombat:
     bsr.w  MinionCombat_ClampToArenaBounds
     btst  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.w  MinionReinforcement_ApplyKnockbackPath
+    beq.s  MinionReinforcement_ApplyKnockbackPath
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
     move.w  #MinionReinforcementPhase_StandAfterHit, minionSoldierState(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -1884,7 +1884,7 @@ MinionReinforcement_ProcessActiveCombat:
     move.l  #0x0, recMotionY(a5)
     move.l  #MinionCombat_AnimationScript_StandingHold, AppearanceRecord_ScriptCursor(a5)
     bsr.w  MinionCombat_RestartAppearanceFacingPlayer
-    bra.w  MinionReinforcement_DispatchLifecyclePhase
+    bra.s  MinionReinforcement_DispatchLifecyclePhase
 MinionReinforcement_ApplyKnockbackPath:
     bsr.w  MinionCombat_ApplyCollisionKnockback
 MinionReinforcement_DispatchLifecyclePhase:
@@ -1921,11 +1921,11 @@ MinionReinforcement_Initialize:
     bra.w  MinionCombat_RestartAppearanceFacingVelocity
 MinionReinforcement_ChoosePursuitDirection:
     subq.w  #0x1, minionSoldierRecoveryTimer(a5)
-    bpl.w  MinionReinforcement_PursuitSelectionWait
+    bpl.s  MinionReinforcement_PursuitSelectionWait
     move.l  #MinionCombat_AnimationScript_RunLoop, AppearanceRecord_ScriptCursor(a5)
     move.w  recScreenX(a6), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  MinionReinforcement_SelectRightPursuit
+    bpl.s  MinionReinforcement_SelectRightPursuit
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #-0x20000, recMotionX(a5)
     bra.w  MinionCombat_RestartAppearance
@@ -1960,7 +1960,7 @@ MinionReinforcement_RecoveryDelay:
     rts
 MinionReinforcement_StandAfterHit:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  MinionReinforcement_StandAfterHit_WaitForCollisionRelease
+    bne.s  MinionReinforcement_StandAfterHit_WaitForCollisionRelease
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     bsr.w  MinionCombat_ContinueAppearanceFacingVelocity
 MinionReinforcement_StandAfterHit_WaitForCollisionRelease:
@@ -1968,16 +1968,16 @@ MinionReinforcement_StandAfterHit_WaitForCollisionRelease:
 MinionReinforcement_WaitForFloorContact:
     move.b  minionSoldierControlFlags(a5), d0
     andi.w  #(1<<MinionControl_RightWallBit)|(1<<MinionControl_LeftWallBit), d0
-    bne.w  MinionReinforcement_MarkDefeatedOnLanding
+    bne.s  MinionReinforcement_MarkDefeatedOnLanding
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
-    bne.w  MinionReinforcement_WaitForFloorContact_Airborne
+    bne.s  MinionReinforcement_WaitForFloorContact_Airborne
 MinionReinforcement_MarkDefeatedOnLanding:
     move.w  #0xffff, recVitality(a5)
 MinionReinforcement_WaitForFloorContact_Airborne:
     rts
 MinionReinforcement_ResetAfterLanding:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
-    bne.w  MinionReinforcement_ResetAfterLanding_Airborne
+    bne.s  MinionReinforcement_ResetAfterLanding_Airborne
 MinionReinforcement_ResetAfterLanding_InstallIdle:
     move.w  #0x10, minionSoldierRecoveryTimer(a5)
     move.w  #MinionReinforcementPhase_ChoosePursuitDirection, minionSoldierState(a5)
@@ -1993,7 +1993,7 @@ MinionReinforcement_ResetAfterLanding_Airborne:
  * MOVEQ before X uses high PRNG byte &$38, yielding half-unit steps. */
 MinionReinforcement_PrepareRandomJump:
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionReinforcement_PrepareRandomJump_Continue
+    bpl.s  MinionReinforcement_PrepareRandomJump_Continue
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
@@ -2010,9 +2010,9 @@ MinionReinforcement_PrepareRandomJump:
     move.l  d0, recMotionX(a5)
     move.w  recScreenX(a6), d0
     cmp.w  recScreenX(a5), d0
-    bpl.w  MinionReinforcement_PrepareRandomJump_FaceRight
+    bpl.s  MinionReinforcement_PrepareRandomJump_FaceRight
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  MinionReinforcement_PrepareRandomJump_Continue
+    bra.s  MinionReinforcement_PrepareRandomJump_Continue
 MinionReinforcement_PrepareRandomJump_FaceRight:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 MinionReinforcement_PrepareRandomJump_Continue:
@@ -2020,9 +2020,9 @@ MinionReinforcement_PrepareRandomJump_Continue:
 MinionReinforcement_PounceApproach:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
     bsr.w  MinionCombat_TryTriggerPounce
-    beq.w  MinionReinforcement_PounceApproach_WaitForRange
+    beq.s  MinionReinforcement_PounceApproach_WaitForRange
     btst  #0x7, recMotionY(a5)
-    bne.w  MinionReinforcement_PounceApproach_WaitForRange
+    bne.s  MinionReinforcement_PounceApproach_WaitForRange
     addq.w  #MinionPhase_Stride, minionSoldierState(a5)
     move.l  #MinionCombat_AnimationScript_AerialAction, AppearanceRecord_ScriptCursor(a5)
     bra.w  MinionCombat_RestartAppearanceFacingPlayer
@@ -2037,7 +2037,7 @@ MinionReinforcement_PounceRecovery:
     bsr.w  MinionCombat_ApplyGravityAndCheckFloor
     beq.w  MinionReinforcement_ResetAfterLanding_InstallIdle
     subq.w  #0x1, minionSoldierActionTimer(a5)
-    bpl.w  MinionReinforcement_PounceRecovery_Continue
+    bpl.s  MinionReinforcement_PounceRecovery_Continue
     move.w  #MinionReinforcementPhase_ResetAfterLanding, minionSoldierState(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.l  #MinionCombat_AnimationScript_AerialAction, AppearanceRecord_ScriptCursor(a5)
@@ -2046,7 +2046,7 @@ MinionReinforcement_PounceRecovery_Continue:
     bra.w  MinionCombat_ContinueAppearanceFacingPlayer
 MinionReinforcement_CheckPursuitJumpRange:
     cmpi.w  #0x50, d0
-    bmi.w  MinionReinforcement_BeginRandomJumpFromPursuit
+    bmi.s  MinionReinforcement_BeginRandomJumpFromPursuit
     rts
 MinionReinforcement_BeginRandomJumpFromPursuit:
     move.w  #MinionReinforcementPhase_PrepareRandomJump, minionSoldierState(a5)

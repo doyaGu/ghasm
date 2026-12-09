@@ -114,13 +114,13 @@
  */
 PlayerShot_UpdateAndSelectHitbox:
     move.w  playerShotHitboxTimer(a5), d0
-    beq.w  PlayerShot_UpdateAndSelectHitbox.dispatch_fire
+    beq.s  PlayerShot_UpdateAndSelectHitbox.dispatch_fire
     subq.w  #0x1, d0
     move.w  d0, playerShotHitboxTimer(a5)
 PlayerShot_UpdateAndSelectHitbox.dispatch_fire:
-    bsr.w  PlayerWeapon_FireDispatch
+    bsr.s  PlayerWeapon_FireDispatch
     bclr  #PlayerAttack_EmissionBit, playerAttackFlags(a5)
-    bne.w  PlayerShot_UpdateAndSelectHitbox.emission
+    bne.s  PlayerShot_UpdateAndSelectHitbox.emission
     bclr  #CollisionList1Bit, recCollisionMembership(a5)
     rts
 PlayerShot_UpdateAndSelectHitbox.emission:
@@ -130,7 +130,7 @@ PlayerShot_UpdateAndSelectHitbox.emission:
     move.w  #0x4, recDamage(a5)
     move.b  playerWeaponAimAngle(a5), d0
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  PlayerShot_UpdateAndSelectHitbox.round_to_direction
+    beq.s  PlayerShot_UpdateAndSelectHitbox.round_to_direction
     neg.b  d0
     addi.b  #0x80, d0
 PlayerShot_UpdateAndSelectHitbox.round_to_direction:
@@ -157,9 +157,9 @@ PlayerWeapon_FireDispatch:
  * components can still be zero. Zero mode clears only attack flags and step.
  */
     move.b  playerWeaponSelectionMode(a5), d0
-    beq.w  PlayerWeapon_FireNone
+    beq.s  PlayerWeapon_FireNone
     btst  #PlayerWeaponMode_PrimaryBit, d0
-    beq.w  PlayerWeapon_FireSlotBOnly
+    beq.s  PlayerWeapon_FireSlotBOnly
     move.w  playerPrimaryWeapon(a5), d0
     movea.l  PlayerWeaponSlotATable(pc, d0.w), a0
     jmp  (a0)
@@ -177,7 +177,7 @@ PlayerWeapon_FireSlotBOnly:
  * back to their single weapon when disabled; zero secondary does the same.
  */
     btst  #PlayerWeaponMode_SecondaryBit, playerWeaponSelectionMode(a5)
-    beq.w  PlayerWeapon_FireNone
+    beq.s  PlayerWeapon_FireNone
     move.w  playerSecondaryWeapon(a5), d0
     movea.l  PlayerWeaponSlotBTable_Empty(pc, d0.w), a0
     jmp  (a0)
@@ -275,9 +275,9 @@ PlayerWeapon_FireForce_InitializeFireSequencePhase:
 
 PlayerWeapon_FireForce_WaitForShotReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForce_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForce_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForce_WaitForShotReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireForce_WaitForShotReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -287,15 +287,15 @@ PlayerWeapon_FireForce_WaitForShotReadyPhase.enter_active_phase:
     addq.w  #0x4, playerAttackStep(a5)
 
 PlayerWeapon_FireForce_EmitShotPhase:
-    bsr.w  PlayerWeapon_SelectPoseFromInput
+    bsr.s  PlayerWeapon_SelectPoseFromInput
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireForce_EmitShotPhase.test_fire_button
+    beq.s  PlayerWeapon_FireForce_EmitShotPhase.test_fire_button
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireForce_EmitShotPhase.return:
     rts
 PlayerWeapon_FireForce_EmitShotPhase.test_fire_button:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForce_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForce_BeginReleasePhase
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
     bne.s  PlayerWeapon_FireForce_EmitShotPhase.return
     move.w  #0x2, playerWeaponSequenceCounter(a5)
@@ -318,10 +318,10 @@ PlayerWeapon_FireForce_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireForce_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForce_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireForce_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
-    bra.w  PlayerWeapon_SelectPoseFromInput
+    bra.s  PlayerWeapon_SelectPoseFromInput
 PlayerWeapon_FireForce_WaitForReleasePhase.reset_sequence:
     clr.w  playerAttackStep(a5)
     clr.b  playerAttackFlags(a5)
@@ -336,12 +336,12 @@ PlayerWeapon_SelectPoseFromInput:
  */
     move.b  playerAttackFlags(a5), d0
     btst  #PlayerAttack_KeepFacingAndAimBit, d0
-    bne.w  PlayerWeapon_SelectPoseFromInput.select_with_reset
+    bne.s  PlayerWeapon_SelectPoseFromInput.select_with_reset
     bclr  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     btst  #PlayerAttack_KeepFacingBit, d0
-    bne.w  PlayerWeapon_SelectPoseFromInput.select_with_reset_and_aim
+    bne.s  PlayerWeapon_SelectPoseFromInput.select_with_reset_and_aim
     btst  #PlayerAttack_FacingAimBit, d0
-    bne.w  PlayerWeapon_SelectPoseFromInput.turn_from_input
+    bne.s  PlayerWeapon_SelectPoseFromInput.turn_from_input
     jsr  PlayerAnimation_SelectFromInput.l
     move.w  playerInputAimAngle(a5), playerWeaponAimAngle(a5)
     rts
@@ -365,14 +365,14 @@ PlayerWeapon_SelectPoseAndTurn:
  */
     move.b  playerAttackFlags(a5), d0
     btst  #PlayerAttack_KeepFacingAndAimBit, d0
-    bne.w  PlayerWeapon_SelectPoseAndTurn.select_with_reset
+    bne.s  PlayerWeapon_SelectPoseAndTurn.select_with_reset
     bclr  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     btst  #PlayerAttack_KeepFacingBit, d0
-    bne.w  PlayerWeapon_SelectPoseAndTurn.select_with_reset_and_aim
+    bne.s  PlayerWeapon_SelectPoseAndTurn.select_with_reset_and_aim
     btst  #PlayerAttack_FacingAimBit, d0
-    beq.w  PlayerWeapon_SelectPoseAndTurn.select_and_turn
+    beq.s  PlayerWeapon_SelectPoseAndTurn.select_and_turn
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  PlayerWeapon_SelectPoseAndTurn.snap_aim_left
+    bne.s  PlayerWeapon_SelectPoseAndTurn.snap_aim_left
     moveq  #0, d0
     move.w  d0, playerInputAimAngle(a5)
     move.w  d0, playerWeaponAimAngle(a5)
@@ -384,14 +384,14 @@ PlayerWeapon_SelectPoseAndTurn.snap_aim_left:
     rts
 PlayerWeapon_SelectPoseAndTurn.select_and_turn:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.w  PlayerWeapon_AdvanceAimTowardTarget
-    bra.w  PlayerWeapon_SetFacingFromAim
+    bsr.s  PlayerWeapon_AdvanceAimTowardTarget
+    bra.s  PlayerWeapon_SetFacingFromAim
 PlayerWeapon_SelectPoseAndTurn.select_with_reset:
     jmp  PlayerAnimation_SelectFromInputKeepFacing.l
 PlayerWeapon_SelectPoseAndTurn.select_with_reset_and_aim:
     jsr  PlayerAnimation_SelectFromInputKeepFacing.l
-    bsr.w  PlayerWeapon_AdvanceAimTowardTarget
-    bra.w  PlayerWeapon_SetFacingFromAim
+    bsr.s  PlayerWeapon_AdvanceAimTowardTarget
+    bra.s  PlayerWeapon_SetFacingFromAim
 
 PlayerWeapon_AdvanceAimTowardTarget:
 /*
@@ -402,24 +402,24 @@ PlayerWeapon_AdvanceAimTowardTarget:
  */
     move.w  playerInputAimAngle(a5), d0
     sub.w  playerWeaponAimAngle(a5), d0
-    beq.w  PlayerWeapon_AdvanceAimTowardTarget.return
+    beq.s  PlayerWeapon_AdvanceAimTowardTarget.return
     bset  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    bpl.w  PlayerWeapon_AdvanceAimTowardTarget.turn_forward
+    bpl.s  PlayerWeapon_AdvanceAimTowardTarget.turn_forward
     cmpi.w  #0x8000, d0
-    bne.w  PlayerWeapon_AdvanceAimTowardTarget.turn_backward
+    bne.s  PlayerWeapon_AdvanceAimTowardTarget.turn_backward
     move.w  playerInputAimAngle(a5), d1
     addi.w  #0x4000, d1
-    beq.w  PlayerWeapon_AdvanceAimTowardTarget.test_fire_button
-    bpl.w  PlayerWeapon_AdvanceAimTowardTarget.turn_forward
+    beq.s  PlayerWeapon_AdvanceAimTowardTarget.test_fire_button
+    bpl.s  PlayerWeapon_AdvanceAimTowardTarget.turn_forward
     cmpi.w  #0x8000, d1
-    bne.w  PlayerWeapon_AdvanceAimTowardTarget.turn_backward
+    bne.s  PlayerWeapon_AdvanceAimTowardTarget.turn_backward
 PlayerWeapon_AdvanceAimTowardTarget.test_fire_button:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  PlayerWeapon_AdvanceAimTowardTarget.turn_forward
+    beq.s  PlayerWeapon_AdvanceAimTowardTarget.turn_forward
 PlayerWeapon_AdvanceAimTowardTarget.turn_backward:
     neg.w  d7
     cmp.w  d7, d0
-    blt.w  PlayerWeapon_AdvanceAimTowardTarget.clamp_aim
+    blt.s  PlayerWeapon_AdvanceAimTowardTarget.clamp_aim
     add.w  d0, playerWeaponAimAngle(a5)
     move.w  d0, playerWeaponAimDelta(a5)
     rts
@@ -429,7 +429,7 @@ PlayerWeapon_AdvanceAimTowardTarget.clamp_aim:
     rts
 PlayerWeapon_AdvanceAimTowardTarget.turn_forward:
     cmp.w  d7, d0
-    bcc.w  PlayerWeapon_AdvanceAimTowardTarget.clamp_aim2
+    bcc.s  PlayerWeapon_AdvanceAimTowardTarget.clamp_aim2
     add.w  d0, playerWeaponAimAngle(a5)
     move.w  d0, playerWeaponAimDelta(a5)
     rts
@@ -442,11 +442,11 @@ PlayerWeapon_AdvanceAimTowardTarget.return:
 PlayerWeapon_SetFacingFromAim:
     move.w  playerWeaponAimAngle(a5), d0
     cmpi.w  #0x4000, d0
-    beq.w  PlayerWeapon_SetFacingFromAim.return
-    bcs.w  PlayerWeapon_SetFacingFromAim.face_right
+    beq.s  PlayerWeapon_SetFacingFromAim.return
+    bcs.s  PlayerWeapon_SetFacingFromAim.face_right
     cmpi.w  #0xc000, d0
-    beq.w  PlayerWeapon_SetFacingFromAim.return
-    bcs.w  PlayerWeapon_SetFacingFromAim.face_left
+    beq.s  PlayerWeapon_SetFacingFromAim.return
+    bcs.s  PlayerWeapon_SetFacingFromAim.face_left
 PlayerWeapon_SetFacingFromAim.face_right:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -473,9 +473,9 @@ PlayerWeapon_FireForceForce_InitializeFireSequencePhase:
 
 PlayerWeapon_FireForceForce_WaitForShotReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForceForce_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForceForce_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceForce_WaitForShotReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireForceForce_WaitForShotReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -487,13 +487,13 @@ PlayerWeapon_FireForceForce_WaitForShotReadyPhase.enter_active_phase:
 PlayerWeapon_FireForceForce_EmitShotPhase:
     bsr.w  PlayerWeapon_SelectPoseFromInput
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireForceForce_EmitShotPhase.test_fire_button
+    beq.s  PlayerWeapon_FireForceForce_EmitShotPhase.test_fire_button
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireForceForce_EmitShotPhase.return:
     rts
 PlayerWeapon_FireForceForce_EmitShotPhase.test_fire_button:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForceForce_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForceForce_BeginReleasePhase
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
     bne.s  PlayerWeapon_FireForceForce_EmitShotPhase.return
     bsr.w  PlayerWeapon_RestartMuzzleFlash
@@ -516,7 +516,7 @@ PlayerWeapon_FireForceForce_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireForceForce_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceForce_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireForceForce_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -543,9 +543,9 @@ PlayerWeapon_FireChaser_InitializeFireSequencePhase:
 
 PlayerWeapon_FireChaser_WaitForShotReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireChaser_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireChaser_WaitForShotReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireChaser_WaitForShotReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -557,13 +557,13 @@ PlayerWeapon_FireChaser_WaitForShotReadyPhase.enter_active_phase:
 PlayerWeapon_FireChaser_EmitShotPhase:
     bsr.w  PlayerWeapon_SelectPoseFromInput
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireChaser_EmitShotPhase.test_fire_button
+    beq.s  PlayerWeapon_FireChaser_EmitShotPhase.test_fire_button
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireChaser_EmitShotPhase.return:
     rts
 PlayerWeapon_FireChaser_EmitShotPhase.test_fire_button:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireChaser_BeginReleasePhase
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
     bne.s  PlayerWeapon_FireChaser_EmitShotPhase.return
     bsr.w  PlayerWeapon_RestartMuzzleFlash
@@ -586,7 +586,7 @@ PlayerWeapon_FireChaser_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireChaser_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireChaser_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireChaser_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -613,9 +613,9 @@ PlayerWeapon_FireChaserChaser_InitializeFireSequencePhase:
 
 PlayerWeapon_FireChaserChaser_WaitForShotReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireChaserChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireChaserChaser_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireChaserChaser_WaitForShotReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireChaserChaser_WaitForShotReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -627,13 +627,13 @@ PlayerWeapon_FireChaserChaser_WaitForShotReadyPhase.enter_active_phase:
 PlayerWeapon_FireChaserChaser_EmitShotPhase:
     bsr.w  PlayerWeapon_SelectPoseFromInput
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireChaserChaser_EmitShotPhase.test_fire_button
+    beq.s  PlayerWeapon_FireChaserChaser_EmitShotPhase.test_fire_button
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireChaserChaser_EmitShotPhase.return:
     rts
 PlayerWeapon_FireChaserChaser_EmitShotPhase.test_fire_button:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireChaserChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireChaserChaser_BeginReleasePhase
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
     bne.s  PlayerWeapon_FireChaserChaser_EmitShotPhase.return
     bsr.w  PlayerWeapon_RestartMuzzleFlash
@@ -656,7 +656,7 @@ PlayerWeapon_FireChaserChaser_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireChaserChaser_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireChaserChaser_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireChaserChaser_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -683,9 +683,9 @@ PlayerWeapon_FireForceChaser_InitializeFireSequencePhase:
 
 PlayerWeapon_FireForceChaser_WaitForShotReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForceChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForceChaser_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceChaser_WaitForShotReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireForceChaser_WaitForShotReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -698,13 +698,13 @@ PlayerWeapon_FireForceChaser_WaitForShotReadyPhase.enter_active_phase:
 PlayerWeapon_FireForceChaser_EmitShotPhase:
     bsr.w  PlayerWeapon_SelectPoseFromInput
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireForceChaser_EmitShotPhase.test_fire_button
+    beq.s  PlayerWeapon_FireForceChaser_EmitShotPhase.test_fire_button
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireForceChaser_EmitShotPhase.return:
     rts
 PlayerWeapon_FireForceChaser_EmitShotPhase.test_fire_button:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForceChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForceChaser_BeginReleasePhase
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
     bne.s  PlayerWeapon_FireForceChaser_EmitShotPhase.return
     bsr.w  PlayerWeapon_RestartMuzzleFlash
@@ -719,7 +719,7 @@ PlayerWeapon_FireForceChaser_EmitShotPhase.test_fire_button:
     movea.w  playerWeaponTargetCursor(a5), a1
     btst  #CollisionList2Bit, recCollisionMembership(a1)
     bne.s  PlayerWeapon_FireForceChaser_EmitShotPhase.return
-    bsr.w  PlayerWeapon_AdvanceListedTarget
+    bsr.s  PlayerWeapon_AdvanceListedTarget
     rts
 
 PlayerWeapon_FireForceChaser_BeginReleasePhase:
@@ -731,7 +731,7 @@ PlayerWeapon_FireForceChaser_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireForceChaser_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceChaser_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireForceChaser_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -749,15 +749,15 @@ PlayerWeapon_AdvanceListedTarget:
  * Only the target cursor is written; CCR/X are path-dependent.
  */
     move.w  ObjectCollisionList2Count.w, d0
-    beq.w  PlayerWeapon_AdvanceListedTarget.target_self
+    beq.s  PlayerWeapon_AdvanceListedTarget.target_self
     subq.w  #0x1, d0
-    beq.w  PlayerWeapon_AdvanceListedTarget.wrap_to_first
+    beq.s  PlayerWeapon_AdvanceListedTarget.wrap_to_first
     move.w  playerWeaponTargetCursor(a5), d1
     lea.l  ObjectCollisionList2.w, a1
 PlayerWeapon_AdvanceListedTarget.scan:
     move.w  (a1)+, d2
     cmp.w  d1, d2
-    bhi.w  PlayerWeapon_AdvanceListedTarget.store_cursor
+    bhi.s  PlayerWeapon_AdvanceListedTarget.store_cursor
     dbra  d0, PlayerWeapon_AdvanceListedTarget.scan
 PlayerWeapon_AdvanceListedTarget.wrap_to_first:
     move.w  ObjectCollisionList2.w, d2
@@ -791,9 +791,9 @@ PlayerWeapon_FireLightning_InitializeFireSequencePhase:
 
 PlayerWeapon_FireLightning_WaitForBurstReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightning_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightning_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightning_EnterBurstSlotWaitPhase
+    beq.s  PlayerWeapon_FireLightning_EnterBurstSlotWaitPhase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -805,10 +805,10 @@ PlayerWeapon_FireLightning_EnterBurstSlotWaitPhase:
 
 PlayerWeapon_FireLightning_WaitForBurstSlotPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightning_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightning_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerAuxiliaryRecordPool_FindProtected
-    beq.w  PlayerWeapon_FireLightning_WaitForBurstSlotPhase.begin_burst
+    beq.s  PlayerWeapon_FireLightning_WaitForBurstSlotPhase.begin_burst
     rts
 PlayerWeapon_FireLightning_WaitForBurstSlotPhase.begin_burst:
     move.w  #PlayerLightning_BurstShots, playerWeaponSequenceCounter(a5)
@@ -840,7 +840,7 @@ PlayerWeapon_FireLightning_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireLightning_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightning_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireLightning_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -873,7 +873,7 @@ PlayerWeapon_FireLightningChaser_WaitForChainReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     beq.w  PlayerWeapon_FireLightningChaser_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightningChaser_WaitForChainReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireLightningChaser_WaitForChainReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -885,10 +885,10 @@ PlayerWeapon_FireLightningChaser_WaitForChainReadyPhase.enter_active_phase:
 
 PlayerWeapon_FireLightningChaser_WaitForChainSlotPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightningChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightningChaser_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerAuxiliaryRecordPool_FindProtected
-    beq.w  PlayerWeapon_FireLightningChaser_WaitForChainSlotPhase.begin_chain
+    beq.s  PlayerWeapon_FireLightningChaser_WaitForChainSlotPhase.begin_chain
     rts
 PlayerWeapon_FireLightningChaser_WaitForChainSlotPhase.begin_chain:
     bsr.w  PlayerWeapon_AdvanceListedTarget
@@ -899,12 +899,12 @@ PlayerWeapon_FireLightningChaser_EmitChainLinkPhase:
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerWeapon_RetriggerLightningChaserLoopSound
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
-    bne.w  PlayerWeapon_FireLightningChaser_EmitChainLinkPhase.test_fire_button
+    bne.s  PlayerWeapon_FireLightningChaser_EmitChainLinkPhase.test_fire_button
     cmpi.w  #PlayerHomingChain_Links, playerWeaponSequenceCounter(a5)
-    blt.w  PlayerWeapon_FireLightningChaser_EmitChainLinkPhase.spawn_link
+    blt.s  PlayerWeapon_FireLightningChaser_EmitChainLinkPhase.spawn_link
 PlayerWeapon_FireLightningChaser_EmitChainLinkPhase.test_fire_button:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightningChaser_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightningChaser_BeginReleasePhase
     rts
 PlayerWeapon_FireLightningChaser_EmitChainLinkPhase.spawn_link:
     bsr.w  PlayerWeapon_RestartMuzzleFlash
@@ -929,7 +929,7 @@ PlayerWeapon_FireLightningChaser_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireLightningChaser_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightningChaser_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireLightningChaser_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -944,7 +944,7 @@ PlayerWeapon_RetriggerLightningChaserLoopSound:
  * PlayerWeapon_RetriggerFlameLoopSound, with this combination's own effect.
  */
     tst.w  playerWeaponLoopSoundTimer(a5)
-    bne.w  PlayerWeapon_RetriggerLightningChaserLoopSound.sound_wait
+    bne.s  PlayerWeapon_RetriggerLightningChaserLoopSound.sound_wait
     move.w  #0x2, playerWeaponLoopSoundTimer(a5)
     move.b  #Sfx_WeaponLightningChaserLoop, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -976,7 +976,7 @@ PlayerWeapon_FireLightningFlame_WaitForBeamReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     beq.w  PlayerWeapon_FireLightningFlame_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightningFlame_WaitForBeamReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireLightningFlame_WaitForBeamReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -986,10 +986,10 @@ PlayerWeapon_FireLightningFlame_WaitForBeamReadyPhase.enter_active_phase:
 
 PlayerWeapon_FireLightningFlame_WaitForBeamSlotPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightningFlame_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightningFlame_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerAuxiliaryRecordPool_FindProtected
-    beq.w  PlayerWeapon_FireLightningFlame_WaitForBeamSlotPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireLightningFlame_WaitForBeamSlotPhase.enter_active_phase
     rts
 PlayerWeapon_FireLightningFlame_WaitForBeamSlotPhase.enter_active_phase:
     bset  #PlayerAttack_SustainedFireBit, playerAttackFlags(a5)
@@ -998,11 +998,11 @@ PlayerWeapon_FireLightningFlame_WaitForBeamSlotPhase.enter_active_phase:
 
 PlayerWeapon_FireLightningFlame_EmitBeamSegmentPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightningFlame_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightningFlame_BeginReleasePhase
     move.w  #0x1000, d7
     bsr.w  PlayerWeapon_SelectPoseAndTurn
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireLightningFlame_EmitBeamSegmentPhase.countdown_expired
+    beq.s  PlayerWeapon_FireLightningFlame_EmitBeamSegmentPhase.countdown_expired
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireLightningFlame_EmitBeamSegmentPhase.return:
     rts
@@ -1030,7 +1030,7 @@ PlayerWeapon_FireLightningFlame_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireLightningFlame_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightningFlame_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireLightningFlame_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1060,9 +1060,9 @@ PlayerWeapon_FireLightningLightning_InitializeFireSequencePhase:
 
 PlayerWeapon_FireLightningLightning_PrepareContinuousFirePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightningLightning_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightningLightning_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightningLightning_PrepareContinuousFirePhase.enter_active_phase
+    beq.s  PlayerWeapon_FireLightningLightning_PrepareContinuousFirePhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1074,10 +1074,10 @@ PlayerWeapon_FireLightningLightning_PrepareContinuousFirePhase.enter_active_phas
 
 PlayerWeapon_FireLightningLightning_EmitContinuousShotPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireLightningLightning_BeginReleasePhase
+    beq.s  PlayerWeapon_FireLightningLightning_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     tst.w  playerWeaponSequenceCounter(a5)
-    beq.w  PlayerWeapon_FireLightningLightning_EmitContinuousShotPhase.countdown_expired
+    beq.s  PlayerWeapon_FireLightningLightning_EmitContinuousShotPhase.countdown_expired
     subq.w  #0x1, playerWeaponSequenceCounter(a5)
 PlayerWeapon_FireLightningLightning_EmitContinuousShotPhase.return:
     rts
@@ -1105,7 +1105,7 @@ PlayerWeapon_FireLightningLightning_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireLightningLightning_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireLightningLightning_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireLightningLightning_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1134,9 +1134,9 @@ PlayerWeapon_FireForceLightning_InitializeFireSequencePhase:
 
 PlayerWeapon_FireForceLightning_PrepareContinuousFirePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForceLightning_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForceLightning_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceLightning_PrepareContinuousFirePhase.enter_active_phase
+    beq.s  PlayerWeapon_FireForceLightning_PrepareContinuousFirePhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1148,11 +1148,11 @@ PlayerWeapon_FireForceLightning_PrepareContinuousFirePhase.enter_active_phase:
 
 PlayerWeapon_FireForceLightning_AimAndEmitShotPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireForceLightning_BeginReleasePhase
+    beq.s  PlayerWeapon_FireForceLightning_BeginReleasePhase
     move.w  #0x600, d7
     bsr.w  PlayerWeapon_SelectPoseAndTurn
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
-    beq.w  PlayerWeapon_FireForceLightning_AimAndEmitShotPhase.spawn_shot
+    beq.s  PlayerWeapon_FireForceLightning_AimAndEmitShotPhase.spawn_shot
     rts
 PlayerWeapon_FireForceLightning_AimAndEmitShotPhase.spawn_shot:
     bsr.w  PlayerWeapon_RestartMuzzleFlash
@@ -1175,7 +1175,7 @@ PlayerWeapon_FireForceLightning_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireForceLightning_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceLightning_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireForceLightning_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1209,7 +1209,7 @@ PlayerWeapon_FireFlame_WaitForBeamReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     beq.w  PlayerWeapon_FireFlame_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireFlame_WaitForBeamReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireFlame_WaitForBeamReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1222,7 +1222,7 @@ PlayerWeapon_FireFlame_WaitForBeamSlotPhase:
     beq.w  PlayerWeapon_FireFlame_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerAuxiliaryRecordPool_FindProtected
-    beq.w  PlayerWeapon_FireFlame_WaitForBeamSlotPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireFlame_WaitForBeamSlotPhase.enter_active_phase
     rts
 PlayerWeapon_FireFlame_WaitForBeamSlotPhase.enter_active_phase:
     bset  #PlayerAttack_SustainedFireBit, playerAttackFlags(a5)
@@ -1233,7 +1233,7 @@ PlayerWeapon_FireFlame_WaitForBeamSlotPhase.enter_active_phase:
 
 PlayerWeapon_FireFlame_EmitBeamSegmentPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireFlame_BeginReleasePhase
+    beq.s  PlayerWeapon_FireFlame_BeginReleasePhase
     move.w  #0x800, d7
     bsr.w  PlayerWeapon_SelectPoseAndTurn
     bsr.w  PlayerWeapon_AdvanceFlameSampleRing
@@ -1241,13 +1241,13 @@ PlayerWeapon_FireFlame_EmitBeamSegmentPhase:
     bsr.w  PlayerWeapon_RetriggerFlameLoopSound
     move.w  playerWeaponSequenceCounter(a5), d0
     cmpi.w  #PlayerFlame_Links, d0
-    bge.w  PlayerWeapon_FireFlame_EmitBeamSegmentPhase.return
+    bge.s  PlayerWeapon_FireFlame_EmitBeamSegmentPhase.return
     bsr.w  PlayerWeapon_FlameReachBySegmentIndex
     cmp.w  playerWeaponPathProgress(a5), d0
-    bge.w  PlayerWeapon_FireFlame_EmitBeamSegmentPhase.return
+    bge.s  PlayerWeapon_FireFlame_EmitBeamSegmentPhase.return
     move.w  d0, playerWeaponSpawnParameter(a5)
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
-    beq.w  PlayerWeapon_FireFlame_EmitBeamSegmentPhase.install_type
+    beq.s  PlayerWeapon_FireFlame_EmitBeamSegmentPhase.install_type
 PlayerWeapon_FireFlame_EmitBeamSegmentPhase.return:
     rts
 PlayerWeapon_FireFlame_EmitBeamSegmentPhase.install_type:
@@ -1273,7 +1273,7 @@ PlayerWeapon_FireFlame_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireFlame_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireFlame_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireFlame_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1289,7 +1289,7 @@ PlayerWeapon_RetriggerFlameLoopSound:
  * this helper. Other sustained weapons keep separate copies and sound IDs.
  */
     tst.w  playerWeaponLoopSoundTimer(a5)
-    bne.w  PlayerWeapon_RetriggerFlameLoopSound.sound_wait
+    bne.s  PlayerWeapon_RetriggerFlameLoopSound.sound_wait
     move.w  #0x2, playerWeaponLoopSoundTimer(a5)
     move.b  #Sfx_WeaponFlameLoop, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -1370,7 +1370,7 @@ PlayerWeapon_FireFlameFlame_WaitForBeamReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     beq.w  PlayerWeapon_FireFlameFlame_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireFlameFlame_WaitForBeamReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireFlameFlame_WaitForBeamReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1383,7 +1383,7 @@ PlayerWeapon_FireFlameFlame_WaitForBeamSlotPhase:
     beq.w  PlayerWeapon_FireFlameFlame_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerAuxiliaryRecordPool_FindProtected
-    beq.w  PlayerWeapon_FireFlameFlame_WaitForBeamSlotPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireFlameFlame_WaitForBeamSlotPhase.enter_active_phase
     rts
 PlayerWeapon_FireFlameFlame_WaitForBeamSlotPhase.enter_active_phase:
     bset  #PlayerAttack_SustainedFireBit, playerAttackFlags(a5)
@@ -1394,7 +1394,7 @@ PlayerWeapon_FireFlameFlame_WaitForBeamSlotPhase.enter_active_phase:
 
 PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireFlameFlame_BeginReleasePhase
+    beq.s  PlayerWeapon_FireFlameFlame_BeginReleasePhase
     move.w  #0x800, d7
     bsr.w  PlayerWeapon_SelectPoseAndTurn
     bsr.w  PlayerWeapon_AdvanceFlameSampleRing
@@ -1402,13 +1402,13 @@ PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase:
     bsr.w  PlayerWeapon_RetriggerFlameFlameLoopSound
     move.w  playerWeaponSequenceCounter(a5), d0
     cmpi.w  #PlayerFlamePair_Links, d0
-    bge.w  PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.return
+    bge.s  PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.return
     bsr.w  PlayerWeapon_FlameReachBySegmentIndex
     cmp.w  playerWeaponPathProgress(a5), d0
-    bge.w  PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.return
+    bge.s  PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.return
     move.w  d0, playerWeaponSpawnParameter(a5)
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
-    beq.w  PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.install_type
+    beq.s  PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.install_type
 PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.return:
     rts
 PlayerWeapon_FireFlameFlame_EmitBeamSegmentPhase.install_type:
@@ -1434,7 +1434,7 @@ PlayerWeapon_FireFlameFlame_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireFlameFlame_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireFlameFlame_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireFlameFlame_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1449,7 +1449,7 @@ PlayerWeapon_RetriggerFlameFlameLoopSound:
  * PlayerWeapon_RetriggerFlameLoopSound, with this combination's own effect.
  */
     tst.w  playerWeaponLoopSoundTimer(a5)
-    bne.w  PlayerWeapon_RetriggerFlameFlameLoopSound.sound_wait
+    bne.s  PlayerWeapon_RetriggerFlameFlameLoopSound.sound_wait
     move.w  #0x2, playerWeaponLoopSoundTimer(a5)
     move.b  #Sfx_WeaponFlameFlameLoop, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -1481,7 +1481,7 @@ PlayerWeapon_FireForceFlame_PrepareBurstRingPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     beq.w  PlayerWeapon_FireForceFlame_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceFlame_PrepareBurstRingPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireForceFlame_PrepareBurstRingPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1497,7 +1497,7 @@ PlayerWeapon_FireForceFlame_EmitBurstRingPhase:
     beq.w  PlayerWeapon_FireForceFlame_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceFlame_EmitBurstRingPhase.countdown_expired
+    beq.s  PlayerWeapon_FireForceFlame_EmitBurstRingPhase.countdown_expired
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     rts
@@ -1571,7 +1571,7 @@ PlayerWeapon_FireForceFlame_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireForceFlame_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireForceFlame_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireForceFlame_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1607,7 +1607,7 @@ PlayerWeapon_FireChaserFlame_WaitForChainReadyPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     beq.w  PlayerWeapon_FireChaserFlame_BeginReleasePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireChaserFlame_WaitForChainReadyPhase.enter_active_phase
+    beq.s  PlayerWeapon_FireChaserFlame_WaitForChainReadyPhase.enter_active_phase
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1620,7 +1620,7 @@ PlayerWeapon_FireChaserFlame_WaitForChainStartPhase:
     beq.w  PlayerWeapon_FireChaserFlame_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
     bsr.w  PlayerAuxiliaryRecordPool_FindProtected
-    beq.w  PlayerWeapon_ChaserFlame_BeginChainBeamPhase
+    beq.s  PlayerWeapon_ChaserFlame_BeginChainBeamPhase
     rts
 
 PlayerWeapon_ChaserFlame_BeginChainBeamPhase:
@@ -1632,19 +1632,18 @@ PlayerWeapon_ChaserFlame_BeginChainBeamPhase:
 
 PlayerWeapon_FireChaserFlame_EmitChainSegmentPhase:
     bsr.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle
-    bne.w  PlayerWeapon_ChaserFlame_BeginChainSustainPhase
+    bne.s  PlayerWeapon_ChaserFlame_BeginChainSustainPhase
     move.w  a0, playerWeaponSpawnParameter(a5)
     move.w  playerWeaponSequenceCounter(a5), d0
     cmpi.w  #PlayerDirectionalChain_Links, d0
-    bge.w  PlayerWeapon_ChaserFlame_BeginChainSustainPhase
+    bge.s  PlayerWeapon_ChaserFlame_BeginChainSustainPhase
     addq.w  #0x8, playerWeaponPathProgress(a5)
     move.w  playerWeaponSequenceCounter(a5), d0
     asl.w  #0x1, d0
     lea.l  PlayerWeapon_ChaserFlameSegmentReachTable(pc), a0
-    nop
     move.w  (a0, d0.w), d0
     cmp.w  playerWeaponPathProgress(a5), d0
-    bne.w  PlayerWeapon_FireChaserFlame_EmitChainSegmentPhase.return
+    bne.s  PlayerWeapon_FireChaserFlame_EmitChainSegmentPhase.return
     bsr.w  PlayerWeapon_RestartMuzzleFlash
     bsr.w  PlayerWeapon_RetriggerChaserFlameLoopSound
     movea.w  playerWeaponSpawnParameter(a5), a0
@@ -1667,9 +1666,9 @@ PlayerWeapon_ChaserFlame_BeginChainSustainPhase:
 
 PlayerWeapon_FireChaserFlame_SustainChainBeamPhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.w  PlayerWeapon_FireChaserFlame_BeginReleasePhase
+    beq.s  PlayerWeapon_FireChaserFlame_BeginReleasePhase
     bsr.w  PlayerWeapon_SelectPoseFromInput
-    bra.w  PlayerWeapon_RetriggerChaserFlameLoopSound
+    bra.s  PlayerWeapon_RetriggerChaserFlameLoopSound
 
 PlayerWeapon_FireChaserFlame_BeginReleasePhase:
     bclr  #PlayerAttack_SustainedFireBit, playerAttackFlags(a5)
@@ -1681,7 +1680,7 @@ PlayerWeapon_FireChaserFlame_WaitForReleasePhase:
     btst  #PadButton_BBit, playerHeldInput(a5)
     bne.w  PlayerWeapon_FireChaserFlame_InitializeFireSequencePhase
     move.w  playerWeaponSequenceCounter(a5), d0
-    beq.w  PlayerWeapon_FireChaserFlame_WaitForReleasePhase.reset_sequence
+    beq.s  PlayerWeapon_FireChaserFlame_WaitForReleasePhase.reset_sequence
     subq.w  #0x1, d0
     move.w  d0, playerWeaponSequenceCounter(a5)
     bra.w  PlayerWeapon_SelectPoseFromInput
@@ -1696,7 +1695,7 @@ PlayerWeapon_RetriggerChaserFlameLoopSound:
  * PlayerWeapon_RetriggerFlameLoopSound, with this combination's own effect.
  */
     tst.w  playerWeaponLoopSoundTimer(a5)
-    bne.w  PlayerWeapon_RetriggerChaserFlameLoopSound.sound_wait
+    bne.s  PlayerWeapon_RetriggerChaserFlameLoopSound.sound_wait
     move.w  #0x2, playerWeaponLoopSoundTimer(a5)
     move.b  #Sfx_WeaponChaserFlameLoop, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -1723,16 +1722,16 @@ PlayerWeapon_RetriggerChaserFlameLoopSound.sound_wait:
  */
 PlayerAuxiliaryRecordPool_FindFree:
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerAuxiliaryRecordPool_FindFree_UsePlayer2Pool
+    bne.s  PlayerAuxiliaryRecordPool_FindFree_UsePlayer2Pool
     lea.l  AuxiliaryObjectPoolsStart.w, a0
     lea.l  Player1AuxiliaryPoolEnd.w, a1
-    bra.w  PlayerAuxiliaryRecordPool_FindFree_Scan
+    bra.s  PlayerAuxiliaryRecordPool_FindFree_Scan
 PlayerAuxiliaryRecordPool_FindFree_UsePlayer2Pool:
     lea.l  Player2AuxiliaryPoolStart.w, a0
     lea.l  Player2AuxiliaryPoolEnd.w, a1
 PlayerAuxiliaryRecordPool_FindFree_Scan:
     tst.w  recType(a0)
-    beq.w  PlayerAuxiliaryRecordPool_FindFree_Return
+    beq.s  PlayerAuxiliaryRecordPool_FindFree_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
     bcs.s  PlayerAuxiliaryRecordPool_FindFree_Scan
@@ -1752,10 +1751,10 @@ PlayerAuxiliaryRecordPool_FindFreeOrRecycle:
  *       Failure Z=0; other NZVC=0, X retained. No selector is installed here.
  */
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_UsePlayer2Pool
+    bne.s  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_UsePlayer2Pool
     lea.l  AuxiliaryObjectPoolsStart.w, a0
     lea.l  Player1AuxiliaryPoolEnd.w, a1
-    bra.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_Initialize
+    bra.s  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_Initialize
 PlayerAuxiliaryRecordPool_FindFreeOrRecycle_UsePlayer2Pool:
     lea.l  Player2AuxiliaryPoolStart.w, a0
     lea.l  Player2AuxiliaryPoolEnd.w, a1
@@ -1763,14 +1762,14 @@ PlayerAuxiliaryRecordPool_FindFreeOrRecycle_Initialize:
     move.l  a0, d0
 PlayerAuxiliaryRecordPool_FindFreeOrRecycle_ScanFree:
     tst.w  recType(a0)
-    beq.w  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_Return
+    beq.s  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
     bcs.s  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_ScanFree
     movea.l  d0, a0
 PlayerAuxiliaryRecordPool_FindFreeOrRecycle_ScanRecyclable:
     btst  #RecRenderPosition_NoRecycleBit, recRenderPositionFlags(a0)
-    beq.w  PlayerAuxiliaryRecordPool_RecycleRecord
+    beq.s  PlayerAuxiliaryRecordPool_RecycleRecord
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
     bcs.s  PlayerAuxiliaryRecordPool_FindFreeOrRecycle_ScanRecyclable
@@ -1815,16 +1814,16 @@ PlayerAuxiliaryRecordPool_FindProtected:
  * endpoint equality. No record writes; X retained, other CCR path-dependent.
  */
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerAuxiliaryRecordPool_FindProtected_UsePlayer2Pool
+    bne.s  PlayerAuxiliaryRecordPool_FindProtected_UsePlayer2Pool
     lea.l  AuxiliaryObjectPoolsStart.w, a0
     lea.l  Player1AuxiliaryPoolEnd.w, a1
-    bra.w  PlayerAuxiliaryRecordPool_FindProtected_Scan
+    bra.s  PlayerAuxiliaryRecordPool_FindProtected_Scan
 PlayerAuxiliaryRecordPool_FindProtected_UsePlayer2Pool:
     lea.l  Player2AuxiliaryPoolStart.w, a0
     lea.l  Player2AuxiliaryPoolEnd.w, a1
 PlayerAuxiliaryRecordPool_FindProtected_Scan:
     btst  #RecRenderPosition_NoRecycleBit, recRenderPositionFlags(a0)
-    bne.w  PlayerAuxiliaryRecordPool_FindProtected_Return
+    bne.s  PlayerAuxiliaryRecordPool_FindProtected_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
     bne.s  PlayerAuxiliaryRecordPool_FindProtected_Scan
@@ -1836,16 +1835,16 @@ PlayerAuxiliaryRecordPool_FindOccupied:
  * GP registers retained. Found Z=0, absent Z=1; X retained. No record writes.
  */
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerAuxiliaryRecordPool_FindOccupied_UsePlayer2Pool
+    bne.s  PlayerAuxiliaryRecordPool_FindOccupied_UsePlayer2Pool
     lea.l  AuxiliaryObjectPoolsStart.w, a0
     lea.l  Player1AuxiliaryPoolEnd.w, a1
-    bra.w  PlayerAuxiliaryRecordPool_FindOccupied_Scan
+    bra.s  PlayerAuxiliaryRecordPool_FindOccupied_Scan
 PlayerAuxiliaryRecordPool_FindOccupied_UsePlayer2Pool:
     lea.l  Player2AuxiliaryPoolStart.w, a0
     lea.l  Player2AuxiliaryPoolEnd.w, a1
 PlayerAuxiliaryRecordPool_FindOccupied_Scan:
     tst.w  recType(a0)
-    bne.w  PlayerAuxiliaryRecordPool_FindOccupied_Return
+    bne.s  PlayerAuxiliaryRecordPool_FindOccupied_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
     bne.s  PlayerAuxiliaryRecordPool_FindOccupied_Scan
@@ -1858,10 +1857,10 @@ PlayerAuxiliaryRecordPool_FindFourthUnprotected:
  * Exhaustion returns full D0=1/Z=0. No RAM writes, CCR/X path-dependent.
  */
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerAuxiliaryRecordPool_FindFourth_UsePlayer2Pool
+    bne.s  PlayerAuxiliaryRecordPool_FindFourth_UsePlayer2Pool
     lea.l  AuxiliaryObjectPoolsStart.w, a0
     lea.l  Player1AuxiliaryPoolEnd.w, a1
-    bra.w  PlayerAuxiliaryRecordPool_FindFourth_Initialize
+    bra.s  PlayerAuxiliaryRecordPool_FindFourth_Initialize
 PlayerAuxiliaryRecordPool_FindFourth_UsePlayer2Pool:
     lea.l  Player2AuxiliaryPoolStart.w, a0
     lea.l  Player2AuxiliaryPoolEnd.w, a1
@@ -1869,9 +1868,9 @@ PlayerAuxiliaryRecordPool_FindFourth_Initialize:
     move.w  #0x4, d0
 PlayerAuxiliaryRecordPool_FindFourth_Scan:
     btst  #RecRenderPosition_NoRecycleBit, recRenderPositionFlags(a0)
-    bne.w  PlayerAuxiliaryRecordPool_FindFourth_Next
+    bne.s  PlayerAuxiliaryRecordPool_FindFourth_Next
     subq.w  #0x1, d0
-    beq.w  PlayerAuxiliaryRecordPool_FindFourth_Return
+    beq.s  PlayerAuxiliaryRecordPool_FindFourth_Return
 PlayerAuxiliaryRecordPool_FindFourth_Next:
     lea.l  ObjectRecordSize(a0), a0
     cmpa.l  a1, a0
@@ -1892,9 +1891,9 @@ PlayerWeapon_RestartMuzzleFlash:
  */
     bset  #PlayerAttack_EmissionBit, playerAttackFlags(a5)
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerWeapon_RestartMuzzleFlash.player_two
+    bne.s  PlayerWeapon_RestartMuzzleFlash.player_two
     lea.l  Player1MuzzleFlashRecord.w, a4
-    bra.w  PlayerWeapon_RestartMuzzleFlash.configure
+    bra.s  PlayerWeapon_RestartMuzzleFlash.configure
 PlayerWeapon_RestartMuzzleFlash.player_two:
     lea.l  Player2MuzzleFlashRecord.w, a4
 PlayerWeapon_RestartMuzzleFlash.configure:
@@ -1918,7 +1917,7 @@ PlayerWeapon_RestartMuzzleFlash.configure:
  */
 PlayerMuzzleFlash_Update:
     move.w  recState(a5), d0
-    bne.w  PlayerMuzzleFlash_Update.countdown
+    bne.s  PlayerMuzzleFlash_Update.countdown
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
     move.l  #SingleSprite_Size16x16<<16|SingleSprite_Center16x16, recSingleSpriteSizeAndLink(a5)
     move.w  #PlayerMuzzleFlash_VisibleUpdates, muzzleFlashCountdown(a5)
@@ -1935,9 +1934,9 @@ PlayerMuzzleFlash_Update:
     move.w  #RecState_Active, recState(a5)
 PlayerMuzzleFlash_Update.countdown:
     subq.w  #0x1, muzzleFlashCountdown(a5)
-    bmi.w  PlayerMuzzleFlash_Update.expire
+    bmi.s  PlayerMuzzleFlash_Update.expire
     movea.w  muzzleFlashOwnerRecord(a5), a0
-    bra.w  PlayerMuzzleFlash_Update.set_attribute
+    bra.s  PlayerMuzzleFlash_Update.set_attribute
 PlayerMuzzleFlash_Update.expire:
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
@@ -1949,7 +1948,7 @@ PlayerMuzzleFlash_Update.set_attribute:
     move.w  recTileAttributes(a0), d0
     andi.w  #VDP_TilePriority, d0
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  PlayerMuzzleFlash_Update.alternate_frame
+    bne.s  PlayerMuzzleFlash_Update.alternate_frame
     ori.w  #MuzzleFlash_TileEven, d0
     move.w  d0, recTileAttributes(a5)
     rts
@@ -1963,7 +1962,7 @@ PlayerWeapon_SetSpawnBucketTwoBeforeOwner:
        Authored bucket offsets 0..$7C saturate at zero; out-of-domain bytes wrap. */
     move.b  recRenderPriorityBucket(a5), d0
     subq.b  #0x8, d0
-    bpl.w  PlayerWeapon_SetSpawnBucketTwoBeforeOwner.store
+    bpl.s  PlayerWeapon_SetSpawnBucketTwoBeforeOwner.store
     clr.b  d0
 PlayerWeapon_SetSpawnBucketTwoBeforeOwner.store:
     move.b  d0, recRenderPriorityBucket(a4)
@@ -1972,7 +1971,7 @@ PlayerWeapon_SetSpawnBucketTwoBeforeOwner.store:
 PlayerWeapon_SetSpawnBucketOneBeforeOwner:
     move.b  recRenderPriorityBucket(a5), d0
     subq.b  #0x4, d0
-    bpl.w  PlayerWeapon_SetSpawnBucketOneBeforeOwner.store
+    bpl.s  PlayerWeapon_SetSpawnBucketOneBeforeOwner.store
     clr.b  d0
 PlayerWeapon_SetSpawnBucketOneBeforeOwner.store:
     move.b  d0, recRenderPriorityBucket(a0)

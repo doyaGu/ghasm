@@ -103,14 +103,14 @@ FlyingBattleshipAuxiliaryController_UpdateBodyScrollDuringOpening:
 FlyingBattleshipAuxiliaryController_AdvancePhaseWhenTimerExpires:
     /* Expire on N after decrement, not on zero; $8000 wraps to $7FFF. */
     subq.w  #0x1, FlyingBattleshipAuxiliaryController_PhaseTimer(a5)
-    bpl.w  FlyingBattleshipAuxiliaryController_AdvancePhaseWhenTimerExpires_Return
+    bpl.s  FlyingBattleshipAuxiliaryController_AdvancePhaseWhenTimerExpires_Return
     addq.w  #0x4, FlyingBattleshipAuxiliaryController_SequencePhase(a5)
 FlyingBattleshipAuxiliaryController_AdvancePhaseWhenTimerExpires_Return:
     rts
 FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase:
     bsr.w  FlyingBattleshipAuxiliaryController_UpdateBodyYFromColumnScroll
     cmpi.w  #0x8, ScenePrimarySequenceStep.w
-    bmi.w  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_TrySpawnBoardingEnemy
+    bmi.s  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_TrySpawnBoardingEnemy
     addq.w  #0x4, FlyingBattleshipAuxiliaryController_SequencePhase(a5)
     move.w  #0x98, FlyingBattleshipAuxiliaryController_PhaseTimer(a5)
     clr.w  recRenderState(a5)
@@ -128,10 +128,10 @@ FlyingBattleshipAuxiliaryController_PublishSceneTransitionTileCommand:
 FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_TrySpawnBoardingEnemy:
     /* Memory BTST reads the high byte: this gate is RandomState word bit 8. */
     btst  #0x0, RandomState.w
-    bne.w  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
+    bne.s  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
     movea.w  #FbAux_BoardingPool, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
+    bne.s  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
     move.w  a0, d0
     /* CC80/CCE0/CD40/CDA0 project to DB80/DC40/DD00/DDC0 panels. */
     subi.w  #FbAux_BoardingPool, d0
@@ -139,9 +139,9 @@ FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_TrySpawnBoarding
     addi.w  #FbAux_BoardingParent, d0
     movea.w  d0, a1
     btst  #RecControl_RenderEnabledBit, recRenderState(a1)
-    beq.w  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
+    beq.s  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
     cmpi.w  #0x90, recScreenY(a1)
-    bpl.w  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
+    bpl.s  FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return
     move.w  #ObjectSelector_FlyingBattleshipBoardingEnemy, recType(a0)
     move.w  #0x0, FlyingBattleshipBoardingEnemy_PlacementOption(a0)
     move.w  #0x90, recScreenX(a0)
@@ -154,7 +154,7 @@ FlyingBattleshipAuxiliaryController_UpdateOpeningCompanionPhase_Return:
     rts
 FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase:
     cmpi.w  #0x14, ScenePrimarySequenceStep.w
-    bmi.w  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_SpawnCompanions
+    bmi.s  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_SpawnCompanions
     addq.w  #0x4, FlyingBattleshipAuxiliaryController_SequencePhase(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
     move.w  #0x20, FlyingBattleshipAuxiliaryController_PhaseTimer(a5)
@@ -165,11 +165,11 @@ FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase:
 FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_SpawnCompanions:
     /* Reload before allocation; failure consumes this attempt. */
     subq.w  #0x1, FlyingBattleshipAuxiliaryController_LaterCompanionSpawnCountdown(a5)
-    bpl.w  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_TrySpawnPeriodicRisingRecord
+    bpl.s  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_TrySpawnPeriodicRisingRecord
     move.w  RunningRank.w, d0
     move.w  FlyingBattleshipAuxiliaryController_LaterCompanionSpawnDelayByRunningRank(pc, d0.w), FlyingBattleshipAuxiliaryController_LaterCompanionSpawnCountdown(a5)
     jsr  FindFreeRecord_D400.l
-    bne.w  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_TrySpawnPeriodicRisingRecord
+    bne.s  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_TrySpawnPeriodicRisingRecord
     move.w  #ObjectSelector_FlyingBattleshipLaterPhaseCompanion, recType(a0)
     clr.w  FlyingBattleshipLaterPhaseCompanion_ReleasePhaseTableOffset(a0)
     move.w  #0x88, recScreenY(a0)
@@ -180,11 +180,11 @@ FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_SpawnCompanions:
 FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_TrySpawnPeriodicRisingRecord:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.w  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_Return
+    bne.s  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_Return
     /* Independent 64-frame attempt; only the child selector is initialized. */
     movea.w  #FbAux_PeriodicPool, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_Return
+    bne.s  FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_Return
     move.w  #ObjectSelector_LinkedCarrierChaseAimController, recType(a0)
 FlyingBattleshipAuxiliaryController_UpdateLaterCompanionPhase_Return:
     rts
@@ -205,12 +205,12 @@ FlyingBattleshipAuxiliaryController_LaterCompanionSpawnDelayByRunningRank:
 FlyingBattleshipAuxiliaryController_AwaitBodyScrollThreshold:
     /* Keep ticking while waiting; only negative timer results sample scroll. */
     subq.w  #0x1, FlyingBattleshipAuxiliaryController_PhaseTimer(a5)
-    bpl.w  FlyingBattleshipAuxiliaryController_AwaitBodyScrollThreshold_Return
+    bpl.s  FlyingBattleshipAuxiliaryController_AwaitBodyScrollThreshold_Return
     move.w  #0x4bf, d0
     sub.w  FbAux_ArrivalVScroll.w, d0
     bsr.w  FlyingBattleshipAuxiliaryController_SetBodyYAndSyncFixedBody
     cmpi.w  #0x80, recScreenY(a5)
-    bpl.w  FlyingBattleshipAuxiliaryController_AwaitBodyScrollThreshold_Return
+    bpl.s  FlyingBattleshipAuxiliaryController_AwaitBodyScrollThreshold_Return
     addq.w  #0x4, FlyingBattleshipAuxiliaryController_SequencePhase(a5)
     clr.w  recRenderState(a5)
     move.w  #0x1000, (FbAux_FixedBodyRec+recRenderState).w
@@ -219,11 +219,11 @@ FlyingBattleshipAuxiliaryController_AwaitBodyScrollThreshold_Return:
     rts
 FlyingBattleshipAuxiliaryController_TransitionToWallReboundController:
     tst.w  CommandInterpreterControl.w
-    bne.w  FlyingBattleshipAuxiliaryController_TransitionToWallReboundController_Return
+    bne.s  FlyingBattleshipAuxiliaryController_TransitionToWallReboundController_Return
     cmpi.w  #0x20, ScenePrimarySequenceStep.w
-    bmi.w  FlyingBattleshipAuxiliaryController_TransitionToWallReboundController_Return
+    bmi.s  FlyingBattleshipAuxiliaryController_TransitionToWallReboundController_Return
     subq.w  #0x1, FlyingBattleshipAuxiliaryController_PhaseTimer(a5)
-    bpl.w  FlyingBattleshipAuxiliaryController_TransitionToWallReboundController_Return
+    bpl.s  FlyingBattleshipAuxiliaryController_TransitionToWallReboundController_Return
     move.w  #ObjectSelector_WallReboundSpinDefeat, recType(a5)
     move.w  #0x200, recScreenX(a5)
     move.w  #0x80, recScreenY(a5)
@@ -280,7 +280,7 @@ FlyingBattleshipAuxiliaryController_SetBodyYAndSyncFixedBody:
  */
 FlyingBattleshipAuxiliaryCollisionEffect_Update:
     subq.w  #0x1, FlyingBattleshipAuxiliaryCollisionEffect_ImpactLifetime(a5)
-    bpl.w  FlyingBattleshipAuxiliaryCollisionEffect_CheckMapCollision
+    bpl.s  FlyingBattleshipAuxiliaryCollisionEffect_CheckMapCollision
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 FlyingBattleshipAuxiliaryCollisionEffect_CheckMapCollision:
@@ -289,7 +289,7 @@ FlyingBattleshipAuxiliaryCollisionEffect_CheckMapCollision:
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
     move.w  d2, d2
-    beq.w  FlyingBattleshipAuxiliaryCollisionEffect_Return
+    beq.s  FlyingBattleshipAuxiliaryCollisionEffect_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_SmokePuffPal3Large, AppearanceRecord_ScriptCursor(a5)
     move.l  recMotionY(a5), d0

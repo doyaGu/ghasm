@@ -411,22 +411,22 @@
  */
 FlyingBattleshipFinale_Update:
     jsr  Random_Next.l
-    bsr.w  FlyingBattleshipFinale_DispatchLifecyclePhase
+    bsr.s  FlyingBattleshipFinale_DispatchLifecyclePhase
     andi.w  #FinaleFlags_ClrEdges, FlyingBattleshipFinale_RuntimeFlags(a5)
     cmpi.w  #0x150, recScreenY(a5)
-    bmi.w  FlyingBattleshipFinale_CheckBoundaryFlags
+    bmi.s  FlyingBattleshipFinale_CheckBoundaryFlags
     bset  #FlyingBattleshipFinale_Boundary_LowBandBit, FlyingBattleshipFinale_BoundaryFlags(a5)
 FlyingBattleshipFinale_CheckBoundaryFlags:
     btst  #FlyingBattleshipFinale_Boundary_ClampXBit, FlyingBattleshipFinale_BoundaryFlags(a5)
-    beq.w  FlyingBattleshipFinale_ReturnFromUpdate
+    beq.s  FlyingBattleshipFinale_ReturnFromUpdate
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.w  FlyingBattleshipFinale_ClampRightBoundary
+    bmi.s  FlyingBattleshipFinale_ClampRightBoundary
     move.w  #0x1ae, recScreenX(a5)
     bset  #FlyingBattleshipFinale_Boundary_RightEdgeBit, FlyingBattleshipFinale_BoundaryFlags(a5)
     rts
 FlyingBattleshipFinale_ClampRightBoundary:
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.w  FlyingBattleshipFinale_ReturnFromUpdate
+    bpl.s  FlyingBattleshipFinale_ReturnFromUpdate
     move.w  #0x92, recScreenX(a5)
     bset  #FlyingBattleshipFinale_Boundary_LeftEdgeBit, FlyingBattleshipFinale_BoundaryFlags(a5)
 FlyingBattleshipFinale_ReturnFromUpdate:
@@ -510,7 +510,7 @@ FlyingBattleshipFinale_InitializeSceneAndProjection:
     rts
 FlyingBattleshipFinale_AwaitSceneEventAndSetupHScroll:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  FlyingBattleshipFinale_ContinueSceneProjectionTick
+    beq.s  FlyingBattleshipFinale_ContinueSceneProjectionTick
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.l  #FinaleAnim_OpenScroll, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -537,7 +537,7 @@ FlyingBattleshipFinale_ContinueSceneProjectionTick:
     rts
 FlyingBattleshipFinale_AnimateArenaEntry:
     subq.w  #0x1, FlyingBattleshipFinale_HScrollCountdown.w
-    bpl.w  FlyingBattleshipFinale_ContinueArenaEntryAnimation
+    bpl.s  FlyingBattleshipFinale_ContinueArenaEntryAnimation
     move.l  #FlyingBattleshipFinale_ArenaEntryAnimation, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
@@ -547,7 +547,7 @@ FlyingBattleshipFinale_AnimateArenaEntry:
 FlyingBattleshipFinale_ContinueArenaEntryAnimation:
     bsr.w  FlyingBattleshipFinale_StepOffsetsAndPublishScrollOrigins
     bsr.w  FlyingBattleshipFinale_UpdateHIntWindowBounds
-    bsr.w  FlyingBattleshipFinale_FillPlaneAHorizontalScrollBuffer
+    bsr.s  FlyingBattleshipFinale_FillPlaneAHorizontalScrollBuffer
     bsr.w  FlyingBattleshipFinale_UpdateSceneProjection
     bsr.w  FlyingBattleshipFinale_QueueAnimatedTileStrip
     move.w  Finale_AnchorOrProjY(a5), recScreenY(a5)
@@ -579,7 +579,7 @@ FlyingBattleshipFinale_StartFlyingBattleshipPhase:
     move.w  FlyingBattleshipFinale_ProjectionOriginX.w, FlyingBattleshipFinale_HScrollSampleX.w
     subi.l  #0x200, FlyingBattleship_FinalePlaneBMotionY.w
     subq.w  #0x1, FlyingBattleshipFinale_HScrollCountdown.w
-    bpl.w  FlyingBattleshipFinale_ContinueBattleshipPhaseScroll
+    bpl.s  FlyingBattleshipFinale_ContinueBattleshipPhaseScroll
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.w  #HIntMode_Disabled, HIntModeTableOffset.w
     move.w  #HIntSetup_InstallPhase, HIntSetupPhase.w
@@ -598,7 +598,7 @@ FlyingBattleshipFinale_StartFlyingBattleshipPhase:
     bsr.w  FlyingBattleshipFinale_BuildPlaneADeformationTables
     jsr  SmashDaisaku_InitializeFlyingBattleshipPhase.l
     bsr.w  FlyingBattleshipFinale_SpawnFourSceneScrollAnchors
-    bra.w  FlyingBattleshipFinale_UpdateBattleshipPhasePresentation
+    bra.s  FlyingBattleshipFinale_UpdateBattleshipPhasePresentation
 FlyingBattleshipFinale_ContinueBattleshipPhaseScroll:
     bsr.w  FlyingBattleshipFinale_FillPlaneAHorizontalScrollBuffer
 FlyingBattleshipFinale_UpdateBattleshipPhasePresentation:
@@ -608,34 +608,34 @@ FlyingBattleshipFinale_UpdateBattleshipPhasePresentation:
     bsr.w  FlyingBattleshipFinale_QueueAnimatedTileStrip
     move.w  Finale_AnchorOrProjY(a5), recScreenY(a5)
     cmpi.w  #0xa0, FlyingBattleshipFinale_HScrollCountdown.w
-    bne.w  FlyingBattleshipFinale_CheckBattleshipPhaseReveal
+    bne.s  FlyingBattleshipFinale_CheckBattleshipPhaseReveal
     move.l  #FinaleAnim_ShipReveal, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
 FlyingBattleshipFinale_CheckBattleshipPhaseReveal:
     cmpi.w  #0xa0, FlyingBattleshipFinale_HScrollCountdown.w
-    bpl.w  FlyingBattleshipFinale_ReturnFromBattleshipPhase
+    bpl.s  FlyingBattleshipFinale_ReturnFromBattleshipPhase
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  FlyingBattleshipFinale_ReturnFromBattleshipPhase
+    bne.s  FlyingBattleshipFinale_ReturnFromBattleshipPhase
     addq.w  #0x1, recScreenX(a5)
 FlyingBattleshipFinale_ReturnFromBattleshipPhase:
     rts
 FlyingBattleshipFinale_AwaitCommandStreamBeforeDescent:
     move.w  CommandInterpreterControl.w, d0
-    bne.w  FlyingBattleshipFinale_UpdateDescentProjection
+    bne.s  FlyingBattleshipFinale_UpdateDescentProjection
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.l  #-0xe000, FlyingBattleship_FinalePlaneBMotionX.w
     move.l  #0x1c000, FlyingBattleship_FinalePlaneBMotionY.w
-    bra.w  FlyingBattleshipFinale_UpdateDescentProjection
+    bra.s  FlyingBattleshipFinale_UpdateDescentProjection
 FlyingBattleshipFinale_DescendBattleshipScene:
     addi.l  #0x200, FlyingBattleship_FinalePlaneBMotionY.w
     cmpi.w  #0x218, FlyingBattleshipFinale_PlaneBVScrollSample.w
-    bmi.w  FlyingBattleshipFinale_UpdateDescentProjection
+    bmi.s  FlyingBattleshipFinale_UpdateDescentProjection
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.l  #0x0, FlyingBattleship_FinalePlaneBMotionY.w
     move.w  #PlaneBWave_HalfCycle, Finale_PlaneBWavePhase.w
 FlyingBattleshipFinale_UpdateDescentProjection:
     cmpi.l  #0x6000, FlyingBattleshipFinale_ProjectionScale.w
-    bpl.w  FlyingBattleshipFinale_ApplyDescentSceneMotion
+    bpl.s  FlyingBattleshipFinale_ApplyDescentSceneMotion
     addi.l  #0x400, FlyingBattleshipFinale_ProjectionScale.w
 FlyingBattleshipFinale_ApplyDescentSceneMotion:
     bsr.w  FlyingBattleshipFinale_StepSceneYNegativeBand
@@ -645,11 +645,11 @@ FlyingBattleshipFinale_ApplyDescentSceneMotion:
     jmp  SmashDaisaku_Update.l
 FlyingBattleshipFinale_RaiseBattleshipScene:
     cmpi.w  #0xed20, (HScrollDefaultBuffer+0x2).w
-    bmi.w  FlyingBattleshipFinale_UpdateBattleshipRaiseThreshold
+    bmi.s  FlyingBattleshipFinale_UpdateBattleshipRaiseThreshold
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
 FlyingBattleshipFinale_UpdateBattleshipRaiseThreshold:
     cmpi.l  #0x6000, FlyingBattleshipFinale_ProjectionScale.w
-    bpl.w  FlyingBattleshipFinale_ApplyRaiseSceneMotion
+    bpl.s  FlyingBattleshipFinale_ApplyRaiseSceneMotion
     addi.l  #0x400, FlyingBattleshipFinale_ProjectionScale.w
 FlyingBattleshipFinale_ApplyRaiseSceneMotion:
     bsr.w  FlyingBattleshipFinale_StepSceneYPositiveBand
@@ -660,11 +660,11 @@ FlyingBattleshipFinale_ApplyRaiseSceneMotion:
     jmp  SmashDaisaku_Update.l
 FlyingBattleshipFinale_AwaitSmashDaisakuDefeat:
     cmpi.l  #0x0, FlyingBattleship_FinalePlaneBMotionX.w
-    beq.w  FlyingBattleshipFinale_ConvergeSceneCommandVelocity
+    beq.s  FlyingBattleshipFinale_ConvergeSceneCommandVelocity
     addi.l  #0x400, FlyingBattleship_FinalePlaneBMotionX.w
 FlyingBattleshipFinale_ConvergeSceneCommandVelocity:
     cmpi.l  #0x0, FlyingBattleshipFinale_ProjectionScale.w
-    beq.w  FlyingBattleshipFinale_ApplyDefeatWaitMotion
+    beq.s  FlyingBattleshipFinale_ApplyDefeatWaitMotion
     subi.l  #0x400, FlyingBattleshipFinale_ProjectionScale.w
 FlyingBattleshipFinale_ApplyDefeatWaitMotion:
     bsr.w  FlyingBattleshipFinale_StepSceneYPositiveBand
@@ -674,7 +674,7 @@ FlyingBattleshipFinale_ApplyDefeatWaitMotion:
     bsr.w  FlyingBattleshipFinale_AdvancePlaneBVerticalWave
     /* High-byte bit 3 = Smash behavior word bit 11; not an Orange phase bit. */
     btst  #FinaleSmash_DefeatDoneBit, FlyingBattleshipFinale_SmashBehaviorFlags(a5)
-    beq.w  FlyingBattleshipFinale_ContinueSmashDaisakuUpdate
+    beq.s  FlyingBattleshipFinale_ContinueSmashDaisakuUpdate
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     moveq  #0, d0
     move.w  #RecControl_RenderMovingTimedPackedCamera, recRenderState(a5)
@@ -690,7 +690,7 @@ FlyingBattleshipFinale_ContinueSmashDaisakuUpdate:
 FlyingBattleshipFinale_TransitionFromSmashDaisaku:
     subi.l  #0x1000, FlyingBattleship_FinalePlaneBMotionY.w
     cmpi.w  #0x100, FlyingBattleshipFinale_PlaneBVScrollSample.w
-    bpl.w  FlyingBattleshipFinale_ContinueSmashDaisakuTransition
+    bpl.s  FlyingBattleshipFinale_ContinueSmashDaisakuTransition
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.l  #0x0, FlyingBattleship_FinalePlaneBMotionX.w
     move.l  #0x0, FlyingBattleship_FinalePlaneBMotionY.w
@@ -701,7 +701,7 @@ FlyingBattleshipFinale_TransitionFromSmashDaisaku:
     jsr  CommandStream_Setup.l
 FlyingBattleshipFinale_ContinueSmashDaisakuTransition:
     cmpi.l  #0x0, FlyingBattleshipFinale_ProjectionScale.w
-    beq.w  FlyingBattleshipFinale_ContinueSmashDaisakuTransitionProjection
+    beq.s  FlyingBattleshipFinale_ContinueSmashDaisakuTransitionProjection
     subi.l  #0x400, FlyingBattleshipFinale_ProjectionScale.w
 FlyingBattleshipFinale_ContinueSmashDaisakuTransitionProjection:
     bsr.w  FlyingBattleshipFinale_StepSceneYPositiveBand
@@ -712,19 +712,19 @@ FlyingBattleshipFinale_ContinueSmashDaisakuTransitionProjection:
     rts
 FlyingBattleshipFinale_AwaitOrangeBossSceneCommand:
     move.w  CommandInterpreterControl.w, d0
-    bne.w  FlyingBattleshipFinale_ContinueOrangeBossCameraMotion
+    bne.s  FlyingBattleshipFinale_ContinueOrangeBossCameraMotion
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.l  #0x8000, FlyingBattleship_FinalePlaneBMotionY.w
-    bra.w  FlyingBattleshipFinale_ContinueOrangeBossCameraMotion
+    bra.s  FlyingBattleshipFinale_ContinueOrangeBossCameraMotion
 FlyingBattleshipFinale_AdvanceOrangeBossSceneCamera:
     addi.l  #0x500, FlyingBattleship_FinalePlaneBMotionY.w
     cmpi.w  #0x242, FlyingBattleshipFinale_PlaneBVScrollSample.w
-    bmi.w  FlyingBattleshipFinale_ContinueOrangeBossCameraMotion
+    bmi.s  FlyingBattleshipFinale_ContinueOrangeBossCameraMotion
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.l  #0x0, FlyingBattleship_FinalePlaneBMotionX.w
 FlyingBattleshipFinale_ContinueOrangeBossCameraMotion:
     cmpi.l  #0x0, FlyingBattleshipFinale_ProjectionScale.w
-    beq.w  FlyingBattleshipFinale_ContinueOrangeBossCameraProjection
+    beq.s  FlyingBattleshipFinale_ContinueOrangeBossCameraProjection
     subi.l  #0x400, FlyingBattleshipFinale_ProjectionScale.w
 FlyingBattleshipFinale_ContinueOrangeBossCameraProjection:
     bsr.w  FlyingBattleshipFinale_StepSceneYNegativeBand
@@ -736,7 +736,7 @@ FlyingBattleshipFinale_ContinueOrangeBossCameraProjection:
 FlyingBattleshipFinale_InitializeOrangeBossArena:
     subi.l  #0xc00, FlyingBattleship_FinalePlaneBMotionY.w
     cmpi.w  #0x240, FlyingBattleshipFinale_PlaneBVScrollSample.w
-    bpl.w  FlyingBattleshipFinale_ContinueOrangeBossArenaSetup
+    bpl.s  FlyingBattleshipFinale_ContinueOrangeBossArenaSetup
     bsr.w  FlyingBattleshipFinale_QueuePlaneBTransitionBlock
     move.w  #0x23c, FlyingBattleshipFinale_PlaneBVScrollSample.w
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
@@ -750,7 +750,7 @@ FlyingBattleshipFinale_InitializeOrangeBossArena:
     movem.l  (a7)+, a5
 FlyingBattleshipFinale_ContinueOrangeBossArenaSetup:
     cmpi.l  #0x0, FlyingBattleshipFinale_ProjectionScale.w
-    beq.w  FlyingBattleshipFinale_ContinueOrangeBossArenaProjection
+    beq.s  FlyingBattleshipFinale_ContinueOrangeBossArenaProjection
     subi.l  #0x400, FlyingBattleshipFinale_ProjectionScale.w
 FlyingBattleshipFinale_ContinueOrangeBossArenaProjection:
     bsr.w  FlyingBattleshipFinale_StepSceneYPositiveBand
@@ -790,7 +790,7 @@ FlyingBattleshipFinale_FadeSceneOutAfterOrangeDefeat:
     addq.w  #0x1, PaletteEffectLine3Value.w
     jsr  PaletteFade_SetTargetAndStep.l
     cmpi.w  #PaletteFade_MaxWhite, PaletteEffectLine0Value.w
-    bmi.w  FlyingBattleshipFinale_UpdateDefeatCleanupEffects
+    bmi.s  FlyingBattleshipFinale_UpdateDefeatCleanupEffects
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.b  #VDP_HScroll_WholePlane+VDP_VScroll_WholePlane, VdpRegisterCache_ScrollModeValue.w
     bclr  #PlaneScroll_ManualHorizontalBit, PlaneA_ScrollControlFlags.w
@@ -812,7 +812,7 @@ FlyingBattleshipFinale_FadeSceneOutAfterOrangeDefeat:
     bra.w  FlyingBattleshipFinale_RetireProjectionRecords
 FlyingBattleshipFinale_RunOrangeBossDefeatCleanup:
     subq.w  #0x1, FlyingBattleshipFinale_RetireDelay(a5)
-    bpl.w  FlyingBattleshipFinale_UpdateDefeatCleanupEffects
+    bpl.s  FlyingBattleshipFinale_UpdateDefeatCleanupEffects
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     clr.w  PaletteEffectLine0Value.w
@@ -831,7 +831,7 @@ FlyingBattleshipFinale_UpdateDefeatCleanupEffects:
 FlyingBattleshipFinale_SpawnOrangeDefeatPresentation:
     /* Delay expires on decrement N, not Z. DE80's other fields survive. */
     subq.w  #0x1, FlyingBattleshipFinale_RetireDelay(a5)
-    bpl.w  FlyingBattleshipFinale_ContinueOrangeDefeatPresentation
+    bpl.s  FlyingBattleshipFinale_ContinueOrangeDefeatPresentation
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
     move.w  #0x1, FlyingBattleship_OrangeDefeatReady.w
     movea.w  #OrangeBossDefeatFall_Record, a0
@@ -842,9 +842,9 @@ FlyingBattleshipFinale_ContinueOrangeDefeatPresentation:
     bra.w  OrangeBossDefeatRadialProjectile_SpawnWithTwoPlayerRateLimit
 FlyingBattleshipFinale_RestoreSceneAfterOrangeDefeat:
     cmpi.w  #PaletteFade_Normal, PaletteEffectLine0Value.w
-    beq.w  FlyingBattleshipFinale_AdvanceSceneRestoreProgress
+    beq.s  FlyingBattleshipFinale_AdvanceSceneRestoreProgress
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  FlyingBattleshipFinale_AdvanceSceneRestoreProgress
+    bne.s  FlyingBattleshipFinale_AdvanceSceneRestoreProgress
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
@@ -853,7 +853,7 @@ FlyingBattleshipFinale_RestoreSceneAfterOrangeDefeat:
 FlyingBattleshipFinale_AdvanceSceneRestoreProgress:
     addq.w  #0x1, FlyingBattleshipFinale_RetireProgress(a5)
     cmpi.w  #0x100, FlyingBattleshipFinale_RetireProgress(a5)
-    bmi.w  FlyingBattleshipFinale_ContinueSceneRestore
+    bmi.s  FlyingBattleshipFinale_ContinueSceneRestore
     addq.w  #0x4, FlyingBattleshipFinale_LifecyclePhase(a5)
 FlyingBattleshipFinale_ContinueSceneRestore:
     bra.w  OrangeBossDefeatRadialProjectile_SpawnWithTwoPlayerRateLimit
@@ -872,7 +872,7 @@ FlyingBattleshipFinale_CompleteFinale:
  */
 OrangeBossDefeatFall_Update:
     tst.w  OrangeBossDefeatFall_LifecyclePhase(a5)
-    bne.w  OrangeBossDefeatFall_ContinuePresentation
+    bne.s  OrangeBossDefeatFall_ContinuePresentation
     addq.w  #OrangeBossDefeatFall_PhaseActive, OrangeBossDefeatFall_LifecyclePhase(a5)
     move.w  #OrangeBossDefeatFall_RenderState, recRenderState(a5)
     move.w  #VDP_TilePalette1, recTileAttributes(a5)
@@ -883,15 +883,15 @@ OrangeBossDefeatFall_Update:
     rts
 OrangeBossDefeatFall_ContinuePresentation:
     cmpi.w  #OrangeBossDefeatFall_BounceSpawnScreenY, recScreenY(a5)
-    bpl.w  OrangeBossDefeatFall_AnimateFrame
+    bpl.s  OrangeBossDefeatFall_AnimateFrame
     movea.w  #OrangeBossDefeatBounce_Record, a0
     cmpi.w  #ObjectSelector_OrangeBossDefeatBounce, recType(a0)
-    beq.w  OrangeBossDefeatFall_AnimateFrame
+    beq.s  OrangeBossDefeatFall_AnimateFrame
     move.w  #ObjectSelector_OrangeBossDefeatBounce, recType(a0)
     clr.w  OrangeBossDefeatBounce_LifecyclePhase(a0)
 OrangeBossDefeatFall_AnimateFrame:
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  OrangeBossDefeatFall_SelectAlternateFrame
+    bne.s  OrangeBossDefeatFall_SelectAlternateFrame
     move.l  #OrangeBossDefeatFall_FallingBodyMappingFrame, recMappingFrame(a5)
     rts
 OrangeBossDefeatFall_SelectAlternateFrame:
@@ -933,13 +933,13 @@ OrangeBossDefeatBounce_InitializeRecord:
     rts
 OrangeBossDefeatBounce_ApplyGravityAndBounce:
     addi.l  #OrangeBossDefeatBounce_GravityStep, recMotionY(a5)
-    bmi.w  OrangeBossDefeatBounce_ContinueAirborne
+    bmi.s  OrangeBossDefeatBounce_ContinueAirborne
     cmpi.w  #OrangeBossDefeatBounce_LandingScreenY, recScreenY(a5)
-    bmi.w  OrangeBossDefeatBounce_ContinueAirborne
+    bmi.s  OrangeBossDefeatBounce_ContinueAirborne
     move.w  #OrangeBossDefeatBounce_LandingScreenY, recScreenY(a5)
     move.l  recMotionY(a5), d0
     cmpi.l  #OrangeBounce_SettleVel, d0
-    bpl.w  OrangeBossDefeatBounce_ApplyRebound
+    bpl.s  OrangeBossDefeatBounce_ApplyRebound
     addq.w  #(OrangeBossDefeatBounce_PhaseSettled-OrangeBossDefeatBounce_PhaseAirborne), OrangeBossDefeatBounce_LifecyclePhase(a5)
     clr.l  recMotionY(a5)
     bset  #SceneTransition_SecondaryEventCompleteBit, SceneTransitionFlags.w
@@ -979,7 +979,7 @@ FlyingBattleshipFinale_AdvancePlaneBVerticalWave:
     andi.w  #PlaneBWave_StepMask, d0
     asr.w  #0x3, d0
     btst  #0x7, Finale_PlaneBWavePhase+1.w
-    beq.w  FlyingBattleshipFinale_PublishPlaneBWaveY
+    beq.s  FlyingBattleshipFinale_PublishPlaneBWaveY
     eori.w  #0xf, d0
     addq.w  #0x1, d0
 FlyingBattleshipFinale_PublishPlaneBWaveY:
@@ -1000,15 +1000,15 @@ FlyingBattleshipFinale_PublishPlaneBWaveY:
  *       no public CCR result or direct hardware write. Original N-only branches.
  */
 OrangeBoss_UpdateBehaviorAndFlash:
-    bsr.w  OrangeBoss_SelectBehaviorTransition
+    bsr.s  OrangeBoss_SelectBehaviorTransition
     bclr  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
     move.w  OrangeBoss_VisibilityFlashTimer(a5), d0
-    beq.w  OrangeBoss_FlashRenderEnabled
-    bmi.w  OrangeBoss_FlashRenderEnabled
+    beq.s  OrangeBoss_FlashRenderEnabled
+    bmi.s  OrangeBoss_FlashRenderEnabled
     bset  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
     subq.w  #0x1, OrangeBoss_VisibilityFlashTimer(a5)
     btst  #OrangeFlash_VisibleBit, OrangeBoss_VisibilityFlashTimerLowByte(a5)
-    bne.w  OrangeBoss_FlashRenderEnabled
+    bne.s  OrangeBoss_FlashRenderEnabled
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a5)
     rts
 OrangeBoss_FlashRenderEnabled:
@@ -1020,12 +1020,12 @@ OrangeBoss_FlashRenderEnabled:
  */
 OrangeBoss_SelectBehaviorTransition:
     move.w  recVitality(a5), d0
-    bpl.w  OrangeBoss_CheckContactReaction
+    bpl.s  OrangeBoss_CheckContactReaction
     move.w  #OrangeBoss_PhaseDefeatInstall, OrangeBoss_LifecyclePhase(a5)
     bra.w  OrangeBoss_DispatchLifecyclePhase
 OrangeBoss_CheckContactReaction:
     btst  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.w  OrangeBoss_CheckSelectionTimer
+    beq.s  OrangeBoss_CheckSelectionTimer
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
     move.w  #OrangeBoss_PhaseContactRecovery, OrangeBoss_LifecyclePhase(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
@@ -1037,7 +1037,7 @@ OrangeBoss_CheckContactReaction:
     bra.w  OrangeBoss_DispatchLifecyclePhase
 OrangeBoss_CheckSelectionTimer:
     move.w  OrangeBoss_SelectionTimer(a5), d0
-    beq.w  OrangeBoss_CheckPlayerContact
+    beq.s  OrangeBoss_CheckPlayerContact
     bpl.w  OrangeBoss_DispatchLifecyclePhase
 OrangeBoss_CheckPlayerContact:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
@@ -1045,16 +1045,16 @@ OrangeBoss_CheckPlayerContact:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.w  #0x0, OrangeBoss_LinkedRecord(a5)
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.w  OrangeBoss_TriggerContactLaunch
+    bne.s  OrangeBoss_TriggerContactLaunch
     subq.w  #0x1, OrangeBoss_EncounterRetryTimer(a5)
-    bmi.w  OrangeBoss_TriggerContactLaunch
+    bmi.s  OrangeBoss_TriggerContactLaunch
     move.l  #0x0, recMotionX(a5)
     move.w  #0x3, OrangeBoss_SelectionTimer(a5)
     move.w  #OrangeBoss_PhaseContactWait, OrangeBoss_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.l  #OrangeAnim_DefeatPres, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
-    bra.w  OrangeBoss_DispatchLifecyclePhase
+    bra.s  OrangeBoss_DispatchLifecyclePhase
 OrangeBoss_TriggerContactLaunch:
     move.b  #0xef, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -1071,9 +1071,9 @@ OrangeBoss_TriggerContactLaunch:
     move.w  d0, OrangeBoss_EncounterRetryTimer(a5)
     move.l  #-0x30000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  OrangeBoss_SetPositiveEscapeVelocity
+    bne.s  OrangeBoss_SetPositiveEscapeVelocity
     move.l  #-0x8000, recMotionX(a5)
-    bra.w  OrangeBoss_DispatchLifecyclePhase
+    bra.s  OrangeBoss_DispatchLifecyclePhase
 OrangeBoss_SetPositiveEscapeVelocity:
     move.l  #0x8000, recMotionX(a5)
     bra.w  OrangeBoss_DispatchLifecyclePhase
@@ -1154,12 +1154,12 @@ OrangeBoss_SettleAtSceneSide:
     andi.w  #OrangeFlags_ClrWaveCos, OrangeBoss_BehaviorFlags(a5)
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_WaitAtSceneSide
+    bpl.s  OrangeBoss_WaitAtSceneSide
     jsr  DeltaToNearerPlayer.l
     move.w  d1, d1
-    bpl.w  OrangeBoss_FaceRightAtSceneSide
+    bpl.s  OrangeBoss_FaceRightAtSceneSide
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
-    bra.w  OrangeBoss_AdvanceFromSceneSideWait
+    bra.s  OrangeBoss_AdvanceFromSceneSideWait
 OrangeBoss_FaceRightAtSceneSide:
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a5)
 OrangeBoss_AdvanceFromSceneSideWait:
@@ -1171,24 +1171,24 @@ OrangeBoss_WaitAtSceneSide:
 OrangeBoss_MoveAcrossArena:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  OrangeBoss_SetPositiveArenaMotion
+    beq.s  OrangeBoss_SetPositiveArenaMotion
     move.l  #-0x11000, recMotionX(a5)
-    bra.w  OrangeBoss_CheckArenaBoundaries
+    bra.s  OrangeBoss_CheckArenaBoundaries
 OrangeBoss_SetPositiveArenaMotion:
     move.l  #0x11000, recMotionX(a5)
 OrangeBoss_CheckArenaBoundaries:
     btst  #OrangeBound_LeftEdgeBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  OrangeBoss_CheckLeftArenaBoundary
+    beq.s  OrangeBoss_CheckLeftArenaBoundary
     move.w  #0x0, OrangeBoss_LifecyclePhaseTimer(a5)
-    bra.w  OrangeBoss_BeginRecenterAfterBoundary
+    bra.s  OrangeBoss_BeginRecenterAfterBoundary
 OrangeBoss_CheckLeftArenaBoundary:
     btst  #OrangeBound_RightEdgeBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  OrangeBoss_CheckRightArenaBoundary
+    beq.s  OrangeBoss_CheckRightArenaBoundary
     move.w  #0x0, OrangeBoss_LifecyclePhaseTimer(a5)
-    bra.w  OrangeBoss_BeginRecenterAfterBoundary
+    bra.s  OrangeBoss_BeginRecenterAfterBoundary
 OrangeBoss_CheckRightArenaBoundary:
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  OrangeBoss_SelectNextBehavior
+    beq.s  OrangeBoss_SelectNextBehavior
     bsr.w  OrangeBoss_SnapXToSceneSide
     move.w  #0x40, OrangeBoss_LifecyclePhaseTimer(a5)
 OrangeBoss_BeginRecenterAfterBoundary:
@@ -1202,8 +1202,8 @@ OrangeBoss_SelectNextBehavior:
 OrangeBoss_WaitBeforeRecenter:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_SelectionTimer(a5)
-    beq.w  OrangeBoss_BeginRecenterWait
-    bpl.w  OrangeBoss_ContinueRecenterWait
+    beq.s  OrangeBoss_BeginRecenterWait
+    bpl.s  OrangeBoss_ContinueRecenterWait
 OrangeBoss_BeginRecenterWait:
     move.w  #OrangeBoss_PhaseSideWait, OrangeBoss_LifecyclePhase(a5)
     move.w  #0xffff, OrangeBoss_LifecyclePhaseTimer(a5)
@@ -1214,15 +1214,15 @@ OrangeBoss_ContinueRecenterWait:
 OrangeBoss_ResolveVerticalBounce:
     move.w  recScreenY(a5), d0
     addi.l  #0x4000, recMotionY(a5)
-    bpl.w  OrangeBoss_CheckVerticalBounceLanding
+    bpl.s  OrangeBoss_CheckVerticalBounceLanding
     cmp.w  OrangeBoss_SceneAnchorY(a5), d0
-    bmi.w  OrangeBoss_ContinueVerticalBounce
+    bmi.s  OrangeBoss_ContinueVerticalBounce
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
 OrangeBoss_ContinueVerticalBounce:
     rts
 OrangeBoss_CheckVerticalBounceLanding:
     cmp.w  OrangeBoss_SceneAnchorY(a5), d0
-    bmi.w  OrangeBoss_ContinueVerticalBounce
+    bmi.s  OrangeBoss_ContinueVerticalBounce
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
     bne.w  OrangeBoss_CheckOffscreenRecovery
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
@@ -1232,7 +1232,7 @@ OrangeBoss_CheckVerticalBounceLanding:
 OrangeBoss_PrepareCharge:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueCharge
+    bpl.s  OrangeBoss_ContinueCharge
     move.b  #0xb9, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
@@ -1245,7 +1245,7 @@ OrangeBoss_PrepareCharge:
     move.w  #ProjMode_Charge, FlyingBattleshipFinale_ProjectionMode.w
     jsr  DeltaToNearerPlayer.l
     move.w  d1, d1
-    bpl.w  OrangeBoss_SetChargeMotionRight
+    bpl.s  OrangeBoss_SetChargeMotionRight
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     move.l  #-0x60000, recMotionX(a5)
     rts
@@ -1257,10 +1257,10 @@ OrangeBoss_ContinueCharge:
 OrangeBoss_AdvanceChargeWithFlicker:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueChargeWithFlicker
+    bpl.s  OrangeBoss_ContinueChargeWithFlicker
     move.w  OrangeBoss_BehaviorFlags(a5), d0
     andi.w  #OrangeFlags_AnyEdgeMask, d0
-    bne.w  OrangeBoss_EndChargeAndRecenter
+    bne.s  OrangeBoss_EndChargeAndRecenter
 OrangeBoss_ContinueChargeWithFlicker:
     bsr.w  SpawnSceneMotionFlickerRecordEveryOtherFrame
     rts
@@ -1276,7 +1276,7 @@ OrangeBoss_EndChargeAndRecenter:
     bra.w  OrangeBoss_SnapXToSceneSideIfEnabled
 OrangeBoss_LaunchAttackJump:
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueAttackJumpPrep
+    bpl.s  OrangeBoss_ContinueAttackJumpPrep
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
     move.l  #0x0, recMotionX(a5)
     move.l  #-0xa0000, recMotionY(a5)
@@ -1293,9 +1293,9 @@ OrangeBoss_ContinueAttackJumpPrep:
 OrangeBoss_FallAndRecenter:
     move.w  recScreenY(a5), d0
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  OrangeBoss_UpdateFallingRecenterMotion
+    bmi.s  OrangeBoss_UpdateFallingRecenterMotion
     cmp.w  OrangeBoss_SceneAnchorY(a5), d0
-    bmi.w  OrangeBoss_ContinueFallAndRecenter
+    bmi.s  OrangeBoss_ContinueFallAndRecenter
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
     bne.w  OrangeBoss_CheckOffscreenRecovery
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
@@ -1307,7 +1307,7 @@ OrangeBoss_FallAndRecenter:
 OrangeBoss_UpdateFallingRecenterMotion:
     bsr.w  OrangeBoss_UpdateSceneSideFlag
     btst  #OrangeBoss_Boundary_RightSceneHalfBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  OrangeBoss_DriftRightDuringFall
+    beq.s  OrangeBoss_DriftRightDuringFall
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     subi.l  #0x1000, recMotionX(a5)
     rts
@@ -1325,12 +1325,12 @@ OrangeBoss_AwaitCapturedPlayer:
     bne.w  OrangeBoss_EndChargeAndRecenter
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_TryHoldCapturedPlayer
+    bpl.s  OrangeBoss_TryHoldCapturedPlayer
     move.w  #OrangeBoss_PhaseSideWait, OrangeBoss_LifecyclePhase(a5)
     bra.w  OrangeBoss_SetStandardCollisionMembership
 OrangeBoss_TryHoldCapturedPlayer:
     bsr.w  OrangeBoss_HoldLinkedPlayerForMoveScript
-    bne.w  OrangeBoss_ReturnFromCaptureWait
+    bne.s  OrangeBoss_ReturnFromCaptureWait
     move.b  #Dpcm_OrangeBossAction, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
@@ -1340,7 +1340,7 @@ OrangeBoss_TryHoldCapturedPlayer:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
     cmpi.w  #0x6, d0
-    bmi.w  OrangeBoss_SelectMoveScriptA
+    bmi.s  OrangeBoss_SelectMoveScriptA
     move.w  #OrangeBoss_PhaseMoveScriptB, OrangeBoss_LifecyclePhase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #OrangeAnim_MoveScriptA, recMappingFrame(a5)
@@ -1355,7 +1355,7 @@ OrangeBoss_ExecuteMoveScriptA:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     movea.l  #OrangeBoss_MoveScriptA, a0
     bsr.w  OrangeBoss_StepLinkedRecordMoveScript
-    beq.w  OrangeBoss_ContinueMoveScriptA
+    beq.s  OrangeBoss_ContinueMoveScriptA
     bsr.w  OrangeBoss_SetStandardCollisionMembership
     addq.w  #0x8, OrangeBoss_LifecyclePhase(a5)
     move.w  #0x20, OrangeBoss_LifecyclePhaseTimer(a5)
@@ -1367,7 +1367,7 @@ OrangeBoss_ExecuteMoveScriptA:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a0)
     move.l  #-0x34000, recMotionY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  OrangeBoss_ThrowScriptARight
+    beq.s  OrangeBoss_ThrowScriptARight
     move.l  #-0x8000, recMotionX(a0)
     rts
 OrangeBoss_ThrowScriptARight:
@@ -1378,7 +1378,7 @@ OrangeBoss_ExecuteMoveScriptB:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     movea.l  #OrangeBoss_MoveScriptB, a0
     bsr.w  OrangeBoss_StepLinkedRecordMoveScript
-    beq.w  OrangeBoss_ContinueMoveScriptB
+    beq.s  OrangeBoss_ContinueMoveScriptB
     bsr.w  OrangeBoss_SetStandardCollisionMembership
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
     move.w  #0x20, OrangeBoss_LifecyclePhaseTimer(a5)
@@ -1390,7 +1390,7 @@ OrangeBoss_ExecuteMoveScriptB:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a0)
     move.l  #-0x68000, recMotionY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  OrangeBoss_ThrowScriptBRight
+    beq.s  OrangeBoss_ThrowScriptBRight
     move.l  #-0x40000, recMotionX(a0)
     rts
 OrangeBoss_ThrowScriptBRight:
@@ -1405,7 +1405,7 @@ OrangeBoss_RetreatToArenaSide:
     bclr  #OrangeBoss_Projection_CosineXBit, OrangeBoss_ProjectionFlags(a5)
     move.l  #0x0, recMotionX(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueArenaSideRetreat
+    bpl.s  OrangeBoss_ContinueArenaSideRetreat
     move.w  #OrangeBoss_PhaseSideWait, OrangeBoss_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -1414,11 +1414,11 @@ OrangeBoss_ContinueArenaSideRetreat:
     rts
 OrangeBoss_LeapAndAttack:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  OrangeBoss_ContinueLeapAndAttack
+    bmi.s  OrangeBoss_ContinueLeapAndAttack
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    beq.w  OrangeBoss_ContinueLeapAndAttack
+    beq.s  OrangeBoss_ContinueLeapAndAttack
     move.b  #Dpcm_OrangeBossAction, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -1428,7 +1428,7 @@ OrangeBoss_LeapAndAttack:
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #OrangeAnim_Leap, recMappingFrame(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  OrangeBoss_AccelerateLeapLeft
+    bne.s  OrangeBoss_AccelerateLeapLeft
     addi.l  #0x20000, recMotionX(a5)
     rts
 OrangeBoss_AccelerateLeapLeft:
@@ -1439,7 +1439,7 @@ OrangeBoss_LandFromLeap:
     addi.l  #0x4000, recMotionY(a5)
     move.w  recScreenY(a5), d0
     sub.w  OrangeBoss_SceneAnchorY(a5), d0
-    bmi.w  OrangeBoss_ContinueLeapLanding
+    bmi.s  OrangeBoss_ContinueLeapLanding
     cmpi.w  #0xc, d0
     bpl.w  OrangeBoss_CheckOffscreenRecovery
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
@@ -1458,7 +1458,7 @@ OrangeBoss_ContinueLeapLanding:
 OrangeBoss_SpawnTrackedProjection:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueTrackedProjectionDelay
+    bpl.s  OrangeBoss_ContinueTrackedProjectionDelay
     move.w  #OrangeBoss_PhaseRetreat, OrangeBoss_LifecyclePhase(a5)
     bsr.w  OrangeBoss_SpawnTrackedProjectionRecord
     bset  #OrangeBoss_Projection_TrackedTrailBit, OrangeBoss_ProjectionFlags(a5)
@@ -1470,7 +1470,7 @@ OrangeBoss_ContinueTrackedProjectionDelay:
 OrangeBoss_SpawnAppearanceBurst:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueAppearanceBurstDelay
+    bpl.s  OrangeBoss_ContinueAppearanceBurstDelay
     move.w  #OrangeBoss_PhaseRetreat, OrangeBoss_LifecyclePhase(a5)
     bsr.w  OrangeBoss_SpawnFiveVelocityScriptAppearanceBurst
     move.w  #0x1e, d0
@@ -1482,7 +1482,7 @@ OrangeBoss_LaunchUpperArc:
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     move.l  #0x0, recMotionX(a5)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueUpperArcLaunch
+    bpl.s  OrangeBoss_ContinueUpperArcLaunch
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
     move.l  #-0x5e000, recMotionY(a5)
     ori.w  #OrangeFlags_WaveDeck, OrangeBoss_BehaviorFlags(a5)
@@ -1493,7 +1493,7 @@ OrangeBoss_ContinueUpperArcLaunch:
     rts
 OrangeBoss_FallFromUpperArc:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  OrangeBoss_ContinueUpperArcFall
+    bmi.s  OrangeBoss_ContinueUpperArcFall
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.l  #OrangeFrame_SweepA, recMappingFrame(a5)
@@ -1503,7 +1503,7 @@ OrangeBoss_SettleAfterUpperArc:
     addi.l  #0x4000, recMotionY(a5)
     move.w  recScreenY(a5), d0
     cmp.w  OrangeBoss_SceneAnchorY(a5), d0
-    bmi.w  OrangeBoss_ContinueUpperArcLanding
+    bmi.s  OrangeBoss_ContinueUpperArcLanding
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
     bne.w  OrangeBoss_CheckOffscreenRecovery
     move.l  #0x0, recMotionX(a5)
@@ -1519,7 +1519,7 @@ OrangeBoss_ContinueUpperArcLanding:
     rts
 OrangeBoss_UpdateWaveSweepPose:
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_ContinueWaveSweep
+    bpl.s  OrangeBoss_ContinueWaveSweep
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), recScreenX(a5)
     move.w  #OrangeBoss_PhaseLeapLand, OrangeBoss_LifecyclePhase(a5)
@@ -1535,7 +1535,7 @@ OrangeBoss_UpdateWaveSweepPose:
     rts
 OrangeBoss_ContinueWaveSweep:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  OrangeBoss_UpdateSweepAnimation
+    bne.s  OrangeBoss_UpdateSweepAnimation
     move.b  #0xce, d0
     jsr  SoundCommandQueue_Enqueue.l
 OrangeBoss_UpdateSweepAnimation:
@@ -1545,11 +1545,11 @@ OrangeBoss_UpdateSweepAnimation:
     asl.w  #0x5, d0
     andi.w  #0x1fe, d0
     cmpi.w  #0x180, d0
-    bpl.w  OrangeBoss_SweepAnimationPhase180
+    bpl.s  OrangeBoss_SweepAnimationPhase180
     cmpi.w  #0x100, d0
-    bpl.w  OrangeBoss_SweepAnimationPhase100
+    bpl.s  OrangeBoss_SweepAnimationPhase100
     cmpi.w  #0x80, d0
-    bpl.w  OrangeBoss_SweepAnimationPhase080
+    bpl.s  OrangeBoss_SweepAnimationPhase080
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #OrangeFrame_SweepB, recMappingFrame(a5)
     rts
@@ -1567,7 +1567,7 @@ OrangeBoss_SweepAnimationPhase100:
     rts
 OrangeBoss_RecoverFromCapture:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  OrangeBoss_ContinueCaptureRecovery
+    bne.s  OrangeBoss_ContinueCaptureRecovery
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #OrangeAnim_Descending, recMappingFrame(a5)
@@ -1575,9 +1575,9 @@ OrangeBoss_ContinueCaptureRecovery:
     rts
 OrangeBoss_PerformFinalStrike:
     btst  #0x7, recMotionX(a5)
-    beq.w  OrangeBoss_SetFinalStrikeFacingRight
+    beq.s  OrangeBoss_SetFinalStrikeFacingRight
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  OrangeBoss_ContinueFinalStrikeDescent
+    bra.s  OrangeBoss_ContinueFinalStrikeDescent
 OrangeBoss_SetFinalStrikeFacingRight:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 OrangeBoss_ContinueFinalStrikeDescent:
@@ -1585,14 +1585,14 @@ OrangeBoss_ContinueFinalStrikeDescent:
     bmi.w  OrangeBoss_ContinueFinalStrike
     move.w  recScreenY(a5), d0
     sub.w  OrangeBoss_SceneAnchorY(a5), d0
-    bmi.w  OrangeBoss_ContinueFinalStrike
+    bmi.s  OrangeBoss_ContinueFinalStrike
     cmpi.w  #0xc, d0
     bpl.w  OrangeBoss_CheckOffscreenRecovery
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
     bne.w  OrangeBoss_CheckOffscreenRecovery
     move.w  OrangeBoss_SceneAnchorY(a5), recScreenY(a5)
     tst.w  OrangeBoss_VisibilityFlashTimer(a5)
-    bne.w  OrangeBoss_ContinueFinalStrikeRecovery
+    bne.s  OrangeBoss_ContinueFinalStrikeRecovery
     move.w  #0x40, OrangeBoss_VisibilityFlashTimer(a5)
     move.l  #-0x2c000, recMotionY(a5)
     move.l  recMotionX(a5), d0
@@ -1617,12 +1617,12 @@ OrangeBoss_CleanupDefeatedBoss:
      * word below also clears boundary bit 0 before the later mapping test;
      * SelectDefeatFrameForRightSide is therefore not reached from this entry. */
     tst.w  Finale_ProjRecToHide.w
-    beq.w  OrangeBoss_HidePendingProjectionRecord
+    beq.s  OrangeBoss_HidePendingProjectionRecord
     movea.w  Finale_ProjRecToHide.w, a0
     move.w  #RecControl_Retire, recRenderState(a0)
 OrangeBoss_HidePendingProjectionRecord:
     tst.w  Finale_TrackedProjRec.w
-    beq.w  OrangeBoss_HideTrackedProjectionRecord
+    beq.s  OrangeBoss_HideTrackedProjectionRecord
     movea.w  Finale_TrackedProjRec.w, a0
     move.w  #RecControl_Retire, recRenderState(a0)
 OrangeBoss_HideTrackedProjectionRecord:
@@ -1638,7 +1638,7 @@ OrangeBoss_HideTrackedProjectionRecord:
     move.w  #0x10, OrangeBoss_LifecyclePhaseTimer(a5)
     move.w  recScreenY(a5), OrangeBoss_DefeatSavedY(a5)
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
-    bne.w  OrangeBoss_SelectDefeatFrameForRightSide
+    bne.s  OrangeBoss_SelectDefeatFrameForRightSide
     move.l  #OrangeAnim_DefeatPres, recMappingFrame(a5)
     rts
 OrangeBoss_SelectDefeatFrameForRightSide:
@@ -1646,7 +1646,7 @@ OrangeBoss_SelectDefeatFrameForRightSide:
     rts
 OrangeBoss_BobBeforeDefeatLaunch:
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_UpdateDefeatFallBob
+    bpl.s  OrangeBoss_UpdateDefeatFallBob
     move.b  #0xa3, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, OrangeBoss_LifecyclePhase(a5)
@@ -1654,7 +1654,7 @@ OrangeBoss_BobBeforeDefeatLaunch:
     move.l  #OrangeFrame_DefeatFall, recMappingFrame(a5)
     move.l  #-0x70000, recMotionY(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  OrangeBoss_SetDefeatFallMotionLeft
+    bpl.s  OrangeBoss_SetDefeatFallMotionLeft
     move.l  #0x20000, recMotionX(a5)
     rts
 OrangeBoss_SetDefeatFallMotionLeft:
@@ -1663,12 +1663,12 @@ OrangeBoss_SetDefeatFallMotionLeft:
 OrangeBoss_UpdateDefeatFallBob:
     move.w  OrangeBoss_DefeatSavedY(a5), d0
     btst  #OrangeDefeat_BobOffsetBit, OrangeBoss_LifecyclePhaseTimerLowByte(a5)
-    bne.w  OrangeBoss_KeepDefeatSpriteVisible
+    bne.s  OrangeBoss_KeepDefeatSpriteVisible
     subq.w  #0x4, d0
 OrangeBoss_KeepDefeatSpriteVisible:
     move.w  d0, recScreenY(a5)
     btst  #OrangeDefeat_VisibleBit, OrangeBoss_LifecyclePhaseTimerLowByte(a5)
-    bne.w  OrangeBoss_EnableDefeatSpriteDuringFall
+    bne.s  OrangeBoss_EnableDefeatSpriteDuringFall
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a5)
     rts
 OrangeBoss_EnableDefeatSpriteDuringFall:
@@ -1677,10 +1677,10 @@ OrangeBoss_EnableDefeatSpriteDuringFall:
 OrangeBoss_ExitAfterDefeat:
     bsr.w  SpawnScriptedAppearanceFallingTrailEveryFourFrames
     addi.l  #0x4400, recMotionY(a5)
-    bmi.w  OrangeBoss_ContinueDefeatExit
+    bmi.s  OrangeBoss_ContinueDefeatExit
     bset  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
     cmpi.w  #0x180, recScreenY(a5)
-    bmi.w  OrangeBoss_ContinueDefeatExit
+    bmi.s  OrangeBoss_ContinueDefeatExit
     move.w  #RecControl_Hidden, recRenderState(a5)
     move.w  #0x60, FlyingBattleshipFinale_RetireDelay(a5)
     move.w  #0x18, FlyingBattleshipFinale_RetireProgress(a5)
@@ -1708,12 +1708,12 @@ OrangeBoss_ChooseBehaviorByNearestPlayer:
     cmpi.w  #0x90, d0
     bpl.w  OrangeBoss_ChooseFarRangeBehavior
     cmpi.w  #0x24, d0
-    bpl.w  OrangeBoss_ChooseMidRangeBehavior
+    bpl.s  OrangeBoss_ChooseMidRangeBehavior
 OrangeBoss_ChooseCloseRangeBehavior:
     move.w  d5, d5
-    bmi.w  OrangeBoss_ChooseCaptureWait
+    bmi.s  OrangeBoss_ChooseCaptureWait
     cmpi.w  #0x10, d5
-    bmi.w  OrangeBoss_ChooseCaptureWait
+    bmi.s  OrangeBoss_ChooseCaptureWait
     btst  #OrangeBoss_Projection_TrackedTrailBit, OrangeBoss_ProjectionFlags(a5)
     bne.w  OrangeBoss_KeepCurrentBehavior
     move.w  #OrangeBoss_PhaseBurstSpawn, OrangeBoss_LifecyclePhase(a5)
@@ -1741,7 +1741,7 @@ OrangeBoss_ChooseMidRangeBehavior:
     move.l  #OrangeAnim_SideWait, recMappingFrame(a5)
     bsr.w  OrangeBoss_UpdateSceneSideFlag
     btst  #OrangeBoss_Boundary_RightSceneHalfBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  OrangeBoss_SetUpperArcApproachRight
+    beq.s  OrangeBoss_SetUpperArcApproachRight
     move.l  #-0x18000, recMotionX(a5)
     rts
 OrangeBoss_SetUpperArcApproachRight:
@@ -1749,9 +1749,9 @@ OrangeBoss_SetUpperArcApproachRight:
     rts
 OrangeBoss_ChooseFarRangeBehavior:
     tst.w  DifficultySetting.w
-    beq.w  OrangeBoss_KeepCurrentBehavior
+    beq.s  OrangeBoss_KeepCurrentBehavior
     btst  #OrangeBoss_Projection_TrackedTrailBit, OrangeBoss_ProjectionFlags(a5)
-    bne.w  OrangeBoss_KeepCurrentBehavior
+    bne.s  OrangeBoss_KeepCurrentBehavior
     move.w  #OrangeBoss_PhaseTrackedSpawn, OrangeBoss_LifecyclePhase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #OrangeAnim_ImpactRecov, recMappingFrame(a5)
@@ -1762,14 +1762,14 @@ OrangeBoss_KeepCurrentBehavior:
     rts
 OrangeBoss_ChooseDistanceBand:
     cmpi.w  #0x78, d0
-    bpl.w  OrangeBoss_ChooseLongRangeAttack
+    bpl.s  OrangeBoss_ChooseLongRangeAttack
     cmpi.w  #0x18, d0
-    bpl.w  OrangeBoss_ChooseMidRangeJump
+    bpl.s  OrangeBoss_ChooseMidRangeJump
     bra.w  OrangeBoss_ChooseCloseRangeBehavior
 OrangeBoss_ChooseMidRangeJump:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7f, d0
-    bne.w  OrangeBoss_KeepBehaviorAfterRandomGate
+    bne.s  OrangeBoss_KeepBehaviorAfterRandomGate
     move.w  #OrangeBoss_PhaseLeapRise, OrangeBoss_LifecyclePhase(a5)
     move.w  #OrangeFlags_DeckClamp, OrangeBoss_BehaviorFlags(a5)
     move.l  #-0x60000, recMotionY(a5)
@@ -1777,7 +1777,7 @@ OrangeBoss_ChooseMidRangeJump:
 OrangeBoss_ChooseLongRangeAttack:
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
-    bne.w  OrangeBoss_KeepBehaviorAfterRandomGate
+    bne.s  OrangeBoss_KeepBehaviorAfterRandomGate
     move.w  #OrangeBoss_PhaseChargePrep, OrangeBoss_LifecyclePhase(a5)
     move.l  #0x0, recMotionX(a5)
     move.w  #0x8, OrangeBoss_SelectionTimer(a5)
@@ -1795,7 +1795,7 @@ OrangeBoss_UpdateSceneSideFlag:
     move.w  recScreenX(a5), d0
     sub.w  FlyingBattleshipFinale_SceneOffsetX.w, d0
     cmpi.w  #0x120, d0
-    bpl.w  OrangeBoss_MarkRightSceneHalf
+    bpl.s  OrangeBoss_MarkRightSceneHalf
     bclr  #OrangeBoss_Boundary_RightSceneHalfBit, OrangeBoss_SceneBoundaryFlags(a5)
     rts
 OrangeBoss_MarkRightSceneHalf:
@@ -1803,14 +1803,14 @@ OrangeBoss_MarkRightSceneHalf:
     rts
 OrangeBoss_SnapXToSceneSideIfEnabled:
     btst  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  OrangeBoss_KeepCurrentX
+    beq.s  OrangeBoss_KeepCurrentX
 /*
  * Snap X to the left or right scene boundary selected by field $4D bit 6.
  */
 OrangeBoss_SnapXToSceneSide:
-    bsr.w  OrangeBoss_UpdateSceneSideFlag
+    bsr.s  OrangeBoss_UpdateSceneSideFlag
     btst  #OrangeBoss_Boundary_RightSceneHalfBit, OrangeBoss_SceneBoundaryFlags(a5)
-    bne.w  OrangeBoss_SnapToRightSceneBoundary
+    bne.s  OrangeBoss_SnapToRightSceneBoundary
     move.w  #0xa2, d0
     add.w  FlyingBattleshipFinale_SceneOffsetX.w, d0
     move.w  d0, recScreenX(a5)
@@ -1823,9 +1823,9 @@ OrangeBoss_KeepCurrentX:
     rts
 OrangeBoss_CheckOffscreenRecovery:
     btst  #0x7, recMotionY(a5)
-    bne.w  OrangeBoss_ContinueInBoundsBehavior
+    bne.s  OrangeBoss_ContinueInBoundsBehavior
     cmpi.w  #0x180, recScreenY(a5)
-    bmi.w  OrangeBoss_ContinueInBoundsBehavior
+    bmi.s  OrangeBoss_ContinueInBoundsBehavior
     move.w  #OrangeBoss_PhaseOffscreenJump, OrangeBoss_LifecyclePhase(a5)
     move.w  #0x20, OrangeBoss_LifecyclePhaseTimer(a5)
     move.w  #0x7fff, OrangeBoss_VisibilityFlashTimer(a5)
@@ -1845,9 +1845,9 @@ OrangeBoss_ContinueInBoundsBehavior:
  */
 SpawnSceneMotionFlickerRecordEveryOtherFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  SpawnSceneMotionFlickerRecord_SkipFrameOrNoFreeRecord
+    bne.s  SpawnSceneMotionFlickerRecord_SkipFrameOrNoFreeRecord
     jsr  FindFreeRecord_D400.l
-    bne.w  SpawnSceneMotionFlickerRecord_SkipFrameOrNoFreeRecord
+    bne.s  SpawnSceneMotionFlickerRecord_SkipFrameOrNoFreeRecord
     move.w  #ObjectSelector_SceneMotionFlickerRecord, recType(a0)
     move.l  recScreenX(a5), recScreenX(a0)
     move.l  recScreenY(a5), recScreenY(a0)
@@ -1877,11 +1877,11 @@ OrangeBoss_ConfigureCollisionAndClearLink:
 OrangeBoss_HoldLinkedPlayerForMoveScript:
     move.w  OrangeBoss_LinkedRecord(a5), d0
     movea.w  d0, a0
-    beq.w  OrangeBoss_ReportMissingLinkedPlayer
+    beq.s  OrangeBoss_ReportMissingLinkedPlayer
     cmpi.w  #Player1Record, d0
-    beq.w  OrangeBoss_ResetLinkedPlayerMotion
+    beq.s  OrangeBoss_ResetLinkedPlayerMotion
     cmpi.w  #Player2Record, d0
-    beq.w  OrangeBoss_ResetLinkedPlayerMotion
+    beq.s  OrangeBoss_ResetLinkedPlayerMotion
 OrangeBoss_ReportMissingLinkedPlayer:
     move.w  #0x2, d0
     rts
@@ -1908,16 +1908,16 @@ OrangeBoss_StepLinkedRecordMoveScript:
     movea.w  OrangeBoss_LinkedRecord(a5), a1
     bset  #OrangeBoss_PlayerHoldBit, recCollisionPolicy(a1)
     subq.w  #0x1, OrangeBoss_LifecyclePhaseTimer(a5)
-    bpl.w  OrangeBoss_MoveScriptWaiting
+    bpl.s  OrangeBoss_MoveScriptWaiting
     move.w  OrangeBoss_MoveScriptCursor(a5), d0
     move.w  (a0, d0.w), OrangeBoss_LifecyclePhaseTimer(a5)
-    bmi.w  OrangeBoss_MoveScriptFinished
+    bmi.s  OrangeBoss_MoveScriptFinished
     addq.w  #0x2, d0
     move.w  (a0, d0.w), d1
     addq.w  #0x2, d0
     move.w  (a0, d0.w), d2
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  OrangeBoss_ApplyLinkedMoveOffset
+    beq.s  OrangeBoss_ApplyLinkedMoveOffset
     eori.w  #0xffff, d1
     addq.w  #0x1, d1
 OrangeBoss_ApplyLinkedMoveOffset:
@@ -1986,14 +1986,14 @@ OrangeBoss_RankTimerBias:
 SpawnScriptedAppearanceFallingTrailEveryFourFrames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  SpawnScriptedAppearanceFallingTrail_Return
+    bne.s  SpawnScriptedAppearanceFallingTrail_Return
     tst.w  recMotionY(a5)
-    bmi.w  SpawnScriptedAppearanceFallingTrail_AllocateRecord
+    bmi.s  SpawnScriptedAppearanceFallingTrail_AllocateRecord
     move.b  #0xce, d0
     jsr  SoundCommandQueue_Enqueue.l
 SpawnScriptedAppearanceFallingTrail_AllocateRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  SpawnScriptedAppearanceFallingTrail_Return
+    bne.s  SpawnScriptedAppearanceFallingTrail_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, Finale_SpawnAppOrLife(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2014,11 +2014,11 @@ FlyingBattleshipFinale_QueueVisibleAnimatedTileStrip:
     move.w  #0x7, d7
 FlyingBattleshipFinale_AdvanceVisibleStripThreshold:
     cmp.w  d5, d4
-    bmi.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_TransferNext
+    bmi.s  FlyingBattleshipFinale_QueueAnimatedTileStrip_TransferNext
     addi.w  #0x20, d5
     subq.w  #0x1, d7
     dbra  d6, FlyingBattleshipFinale_AdvanceVisibleStripThreshold
-    bra.w  FlyingBattleshipFinale_QueueAnimatedTileStrip_TransferNext
+    bra.s  FlyingBattleshipFinale_QueueAnimatedTileStrip_TransferNext
 /*
  * Queue up to eight 4x4 transfers across the strip at VRAM $C428..$C467.
  * Frame bit 1 alternates between $FFFF5800 and $FFFF5900 (changes every 2 frames):
@@ -2142,8 +2142,8 @@ FlyingBattleshipFinale_QueuePlaneBArenaBlock_Done:
  *       these bands. Outside, do-first loops write the pivot without clamping.
  */
 FlyingBattleshipFinale_BuildPlaneADeformationTables:
-    bsr.w  FlyingBattleshipFinale_BuildPlaneAColumnVScroll
-    bsr.w  FlyingBattleshipFinale_BuildPlaneACellHScroll
+    bsr.s  FlyingBattleshipFinale_BuildPlaneAColumnVScroll
+    bsr.s  FlyingBattleshipFinale_BuildPlaneACellHScroll
     rts
 /*
  * Plane B column VScroll leaves D1=4*scale for the following cell HScroll.
@@ -2181,7 +2181,7 @@ FlyingBattleshipFinale_PlaneACellHScroll_ExpandForward:
     lea.l  FlyingBattleshipFinale_DeformationRowStride(a0), a0
     swap  d0
     cmpa.w  #HScrollDefaultBuffer+0x380, a0
-    bmi.w  FlyingBattleshipFinale_PlaneACellHScroll_ExpandForward
+    bmi.s  FlyingBattleshipFinale_PlaneACellHScroll_ExpandForward
     move.l  FlyingBattleshipFinale_SceneOffsetX.w, d0
     addi.l  #0x1800000, d0
 FlyingBattleshipFinale_PlaneACellHScroll_ExpandBackward:
@@ -2191,7 +2191,7 @@ FlyingBattleshipFinale_PlaneACellHScroll_ExpandBackward:
     swap  d0
     sub.l  d1, d0
     cmpa.w  #HScrollDefaultBuffer+0x60, a1
-    bpl.w  FlyingBattleshipFinale_PlaneACellHScroll_ExpandBackward
+    bpl.s  FlyingBattleshipFinale_PlaneACellHScroll_ExpandBackward
     rts
 /*
  * Pivot = EC28 + 4*floor(sceneX.integer/16); origin = sceneY + 32,
@@ -2217,7 +2217,7 @@ FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandForward:
     swap  d0
     add.l  d1, d0
     cmpa.w  #VScrollDefaultBuffer+0x50, a0
-    bmi.w  FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandForward
+    bmi.s  FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandForward
     move.l  FlyingBattleshipFinale_SceneOffsetY.w, d0
     addi.l  #0x200000, d0
 FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandBackward:
@@ -2227,7 +2227,7 @@ FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandBackward:
     swap  d0
     sub.l  d1, d0
     cmpa.w  #VScrollDefaultBuffer-2, a1
-    bpl.w  FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandBackward
+    bpl.s  FlyingBattleshipFinale_PlaneAColumnVScroll_ExpandBackward
     rts
 /*
  * Plane B cell rows E782..E462, descending. D1 is the 4*scale step supplied
@@ -2257,7 +2257,7 @@ FlyingBattleshipFinale_BuildPlaneBColumnVScroll:
     asl.l  #0x2, d1
     move.w  #0x13, d7
     btst  #0x7, FlyingBattleshipFinale_ProjectionScale.w
-    beq.w  FlyingBattleshipFinale_PlaneBColumnVScroll_FromHighAddress
+    beq.s  FlyingBattleshipFinale_PlaneBColumnVScroll_FromHighAddress
     movea.l  #VScrollDefaultBuffer+0x2, a0
 FlyingBattleshipFinale_PlaneBColumnVScroll_FromLowAddress:
     sub.l  d1, d0
@@ -2287,9 +2287,9 @@ FlyingBattleshipFinale_PlaneBColumnVScroll_WriteRow:
  *       unchecked: exhausted allocator returns DE80, and both proxies alias it.
  */
 FlyingBattleshipFinale_AllocatePlayerProjectionRecords:
-    bsr.w  FlyingBattleshipFinale_AllocateProjectionRecord
+    bsr.s  FlyingBattleshipFinale_AllocateProjectionRecord
     move.w  a0, Finale_PlayerProjRecA.w
-    bsr.w  FlyingBattleshipFinale_AllocateProjectionRecord
+    bsr.s  FlyingBattleshipFinale_AllocateProjectionRecord
     move.w  a0, Finale_PlayerProjRecB.w
     rts
 FlyingBattleshipFinale_AllocateProjectionRecord:
@@ -2337,9 +2337,9 @@ FlyingBattleshipFinale_UpdateSceneProjection:
     sub.l  FlyingBattleshipFinale_SceneOffsetY.w, d6
     move.l  d6, FlyingBattleshipFinale_SceneDeltaY.w
     move.l  FlyingBattleshipFinale_SceneOffsetY.w, FlyingBattleshipFinale_SceneOffsetYPrevious.w
-    bsr.w  FlyingBattleshipFinale_UpdateActivePlayerProjectionRecords
+    bsr.s  FlyingBattleshipFinale_UpdateActivePlayerProjectionRecords
     bsr.w  FlyingBattleshipFinale_UpdateControllerMappingProjection
-    bra.w  FlyingBattleshipFinale_UpdateTrackedProjection
+    bra.s  FlyingBattleshipFinale_UpdateTrackedProjection
 /*
  * Active proxy motion receives D5/D6; inactive writes ONLY integer Y=0,
  * retaining fraction/motion/render fields. P2-active path falls into tracked
@@ -2349,16 +2349,16 @@ FlyingBattleshipFinale_UpdateActivePlayerProjectionRecords:
     movea.w  Finale_PlayerProjRecA.w, a0
     movea.w  #Player1Record, a1
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  FlyingBattleshipFinale_ProjectPlayerProjectionA
+    bne.s  FlyingBattleshipFinale_ProjectPlayerProjectionA
     move.w  #0x0, recScreenY(a0)
-    bra.w  FlyingBattleshipFinale_BeginPlayerProjectionB
+    bra.s  FlyingBattleshipFinale_BeginPlayerProjectionB
 FlyingBattleshipFinale_ProjectPlayerProjectionA:
     bsr.w  FlyingBattleshipFinale_ProjectPlayerRecordToScene
 FlyingBattleshipFinale_BeginPlayerProjectionB:
     movea.w  Finale_PlayerProjRecB.w, a0
     movea.w  #Player2Record, a1
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  FlyingBattleshipFinale_ProjectPlayerProjectionB
+    bne.s  FlyingBattleshipFinale_ProjectPlayerProjectionB
     move.w  #0x0, recScreenY(a0)
     rts
 FlyingBattleshipFinale_ProjectPlayerProjectionB:
@@ -2371,10 +2371,10 @@ FlyingBattleshipFinale_UpdateTrackedProjection:
     move.w  SceneFrameCounter.w, d6
     andi.w  #0x7, d6
     tst.w  Finale_TrackedProjRec.w
-    beq.w  FlyingBattleshipFinale_ClearTrackedTrailRequest
+    beq.s  FlyingBattleshipFinale_ClearTrackedTrailRequest
     movea.w  Finale_TrackedProjRec.w, a0
-    bsr.w  FlyingBattleshipFinale_SpawnTrackedRecordTrail
-    bsr.w  FlyingBattleshipFinale_AdvanceTrackedRecord
+    bsr.s  FlyingBattleshipFinale_SpawnTrackedRecordTrail
+    bsr.s  FlyingBattleshipFinale_AdvanceTrackedRecord
     beq.w  FlyingBattleshipFinale_ReturnFromProjectionHelper
     move.w  #0x0, Finale_TrackedProjRec.w
 FlyingBattleshipFinale_ClearTrackedTrailRequest:
@@ -2390,11 +2390,11 @@ FlyingBattleshipFinale_AdvanceTrackedRecord:
     move.w  #0x1a0, d1
     add.w  FlyingBattleshipFinale_SceneOffsetX.w, d1
     cmp.w  d1, d0
-    bpl.w  FlyingBattleshipFinale_HideTrackedRecordOffscreen
+    bpl.s  FlyingBattleshipFinale_HideTrackedRecordOffscreen
     move.w  #0xa0, d1
     add.w  FlyingBattleshipFinale_SceneOffsetX.w, d1
     cmp.w  d1, d0
-    bmi.w  FlyingBattleshipFinale_HideTrackedRecordOffscreen
+    bmi.s  FlyingBattleshipFinale_HideTrackedRecordOffscreen
     bsr.w  FlyingBattleshipFinale_ProjectRecordAtSceneX
     moveq  #0, d0
     rts
@@ -2412,7 +2412,7 @@ FlyingBattleshipFinale_SpawnTrackedRecordTrail:
     jsr  SoundCommandQueue_Enqueue.l
     movea.w  a0, a1
     jsr  FindFreeRecord_D400.l
-    bne.w  FlyingBattleshipFinale_ReturnTrackedRecord
+    bne.s  FlyingBattleshipFinale_ReturnTrackedRecord
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, Finale_SpawnAppOrLife(a0)
     move.w  recScreenX(a1), recScreenX(a0)
@@ -2438,11 +2438,11 @@ FlyingBattleshipFinale_ProjectPlayerRecordToScene:
     move.w  #0x1a0, d1
     add.w  FlyingBattleshipFinale_SceneOffsetX.w, d1
     cmp.w  d1, d0
-    bpl.w  FlyingBattleshipFinale_ClampPlayerProjectionToRight
+    bpl.s  FlyingBattleshipFinale_ClampPlayerProjectionToRight
     move.w  #0xa0, d1
     add.w  FlyingBattleshipFinale_SceneOffsetX.w, d1
     cmp.w  d1, d0
-    bmi.w  FlyingBattleshipFinale_ClampPlayerProjectionToLeft
+    bmi.s  FlyingBattleshipFinale_ClampPlayerProjectionToLeft
 FlyingBattleshipFinale_ProjectRecordAtSceneX:
     move.w  d0, recScreenX(a0)
     subi.w  #0x120, d0
@@ -2459,10 +2459,10 @@ FlyingBattleshipFinale_ProjectRecordAtSceneX:
     rts
 FlyingBattleshipFinale_ClampPlayerProjectionToRight:
     move.w  d1, d0
-    bra.w  FlyingBattleshipFinale_ProjectRecordAtSceneX
+    bra.s  FlyingBattleshipFinale_ProjectRecordAtSceneX
 FlyingBattleshipFinale_ClampPlayerProjectionToLeft:
     move.w  d1, d0
-    bra.w  FlyingBattleshipFinale_ProjectRecordAtSceneX
+    bra.s  FlyingBattleshipFinale_ProjectRecordAtSceneX
 /*
  * Store full projected Y in +$48, not the mapping pointer or recScreenY.
  * Normal baseline 252; high-byte wave flag selects 188 and suppresses boundary
@@ -2470,9 +2470,9 @@ FlyingBattleshipFinale_ClampPlayerProjectionToLeft:
  */
 FlyingBattleshipFinale_UpdateControllerMappingProjection:
     btst  #OrangeBoss_Projection_WaveHeightBit, OrangeBoss_ProjectionFlags(a5)
-    bne.w  FlyingBattleshipFinale_ProjectControllerWithWaveMotion
+    bne.s  FlyingBattleshipFinale_ProjectControllerWithWaveMotion
     btst  #OrangeBound_DeckDeltaXBit, OrangeBoss_SceneBoundaryFlags(a5)
-    beq.w  FlyingBattleshipFinale_ApplyControllerBoundaryDelta
+    beq.s  FlyingBattleshipFinale_ApplyControllerBoundaryDelta
     add.l  d5, recScreenX(a5)
 FlyingBattleshipFinale_ApplyControllerBoundaryDelta:
     bclr  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
@@ -2503,7 +2503,7 @@ FlyingBattleshipFinale_ProjectControllerWithWaveMotion:
     move.w  recScreenX(a5), d0
     bclr  #OrangeBoss_Boundary_OutsideSceneBandBit, OrangeBoss_SceneBoundaryFlags(a5)
     btst  #OrangeBoss_Projection_CosineXBit, OrangeBoss_ProjectionFlags(a5)
-    beq.w  FlyingBattleshipFinale_ProjectControllerAtCurrentX
+    beq.s  FlyingBattleshipFinale_ProjectControllerAtCurrentX
     movea.l  #CosineTable, a0
     move.w  SceneFrameCounter.w, d0
     asl.w  #0x5, d0
@@ -2536,7 +2536,7 @@ FlyingBattleshipFinale_MarkControllerProjectionBoundary:
  * first/extra Plane A VScroll samples and X+384 to its first HScroll sample.
  */
 FlyingBattleshipFinale_StepOffsetsAndPublishScrollOrigins:
-    bsr.w  FlyingBattleshipFinale_OscillateSceneYNarrow
+    bsr.s  FlyingBattleshipFinale_OscillateSceneYNarrow
     bsr.w  FlyingBattleshipFinale_OscillateSceneX
     move.w  FlyingBattleshipFinale_SceneOffsetY.w, d0
     addi.w  #0x20, d0
@@ -2552,8 +2552,8 @@ FlyingBattleshipFinale_StepOffsetsAndPublishScrollOrigins:
 FlyingBattleshipFinale_StepSceneYPositiveBand:
     move.w  #0x30, d5
     move.w  #0x20, d6
-    bsr.w  FlyingBattleshipFinale_OscillateSceneYBetweenBounds
-    bsr.w  FlyingBattleshipFinale_OscillateSceneX
+    bsr.s  FlyingBattleshipFinale_OscillateSceneYBetweenBounds
+    bsr.s  FlyingBattleshipFinale_OscillateSceneX
     rts
 /*
  * Step scene Y with integer bounds [-$20,-$10], then oscillate scene X.
@@ -2561,19 +2561,19 @@ FlyingBattleshipFinale_StepSceneYPositiveBand:
 FlyingBattleshipFinale_StepSceneYNegativeBand:
     move.w  #0xfff0, d5
     move.w  #0xffe0, d6
-    bsr.w  FlyingBattleshipFinale_OscillateSceneYBetweenBounds
-    bsr.w  FlyingBattleshipFinale_OscillateSceneX
+    bsr.s  FlyingBattleshipFinale_OscillateSceneYBetweenBounds
+    bsr.s  FlyingBattleshipFinale_OscillateSceneX
     rts
 /* No current branch/call root; preserve this wide-band variant as bounded code. */
 FlyingBattleshipFinale_StepSceneYWideBand_Unrooted:
     move.w  #0x30, d5
     move.w  #0xffe0, d6
-    bsr.w  FlyingBattleshipFinale_OscillateSceneYBetweenBounds
-    bsr.w  FlyingBattleshipFinale_OscillateSceneX
+    bsr.s  FlyingBattleshipFinale_OscillateSceneYBetweenBounds
+    bsr.s  FlyingBattleshipFinale_OscillateSceneX
     rts
 FlyingBattleshipFinale_StepNarrowOffsets:
-    bsr.w  FlyingBattleshipFinale_OscillateSceneYNarrow
-    bsr.w  FlyingBattleshipFinale_OscillateSceneX
+    bsr.s  FlyingBattleshipFinale_OscillateSceneYNarrow
+    bsr.s  FlyingBattleshipFinale_OscillateSceneX
     rts
 FlyingBattleshipFinale_OscillateSceneYNarrow:
     move.w  #0x11, d5
@@ -2585,16 +2585,16 @@ FlyingBattleshipFinale_OscillateSceneYNarrow:
  */
 FlyingBattleshipFinale_OscillateSceneYBetweenBounds:
     move.w  FlyingBattleshipFinale_SceneDirectionY.w, d0
-    bne.w  FlyingBattleshipFinale_DecreaseSceneY
+    bne.s  FlyingBattleshipFinale_DecreaseSceneY
     addi.l  #0x8000, FlyingBattleshipFinale_SceneOffsetY.w
     cmp.w  FlyingBattleshipFinale_SceneOffsetY.w, d5
-    bpl.w  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
+    bpl.s  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
     move.w  #0x2, FlyingBattleshipFinale_SceneDirectionY.w
     rts
 FlyingBattleshipFinale_DecreaseSceneY:
     subi.l  #0x8000, FlyingBattleshipFinale_SceneOffsetY.w
     cmp.w  FlyingBattleshipFinale_SceneOffsetY.w, d6
-    bmi.w  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
+    bmi.s  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
     move.w  #0x0, FlyingBattleshipFinale_SceneDirectionY.w
     rts
 /*
@@ -2603,53 +2603,53 @@ FlyingBattleshipFinale_DecreaseSceneY:
  */
 FlyingBattleshipFinale_OscillateSceneX:
     move.w  FlyingBattleshipFinale_SceneDirectionX.w, d0
-    bne.w  FlyingBattleshipFinale_DecreaseSceneX
+    bne.s  FlyingBattleshipFinale_DecreaseSceneX
     addi.l  #0x2000, FlyingBattleshipFinale_SceneOffsetX.w
-    bmi.w  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
+    bmi.s  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
     cmpi.w  #0x2, FlyingBattleshipFinale_SceneOffsetX.w
-    bmi.w  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
+    bmi.s  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
     move.w  #0x2, FlyingBattleshipFinale_SceneDirectionX.w
     rts
 FlyingBattleshipFinale_DecreaseSceneX:
     subi.l  #0x2000, FlyingBattleshipFinale_SceneOffsetX.w
-    bpl.w  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
+    bpl.s  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
     cmpi.w  #0xfffe, FlyingBattleshipFinale_SceneOffsetX.w
-    bpl.w  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
+    bpl.s  FlyingBattleshipFinale_ReturnAfterOffsetOscillation
     move.w  #0x0, FlyingBattleshipFinale_SceneDirectionX.w
 FlyingBattleshipFinale_ReturnAfterOffsetOscillation:
     rts
 FlyingBattleshipFinale_OscillateSecondaryOffsets:
-    bsr.w  FlyingBattleshipFinale_OscillateSecondaryX
-    bsr.w  FlyingBattleshipFinale_OscillateSecondaryY
+    bsr.s  FlyingBattleshipFinale_OscillateSecondaryX
+    bsr.s  FlyingBattleshipFinale_OscillateSecondaryY
     rts
 FlyingBattleshipFinale_OscillateSecondaryX:
     move.w  FlyingBattleshipFinale_SecondaryDirectionX.w, d0
-    bne.w  FlyingBattleshipFinale_DecreaseSecondaryOffsetX
+    bne.s  FlyingBattleshipFinale_DecreaseSecondaryOffsetX
     addi.l  #0x3e00, FlyingBattleshipFinale_SecondaryOffsetX.w
     cmpi.w  #0x10, FlyingBattleshipFinale_SecondaryOffsetX.w
-    bmi.w  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
+    bmi.s  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
     move.w  #0x2, FlyingBattleshipFinale_SecondaryDirectionX.w
     rts
 FlyingBattleshipFinale_DecreaseSecondaryOffsetX:
     subi.l  #0x3e00, FlyingBattleshipFinale_SecondaryOffsetX.w
     cmpi.w  #0x0, FlyingBattleshipFinale_SecondaryOffsetX.w
-    bpl.w  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
+    bpl.s  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
     move.w  #0x0, FlyingBattleshipFinale_SecondaryDirectionX.w
     rts
 FlyingBattleshipFinale_OscillateSecondaryY:
     move.w  FlyingBattleshipFinale_SecondaryDirectionY.w, d0
-    bne.w  FlyingBattleshipFinale_DecreaseSecondaryOffsetY
+    bne.s  FlyingBattleshipFinale_DecreaseSecondaryOffsetY
     addi.l  #0x4000, FlyingBattleshipFinale_SecondaryOffsetY.w
-    bmi.w  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
+    bmi.s  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
     cmpi.w  #0x4, FlyingBattleshipFinale_SecondaryOffsetY.w
-    bmi.w  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
+    bmi.s  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
     move.w  #0x2, FlyingBattleshipFinale_SecondaryDirectionY.w
     rts
 FlyingBattleshipFinale_DecreaseSecondaryOffsetY:
     subi.l  #0x4000, FlyingBattleshipFinale_SecondaryOffsetY.w
-    bpl.w  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
+    bpl.s  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
     cmpi.w  #0xfffc, FlyingBattleshipFinale_SecondaryOffsetY.w
-    bpl.w  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
+    bpl.s  FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation
     move.w  #0x0, FlyingBattleshipFinale_SecondaryDirectionY.w
 FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation:
     rts
@@ -2666,7 +2666,7 @@ FlyingBattleshipFinale_ReturnAfterSecondaryOffsetOscillation:
  *       The $08/$0C rows do not decrement the timer; $10 may choose immediately.
  */
 FlyingBattleshipFinale_DispatchSecondaryMotionPhase:
-    bsr.w  FlyingBattleshipFinale_OscillateSecondaryOffsets
+    bsr.s  FlyingBattleshipFinale_OscillateSecondaryOffsets
     movea.w  FlyingBattleshipFinale_SecondaryMotionPhase.w, a0
     movea.l  FlyingBattleshipFinale_SecondaryMotionPhaseTable(pc, a0.w), a0
     jmp  (a0)
@@ -2686,7 +2686,7 @@ FlyingBattleshipFinale_SecondaryMotion_NegativeSweepWithScaleDamping:
     move.l  FlyingBattleshipFinale_ProjectionScale.w, d0
     beq.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
     btst  #ProjScale_SignBit, d0
-    beq.w  FlyingBattleshipFinale_SecondaryMotion_ReducePositiveProjectionScale
+    beq.s  FlyingBattleshipFinale_SecondaryMotion_ReducePositiveProjectionScale
     addi.l  #0x200, FlyingBattleshipFinale_ProjectionScale.w
     bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_ReducePositiveProjectionScale:
@@ -2702,13 +2702,13 @@ FlyingBattleshipFinale_SecondaryMotion_NarrowSweepWithRandomScale:
     bmi.w  FlyingBattleshipFinale_SecondaryMotion_ForceBoundaryReturnPhase
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1f, d0
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_ApplyRandomScaleDirection
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_ApplyRandomScaleDirection
     move.w  RandomState.w, d0
     andi.w  #0x1, d0
     move.w  d0, Finale_SecMotionRandBit.w
 FlyingBattleshipFinale_SecondaryMotion_ApplyRandomScaleDirection:
     move.w  Finale_SecMotionRandBit.w, d0
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScale
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScale
     cmpi.l  #0xb000, FlyingBattleshipFinale_ProjectionScale.w
     bpl.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
     addi.l  #0xc00, FlyingBattleshipFinale_ProjectionScale.w
@@ -2721,7 +2721,7 @@ FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScale:
 FlyingBattleshipFinale_SecondaryMotion_ReverseSweepWithScaleAdjustment:
     bsr.w  FlyingBattleshipFinale_StepSceneYNegativeBand
     move.w  Finale_SecMotionRandBit.w, d0
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScaleDuringReverseSweep
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScaleDuringReverseSweep
     cmpi.w  #0xffc0, FlyingBattleshipFinale_SceneOffsetX.w
     bmi.w  FlyingBattleshipFinale_SecondaryMotion_ForceBoundaryReturnPhase
     cmpi.l  #0xb000, FlyingBattleshipFinale_ProjectionScale.w
@@ -2739,10 +2739,10 @@ FlyingBattleshipFinale_SecondaryMotion_BoundaryReturnWithScaleAdjustment:
     bsr.w  FlyingBattleshipFinale_StepNarrowOffsets
     move.w  FlyingBattleshipFinale_SceneOffsetX.w, d0
     cmpi.w  #0x20, d0
-    bpl.w  FlyingBattleshipFinale_SecondaryMotion_IncreaseProjectionScale
+    bpl.s  FlyingBattleshipFinale_SecondaryMotion_IncreaseProjectionScale
     cmpi.w  #0xffe0, d0
-    bpl.w  FlyingBattleshipFinale_SecondaryMotion_SelectNextAfterTimer
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScaleAtBoundary
+    bpl.s  FlyingBattleshipFinale_SecondaryMotion_SelectNextAfterTimer
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScaleAtBoundary
 FlyingBattleshipFinale_SecondaryMotion_IncreaseProjectionScale:
     cmpi.l  #0xb000, FlyingBattleshipFinale_ProjectionScale.w
     bpl.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
@@ -2750,43 +2750,43 @@ FlyingBattleshipFinale_SecondaryMotion_IncreaseProjectionScale:
     bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_ReduceProjectionScaleAtBoundary:
     cmpi.l  #-0xb000, FlyingBattleshipFinale_ProjectionScale.w
-    bmi.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bmi.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
     subi.l  #0x200, FlyingBattleshipFinale_ProjectionScale.w
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_SelectNextAfterTimer:
     move.w  RandomState.w, d1
     move.w  d1, d0
     andi.w  #0xc, d0
     move.w  d0, FlyingBattleshipFinale_SecondaryMotionPhase.w
     cmpi.w  #0x0, d0
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_SetNarrowSweepTimer
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_SetNarrowSweepTimer
     andi.w  #0x3f, d1
     addi.l  #0x80, d1
     move.w  d1, Finale_SecMotPhaseTimer.w
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_SetNarrowSweepTimer:
     cmpi.w  #0x4, d0
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_SelectReverseSweepDirection
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_SelectReverseSweepDirection
     andi.w  #0x7f, d1
     addi.l  #0x100, d1
     move.w  d1, Finale_SecMotPhaseTimer.w
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_SelectReverseSweepDirection:
     cmpi.w  #0x8, d0
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_SetFallbackNarrowSweepTimer
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_SetFallbackNarrowSweepTimer
     btst  #0x7, FlyingBattleshipFinale_SceneOffsetX.w
-    bne.w  FlyingBattleshipFinale_SecondaryMotion_SetReverseSweepDirectionBit
+    bne.s  FlyingBattleshipFinale_SecondaryMotion_SetReverseSweepDirectionBit
     move.w  #0x0, Finale_SecMotionRandBit.w
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_SetReverseSweepDirectionBit:
     move.w  #0x1, Finale_SecMotionRandBit.w
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_SetFallbackNarrowSweepTimer:
     move.w  #SecMot_Phase_NarrowSwp, FlyingBattleshipFinale_SecondaryMotionPhase.w
     andi.w  #0x7f, d1
     addi.l  #0x100, d1
     move.w  d1, Finale_SecMotPhaseTimer.w
-    bra.w  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
+    bra.s  FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep
 FlyingBattleshipFinale_SecondaryMotion_ForceBoundaryReturnPhase:
     move.w  #SecMot_Phase_BoundRet, FlyingBattleshipFinale_SecondaryMotionPhase.w
 FlyingBattleshipFinale_SecondaryMotion_CommitOffsetStep:
@@ -2805,7 +2805,7 @@ FlyingBattleshipFinale_UpdateHIntWindowBounds:
     move.w  FlyingBattleshipFinale_PlaneAVScrollSample.w, d0
     andi.w  #0x1ff, d0
     subi.w  #0x20, d0
-    bpl.w  FlyingBattleshipFinale_HIntWindow_ClampAfterSubtract
+    bpl.s  FlyingBattleshipFinale_HIntWindow_ClampAfterSubtract
     move.w  #0x0, d0
 FlyingBattleshipFinale_HIntWindow_ClampAfterSubtract:
     move.w  #0xbf, d1
@@ -2818,7 +2818,7 @@ FlyingBattleshipFinale_HIntWindow_ClampAfterSubtract:
 OrangeBoss_PlaySoundC5EveryEightFrames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  OrangeBoss_PlaySoundC5EveryEightFrames_SkipFrame
+    bne.s  OrangeBoss_PlaySoundC5EveryEightFrames_SkipFrame
     move.b  #0xc5, d0
     jmp  SoundCommandQueue_Enqueue.l
 OrangeBoss_PlaySoundC5EveryEightFrames_SkipFrame:
@@ -2830,12 +2830,12 @@ OrangeBoss_PlaySoundC5EveryEightFrames_SkipFrame:
  */
 OrangeBoss_SpawnTrackedProjectionRecord:
     move.l  #0x0, Finale_ProjRecToHide.w
-    bsr.w  FlyingBattleshipFinale_AllocateProjectionRecordAtSourceX
+    bsr.s  FlyingBattleshipFinale_AllocateProjectionRecordAtSourceX
     move.w  a0, d0
-    beq.w  OrangeBoss_SpawnTrackedProjectionRecord_NoFreeRecord
+    beq.s  OrangeBoss_SpawnTrackedProjectionRecord_NoFreeRecord
     move.w  a0, Finale_TrackedProjRec.w
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  OrangeBoss_SpawnTrackedProjectionRecord_SetRightwardVelocity
+    beq.s  OrangeBoss_SpawnTrackedProjectionRecord_SetRightwardVelocity
     move.l  #-0x18000, recMotionX(a0)
     rts
 OrangeBoss_SpawnTrackedProjectionRecord_SetRightwardVelocity:
@@ -2866,7 +2866,7 @@ OrangeBoss_SpawnFiveVelocityScriptAppearanceBurst:
     moveq  #4, d7
 OrangeBoss_SpawnFiveVelocityScriptAppearanceBurst_AllocateNextRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  OrangeBoss_SpawnFiveVelocityScriptAppearanceBurst_RecordPoolExhausted
+    bne.s  OrangeBoss_SpawnFiveVelocityScriptAppearanceBurst_RecordPoolExhausted
     move.w  #ObjectSelector_VelocityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, Finale_SpawnAppOrLife(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2924,7 +2924,7 @@ FlyingBattleshipFinale_SecondaryTileCommandList:
  */
 FlyingBattleshipFinale_SpawnSceneHorizontalDriftProjectionRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  FlyingBattleshipFinale_SpawnSceneHorizontalDriftProjectionRecord_NoFreeRecord
+    bne.s  FlyingBattleshipFinale_SpawnSceneHorizontalDriftProjectionRecord_NoFreeRecord
     move.w  #ObjectSelector_SceneHorizontalDriftRecord, recType(a0)
     move.w  #RecControl_RenderPacked|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a0)
     move.w  #0x28E|VDP_TilePriority, recTileAttributes(a0)

@@ -150,7 +150,7 @@ PlacementSpawnCycleController_InitializeSpawnCycle:
 
 PlacementSpawnCycleController_UpdateSpawnCycleTimer:
     subq.w  #0x1, SpawnCycle_WarmupTimer.w
-    bpl.w  PlacementSpawnCycleController_UpdateSpawnCycleTimer_Return
+    bpl.s  PlacementSpawnCycleController_UpdateSpawnCycleTimer_Return
     addq.w  #RecordHandlerEntrySize, SpawnCycle_Phase(a5)
     move.w  #SpawnCycle_Unarmed, SpawnCycle_SetupPhase.w
     move.w  RandomState.w, d0
@@ -200,7 +200,7 @@ PlacementSpawnCycleController_RunPatternRow0:
     move.w  SpawnCycle_SetupPhase.w, d0
     beq.w  PlacementSpawnCycleController_InitializeSpawnTimers
     subq.w  #0x1, SpawnCycle_DurTimer.w
-    bpl.w  PlacementSpawnCycleController_RunPatternRow0_Update
+    bpl.s  PlacementSpawnCycleController_RunPatternRow0_Update
     addq.w  #RecordHandlerEntrySize, SpawnCycle_Phase(a5)
     rts
 /* Original row 0 falls through after duration expiry; other rows return
@@ -218,7 +218,7 @@ PlacementSpawnCycleController_RunPatternRow1:
     move.w  SpawnCycle_SetupPhase.w, d0
     beq.w  PlacementSpawnCycleController_InitializeSpawnTimers
     subq.w  #0x1, SpawnCycle_DurTimer.w
-    bpl.w  PlacementSpawnCycleController_RunPatternRow1_Update
+    bpl.s  PlacementSpawnCycleController_RunPatternRow1_Update
     addq.w  #RecordHandlerEntrySize, SpawnCycle_Phase(a5)
     rts
 PlacementSpawnCycleController_RunPatternRow1_Update:
@@ -234,7 +234,7 @@ PlacementSpawnCycleController_RunPatternRow2:
     move.w  SpawnCycle_SetupPhase.w, d0
     beq.w  PlacementSpawnCycleController_InitializeSpawnTimers
     subq.w  #0x1, SpawnCycle_DurTimer.w
-    bpl.w  PlacementSpawnCycleController_RunPatternRow2_Update
+    bpl.s  PlacementSpawnCycleController_RunPatternRow2_Update
     addq.w  #RecordHandlerEntrySize, SpawnCycle_Phase(a5)
     rts
 PlacementSpawnCycleController_RunPatternRow2_Update:
@@ -250,7 +250,7 @@ PlacementSpawnCycleController_RunDedicatedPoolPattern:
     move.w  SpawnCycle_SetupPhase.w, d0
     beq.w  PlacementSpawnCycleController_InitializeSpawnTimers
     subq.w  #0x1, SpawnCycle_DurTimer.w
-    bpl.w  PlacementSpawnCycleController_RunDedicatedPoolPattern_Update
+    bpl.s  PlacementSpawnCycleController_RunDedicatedPoolPattern_Update
     addq.w  #RecordHandlerEntrySize, SpawnCycle_Phase(a5)
     rts
 PlacementSpawnCycleController_RunDedicatedPoolPattern_Update:
@@ -261,13 +261,13 @@ PlacementSpawnCycleController_RunDedicatedPoolPattern_Update:
     bra.w  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires
 PlacementSpawnCycleController_RunPatternRow4_SecondaryOffset50:
     move.l  #PlacementSpawnCycleController_PatternParameterRows_Row4, d7
-    bra.w  PlacementSpawnCycleController_RunConfiguredPatternRow
+    bra.s  PlacementSpawnCycleController_RunConfiguredPatternRow
 PlacementSpawnCycleController_RunPatternRow3_SecondaryOffset50:
     move.l  #PlacementSpawnCycleController_PatternParameterRows_Row3, d7
-    bra.w  PlacementSpawnCycleController_RunConfiguredPatternRow
+    bra.s  PlacementSpawnCycleController_RunConfiguredPatternRow
 PlacementSpawnCycleController_RunPatternRow6_SecondaryOffset50:
     move.l  #PlacementSpawnCycleController_PatternParameterRows_Row6, d7
-    bra.w  PlacementSpawnCycleController_RunConfiguredPatternRow
+    bra.s  PlacementSpawnCycleController_RunConfiguredPatternRow
 PlacementSpawnCycleController_RunPatternRow2_SecondaryOffset50:
     move.l  #PlacementSpawnCycleController_PatternParameterRows_Row2, d7
     bra.w  PlacementSpawnCycleController_RunConfiguredPatternRow
@@ -275,7 +275,7 @@ PlacementSpawnCycleController_RunConfiguredPatternRow:
     move.w  SpawnCycle_SetupPhase.w, d0
     beq.w  PlacementSpawnCycleController_InitializeSpawnTimers
     subq.w  #0x1, SpawnCycle_DurTimer.w
-    bpl.w  PlacementSpawnCycleController_RunConfiguredPatternRow_Update
+    bpl.s  PlacementSpawnCycleController_RunConfiguredPatternRow_Update
     addq.w  #RecordHandlerEntrySize, SpawnCycle_Phase(a5)
     rts
 PlacementSpawnCycleController_RunConfiguredPatternRow_Update:
@@ -380,10 +380,10 @@ PlacementSpawnCycleController_AllocateSceneCompanionThenConvertTrigger:
      * leaves the trigger conversion intact while skipping the companion. */
     movea.w  #SpawnCycle_CompPool, a0
     jsr  FindFreeRecord_CheckCurrentAndNext3.l
-    bne.w  PlacementSpawnCycleController_AllocateSceneCompanionThenConvertTrigger_AfterPoolCheck
+    bne.s  PlacementSpawnCycleController_AllocateSceneCompanionThenConvertTrigger_AfterPoolCheck
     move.w  #ObjectSelector_ConvertedRadialEmitterSetup, recType(a0)
 PlacementSpawnCycleController_AllocateSceneCompanionThenConvertTrigger_AfterPoolCheck:
-    bra.w  PlacementSpawnCycleController_ConvertTriggerToMeleeVariant
+    bra.s  PlacementSpawnCycleController_ConvertTriggerToMeleeVariant
 
 PlacementSpawnCycleController_DispatchSetupByParameterGroup:
     /* Setup-map entries are byte offsets into the setup-handler table. */
@@ -465,7 +465,7 @@ PlacementSpawnCycleController_InitializeStage5ArticulatedGiantSoldierBodySegment
     move.w  #ObjectSelector_Stage5ArticulatedGiantSoldierBodySegment, Stage5ArticulatedGiantSoldier_ReservedPlacementSlotB.w
     moveq  #0x4, d0
     jsr  Palette_LoadPrimaryTripleFromOffsetD0.l
-    bra.w  PlacementSpawnCycleController_SubmitStage5ArticulatedGiantSoldierTileCommand
+    bra.s  PlacementSpawnCycleController_SubmitStage5ArticulatedGiantSoldierTileCommand
 
 /*
  * Search eight uncleared records CB00..CDA0, stopping at CE00.
@@ -491,10 +491,10 @@ PlacementSpawnCycleController_FindFreeRecord:
  */
 PlacementSpawnCycleController_FindFreeRecordFromPoolCursor:
     move.w  recType(a0), d0
-    beq.w  PlacementSpawnCycleController_FindFreeRecord_Return
+    beq.s  PlacementSpawnCycleController_FindFreeRecord_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #SpawnCycle_PoolEnd, a0
-    bmi.w  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor
+    bmi.s  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor
     moveq  #0x1, d0
 PlacementSpawnCycleController_FindFreeRecord_Return:
     rts
@@ -503,12 +503,12 @@ PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate:
      * With no active players N survives the positive interval reload. Keep
      * subtraction-N overflow behavior, not a signed/unsigned relational test. */
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.w  PlacementSpawnCycleController_CheckSecondPlayerPastSecondarySpawnGate
+    beq.s  PlacementSpawnCycleController_CheckSecondPlayerPastSecondarySpawnGate
     cmpi.w  #0xB0, Player1ScreenX.w
-    bmi.w  PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate_Return
+    bmi.s  PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate_Return
 PlacementSpawnCycleController_CheckSecondPlayerPastSecondarySpawnGate:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.w  PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate_Return
+    beq.s  PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate_Return
     cmpi.w  #0xB0, Player2ScreenX.w
 PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate_Return:
     rts
@@ -548,12 +548,12 @@ PlacementSpawnCycleController_AdvancePatternTimersByCameraVelocity:
  * type, integer X and the eight-byte Soldier variant offset only. */
 PlacementSpawnCycleController_SpawnPrimaryPatternRecordWhenTimerExpires:
     tst.w  SpawnCycle_PriTimer.w
-    bpl.w  PlacementSpawnCycleController_SpawnPrimaryPatternRecordWhenTimerExpires_Return
+    bpl.s  PlacementSpawnCycleController_SpawnPrimaryPatternRecordWhenTimerExpires_Return
     movea.l  #PlacementSpawnCycleController_PrimaryTimerIntervalsByRank, a0
     movea.w  #SpawnCycle_PriTimer, a1
     bsr.w  PlacementSpawnCycleController_ReloadTimerFromRankInterval
     bsr.w  PlacementSpawnCycleController_FindFreeRecord
-    bne.w  PlacementSpawnCycleController_SpawnPrimaryPatternRecordWhenTimerExpires_Return
+    bne.s  PlacementSpawnCycleController_SpawnPrimaryPatternRecordWhenTimerExpires_Return
 PlacementSpawnCycleController_InitializePrimaryPatternRecord:
     move.w  #0x1C0, recScreenX(a0)
     move.w  #ObjectSelector_MeleeGrabEnemy, recType(a0)
@@ -565,28 +565,28 @@ PlacementSpawnCycleController_SpawnPrimaryPatternRecordWhenTimerExpires_Return:
     rts
 PlacementSpawnCycleController_SpawnDedicatedPrimaryPatternRecordWhenTimerExpires:
     tst.w  SpawnCycle_PriTimer.w
-    bpl.w  PlacementSpawnCycleController_SpawnDedicatedPrimaryPatternRecordWhenTimerExpires_Return
+    bpl.s  PlacementSpawnCycleController_SpawnDedicatedPrimaryPatternRecordWhenTimerExpires_Return
     movea.l  #PlacementSpawnCycleController_PrimaryTimerIntervalsByRank, a0
     movea.w  #SpawnCycle_PriTimer, a1
     bsr.w  PlacementSpawnCycleController_ReloadTimerFromRankInterval
     movea.l  #SpawnCycle_PriPool, a0
     bsr.w  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor
-    beq.w  PlacementSpawnCycleController_InitializePrimaryPatternRecord
+    beq.s  PlacementSpawnCycleController_InitializePrimaryPatternRecord
 PlacementSpawnCycleController_SpawnDedicatedPrimaryPatternRecordWhenTimerExpires_Return:
     rts
 /* Reload before player gate and allocation. Rejection still consumes the
  * draw/interval; birth writes only type, integer X and Soldier variant offset. */
 PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires:
     tst.w  SpawnCycle_SecTimer.w
-    bpl.w  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
+    bpl.s  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
     movea.l  #PlacementSpawnCycleController_SecondaryTimerIntervalsByRank, a0
     movea.w  #SpawnCycle_SecTimer, a1
     bsr.w  PlacementSpawnCycleController_ReloadTimerFromRankInterval
     bsr.w  PlacementSpawnCycleController_CheckPlayersPastSecondarySpawnGate
-    bmi.w  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
+    bmi.s  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
     movea.l  #SpawnCycle_SecPool, a0
     bsr.w  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor
-    bne.w  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
+    bne.s  PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
     move.w  #0x80, recScreenX(a0)
     move.w  #ObjectSelector_MeleeGrabEnemy, recType(a0)
     move.w  d7, recObjectParameter(a0)
@@ -596,12 +596,12 @@ PlacementSpawnCycleController_SpawnSecondaryPatternRecordWhenTimerExpires_Return
  * The oscillating handler owns XY/presentation install; retained +04 still matters. */
 PlacementSpawnCycleController_SpawnTertiaryPatternRecordWhenTimerExpires:
     tst.w  SpawnCycle_TertTimer.w
-    bpl.w  PlacementSpawnCycleController_SpawnTertiaryPatternRecordWhenTimerExpires_Return
+    bpl.s  PlacementSpawnCycleController_SpawnTertiaryPatternRecordWhenTimerExpires_Return
     movea.l  #PlacementSpawnCycleController_TertiaryTimerIntervalsByRank, a0
     movea.w  #SpawnCycle_TertTimer, a1
     bsr.w  PlacementSpawnCycleController_ReloadTimerFromRankInterval
     bsr.w  PlacementSpawnCycleController_FindFreeRecord
-    bne.w  PlacementSpawnCycleController_SpawnTertiaryPatternRecordWhenTimerExpires_Return
+    bne.s  PlacementSpawnCycleController_SpawnTertiaryPatternRecordWhenTimerExpires_Return
     move.w  #ObjectSelector_OscillatingSpawnController, recType(a0)
     move.w  d7, recObjectParameter(a0)
 PlacementSpawnCycleController_SpawnTertiaryPatternRecordWhenTimerExpires_Return:

@@ -133,22 +133,22 @@ OscillatingSpawnController_Update:
     move.w  recVitality(a5), d0
     bmi.w  OscillatingSpawnController_HandleDefeat
     btst  #0x0, (SceneWorkspace8000+0x80).w
-    beq.w  OscillatingSpawnController_CheckGlobalModeFlags
+    beq.s  OscillatingSpawnController_CheckGlobalModeFlags
     move.w  #0xffff, recVitality(a5)
-    bra.w  OscillatingSpawnController_HandleCollisionAndMotion
+    bra.s  OscillatingSpawnController_HandleCollisionAndMotion
 OscillatingSpawnController_CheckGlobalModeFlags:
     btst  #0x1, (SceneWorkspace8000+0x80).w
-    beq.w  OscillatingSpawnController_HandleCollisionAndMotion
+    beq.s  OscillatingSpawnController_HandleCollisionAndMotion
     btst  #OscSpawn_NoBlinkBit, OscSpawn_OrientFlags(a5)
     beq.w  OscillatingSpawnController_ConvertToBlinkRiseEffect
 OscillatingSpawnController_HandleCollisionAndMotion:
     btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    beq.w  OscillatingSpawnController_ApplyVerticalOscillation
+    beq.s  OscillatingSpawnController_ApplyVerticalOscillation
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
     move.w  recCollisionLink42(a5), d0
-    beq.w  OscillatingSpawnController_ApplyVerticalOscillation
+    beq.s  OscillatingSpawnController_ApplyVerticalOscillation
     cmpi.w  #Player1Record, d0
-    beq.w  OscillatingSpawnController_AwardScoreAndConvertToGravityBounceBody
+    beq.s  OscillatingSpawnController_AwardScoreAndConvertToGravityBounceBody
     cmpi.w  #Player2Record, d0
     bne.w  OscillatingSpawnController_HandleDefeat
 OscillatingSpawnController_AwardScoreAndConvertToGravityBounceBody:
@@ -157,18 +157,17 @@ OscillatingSpawnController_AwardScoreAndConvertToGravityBounceBody:
     move.w  #ObjectSelector_GravityBounceBody, recType(a5)
     move.w  #GravBounce_PhaseInit, GravityBounceBody_BouncePhase(a5)
     jmp  GravityBounceBody_Update(pc)
-    nop
 OscillatingSpawnController_ApplyVerticalOscillation:
     btst  #OscSpawn_NoVertBobBit, OscSpawn_OrientFlags(a5)
-    bne.w  OscillatingSpawnController_DispatchSpawnPhase
+    bne.s  OscillatingSpawnController_DispatchSpawnPhase
     subq.w  #0x1, OscSpawn_OscTimer(a5)
-    bpl.w  OscillatingSpawnController_OscillateDown
+    bpl.s  OscillatingSpawnController_OscillateDown
     cmpi.w  #0xfff8, OscSpawn_OscTimer(a5)
-    bpl.w  OscillatingSpawnController_OscillateUp
+    bpl.s  OscillatingSpawnController_OscillateUp
     move.w  #0x9, OscSpawn_OscTimer(a5)
 OscillatingSpawnController_OscillateUp:
     subi.l  #0x8000, recScreenY(a5)
-    bra.w  OscillatingSpawnController_DispatchSpawnPhase
+    bra.s  OscillatingSpawnController_DispatchSpawnPhase
 OscillatingSpawnController_OscillateDown:
     addi.l  #0x8000, recScreenY(a5)
 OscillatingSpawnController_DispatchSpawnPhase:
@@ -213,7 +212,7 @@ OscillatingSpawnController_InitializeSpawnPattern:
     addi.w  #0xa0, d0
     move.w  d0, recScreenY(a5)
     andi.w  #0x2, d1
-    bne.w  OscillatingSpawnController_InitializeAtLeftEdge
+    bne.s  OscillatingSpawnController_InitializeAtLeftEdge
     move.w  #0x1c0, recScreenX(a5)
     rts
 OscillatingSpawnController_InitializeAtLeftEdge:
@@ -236,7 +235,7 @@ OscillatingSpawnController_SelectOscillationProfile:
     cmpi.w  #0x110, recScreenY(a5)
     bpl.w  OscillatingSpawnController_SelectMotionIndex_60
     subq.w  #0x1, OscSpawn_SelTimer(a5)
-    bpl.w  OscillatingSpawnController_ChooseRandomMotion
+    bpl.s  OscillatingSpawnController_ChooseRandomMotion
     subq.w  #0x1, OscSpawn_RoundsLeft(a5)
     bmi.w  OscillatingSpawnController_ConvertToBlinkRiseEffect
     move.w  #OscSpawn_PhasePrepEmit, OscSpawn_Phase(a5)
@@ -246,7 +245,7 @@ OscillatingSpawnController_SelectOscillationProfile:
     move.w  #0x20, OscSpawn_ChildAnimPh(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     btst  #OscSpawn_AltMapBit, OscSpawn_OrientFlags(a5)
-    beq.w  OscillatingSpawnController_SelectBaseMappingFrame
+    beq.s  OscillatingSpawnController_SelectBaseMappingFrame
     move.l  #OscSpawn_AltAnim, recMappingFrame(a5)
     rts
 OscillatingSpawnController_SelectBaseMappingFrame:
@@ -269,9 +268,9 @@ OscillatingSpawnController_ApplySelectedMotion:
     move.l  d2, recMotionX(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     cmpi.w  #0x20, d0
-    bmi.w  OscillatingSpawnController_SelectDefaultMappingFrame
+    bmi.s  OscillatingSpawnController_SelectDefaultMappingFrame
     cmpi.w  #0x60, d0
-    bpl.w  OscillatingSpawnController_SelectDefaultMappingFrame
+    bpl.s  OscillatingSpawnController_SelectDefaultMappingFrame
     move.l  #OscSpawn_SelAnim, recMappingFrame(a5)
     bset  #OscSpawn_AltMapBit, OscSpawn_OrientFlags(a5)
     rts
@@ -281,19 +280,19 @@ OscillatingSpawnController_SelectDefaultMappingFrame:
     rts
 OscillatingSpawnController_SelectMotionIndex_00:
     move.w  #0x0, d0
-    bra.w  OscillatingSpawnController_ApplySelectedMotion
+    bra.s  OscillatingSpawnController_ApplySelectedMotion
 OscillatingSpawnController_SelectMotionIndex_40:
     move.w  #0x40, d0
-    bra.w  OscillatingSpawnController_ApplySelectedMotion
+    bra.s  OscillatingSpawnController_ApplySelectedMotion
 OscillatingSpawnController_SelectMotionIndex_60:
     move.w  #0x60, d0
-    bra.w  OscillatingSpawnController_ApplySelectedMotion
+    bra.s  OscillatingSpawnController_ApplySelectedMotion
 OscillatingSpawnController_SelectMotionIndex_20:
     move.w  #0x20, d0
-    bra.w  OscillatingSpawnController_ApplySelectedMotion
+    bra.s  OscillatingSpawnController_ApplySelectedMotion
 OscillatingSpawnController_HoldOscillationProfile:
     subq.w  #0x1, OscSpawn_MotionTimer(a5)
-    bne.w  OscillatingSpawnController_HoldOscillationProfile_Return
+    bne.s  OscillatingSpawnController_HoldOscillationProfile_Return
     subq.w  #0x4, OscSpawn_Phase(a5)
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
@@ -301,7 +300,7 @@ OscillatingSpawnController_HoldOscillationProfile_Return:
     rts
 OscillatingSpawnController_PrepareChildEmission:
     subq.w  #0x1, OscSpawn_EmitDelay(a5)
-    bpl.w  OscillatingSpawnController_PrepareChildEmission_Return
+    bpl.s  OscillatingSpawnController_PrepareChildEmission_Return
     addq.w  #0x4, OscSpawn_Phase(a5)
     movea.l  #OscillatingSpawnController_ChildSpawnCountByRunningRank, a0
     move.w  RunningRank.w, d0
@@ -330,13 +329,13 @@ OscillatingSpawnController_ChildSpawnCountByRunningRank:
  */
 OscillatingSpawnController_EmitAimedChildren:
     subq.w  #0x1, OscSpawn_SpawnInt(a5)
-    bpl.w  OscillatingSpawnController_EmitAimedChildren_Return
+    bpl.s  OscillatingSpawnController_EmitAimedChildren_Return
     subq.w  #0x1, OscSpawn_SpawnCount(a5)
-    bpl.w  OscillatingSpawnController_EmitAimedChildren_SpawnOne
+    bpl.s  OscillatingSpawnController_EmitAimedChildren_SpawnOne
     move.w  #OscSpawn_PhaseSelProf, OscSpawn_Phase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     btst  #OscSpawn_AltMapBit, OscSpawn_OrientFlags(a5)
-    beq.w  OscillatingSpawnController_EmitAimedChildren_SelectDefaultFrame
+    beq.s  OscillatingSpawnController_EmitAimedChildren_SelectDefaultFrame
     move.l  #OscSpawn_SelAnim, recMappingFrame(a5)
     rts
 OscillatingSpawnController_EmitAimedChildren_SelectDefaultFrame:
@@ -354,7 +353,7 @@ OscillatingSpawnController_EmitAimedChildren_SpawnOne:
     asr.w  #0x1, d2
     andi.w  #0x7c, d2
     jsr  FindFreeRecord_CE00.l
-    bne.w  OscillatingSpawnController_EmitAimedChildren_Return
+    bne.s  OscillatingSpawnController_EmitAimedChildren_Return
     move.w  #ObjectSelector_BouncingOrbAttack, recType(a0)
     move.w  d2, AimedChild_Angle(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -373,8 +372,8 @@ OscillatingSpawnController_HandleDefeat:
     move.w  RandomState.w, d1
     andi.w  #0x1e, d1
     subi.w  #0x1a, d1
-    bmi.w  OscillatingSpawnController_ConvertDefeatToPairedRadialBurst
-    beq.w  OscillatingSpawnController_ConvertDefeatToBurstTail
+    bmi.s  OscillatingSpawnController_ConvertDefeatToPairedRadialBurst
+    beq.s  OscillatingSpawnController_ConvertDefeatToBurstTail
     move.w  #ObjectSelector_BouncingChildBurstEmitter, recType(a5)
     rts
 OscillatingSpawnController_ConvertDefeatToPairedRadialBurst:
@@ -401,7 +400,7 @@ OscillatingSpawnController_ConvertDefeatToBurstTail:
  */
 GravityBounceBody_Update:
     move.w  recVitality(a5), d0
-    bmi.w  OscillatingSpawnController_HandleDefeat
+    bmi.s  OscillatingSpawnController_HandleDefeat
     movea.w  GravityBounceBody_BouncePhase(a5), a0
     movea.l  GravityBounceBody_BouncePhaseTable(pc, a0.w), a0
     jmp  (a0)
@@ -423,9 +422,9 @@ GravityBounceBody_InitializeBounceShell:
     rts
 GravityBounceBody_AwaitActivationContact:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  GravityBounceBody_AwaitActivationContact_Return
+    bne.s  GravityBounceBody_AwaitActivationContact_Return
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.w  GravityBounceBody_ActivateBounceAfterContact
+    bne.s  GravityBounceBody_ActivateBounceAfterContact
     move.w  #0xffff, recVitality(a5)
     rts
 GravityBounceBody_ActivateBounceAfterContact:
@@ -433,9 +432,9 @@ GravityBounceBody_ActivateBounceAfterContact:
     move.w  #0xa, recDamage(a5)
     move.w  recCollisionLink42(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.w  GravityBounceBody_SelectAlternateContactFlags
+    beq.s  GravityBounceBody_SelectAlternateContactFlags
     cmpi.w  #Player2Record, d0
-    beq.w  GravityBounceBody_SelectAlternateContactFlags
+    beq.s  GravityBounceBody_SelectAlternateContactFlags
     move.l  #RecBounds(-8, 8, -4, 4), recSecondaryBoundsLocalTop(a5)
     move.l  #RecBounds(-8, 8, -4, 4), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList3Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -448,22 +447,22 @@ GravityBounceBody_AwaitActivationContact_Return:
     rts
 GravityBounceBody_AscendAndCheckCollision:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  GravityBounceBody_AscendAndCheckCollision_CheckMap
+    bmi.s  GravityBounceBody_AscendAndCheckCollision_CheckMap
     addq.w  #0x4, GravityBounceBody_BouncePhase(a5)
 GravityBounceBody_AscendAndCheckCollision_CheckMap:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPoint.l
-    beq.w  GravityBounceBody_AscendAndCheckCollision_Return
+    beq.s  GravityBounceBody_AscendAndCheckCollision_Return
     cmpi.w  #0x30, d2
-    bmi.w  GravityBounceBody_MarkBounceBodyDefeated
+    bmi.s  GravityBounceBody_MarkBounceBodyDefeated
 GravityBounceBody_AscendAndCheckCollision_Return:
     rts
 GravityBounceBody_DescendAndCheckCollision:
     move.l  recMotionY(a5), d0
     cmpi.l  #0x60000, d0
-    bpl.w  GravityBounceBody_DescendAndCheckCollision_CheckMap
+    bpl.s  GravityBounceBody_DescendAndCheckCollision_CheckMap
     addi.l  #0x4000, d0
     move.l  d0, recMotionY(a5)
 GravityBounceBody_DescendAndCheckCollision_CheckMap:
@@ -471,7 +470,7 @@ GravityBounceBody_DescendAndCheckCollision_CheckMap:
     move.w  recScreenY(a5), d1
     addi.w  #0xc, d1
     jsr  MapCollision_QueryPoint.l
-    beq.w  GravityBounceBody_DescendAndCheckCollision_Return
+    beq.s  GravityBounceBody_DescendAndCheckCollision_Return
     addq.w  #0x4, GravityBounceBody_BouncePhase(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.l  recMotionX(a5), d0
@@ -484,7 +483,7 @@ GravityBounceBody_DescendAndCheckCollision_Return:
     rts
 GravityBounceBody_FinalFallAfterBounce:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  GravityBounceBody_FinalFallAfterBounce_Return
+    bmi.s  GravityBounceBody_FinalFallAfterBounce_Return
 GravityBounceBody_MarkBounceBodyDefeated:
     move.w  #0xffff, recVitality(a5)
 GravityBounceBody_FinalFallAfterBounce_Return:
@@ -522,7 +521,7 @@ BlinkRiseEffect_RiseUntilOffscreen:
     rts
 BlinkRiseEffect_BlinkCountdownAndOrient:
     subq.w  #0x1, BlinkRiseEffect_BlinkTimer(a5)
-    bpl.w  BlinkRiseEffect_ApplyBlinkOrientation
+    bpl.s  BlinkRiseEffect_ApplyBlinkOrientation
     addq.w  #0x4, BlinkRiseEffect_BlinkPhase(a5)
     move.l  #-0x60000, recMotionY(a5)
     move.l  #OscSpawn_DefAnim, recMappingFrame(a5)
@@ -530,7 +529,7 @@ BlinkRiseEffect_BlinkCountdownAndOrient:
     rts
 BlinkRiseEffect_ApplyBlinkOrientation:
     btst  #BlinkRiseEffect_OrientationFlagBit, BlinkRiseEffect_OrientationFlagsByte(a5)
-    bne.w  BlinkRiseEffect_ClearHorizontalFlip
+    bne.s  BlinkRiseEffect_ClearHorizontalFlip
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 BlinkRiseEffect_ClearHorizontalFlip:

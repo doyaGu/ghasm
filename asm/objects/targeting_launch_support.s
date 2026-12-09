@@ -316,17 +316,17 @@ TargetingLaunchSupport_FaceTarget:
 TargetingLaunchSupport_SelectDirectionPose:
     move.w  d0, d6
     btst  #0x0, d7
-    bne.w  TargetingLaunchSupport_SelectDirectionPose_UseCallerDirection
+    bne.s  TargetingLaunchSupport_SelectDirectionPose_UseCallerDirection
     cmpi.w  #0x18, d0
-    beq.w  TargetingLaunchSupport_SelectDirectionPose_InstallPose
+    beq.s  TargetingLaunchSupport_SelectDirectionPose_InstallPose
     cmpi.w  #0x8, d0
-    beq.w  TargetingLaunchSupport_SelectDirectionPose_InstallPose
+    beq.s  TargetingLaunchSupport_SelectDirectionPose_InstallPose
     cmpi.w  #0x18, d0
-    bpl.w  TargetingLaunchSupport_SelectDirectionPose_InstallDirectPose
+    bpl.s  TargetingLaunchSupport_SelectDirectionPose_InstallDirectPose
     cmpi.w  #0x8, d0
-    bmi.w  TargetingLaunchSupport_SelectDirectionPose_InstallDirectPose
+    bmi.s  TargetingLaunchSupport_SelectDirectionPose_InstallDirectPose
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
-    bra.w  TargetingLaunchSupport_SelectDirectionPose_ResolveMirroredDirection
+    bra.s  TargetingLaunchSupport_SelectDirectionPose_ResolveMirroredDirection
 TargetingLaunchSupport_SelectDirectionPose_InstallDirectPose:
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a5)
     move.l  (a1, d0.w), recMappingFrame(a5)
@@ -334,12 +334,12 @@ TargetingLaunchSupport_SelectDirectionPose_InstallDirectPose:
 TargetingLaunchSupport_SelectDirectionPose_UseCallerDirection:
     bclr  #0x0, d7
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  TargetingLaunchSupport_SelectDirectionPose_InstallPose
+    beq.s  TargetingLaunchSupport_SelectDirectionPose_InstallPose
 TargetingLaunchSupport_SelectDirectionPose_ResolveMirroredDirection:
     btst  #0x2, d0
-    bne.w  TargetingLaunchSupport_SelectDirectionPose_QuarterTurn
+    bne.s  TargetingLaunchSupport_SelectDirectionPose_QuarterTurn
     btst  #0x3, d0
-    bne.w  TargetingLaunchSupport_SelectDirectionPose_InstallPose
+    bne.s  TargetingLaunchSupport_SelectDirectionPose_InstallPose
     eori.w  #0x10, d6 /* opposite half turn */
     move.l  (a1, d6.w), recMappingFrame(a5)
     rts
@@ -370,7 +370,7 @@ TargetingLaunchSupport_AimAndPlaceAtMuzzle:
     movem.l  d0, -(a7)
     jsr  FindFreeRecord_CE00.l
     movem.l  (a7)+, d0
-    bne.w  TargetingLaunchSupport_AimAndPlace_NoFreeRecord
+    bne.s  TargetingLaunchSupport_AimAndPlace_NoFreeRecord
 
 /*
  * Shared tail: store the fine direction in the new record's $48, then read the muzzle offset
@@ -387,14 +387,14 @@ TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle:
     ext.w  d3
     move.w  d7, recType(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle_AddXOffset
+    beq.s  TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle_AddXOffset
     eori.w  #0xFFFF, d3
     addq.w  #0x1, d3
 TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle_AddXOffset:
     add.w  recScreenX(a5), d3
     move.w  d3, recScreenX(a0)
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.w  TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle_AddYOffset
+    beq.s  TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle_AddYOffset
     eori.w  #0xFFFF, d1
     addq.w  #0x1, d1
 TargetingLaunchSupport_PlaceAllocatedRecordAtMuzzle_AddYOffset:
@@ -425,9 +425,9 @@ TargetingLaunchSupport_AimAndPlace_NoFreeRecord:
 TargetingLaunchSupport_AimAndPlaceByDifficulty:
     move.w  DifficultySetting.w, d0
     cmpi.w  #Difficulty_Hard, d0
-    bpl.w  TargetingLaunchSupport_AimWith16UnitPrecision
+    bpl.s  TargetingLaunchSupport_AimWith16UnitPrecision
     cmpi.w  #Difficulty_Normal, d0
-    beq.w  TargetingLaunchSupport_AimWith32UnitPrecision
+    beq.s  TargetingLaunchSupport_AimWith32UnitPrecision
     bra.w  TargetingLaunchSupport_AimAndPlaceDefaultPrecision
 TargetingLaunchSupport_AimWith16UnitPrecision:
     move.w  recScreenX(a0), d0
@@ -514,11 +514,11 @@ TargetingLaunchSupport_AimAndPlaceDefaultPrecision:
 TargetingLaunchSupport_FaceTargetWithVerticalFold:
     bsr.w  TargetingLaunchSupport_FaceTarget
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.w  TargetingLaunchSupport_FaceTargetWithVerticalFold_KeepSelectedPose
+    beq.s  TargetingLaunchSupport_FaceTargetWithVerticalFold_KeepSelectedPose
     btst  #0x2, d6
-    bne.w  TargetingLaunchSupport_FaceTargetWithVerticalFold_InstallDiagonalPose
+    bne.s  TargetingLaunchSupport_FaceTargetWithVerticalFold_InstallDiagonalPose
     btst  #0x3, d6
-    beq.w  TargetingLaunchSupport_FaceTargetWithVerticalFold_InstallCardinalPose
+    beq.s  TargetingLaunchSupport_FaceTargetWithVerticalFold_InstallCardinalPose
     eori.w  #0x10, d6
 TargetingLaunchSupport_FaceTargetWithVerticalFold_InstallCardinalPose:
     move.l  (a1, d6.w), recMappingFrame(a5)
@@ -550,16 +550,16 @@ TargetingLaunchSupport_LobProjectile:
     move.l  recScreenX(a0), d1
     sub.l  recScreenX(a5), d1
     asr.l  #0x8, d1
-    bne.w  TargetingLaunchSupport_LobProjectile_DivideDistanceByFlightTime
+    bne.s  TargetingLaunchSupport_LobProjectile_DivideDistanceByFlightTime
     moveq  #0, d1
-    bra.w  TargetingLaunchSupport_LobProjectile_AllocateRecord
+    bra.s  TargetingLaunchSupport_LobProjectile_AllocateRecord
 TargetingLaunchSupport_LobProjectile_DivideDistanceByFlightTime:
     divs.w  d2, d1
     ext.l  d1
     asl.l  #0x8, d1
 TargetingLaunchSupport_LobProjectile_AllocateRecord:
     jsr  FindFreeRecord_CE00.l
-    bne.w  TargetingLaunchSupport_LobProjectile_Return
+    bne.s  TargetingLaunchSupport_LobProjectile_Return
     move.b  #0xD4, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  d7, recType(a0)
@@ -571,16 +571,16 @@ TargetingLaunchSupport_LobProjectile_AllocateRecord:
  * difficulty word is non-zero.
  */
     cmpi.w  #ObjectSelector_MeleeGrabEnemyVariant, recType(a5)
-    bne.w  TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity
+    bne.s  TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity
     btst  #LobVariant_FlatFastBit, TargetingLaunchSupport_LobVariantFlags(a5)
-    beq.w  TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity
+    beq.s  TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity
     tst.w  DifficultySetting.w
-    beq.w  TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity
+    beq.s  TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity
     move.l  #-0x28000, recMotionY(a0)
     asl.l  #0x1, d1
 TargetingLaunchSupport_LobProjectile_StoreHorizontalVelocity:
     move.l  d1, recMotionX(a0)
-    bpl.w  TargetingLaunchSupport_LobProjectile_ClearOwnerMirror
+    bpl.s  TargetingLaunchSupport_LobProjectile_ClearOwnerMirror
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5) /* throwing left: mirror the thrower */
     rts
 TargetingLaunchSupport_LobProjectile_ClearOwnerMirror:
@@ -601,7 +601,7 @@ TargetingLaunchSupport_LobProjectile_Return:
  */
 TargetingLaunchSupport_ConsumePendingTarget:
     move.w  LandingTransition_PendingTargetRecord(a5), d0
-    beq.w  TargetingLaunchSupport_ConsumePendingTarget_None
+    beq.s  TargetingLaunchSupport_ConsumePendingTarget_None
     movea.w  d0, a0
     move.w  #0x0, LandingTransition_PendingTargetRecord(a5)
 TargetingLaunchSupport_ConsumePendingTarget_None:
@@ -637,31 +637,31 @@ AirborneLaunch_PhaseTable:
  */
 AirborneLaunch_Initialize:
     jsr  FindFreeRecord_D400.l
-    bne.w  AirborneLaunch_AfterProjectileAllocation
+    bne.s  AirborneLaunch_AfterProjectileAllocation
     move.w  #ObjectSelector_CardinalChildBurstEmitter, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
 AirborneLaunch_AfterProjectileAllocation:
     movea.w  AirborneLaunch_PartnerRecord(a5), a0
     move.w  AirborneLaunch_PartnerFacing(a0), d0
-    bmi.w  AirborneLaunch_AccelerateLeft
+    bmi.s  AirborneLaunch_AccelerateLeft
     addi.w  #0x4, recMotionX(a5)
-    bpl.w  AirborneLaunch_SelectPoseAfterRightAcceleration
+    bpl.s  AirborneLaunch_SelectPoseAfterRightAcceleration
     move.l  #0x10000, recMotionX(a5)
 AirborneLaunch_SelectPoseAfterRightAcceleration:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  AirborneLaunch_InstallThrowPoseMirrored
-    bra.w  AirborneLaunch_InstallThrowPose
+    bne.s  AirborneLaunch_InstallThrowPoseMirrored
+    bra.s  AirborneLaunch_InstallThrowPose
 AirborneLaunch_AccelerateLeft:
     subi.w  #0x4, recMotionX(a5)
-    bmi.w  AirborneLaunch_SelectPoseAfterLeftAcceleration
+    bmi.s  AirborneLaunch_SelectPoseAfterLeftAcceleration
     move.l  #-0x10000, recMotionX(a5)
 AirborneLaunch_SelectPoseAfterLeftAcceleration:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  AirborneLaunch_InstallThrowPoseMirrored
+    beq.s  AirborneLaunch_InstallThrowPoseMirrored
 AirborneLaunch_InstallThrowPose:
     move.l  #AirborneLaunch_ThrowPose, recMappingFrame(a5)
-    bra.w  AirborneLaunch_ConfigureAirborneThrowMotion
+    bra.s  AirborneLaunch_ConfigureAirborneThrowMotion
 AirborneLaunch_InstallThrowPoseMirrored:
     move.l  #AirborneLaunch_ThrowPoseMirrored, recMappingFrame(a5)
 AirborneLaunch_ConfigureAirborneThrowMotion:
@@ -684,9 +684,9 @@ AirborneLaunch_EnterMotionPhase:
  */
     move.w  AirborneLaunch_PartnerRecord(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.w  AirborneLaunch_InstallPlayerCollision
+    beq.s  AirborneLaunch_InstallPlayerCollision
     cmpi.w  #Player2Record, d0
-    beq.w  AirborneLaunch_InstallPlayerCollision
+    beq.s  AirborneLaunch_InstallPlayerCollision
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
     move.l  #RecBounds(-8, 8, -8, 8), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -704,21 +704,21 @@ AirborneLaunch_InstallPlayerCollision:
  */
 AirborneLaunch_AdvanceAndLand:
     btst  #0x7, recMotionX(a5)
-    beq.w  AirborneLaunch_CheckRightBoundary
+    beq.s  AirborneLaunch_CheckRightBoundary
     cmpi.w  #0x88, recScreenX(a5)
-    bpl.w  AirborneLaunch_CheckRightBoundary
+    bpl.s  AirborneLaunch_CheckRightBoundary
     eori.l  #0xFFFFFFFF, recMotionX(a5)
-    bra.w  AirborneLaunch_ApplyGravity
+    bra.s  AirborneLaunch_ApplyGravity
 AirborneLaunch_CheckRightBoundary:
     btst  #0x7, recMotionX(a5)
-    bne.w  AirborneLaunch_ApplyGravity
+    bne.s  AirborneLaunch_ApplyGravity
     cmpi.w  #0x1B8, recScreenX(a5)
-    bmi.w  AirborneLaunch_ApplyGravity
+    bmi.s  AirborneLaunch_ApplyGravity
     eori.l  #0xFFFFFFFF, recMotionX(a5)
 AirborneLaunch_ApplyGravity:
     move.l  recMotionY(a5), d0
     cmpi.l  #LaunchGravityThreshold, d0
-    bpl.w  AirborneLaunch_ProbeFloor
+    bpl.s  AirborneLaunch_ProbeFloor
     addi.l  #LaunchGravity, d0
     move.l  d0, recMotionY(a5)
 AirborneLaunch_ProbeFloor:
@@ -726,7 +726,7 @@ AirborneLaunch_ProbeFloor:
     move.w  recScreenY(a5), d1
     addi.w  #0xC, d1 /* probe below the feet */
     jsr  MapCollision_QueryPoint.l
-    beq.w  AirborneLaunch_NoFloorCollision
+    beq.s  AirborneLaunch_NoFloorCollision
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
     jmp  LandingTransition_SelectNextBehaviour(pc)
@@ -766,7 +766,7 @@ LandingTransition_SeedRandomByte:
 LandingTransition_HandleInterrupted:
     jsr  TargetingLaunchSupport_ConsumePendingTarget(pc)
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.w  LandingTransition_SelectNextBehaviour
+    beq.s  LandingTransition_SelectNextBehaviour
     move.w  #0x0, TargetingLaunchSupport_LifecyclePhase(a5)
     move.w  #0x0, 0x58(a5) /* previous owner's scratch/link word */
     move.w  #ObjectSelector_AirborneLaunch, recType(a5)
@@ -792,23 +792,23 @@ LandingTransition_SelectNextBehaviour:
     move.w  d0, recRenderState(a5)
     move.b  d0, recCollisionMembership(a5)
     move.l  recMotionY(a5), d0
-    beq.w  LandingTransition_SelectRandomOutcome
+    beq.s  LandingTransition_SelectRandomOutcome
     move.w  #ObjectSelector_BouncingChildBurstEmitter, recType(a5)
     rts
 LandingTransition_SelectRandomOutcome:
     move.w  RandomState.w, d0
     move.w  d0, d1
     andi.w  #0xF00, d0
-    bne.w  LandingTransition_SelectOutcomeByRandomWord
+    bne.s  LandingTransition_SelectOutcomeByRandomWord
     move.l  #-0x38000, recMotionY(a5)
 LandingTransition_SelectOutcomeByRandomWord:
     andi.w  #0x1E, d1
     subi.w  #0x18, d1
-    beq.w  LandingTransition_StartRecoveryHop
-    bmi.w  LandingTransition_AssignDefaultScriptedBurstEmitter
+    beq.s  LandingTransition_StartRecoveryHop
+    bmi.s  LandingTransition_AssignDefaultScriptedBurstEmitter
     move.w  RandomState.w, d0
     andi.w  #0x7000, d0
-    bne.w  LandingTransition_AssignRandomWordSelectedEmitter
+    bne.s  LandingTransition_AssignRandomWordSelectedEmitter
     move.l  #0x0, recMotionX(a5) /* upper PRNG word & $7000 == 0 */
 LandingTransition_AssignRandomWordSelectedEmitter:
     movea.l  #LandingTransition_RandomWordSelectedEmitterTable, a1
@@ -825,7 +825,7 @@ LandingTransition_StartRecoveryHop:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
     cmpi.w  #0x3, d0
-    bpl.w  LandingTransition_SetRecoveryHopVelocity
+    bpl.s  LandingTransition_SetRecoveryHopVelocity
     move.w  #0x5, d0
 LandingTransition_SetRecoveryHopVelocity:
     eori.w  #0xFFFF, d0
@@ -891,11 +891,11 @@ LandingWalker_Reset:
  */
 LandingWalker_Dispatch:
     btst  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
-    beq.w  LandingWalker_DispatchPhase
+    beq.s  LandingWalker_DispatchPhase
     cmpi.w  #0x0, ScreenShakeXCountdown.w
-    bne.w  LandingWalker_Reset
+    bne.s  LandingWalker_Reset
     move.w  #0x8, ScreenShakeXCountdown.w
-    bra.w  LandingWalker_Reset
+    bra.s  LandingWalker_Reset
 LandingWalker_DispatchPhase:
     movea.w  TargetingLaunchSupport_LifecyclePhase(a5), a0
     movea.l  LandingWalker_PhaseTable(pc, a0.w), a0
@@ -931,9 +931,9 @@ LandingWalker_Stand:
  */
 LandingWalker_WaitForHoldRelease:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  LandingWalker_HoldConsumed
+    bne.s  LandingWalker_HoldConsumed
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.w  LandingWalker_ChooseLanding
+    beq.s  LandingWalker_ChooseLanding
     move.w  #0x28, recDamage(a5)
     move.w  #0xC, LandingWalker_PreRiseTimer(a5)
     bra.w  AirborneLaunch_EnterMotionPhase
@@ -949,7 +949,7 @@ LandingWalker_HoldConsumed:
  */
 LandingWalker_PrepareRise:
     subq.w  #0x1, LandingWalker_PreRiseTimer(a5)
-    bpl.w  LandingWalker_Rise
+    bpl.s  LandingWalker_Rise
     addq.w  #TargetingLaunchSupport_PhaseStride, TargetingLaunchSupport_LifecyclePhase(a5)
     move.l  #LandingWalker_RiseMappingAnimation, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -961,7 +961,7 @@ LandingWalker_PrepareRise:
  */
 LandingWalker_Rise:
     addi.l  #LaunchGravity, recMotionY(a5)
-    bmi.w  LandingWalker_Rise_ProbeCeiling
+    bmi.s  LandingWalker_Rise_ProbeCeiling
     addq.w  #TargetingLaunchSupport_PhaseStride, TargetingLaunchSupport_LifecyclePhase(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.l  #LandingWalker_ApexMappingAnimation, recMappingFrame(a5)
@@ -970,9 +970,9 @@ LandingWalker_Rise_ProbeCeiling:
     move.w  recScreenY(a5), d1
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPoint.l
-    beq.w  LandingWalker_Rise_NoCeilingCollision
+    beq.s  LandingWalker_Rise_NoCeilingCollision
     btst  #0x3, d2
-    bne.w  LandingWalker_StopAtCeiling
+    bne.s  LandingWalker_StopAtCeiling
 LandingWalker_Rise_NoCeilingCollision:
     rts
 
@@ -983,7 +983,7 @@ LandingWalker_Rise_NoCeilingCollision:
 LandingWalker_Fall:
     move.l  recMotionY(a5), d0
     cmpi.l  #LaunchGravityThreshold, d0
-    bpl.w  LandingWalker_Fall_ProbeFloor
+    bpl.s  LandingWalker_Fall_ProbeFloor
     addi.l  #LaunchGravity, d0
     move.l  d0, recMotionY(a5)
 LandingWalker_Fall_ProbeFloor:
@@ -991,7 +991,7 @@ LandingWalker_Fall_ProbeFloor:
     move.w  recScreenY(a5), d1
     addi.w  #0xC, d1
     jsr  MapCollision_QueryPoint.l
-    beq.w  LandingWalker_Fall_NoFloorCollision
+    beq.s  LandingWalker_Fall_NoFloorCollision
     addq.w  #TargetingLaunchSupport_PhaseStride, TargetingLaunchSupport_LifecyclePhase(a5)
     move.w  #0x0, recDamage(a5)
     move.l  recMotionX(a5), d0
@@ -1008,7 +1008,7 @@ LandingWalker_Fall_NoFloorCollision:
  */
 LandingWalker_Bounce:
     addi.l  #LaunchGravity, recMotionY(a5)
-    bmi.w  LandingWalker_Bounce_Continue
+    bmi.s  LandingWalker_Bounce_Continue
 LandingWalker_StopAtCeiling:
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)

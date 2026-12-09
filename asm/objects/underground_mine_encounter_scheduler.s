@@ -440,14 +440,14 @@ UndergroundMineEncounter_ControllerPhaseTable:
 
 UndergroundMineEncounterWaitForSceneEvent:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.w  UndergroundMineEncounterWaitForSceneEvent_StillWaiting
+    beq.s  UndergroundMineEncounterWaitForSceneEvent_StillWaiting
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #0x40, MineCtrl_PhaseTimer(a5)
 UndergroundMineEncounterWaitForSceneEvent_StillWaiting:
     rts
 UndergroundMineEncounterStartCameraSetup:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterStartCameraSetup_TimerActive
+    bpl.s  UndergroundMineEncounterStartCameraSetup_TimerActive
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #UndergroundMine_RouteModeTailsOrEagle, UndergroundMine_RouteModeOffset.w
     move.w  #0x100, MineCtrl_PhaseTimer(a5)
@@ -455,7 +455,7 @@ UndergroundMineEncounterStartCameraSetup_TimerActive:
     rts
 UndergroundMineEncounterActivateMine:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterActivateMine_TimerActive
+    bpl.s  UndergroundMineEncounterActivateMine_TimerActive
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #MineWave_None, UndergroundMine_SoldierWaveFlags.w
     move.w  #0x600, MineCtrl_PhaseTimer(a5)
@@ -464,16 +464,16 @@ UndergroundMineEncounterActivateMine_TimerActive:
     rts
 UndergroundMineEncounterSpawnFirstWave:
     cmpi.w  #0x300, MineCtrl_PhaseTimer(a5)
-    bne.w  UndergroundMineEncounterSpawnFirstWave_NotInitialMarker
+    bne.s  UndergroundMineEncounterSpawnFirstWave_NotInitialMarker
     move.w  #0x228, FixedRecordC9E0.w
     move.w  #0x0, MineEncounterLinkedPair_PlacementOption.w
 UndergroundMineEncounterSpawnFirstWave_NotInitialMarker:
     cmpi.w  #0x100, MineCtrl_PhaseTimer(a5)
-    bne.w  UndergroundMineEncounterSpawnFirstWave_NotSpawnMarker
+    bne.s  UndergroundMineEncounterSpawnFirstWave_NotSpawnMarker
     bsr.w  UndergroundMineEncounter_SpawnItemBugVariant8000
 UndergroundMineEncounterSpawnFirstWave_NotSpawnMarker:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterSpawnFirstWave_TimerActive
+    bpl.s  UndergroundMineEncounterSpawnFirstWave_TimerActive
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #UndergroundMine_RouteModeTailsOrEagle, UndergroundMine_RouteModeOffset.w
     move.w  #0x40, MineCtrl_PhaseTimer(a5)
@@ -482,7 +482,7 @@ UndergroundMineEncounterSpawnFirstWave_TimerActive:
     bra.w  UndergroundMineEncounter_SpawnHorizontalSoldierEvery32Frames
 UndergroundMineEncounterReleaseFirstWave:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterReleaseFirstWave_TimerActive
+    bpl.s  UndergroundMineEncounterReleaseFirstWave_TimerActive
     bsr.w  UndergroundMineEncounter_SpawnItemBugVariant8000
     move.b  #0xda, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -495,20 +495,20 @@ UndergroundMineEncounterReleaseFirstWave_TimerActive:
 UndergroundMineEncounterHorizontalExit:
     bsr.w  UndergroundMineEncounter_DispatchHorizontalExitPhase
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.w  UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn
+    bmi.s  UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.w  UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn
+    bne.s  UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn
     movea.w  #FixedRecordC9E0+0x300, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn
+    bne.s  UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn
     movea.l  #UndergroundMineEncounter_MotionOffsetPattern, a2
     bra.w  UndergroundMineEncounter_InitializeHorizontalSoldierFromMotionScript
 UndergroundMineEncounterHorizontalExit_NoAuxiliarySpawn:
     rts
 UndergroundMineEncounterDelayBeforeSecondWave:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterDelayBeforeSecondWave_TimerActive
+    bpl.s  UndergroundMineEncounterDelayBeforeSecondWave_TimerActive
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     bset  #UndergroundMine_ForceSoldierDefeatBit, UndergroundMine_SoldierWaveFlags.w
     move.w  #0x40, MineCtrl_PhaseTimer(a5)
@@ -516,7 +516,7 @@ UndergroundMineEncounterDelayBeforeSecondWave_TimerActive:
     rts
 UndergroundMineEncounterPrepareSecondWave:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterPrepareSecondWave_TimerActive
+    bpl.s  UndergroundMineEncounterPrepareSecondWave_TimerActive
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #MineWave_None, UndergroundMine_SoldierWaveFlags.w
     move.w  #UndergroundMine_RouteModeTailsOrEagle, UndergroundMine_RouteModeOffset.w
@@ -525,23 +525,23 @@ UndergroundMineEncounterPrepareSecondWave_TimerActive:
     rts
 UndergroundMineEncounterSecondWaveDelay:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterSecondWaveDelay_TimerActive
+    bpl.s  UndergroundMineEncounterSecondWaveDelay_TimerActive
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #0x600, MineCtrl_PhaseTimer(a5)
 UndergroundMineEncounterSecondWaveDelay_TimerActive:
     rts
 UndergroundMineEncounterSpawnSecondWave:
     cmpi.w  #0x400, MineCtrl_PhaseTimer(a5)
-    beq.w  UndergroundMineEncounterSpawnSecondWave_WaveMarker
+    beq.s  UndergroundMineEncounterSpawnSecondWave_WaveMarker
     cmpi.w  #0x300, MineCtrl_PhaseTimer(a5)
-    beq.w  UndergroundMineEncounterSpawnSecondWave_WaveMarker
+    beq.s  UndergroundMineEncounterSpawnSecondWave_WaveMarker
     cmpi.w  #0x200, MineCtrl_PhaseTimer(a5)
-    bne.w  UndergroundMineEncounterSpawnSecondWave_AdvanceTimer
+    bne.s  UndergroundMineEncounterSpawnSecondWave_AdvanceTimer
 UndergroundMineEncounterSpawnSecondWave_WaveMarker:
     move.w  #ObjectSelector_MineEncounterLinkedDisplay, MineEncounterLinkedDisplay_FixedRecord.w
 UndergroundMineEncounterSpawnSecondWave_AdvanceTimer:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterSpawnSecondWave_TimerActive
+    bpl.s  UndergroundMineEncounterSpawnSecondWave_TimerActive
     move.b  #0xda, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
@@ -555,20 +555,20 @@ UndergroundMineEncounterVerticalExit:
     bra.w  UndergroundMineEncounter_SpawnVerticalSoldierEvery64Frames
 UndergroundMineEncounterSpawnFinalWave:
     cmpi.w  #0x200, MineCtrl_PhaseTimer(a5)
-    bne.w  UndergroundMineEncounterSpawnFinalWave_NotResetMarker
+    bne.s  UndergroundMineEncounterSpawnFinalWave_NotResetMarker
     move.w  #0x228, FixedRecordC9E0.w
     move.w  #0x0, MineEncounterLinkedPair_PlacementOption.w
 UndergroundMineEncounterSpawnFinalWave_NotResetMarker:
     cmpi.w  #0x500, MineCtrl_PhaseTimer(a5)
-    bne.w  UndergroundMineEncounterSpawnFinalWave_NotVariant8004Marker
+    bne.s  UndergroundMineEncounterSpawnFinalWave_NotVariant8004Marker
     bsr.w  UndergroundMineEncounter_SpawnItemBugVariant8004
 UndergroundMineEncounterSpawnFinalWave_NotVariant8004Marker:
     cmpi.w  #0x80, MineCtrl_PhaseTimer(a5)
-    bne.w  UndergroundMineEncounterSpawnFinalWave_NotVariant8000Marker
+    bne.s  UndergroundMineEncounterSpawnFinalWave_NotVariant8000Marker
     bsr.w  UndergroundMineEncounter_SpawnItemBugVariant8000
 UndergroundMineEncounterSpawnFinalWave_NotVariant8000Marker:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounterSpawnFinalWave_TimerActive
+    bpl.s  UndergroundMineEncounterSpawnFinalWave_TimerActive
     move.b  #0xda, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
@@ -598,7 +598,7 @@ UndergroundMineEncounter_CreateSevenForceHandoffAtC980:
     move.w  #ObjectSelector_UndergroundMineEncounter, recType(a5)
     move.w  #MineCtrl_Phase_SevenForce, UndergroundMineEncounter_ControllerPhase(a5)
     bsr.w  UndergroundMineEncounter_SpawnItemBugVariant8000
-    bra.w  UndergroundMineEncounterWaitForLastEncounter_StartTimer
+    bra.s  UndergroundMineEncounterWaitForLastEncounter_StartTimer
 /*
  * The final ordinary encounter owns auxiliary selector
  * ObjectSelector_MineEncounterFormationSoldier. Once it retires,
@@ -606,7 +606,7 @@ UndergroundMineEncounter_CreateSevenForceHandoffAtC980:
  */
 UndergroundMineEncounter_WaitForLastEncounter:
     cmpi.w  #ObjectSelector_MineEncounterFormationSoldier, AuxiliaryObjectRecord.w
-    beq.w  UndergroundMineEncounterWaitForLastEncounter_Return
+    beq.s  UndergroundMineEncounterWaitForLastEncounter_Return
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.l  #0x0, MapCamera_PlaneA_VelocityX.w
     move.w  #UndergroundMine_RouteModeTailsOrEagle, UndergroundMine_RouteModeOffset.w
@@ -623,7 +623,7 @@ UndergroundMineEncounterWaitForLastEncounter_Return:
  */
 UndergroundMineEncounter_BeginSevenForce:
     subq.w  #0x1, MineCtrl_PhaseTimer(a5)
-    bpl.w  UndergroundMineEncounter_BeginSevenForce_TimerActive
+    bpl.s  UndergroundMineEncounter_BeginSevenForce_TimerActive
     move.w  #BannerMode_WarningBegin, BannerMode.w
     move.l  #BannerMessageList_SevenForce, BannerMessageListCursor.w
     move.w  #ObjectSelector_SevenForce, recType(a5)
@@ -680,16 +680,16 @@ UndergroundMineEncounter_SpawnHorizontalSoldierByRunningRank:
     movea.l  #UndergroundMineEncounter_SpawnFrameMasksByRunningRank, a0
     move.w  RunningRank.w, d0
     and.w  (a0, d0.w), d1
-    bne.w  UndergroundMineEncounter_SpawnHorizontalSoldier_Return
-    bra.w  UndergroundMineEncounter_SpawnHorizontalSoldier_CadenceDue
+    bne.s  UndergroundMineEncounter_SpawnHorizontalSoldier_Return
+    bra.s  UndergroundMineEncounter_SpawnHorizontalSoldier_CadenceDue
 UndergroundMineEncounter_SpawnHorizontalSoldierEvery32Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1f, d0
-    bne.w  UndergroundMineEncounter_SpawnHorizontalSoldier_Return
+    bne.s  UndergroundMineEncounter_SpawnHorizontalSoldier_Return
 UndergroundMineEncounter_SpawnHorizontalSoldier_CadenceDue:
     movea.w  #FixedRecordC9E0+0x240, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  UndergroundMineEncounter_SpawnHorizontalSoldier_Return
+    bne.s  UndergroundMineEncounter_SpawnHorizontalSoldier_Return
 /*
  * A0 is the allocated object record and A2 is the caller's motion table.
  * Attach its paired display record at A0+$300 without checking that slot.
@@ -738,10 +738,10 @@ UndergroundMineEncounter_SpawnFrameMasksByRunningRank:
 UndergroundMineEncounter_SpawnVerticalSoldierEvery64Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.w  UndergroundMineEncounter_SpawnVerticalSoldier_NotDueOrUnavailable
+    bne.s  UndergroundMineEncounter_SpawnVerticalSoldier_NotDueOrUnavailable
     movea.w  #FixedRecordC9E0+0x2A0, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.w  UndergroundMineEncounter_SpawnVerticalSoldier_NotDueOrUnavailable
+    bne.s  UndergroundMineEncounter_SpawnVerticalSoldier_NotDueOrUnavailable
     move.w  #ObjectSelector_MineEncounterVerticalSoldier, recType(a0)
     movea.w  a0, a1
     adda.w  #0x300, a1
@@ -778,11 +778,11 @@ UndergroundMineEncounter_HorizontalExit_OscillateCamera:
 UndergroundMineEncounter_HorizontalExit_FinishCameraMove:
     bset  #UndergroundMine_SoldierBoundaryExitBit, UndergroundMine_SoldierWaveFlags.w
     cmpi.l  #-0x40000, MapCamera_PlaneA_VelocityX.w
-    bmi.w  UndergroundMineEncounter_HorizontalExit_VelocityAtLowerLimit
+    bmi.s  UndergroundMineEncounter_HorizontalExit_VelocityAtLowerLimit
     subi.l  #0x800, MapCamera_PlaneA_VelocityX.w
 UndergroundMineEncounter_HorizontalExit_VelocityAtLowerLimit:
     cmpi.w  #0x640, MapCamera_PlaneA_X.w
-    bpl.w  UndergroundMineEncounter_HorizontalExit_CameraPastTarget
+    bpl.s  UndergroundMineEncounter_HorizontalExit_CameraPastTarget
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #0x100, MineCtrl_PhaseTimer(a5)
     move.l  #0x0, MapCamera_PlaneA_VelocityX.w
@@ -815,11 +815,11 @@ UndergroundMineEncounter_VerticalExit_OscillateCamera:
 UndergroundMineEncounter_VerticalExit_FinishCameraMove:
     bset  #UndergroundMine_SoldierBoundaryExitBit, UndergroundMine_SoldierWaveFlags.w
     cmpi.l  #-0x40000, MapCamera_PlaneA_VelocityY.w
-    bmi.w  UndergroundMineEncounter_VerticalExit_VelocityAtLowerLimit
+    bmi.s  UndergroundMineEncounter_VerticalExit_VelocityAtLowerLimit
     subi.l  #0x800, MapCamera_PlaneA_VelocityY.w
 UndergroundMineEncounter_VerticalExit_VelocityAtLowerLimit:
     cmpi.w  #0x200, MapCamera_PlaneA_Y.w
-    bpl.w  UndergroundMineEncounter_VerticalExit_CameraPastTarget
+    bpl.s  UndergroundMineEncounter_VerticalExit_CameraPastTarget
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
     move.w  #0x80, MineCtrl_PhaseTimer(a5)
     move.l  #0x0, MapCamera_PlaneA_VelocityY.w
@@ -847,7 +847,7 @@ UndergroundMineEncounter_SegmentSequence_InstallFirstLayout:
 UndergroundMineEncounter_SegmentSequence_OscillateFirstGap:
     move.w  #0x11a0, d0
     move.w  #0x1180, d1
-    bsr.w  UndergroundMineEncounter_OscillatePlaneACameraX
+    bsr.s  UndergroundMineEncounter_OscillatePlaneACameraX
     bra.w  UndergroundMineEncounter_AdvanceRoutePhaseWhenDE80RecordsClear
 UndergroundMineEncounter_SegmentSequence_InstallSecondLayout:
     addq.w  #0x4, UndergroundMineEncounter_RoutePhase(a5)
@@ -856,7 +856,7 @@ UndergroundMineEncounter_SegmentSequence_InstallSecondLayout:
 UndergroundMineEncounter_SegmentSequence_OscillateSecondGap:
     move.w  #0x12a0, d0
     move.w  #0x1280, d1
-    bsr.w  UndergroundMineEncounter_OscillatePlaneACameraX
+    bsr.s  UndergroundMineEncounter_OscillatePlaneACameraX
     bra.w  UndergroundMineEncounter_AdvanceRoutePhaseWhenDE80RecordsClear
 UndergroundMineEncounter_SegmentSequence_InstallThirdLayout:
     addq.w  #0x4, UndergroundMineEncounter_RoutePhase(a5)
@@ -865,7 +865,7 @@ UndergroundMineEncounter_SegmentSequence_InstallThirdLayout:
 UndergroundMineEncounter_SegmentSequence_OscillateThirdGap:
     move.w  #0x13a0, d0
     move.w  #0x1380, d1
-    bsr.w  UndergroundMineEncounter_OscillatePlaneACameraX
+    bsr.s  UndergroundMineEncounter_OscillatePlaneACameraX
     bra.w  UndergroundMineEncounter_AdvanceRoutePhaseWhenDE80RecordsClear
 UndergroundMineEncounter_SegmentSequence_InstallFinalLayouts:
     addq.w  #0x4, UndergroundMineEncounter_ControllerPhase(a5)
@@ -884,45 +884,45 @@ UndergroundMineEncounter_SegmentSequence_InstallFinalLayouts:
  */
 UndergroundMineEncounter_OscillatePlaneACameraX:
     move.w  UndergroundMineEncounter_CameraDirection(a5), d2
-    bne.w  UndergroundMineEncounter_OscillatePlaneACameraX_ReverseDirection
+    bne.s  UndergroundMineEncounter_OscillatePlaneACameraX_ReverseDirection
     cmp.w  MapCamera_PlaneA_X.w, d0
-    bpl.w  UndergroundMineEncounter_OscillatePlaneACameraX_WithinUpperBound
+    bpl.s  UndergroundMineEncounter_OscillatePlaneACameraX_WithinUpperBound
     move.w  #0x2, UndergroundMineEncounter_CameraDirection(a5)
 UndergroundMineEncounter_OscillatePlaneACameraX_WithinUpperBound:
     cmpi.l  #0x22000, MapCamera_PlaneA_VelocityX.w
-    bpl.w  UndergroundMineEncounter_OscillatePlaneACameraX_PositiveVelocityCapped
+    bpl.s  UndergroundMineEncounter_OscillatePlaneACameraX_PositiveVelocityCapped
     addi.l  #0x1000, MapCamera_PlaneA_VelocityX.w
 UndergroundMineEncounter_OscillatePlaneACameraX_PositiveVelocityCapped:
     rts
 UndergroundMineEncounter_OscillatePlaneACameraX_ReverseDirection:
     cmp.w  MapCamera_PlaneA_X.w, d1
-    bmi.w  UndergroundMineEncounter_OscillatePlaneACameraX_WithinLowerBound
+    bmi.s  UndergroundMineEncounter_OscillatePlaneACameraX_WithinLowerBound
     move.w  #0x0, UndergroundMineEncounter_CameraDirection(a5)
 UndergroundMineEncounter_OscillatePlaneACameraX_WithinLowerBound:
     cmpi.l  #-0x18000, MapCamera_PlaneA_VelocityX.w
-    bmi.w  UndergroundMineEncounter_OscillatePlaneACameraX_NegativeVelocityCapped
+    bmi.s  UndergroundMineEncounter_OscillatePlaneACameraX_NegativeVelocityCapped
     subi.l  #0x800, MapCamera_PlaneA_VelocityX.w
 UndergroundMineEncounter_OscillatePlaneACameraX_NegativeVelocityCapped:
     rts
 UndergroundMineEncounter_OscillatePlaneACameraY:
     move.w  UndergroundMineEncounter_CameraDirection(a5), d2
-    bne.w  UndergroundMineEncounter_OscillatePlaneACameraY_ReverseDirection
+    bne.s  UndergroundMineEncounter_OscillatePlaneACameraY_ReverseDirection
     cmp.w  MapCamera_PlaneA_Y.w, d0
-    bpl.w  UndergroundMineEncounter_OscillatePlaneACameraY_WithinUpperBound
+    bpl.s  UndergroundMineEncounter_OscillatePlaneACameraY_WithinUpperBound
     move.w  #0x2, UndergroundMineEncounter_CameraDirection(a5)
 UndergroundMineEncounter_OscillatePlaneACameraY_WithinUpperBound:
     cmpi.l  #0x22000, MapCamera_PlaneA_VelocityY.w
-    bpl.w  UndergroundMineEncounter_OscillatePlaneACameraY_PositiveVelocityCapped
+    bpl.s  UndergroundMineEncounter_OscillatePlaneACameraY_PositiveVelocityCapped
     addi.l  #0x1000, MapCamera_PlaneA_VelocityY.w
 UndergroundMineEncounter_OscillatePlaneACameraY_PositiveVelocityCapped:
     rts
 UndergroundMineEncounter_OscillatePlaneACameraY_ReverseDirection:
     cmp.w  MapCamera_PlaneA_Y.w, d1
-    bmi.w  UndergroundMineEncounter_OscillatePlaneACameraY_WithinLowerBound
+    bmi.s  UndergroundMineEncounter_OscillatePlaneACameraY_WithinLowerBound
     move.w  #0x0, UndergroundMineEncounter_CameraDirection(a5)
 UndergroundMineEncounter_OscillatePlaneACameraY_WithinLowerBound:
     cmpi.l  #-0x18000, MapCamera_PlaneA_VelocityY.w
-    bmi.w  UndergroundMineEncounter_OscillatePlaneACameraY_NegativeVelocityCapped
+    bmi.s  UndergroundMineEncounter_OscillatePlaneACameraY_NegativeVelocityCapped
     subi.l  #0x800, MapCamera_PlaneA_VelocityY.w
 UndergroundMineEncounter_OscillatePlaneACameraY_NegativeVelocityCapped:
     rts
@@ -940,7 +940,7 @@ UndergroundMineEncounter_InstallSegmentLayoutAtDE80:
 UndergroundMineEncounter_InstallSegmentLayoutAtA1:
     move.w  (a0)+, d2
     cmpi.w  #0xffff, d2
-    beq.w  UndergroundMineEncounter_InstallSegmentLayout_LayoutTerminatorReached
+    beq.s  UndergroundMineEncounter_InstallSegmentLayout_LayoutTerminatorReached
     move.w  d2, MineEncounterFormationSoldier_WorldXAnchor(a1)
     move.w  (a0)+, MineEncounterFormationSoldier_WorldYAnchor(a1)
     move.w  (a0)+, MineForm_EncounterVar(a1)
@@ -951,14 +951,14 @@ UndergroundMineEncounter_InstallSegmentLayoutAtA1:
     move.w  #ObjectSelector_MineEncounterFormationSoldier, recType(a1)
     move.w  #MineForm_Phase_InitVar, MineEncounterFormationSoldier_LifecyclePhase(a1)
     lea.l  ObjectRecordSize(a1), a1
-    bra.w  UndergroundMineEncounter_InstallSegmentLayoutAtA1
+    bra.s  UndergroundMineEncounter_InstallSegmentLayoutAtA1
 UndergroundMineEncounter_InstallSegmentLayout_LayoutTerminatorReached:
     rts
 UndergroundMineEncounter_InstallSegmentLayoutAtD100:
     moveq  #0, d0
     move.w  #0x120, d1
     movea.w  #ObjectPoolCE00Start+0x300, a1
-    bra.w  UndergroundMineEncounter_InstallSegmentLayoutAtA1
+    bra.s  UndergroundMineEncounter_InstallSegmentLayoutAtA1
 
 /*
  * segment layout records consumed from a0 by $033904.
@@ -1124,7 +1124,7 @@ UndergroundMineEncounter_AdvanceRoutePhaseWhenDE80RecordsClear:
     move.w  #0x3, d7
 UndergroundMineEncounter_CheckDE80PoolRecordLoop:
     cmpi.w  #ObjectSelector_EmptyRecord, recType(a0)
-    bne.w  UndergroundMineEncounter_DE80PoolRecordStillActive
+    bne.s  UndergroundMineEncounter_DE80PoolRecordStillActive
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, UndergroundMineEncounter_CheckDE80PoolRecordLoop
     addq.w  #0x4, UndergroundMineEncounter_RoutePhase(a5)
@@ -1132,12 +1132,12 @@ UndergroundMineEncounter_DE80PoolRecordStillActive:
     rts
 UndergroundMineEncounter_SpawnItemBugVariant8004:
     move.w  #(ItemBug_KeepConfiguredXFlag+ItemBug_HealthPickupFlag), d7
-    bra.w  UndergroundMineEncounter_SpawnItemBugVariant
+    bra.s  UndergroundMineEncounter_SpawnItemBugVariant
 UndergroundMineEncounter_SpawnItemBugVariant8000:
     move.w  #ItemBug_KeepConfiguredXFlag, d7
 UndergroundMineEncounter_SpawnItemBugVariant:
     jsr  FindFreeRecord_C800.l
-    bne.w  UndergroundMineEncounter_SpawnItemBug_Complete
+    bne.s  UndergroundMineEncounter_SpawnItemBug_Complete
     move.w  #ObjectSelector_UndergroundMineItemBugVariant, recType(a0)
     move.w  d7, ItemBug_PlacementFlags(a0)
     move.w  #0x1c0, recScreenX(a0)
@@ -1171,18 +1171,18 @@ MineEncounterHorizontalSoldier_Update:
     subq.w  #0x4, d0
     move.b  d0, recRenderPriorityBucket(a6)
     btst  #MineSold_DefeatGuardBit, MineEncounterSoldier_StatusFlags(a5)
-    bne.w  MineEncounterHorizontalSoldier_CheckContactAfterDefeatGuard
+    bne.s  MineEncounterHorizontalSoldier_CheckContactAfterDefeatGuard
     btst  #UndergroundMine_ForceSoldierDefeatBit, UndergroundMine_SoldierWaveFlags.w
     bne.w  MineEncounterHorizontalSoldier_ConvertToDefeatedForm
     move.w  recVitality(a5), d0
-    bpl.w  MineEncounterHorizontalSoldier_CheckContactAfterDefeatGuard
+    bpl.s  MineEncounterHorizontalSoldier_CheckContactAfterDefeatGuard
     bsr.w  MineEncounterHorizontalSoldier_AwardScoreAndConvertToDefeatedForm
-    bra.w  MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame
+    bra.s  MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame
 MineEncounterHorizontalSoldier_CheckContactAfterDefeatGuard:
     btst  #MineSold_SweepingBit, MineEncounterSoldier_StatusFlags(a5)
-    bne.w  MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame
+    bne.s  MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame
+    beq.s  MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalCharge
 MineEncounterHorizontalSoldier_DispatchLifecyclePhaseAfterFrame:
     movea.w  MineEncounterSoldier_LifecyclePhase(a5), a0
@@ -1240,7 +1240,7 @@ MineEncounterHorizontalSoldier_UnusedSpawnTableReturn:
     rts
 MineEncounterHorizontalSoldier_PatrolAndChooseAttack:
     btst  #UndergroundMine_SoldierBoundaryExitBit, UndergroundMine_SoldierWaveFlags.w
-    beq.w  MineEncounterHorizontalSoldier_PatrolBoundaryClear
+    beq.s  MineEncounterHorizontalSoldier_PatrolBoundaryClear
     bsr.w  MineEncounterHorizontalSoldier_EnterBoundaryBounce
     move.w  #0x0, d0
     bra.w  MineEncounterMuzzlePair_ConfigureMuzzleFromParent
@@ -1252,12 +1252,12 @@ MineEncounterHorizontalSoldier_PatrolBoundaryClear:
 MineEncounterHorizontalSoldier_MoveUpToAttackHeight:
     bsr.w  MineEncounterHorizontalSoldier_SteerHorizontalVelocity
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_KeepAttackHeightFacing
+    bpl.s  MineEncounterHorizontalSoldier_KeepAttackHeightFacing
     bset  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
 MineEncounterHorizontalSoldier_KeepAttackHeightFacing:
     subi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0xb9, recScreenY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_KeepAscendingMuzzle
+    bpl.s  MineEncounterHorizontalSoldier_KeepAscendingMuzzle
     move.l  #0x0, recMotionY(a5)
     move.w  #0xb1, recScreenY(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalPassRecovery
@@ -1267,12 +1267,12 @@ MineEncounterHorizontalSoldier_KeepAscendingMuzzle:
 MineEncounterHorizontalSoldier_MoveDownToAttackHeight:
     bsr.w  MineEncounterHorizontalSoldier_SteerHorizontalVelocity
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_KeepDescendingFacing
+    bmi.s  MineEncounterHorizontalSoldier_KeepDescendingFacing
     bclr  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
 MineEncounterHorizontalSoldier_KeepDescendingFacing:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0x137, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_KeepDescendingMuzzle
+    bmi.s  MineEncounterHorizontalSoldier_KeepDescendingMuzzle
     move.l  #0x0, recMotionY(a5)
     move.w  #0x13f, recScreenY(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalPassRecovery
@@ -1282,7 +1282,7 @@ MineEncounterHorizontalSoldier_KeepDescendingMuzzle:
 MineEncounterHorizontalSoldier_RecoverAfterVerticalPass:
     bsr.w  MineEncounterHorizontalSoldier_SteerHorizontalVelocity
     subq.w  #0x1, MineEncounterSoldier_ActionTimer(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueVerticalRecovery
+    bpl.s  MineEncounterHorizontalSoldier_ContinueVerticalRecovery
     bsr.w  MineEncounterHorizontalSoldier_EnterPatrol
 MineEncounterHorizontalSoldier_ContinueVerticalRecovery:
     move.w  #0x2, d0
@@ -1295,7 +1295,7 @@ MineEncounterHorizontalSoldier_AimAndFire:
     move.w  #0x1a0, d7
     jsr  TargetingLaunchSupport_FaceTargetWithVerticalFold.l
     subq.w  #0x1, MineEncounterSoldier_ActionTimer(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueAimAndFire
+    bpl.s  MineEncounterHorizontalSoldier_ContinueAimAndFire
     move.w  #0x10, MineEncounterSoldier_ActionTimer(a5)
     addq.w  #0x4, MineEncounterSoldier_LifecyclePhase(a5)
     jsr  TargetingLaunchSupport_AllocateAndPlaceAtMuzzle.l
@@ -1304,7 +1304,7 @@ MineEncounterHorizontalSoldier_ContinueAimAndFire:
     bra.w  MineEncounterMuzzlePair_ConfigureMuzzleFromParent
 MineEncounterHorizontalSoldier_AttackCooldown:
     subq.w  #0x1, MineEncounterSoldier_ActionTimer(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueAttackCooldown
+    bpl.s  MineEncounterHorizontalSoldier_ContinueAttackCooldown
     bsr.w  MineEncounterHorizontalSoldier_EnterPatrol
 MineEncounterHorizontalSoldier_ContinueAttackCooldown:
     move.w  #0x0, d0
@@ -1314,7 +1314,7 @@ MineEncounterHorizontalSoldier_SpawnTrailThenDriftDown:
 MineEncounterHorizontalSoldier_DriftLeftAndDown:
     subi.l  #0x8000, recMotionX(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueDownwardTrailDrift
+    bpl.s  MineEncounterHorizontalSoldier_ContinueDownwardTrailDrift
     move.l  #MineEncounter_SoldierTrail_DriftMappingFrame, recMappingFrame(a5)
 MineEncounterHorizontalSoldier_ContinueDownwardTrailDrift:
     addi.l  #0x2000, recMotionY(a5)
@@ -1324,14 +1324,14 @@ MineEncounterHorizontalSoldier_SpawnTrailThenDriftUp:
 MineEncounterHorizontalSoldier_DriftLeftAndUp:
     subi.l  #0x8000, recMotionX(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ContinueUpwardTrailDrift
+    bmi.s  MineEncounterHorizontalSoldier_ContinueUpwardTrailDrift
     move.l  #MineEncounter_SoldierTrail_DriftMappingFrame, recMappingFrame(a5)
 MineEncounterHorizontalSoldier_ContinueUpwardTrailDrift:
     subi.l  #0x2000, recMotionY(a5)
     rts
 MineEncounterHorizontalSoldier_BounceAtLeftBoundary:
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueBoundaryDrift
+    bpl.s  MineEncounterHorizontalSoldier_ContinueBoundaryDrift
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #RecControl_Retire, recRenderState(a6)
     rts
@@ -1342,9 +1342,9 @@ MineEncounterHorizontalSoldier_ContinueBoundaryDrift:
 MineEncounterHorizontalSoldier_MoveDownToGroundAndPatrol:
     bsr.w  MineEncounterHorizontalSoldier_SteerHorizontalVelocity
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ContinueGroundPatrol
+    bmi.s  MineEncounterHorizontalSoldier_ContinueGroundPatrol
     cmpi.w  #0x13d, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ContinueGroundPatrol
+    bmi.s  MineEncounterHorizontalSoldier_ContinueGroundPatrol
     move.l  #0x0, recMotionY(a5)
     move.w  #0x13f, recScreenY(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterPatrol
@@ -1353,19 +1353,19 @@ MineEncounterHorizontalSoldier_ContinueGroundPatrol:
 MineEncounterHorizontalSoldier_MoveUpToCeilingAndPatrol:
     bsr.w  MineEncounterHorizontalSoldier_SteerHorizontalVelocity
     subi.l  #0x4000, recMotionY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueCeilingPatrol
+    bpl.s  MineEncounterHorizontalSoldier_ContinueCeilingPatrol
     cmpi.w  #0xb3, recScreenY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueCeilingPatrol
+    bpl.s  MineEncounterHorizontalSoldier_ContinueCeilingPatrol
     move.l  #0x0, recMotionY(a5)
     move.w  #0xb1, recScreenY(a5)
-    bsr.w  MineEncounterHorizontalSoldier_EnterPatrol
+    bsr.s  MineEncounterHorizontalSoldier_EnterPatrol
 MineEncounterHorizontalSoldier_ContinueCeilingPatrol:
     bra.w  MineEncounterMuzzlePair_SetMuzzleY00A8
 MineEncounterHorizontalSoldier_MoveDownToGroundAndRecover:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ContinueGroundRecovery
+    bmi.s  MineEncounterHorizontalSoldier_ContinueGroundRecovery
     cmpi.w  #0x13d, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ContinueGroundRecovery
+    bmi.s  MineEncounterHorizontalSoldier_ContinueGroundRecovery
     move.l  #0x0, recMotionY(a5)
     move.w  #0x13f, recScreenY(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalPassRecovery
@@ -1373,9 +1373,9 @@ MineEncounterHorizontalSoldier_ContinueGroundRecovery:
     bra.w  MineEncounterMuzzlePair_SetMuzzleY0148
 MineEncounterHorizontalSoldier_MoveUpToCeilingAndRecover:
     subi.l  #0x4000, recMotionY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueCeilingRecovery
+    bpl.s  MineEncounterHorizontalSoldier_ContinueCeilingRecovery
     cmpi.w  #0xb3, recScreenY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ContinueCeilingRecovery
+    bpl.s  MineEncounterHorizontalSoldier_ContinueCeilingRecovery
     move.l  #0x0, recMotionY(a5)
     move.w  #0xb1, recScreenY(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalPassRecovery
@@ -1383,9 +1383,9 @@ MineEncounterHorizontalSoldier_ContinueCeilingRecovery:
     bra.w  MineEncounterMuzzlePair_SetMuzzleY00A8
 MineEncounterHorizontalSoldier_InitializeFacingAndEnterPatrol:
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.w  MineEncounterHorizontalSoldier_EnterPatrolWithFacing
+    bpl.s  MineEncounterHorizontalSoldier_EnterPatrolWithFacing
     ori.w  #VDP_TileVFlip, recTileAttributes(a5)
-    bra.w  MineEncounterHorizontalSoldier_EnterPatrol
+    bra.s  MineEncounterHorizontalSoldier_EnterPatrol
 MineEncounterHorizontalSoldier_EnterPatrolWithFacing:
     andi.w  #VDP_TileVFlipClearMask, recTileAttributes(a5)
 MineEncounterHorizontalSoldier_EnterPatrol:
@@ -1412,7 +1412,7 @@ MineEncounterHorizontalSoldier_EnterVerticalSweep:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList4Bit), recCollisionMembership(a5)
     bset  #MineSold_SweepingBit, MineEncounterSoldier_StatusFlags(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_SelectAscendingVerticalPass
+    bmi.s  MineEncounterHorizontalSoldier_SelectAscendingVerticalPass
     move.w  #MineHSold_Phase_MoveUp, MineEncounterSoldier_LifecyclePhase(a5)
     rts
 MineEncounterHorizontalSoldier_SelectAscendingVerticalPass:
@@ -1458,7 +1458,7 @@ MineEncounterHorizontalSoldier_EnterVerticalCharge:
     move.l  #RecBounds(-12, 16, -8, 8), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList4Bit), recCollisionMembership(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_SelectAscendingVerticalCharge
+    bmi.s  MineEncounterHorizontalSoldier_SelectAscendingVerticalCharge
     move.w  #MineHSold_Phase_GroundPat, MineEncounterSoldier_LifecyclePhase(a5)
     move.l  #-0x20000, recMotionY(a5)
     rts
@@ -1474,14 +1474,14 @@ MineEncounterHorizontalSoldier_EnterVerticalExitSweep:
     move.l  #RecBounds(-12, 16, -8, 8), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList4Bit), recCollisionMembership(a5)
     btst  #0x7, recMotionX(a5)
-    bne.w  MineEncounterHorizontalSoldier_FlipAttachedChildForNegativeVelocity
+    bne.s  MineEncounterHorizontalSoldier_FlipAttachedChildForNegativeVelocity
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  MineEncounterHorizontalSoldier_SpawnVerticalExitChild
+    bra.s  MineEncounterHorizontalSoldier_SpawnVerticalExitChild
 MineEncounterHorizontalSoldier_FlipAttachedChildForNegativeVelocity:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 MineEncounterHorizontalSoldier_SpawnVerticalExitChild:
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterHorizontalSoldier_ContinueVerticalExitWithoutChild
+    bne.s  MineEncounterHorizontalSoldier_ContinueVerticalExitWithoutChild
     move.w  #0x40, ParentLinkedOffsetEffect_Lifetime(a0)
     move.w  a5, ParentLinkedOffsetEffect_ParentRecord(a0)
     move.w  a0, MineEncounterSoldier_AttachedRecord(a5)
@@ -1492,7 +1492,7 @@ MineEncounterHorizontalSoldier_SpawnVerticalExitChild:
     move.w  #0x0, ParentLinkedOffsetEffect_OffsetX(a0)
     move.w  #0x0, ParentLinkedOffsetEffect_OffsetY(a0)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_StartDescendingVerticalExit
+    bmi.s  MineEncounterHorizontalSoldier_StartDescendingVerticalExit
     move.w  #MineHSold_Phase_GroundRec, MineEncounterSoldier_LifecyclePhase(a5)
     move.l  #-0x60000, recMotionY(a5)
     rts
@@ -1515,10 +1515,10 @@ MineEncounterHorizontalSoldier_ConvertToDefeatedForm:
     move.w  #0x0, MineEncounterSoldier_AttachedRecord(a5)
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    beq.w  MineEncounterHorizontalSoldier_ConvertToDefeatWithSound
+    beq.s  MineEncounterHorizontalSoldier_ConvertToDefeatWithSound
     move.w  #ObjectSelector_RandomRadialSpreadEmitter, recType(a6)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ConvertToDefeatWithUpwardBurst
+    bmi.s  MineEncounterHorizontalSoldier_ConvertToDefeatWithUpwardBurst
     move.w  #MineHSold_Phase_DriftLD, MineEncounterSoldier_LifecyclePhase(a5)
     move.l  #-0x60000, recMotionY(a5)
     move.w  #0x120, MineEncounterMuzzlePair_AnglePhase(a6)
@@ -1533,7 +1533,7 @@ MineEncounterHorizontalSoldier_ConvertToDefeatWithSound:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #RecControl_Retire, recRenderState(a6)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ConvertToDefeatWithDownwardBurst
+    bmi.s  MineEncounterHorizontalSoldier_ConvertToDefeatWithDownwardBurst
     move.w  #MineHSold_Phase_TrailDown, MineEncounterSoldier_LifecyclePhase(a5)
     move.l  #-0x60000, recMotionY(a5)
     rts
@@ -1551,7 +1551,7 @@ MineEncounterMuzzlePair_ConfigureMuzzleFromParent:
     move.w  (a0, d0.w), d2
     move.w  recScreenX(a5), d1
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  MineEncounterMuzzlePair_ContinueMuzzleXPlacement
+    beq.s  MineEncounterMuzzlePair_ContinueMuzzleXPlacement
     eori.w  #0xffff, d2
     addq.w  #0x1, d2
 MineEncounterMuzzlePair_ContinueMuzzleXPlacement:
@@ -1561,7 +1561,7 @@ MineEncounterMuzzlePair_ContinueMuzzleXPlacement:
     move.w  (a0, d0.w), d2
     move.w  recScreenY(a5), d1
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.w  MineEncounterMuzzlePair_ContinueMuzzleYPlacement
+    beq.s  MineEncounterMuzzlePair_ContinueMuzzleYPlacement
     eori.w  #0xffff, d2
     addq.w  #0x1, d2
 MineEncounterMuzzlePair_ContinueMuzzleYPlacement:
@@ -1610,7 +1610,7 @@ MineEncounterMuzzlePair_MuzzleAnimationDescriptors:
  */
 MineEncounterMuzzlePair_SetMuzzleY0148:
     move.w  #0x148, recScreenY(a6)
-    bra.w  MineEncounterMuzzlePair_ConfigureFixedMuzzleTail
+    bra.s  MineEncounterMuzzlePair_ConfigureFixedMuzzleTail
 /*
  * Upper fixed-Y entry into the same linked-record setup tail.
  */
@@ -1620,7 +1620,7 @@ MineEncounterMuzzlePair_ConfigureFixedMuzzleTail:
     move.w  #0x8, d2
     move.w  recScreenX(a5), d1
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  MineEncounterMuzzlePair_ContinueFixedMuzzlePlacement
+    beq.s  MineEncounterMuzzlePair_ContinueFixedMuzzlePlacement
     eori.w  #0xffff, d2
     addq.w  #0x1, d2
 MineEncounterMuzzlePair_ContinueFixedMuzzlePlacement:
@@ -1635,36 +1635,36 @@ MineEncounterMuzzlePair_ContinueFixedMuzzlePlacement:
 MineEncounterHorizontalSoldier_UpdateHorizontalWander:
     move.w  MineEncounterSoldier_SeedOrAnimationPhase(a5), d0
     andi.w  #MineSold_WanderMask, d0
-    bne.w  MineEncounterHorizontalSoldier_ApplyHorizontalWanderDirection
+    bne.s  MineEncounterHorizontalSoldier_ApplyHorizontalWanderDirection
     move.w  RandomState.w, d0
     andi.w  #0x1, d0
     move.w  d0, MineEncounterSoldier_WanderDirection(a5)
 MineEncounterHorizontalSoldier_ApplyHorizontalWanderDirection:
     move.w  MineEncounterSoldier_WanderDirection(a5), d0
-    beq.w  MineEncounterHorizontalSoldier_ApplyRightwardWanderDirection
+    beq.s  MineEncounterHorizontalSoldier_ApplyRightwardWanderDirection
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  MineEncounterHorizontalSoldier_ClampLeftwardWanderSpeed
+    bpl.s  MineEncounterHorizontalSoldier_ClampLeftwardWanderSpeed
     move.l  #0x40000, recMotionX(a5)
     rts
 MineEncounterHorizontalSoldier_ClampLeftwardWanderSpeed:
     btst  #0x7, recMotionX(a5)
-    beq.w  MineEncounterHorizontalSoldier_AccelerateLeftwardWander
+    beq.s  MineEncounterHorizontalSoldier_AccelerateLeftwardWander
     cmpi.l  #-0x20000, recMotionX(a5)
-    bmi.w  MineEncounterHorizontalSoldier_FinishLeftwardWander
+    bmi.s  MineEncounterHorizontalSoldier_FinishLeftwardWander
 MineEncounterHorizontalSoldier_AccelerateLeftwardWander:
     subi.l  #0x2000, recMotionX(a5)
 MineEncounterHorizontalSoldier_FinishLeftwardWander:
     rts
 MineEncounterHorizontalSoldier_ApplyRightwardWanderDirection:
     cmpi.w  #0x1c0, recScreenX(a5)
-    bmi.w  MineEncounterHorizontalSoldier_ClampRightwardWanderSpeed
+    bmi.s  MineEncounterHorizontalSoldier_ClampRightwardWanderSpeed
     move.l  #-0x40000, recMotionX(a5)
     rts
 MineEncounterHorizontalSoldier_ClampRightwardWanderSpeed:
     btst  #0x7, recMotionX(a5)
-    bne.w  MineEncounterHorizontalSoldier_AccelerateRightwardWander
+    bne.s  MineEncounterHorizontalSoldier_AccelerateRightwardWander
     cmpi.l  #0x20000, recMotionX(a5)
-    bpl.w  MineEncounterHorizontalSoldier_FinishRightwardWander
+    bpl.s  MineEncounterHorizontalSoldier_FinishRightwardWander
 MineEncounterHorizontalSoldier_AccelerateRightwardWander:
     addi.l  #0x2000, recMotionX(a5)
 MineEncounterHorizontalSoldier_FinishRightwardWander:
@@ -1672,7 +1672,7 @@ MineEncounterHorizontalSoldier_FinishRightwardWander:
 MineEncounterHorizontalSoldier_SteerHorizontalVelocity:
     /* Step toward zero by $800; zero selects the negative step. No clamp. */
     btst  #0x7, recMotionX(a5)
-    bne.w  MineEncounterHorizontalSoldier_AccelerateHorizontalPositive
+    bne.s  MineEncounterHorizontalSoldier_AccelerateHorizontalPositive
     subi.l  #0x800, recMotionX(a5)
     rts
 MineEncounterHorizontalSoldier_AccelerateHorizontalPositive:
@@ -1688,9 +1688,9 @@ MineEncounterHorizontalSoldier_TryAimingAttack:
 MineEncounterHorizontalSoldier_TrySweepInsideVerticalBand:
     move.w  #0x80, d6
     jsr  MeleeGrabEnemy_RollReactionChance.l
-    bcs.w  MineEncounterHorizontalSoldier_AttackChoiceNoVerticalSweep
+    bcs.s  MineEncounterHorizontalSoldier_AttackChoiceNoVerticalSweep
     move.w  d5, d5
-    bmi.w  MineEncounterHorizontalSoldier_AttackChoiceCheckNegativeDelta
+    bmi.s  MineEncounterHorizontalSoldier_AttackChoiceCheckNegativeDelta
     cmpi.w  #0x40, d5
     bmi.w  MineEncounterHorizontalSoldier_EnterVerticalSweep
     rts
@@ -1702,9 +1702,9 @@ MineEncounterHorizontalSoldier_AttackChoiceNoVerticalSweep:
 MineEncounterHorizontalSoldier_TrySweepOutsideVerticalBand:
     move.w  #0x80, d6
     jsr  MeleeGrabEnemy_RollReactionChance.l
-    bcs.w  MineEncounterHorizontalSoldier_AttackChoiceSecondRollRejected
+    bcs.s  MineEncounterHorizontalSoldier_AttackChoiceSecondRollRejected
     move.w  d5, d5
-    bmi.w  MineEncounterHorizontalSoldier_AttackChoiceCheckNegativeDeltaAlternate
+    bmi.s  MineEncounterHorizontalSoldier_AttackChoiceCheckNegativeDeltaAlternate
     cmpi.w  #0x40, d5
     bpl.w  MineEncounterHorizontalSoldier_EnterVerticalSweep
     rts
@@ -1721,7 +1721,7 @@ MineEncounterHorizontalSoldier_TryVerticalExitSweep:
 MineEncounterHorizontalSoldier_ChooseAttackByNearestPlayer:
     move.w  MineEncounterSoldier_SeedOrAnimationPhase(a5), d0
     andi.w  #MineSold_AttackPollMask, d0
-    bne.w  MineEncounterHorizontalSoldier_AttackChoiceNoOp
+    bne.s  MineEncounterHorizontalSoldier_AttackChoiceNoOp
     jsr  DeltaToNearerPlayer.l
     move.w  d0, d3
     andi.w  #0x7fe0, d3
@@ -1803,17 +1803,17 @@ MineEncounterVerticalSoldier_Update:
     addq.w  #0x1, MineEncounterSoldier_SeedOrAnimationPhase(a5)
     movea.w  MineEncounterSoldier_LinkedRecord(a5), a6
     btst  #MineSold_DefeatGuardBit, MineEncounterSoldier_StatusFlags(a5)
-    bne.w  MineEncounterVerticalSoldier_UpdateFacingBeforeLifecyclePhaseDispatch
+    bne.s  MineEncounterVerticalSoldier_UpdateFacingBeforeLifecyclePhaseDispatch
     btst  #UndergroundMine_ForceSoldierDefeatBit, UndergroundMine_SoldierWaveFlags.w
     bne.w  MineEncounterVerticalSoldier_ConvertToDefeatedForm
     move.w  recVitality(a5), d0
-    bpl.w  MineEncounterVerticalSoldier_UpdateFacingBeforeLifecyclePhaseDispatch
+    bpl.s  MineEncounterVerticalSoldier_UpdateFacingBeforeLifecyclePhaseDispatch
     bsr.w  MineEncounterVerticalSoldier_AwardScoreAndConvertToDefeatedForm
 MineEncounterVerticalSoldier_UpdateFacingBeforeLifecyclePhaseDispatch:
     cmpi.w  #0x100, recScreenX(a5)
-    bpl.w  MineEncounterVerticalSoldier_SetRightFacing
+    bpl.s  MineEncounterVerticalSoldier_SetRightFacing
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.w  MineEncounterVerticalSoldier_DispatchLifecyclePhaseAfterFacing
+    bra.s  MineEncounterVerticalSoldier_DispatchLifecyclePhaseAfterFacing
 MineEncounterVerticalSoldier_SetRightFacing:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 MineEncounterVerticalSoldier_DispatchLifecyclePhaseAfterFacing:
@@ -1864,7 +1864,7 @@ MineEncounterVerticalSoldier_SpawnPositionYByVariant:
 
 MineEncounterVerticalSoldier_PatrolAndChooseAttack:
     btst  #UndergroundMine_SoldierBoundaryExitBit, UndergroundMine_SoldierWaveFlags.w
-    beq.w  MineEncounterVerticalSoldier_ContinuePatrolAfterBoundaryCheck
+    beq.s  MineEncounterVerticalSoldier_ContinuePatrolAfterBoundaryCheck
     bsr.w  MineEncounterVerticalSoldier_EnterBoundaryBounce
     move.w  #0x6, d0
     bra.w  MineEncounterMuzzlePair_ConfigureMuzzleFromParent
@@ -1877,12 +1877,12 @@ MineEncounterVerticalSoldier_ContinuePatrolAfterBoundaryCheck:
 MineEncounterVerticalSoldier_MoveLeftToAttackHeight:
     bsr.w  MineEncounterVerticalSoldier_SteerVerticalVelocity
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.w  MineEncounterVerticalSoldier_ApplyLeftApproachMotion
+    bpl.s  MineEncounterVerticalSoldier_ApplyLeftApproachMotion
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 MineEncounterVerticalSoldier_ApplyLeftApproachMotion:
     subi.l  #0x4000, recMotionX(a5)
     cmpi.w  #0xb9, recScreenX(a5)
-    bpl.w  MineEncounterVerticalSoldier_ContinueLeftApproachMuzzleSetup
+    bpl.s  MineEncounterVerticalSoldier_ContinueLeftApproachMuzzleSetup
     move.l  #0x0, recMotionX(a5)
     move.w  #0xb1, recScreenX(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalPassRecovery
@@ -1892,12 +1892,12 @@ MineEncounterVerticalSoldier_ContinueLeftApproachMuzzleSetup:
 MineEncounterVerticalSoldier_MoveRightToAttackHeight:
     bsr.w  MineEncounterVerticalSoldier_SteerVerticalVelocity
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  MineEncounterVerticalSoldier_ApplyRightApproachMotion
+    bmi.s  MineEncounterVerticalSoldier_ApplyRightApproachMotion
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 MineEncounterVerticalSoldier_ApplyRightApproachMotion:
     addi.l  #0x4000, recMotionX(a5)
     cmpi.w  #0x168, recScreenX(a5)
-    bmi.w  MineEncounterVerticalSoldier_ContinueRightApproachMuzzleSetup
+    bmi.s  MineEncounterVerticalSoldier_ContinueRightApproachMuzzleSetup
     move.l  #0x0, recMotionX(a5)
     move.w  #0x13f, recScreenX(a5)
     bsr.w  MineEncounterHorizontalSoldier_EnterVerticalPassRecovery
@@ -1907,7 +1907,7 @@ MineEncounterVerticalSoldier_ContinueRightApproachMuzzleSetup:
 MineEncounterVerticalSoldier_RecoverAfterVerticalPass:
     bsr.w  MineEncounterVerticalSoldier_SteerVerticalVelocity
     subq.w  #0x1, MineEncounterSoldier_ActionTimer(a5)
-    bpl.w  MineEncounterVerticalSoldier_ContinueVerticalRecoveryMuzzleSetup
+    bpl.s  MineEncounterVerticalSoldier_ContinueVerticalRecoveryMuzzleSetup
     bsr.w  MineEncounterVerticalSoldier_EnterPatrol
 MineEncounterVerticalSoldier_ContinueVerticalRecoveryMuzzleSetup:
     move.w  #0x6, d0
@@ -1920,7 +1920,7 @@ MineEncounterVerticalSoldier_AimAndFire:
     move.w  #0x1a0, d7
     jsr  TargetingLaunchSupport_FaceTargetWithVerticalFold.l
     subq.w  #0x1, MineEncounterSoldier_ActionTimer(a5)
-    bpl.w  MineEncounterVerticalSoldier_ContinueAimAndFireMuzzleSetup
+    bpl.s  MineEncounterVerticalSoldier_ContinueAimAndFireMuzzleSetup
     move.w  #0x10, MineEncounterSoldier_ActionTimer(a5)
     addq.w  #0x4, MineEncounterSoldier_LifecyclePhase(a5)
     jsr  TargetingLaunchSupport_AllocateAndPlaceAtMuzzle.l
@@ -1929,8 +1929,8 @@ MineEncounterVerticalSoldier_ContinueAimAndFireMuzzleSetup:
     bra.w  MineEncounterMuzzlePair_ConfigureMuzzleFromParent
 MineEncounterVerticalSoldier_AttackCooldown:
     subq.w  #0x1, MineEncounterSoldier_ActionTimer(a5)
-    bpl.w  MineEncounterVerticalSoldier_ContinueAttackCooldownMuzzleSetup
-    bsr.w  MineEncounterVerticalSoldier_EnterPatrol
+    bpl.s  MineEncounterVerticalSoldier_ContinueAttackCooldownMuzzleSetup
+    bsr.s  MineEncounterVerticalSoldier_EnterPatrol
 MineEncounterVerticalSoldier_ContinueAttackCooldownMuzzleSetup:
     move.w  #0x6, d0
     bra.w  MineEncounterMuzzlePair_ConfigureMuzzleFromParent
@@ -1944,7 +1944,7 @@ MineEncounterVerticalSoldier_DriftUpAndSpawnTrail:
     rts
 MineEncounterVerticalSoldier_BounceAtTopBoundary:
     cmpi.w  #0x80, recScreenY(a5)
-    bpl.w  MineEncounterVerticalSoldier_ContinueTopBoundaryDriftMuzzleSetup
+    bpl.s  MineEncounterVerticalSoldier_ContinueTopBoundaryDriftMuzzleSetup
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #RecControl_Retire, recRenderState(a6)
     rts
@@ -1974,7 +1974,7 @@ MineEncounterVerticalSoldier_UnrootedEnterApproach:
     move.l  #RecBounds(-12, 16, -8, 8), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList4Bit), recCollisionMembership(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterVerticalSoldier_SelectRightApproachByY
+    bmi.s  MineEncounterVerticalSoldier_SelectRightApproachByY
     move.w  #MineVSold_Phase_MoveLeft, MineEncounterSoldier_LifecyclePhase(a5)
     rts
 MineEncounterVerticalSoldier_SelectRightApproachByY:
@@ -2019,7 +2019,7 @@ MineEncounterVerticalSoldier_ConvertToDefeatedForm:
     move.w  #0x2, recMotionY(a5)
     move.w  #ObjectSelector_RandomRadialSpreadEmitter, recType(a6)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  MineEncounterVerticalSoldier_EnterDefeatDriftUpPhase
+    bmi.s  MineEncounterVerticalSoldier_EnterDefeatDriftUpPhase
     move.w  #MineVSold_Phase_DriftDown, MineEncounterSoldier_LifecyclePhase(a5)
     move.l  #-0x60000, recMotionX(a5)
     move.w  #0x160, MineEncounterMuzzlePair_AnglePhase(a6)
@@ -2034,36 +2034,36 @@ MineEncounterVerticalSoldier_PatrolTimerExpired:
 MineEncounterVerticalSoldier_UpdateVerticalWander:
     move.w  MineEncounterSoldier_SeedOrAnimationPhase(a5), d0
     andi.w  #MineSold_WanderMask, d0
-    bne.w  MineEncounterVerticalSoldier_ApplyVerticalWanderDirection
+    bne.s  MineEncounterVerticalSoldier_ApplyVerticalWanderDirection
     move.w  RandomState.w, d0
     andi.w  #0x1, d0
     move.w  d0, MineEncounterSoldier_WanderDirection(a5)
 MineEncounterVerticalSoldier_ApplyVerticalWanderDirection:
     move.w  MineEncounterSoldier_WanderDirection(a5), d0
-    beq.w  MineEncounterVerticalSoldier_ApplyUpwardWanderDirection
+    beq.s  MineEncounterVerticalSoldier_ApplyUpwardWanderDirection
     cmpi.w  #0x90, recScreenY(a5)
-    bpl.w  MineEncounterVerticalSoldier_ClampDownwardWanderSpeed
+    bpl.s  MineEncounterVerticalSoldier_ClampDownwardWanderSpeed
     move.l  #0x40000, recMotionY(a5)
     rts
 MineEncounterVerticalSoldier_ClampDownwardWanderSpeed:
     btst  #0x7, recMotionY(a5)
-    beq.w  MineEncounterVerticalSoldier_AccelerateDownwardWander
+    beq.s  MineEncounterVerticalSoldier_AccelerateDownwardWander
     cmpi.l  #-0x20000, recMotionY(a5)
-    bmi.w  MineEncounterVerticalSoldier_FinishDownwardWander
+    bmi.s  MineEncounterVerticalSoldier_FinishDownwardWander
 MineEncounterVerticalSoldier_AccelerateDownwardWander:
     subi.l  #0x2000, recMotionY(a5)
 MineEncounterVerticalSoldier_FinishDownwardWander:
     rts
 MineEncounterVerticalSoldier_ApplyUpwardWanderDirection:
     cmpi.w  #0x160, recScreenY(a5)
-    bmi.w  MineEncounterVerticalSoldier_ClampUpwardWanderSpeed
+    bmi.s  MineEncounterVerticalSoldier_ClampUpwardWanderSpeed
     move.l  #-0x40000, recMotionY(a5)
     rts
 MineEncounterVerticalSoldier_ClampUpwardWanderSpeed:
     btst  #0x7, recMotionY(a5)
-    bne.w  MineEncounterVerticalSoldier_AccelerateUpwardWander
+    bne.s  MineEncounterVerticalSoldier_AccelerateUpwardWander
     cmpi.l  #0x20000, recMotionY(a5)
-    bpl.w  MineEncounterVerticalSoldier_FinishUpwardWander
+    bpl.s  MineEncounterVerticalSoldier_FinishUpwardWander
 MineEncounterVerticalSoldier_AccelerateUpwardWander:
     addi.l  #0x2000, recMotionY(a5)
 MineEncounterVerticalSoldier_FinishUpwardWander:
@@ -2072,7 +2072,7 @@ MineEncounterVerticalSoldier_SteerVerticalVelocity:
     /* Same cross-axis steering as the horizontal Soldier, not acceleration
      * along the current direction. Sign-tested full velocity wraps normally. */
     btst  #0x7, recMotionY(a5)
-    bne.w  MineEncounterVerticalSoldier_AccelerateVerticalPositive
+    bne.s  MineEncounterVerticalSoldier_AccelerateVerticalPositive
     subi.l  #0x800, recMotionY(a5)
     rts
 MineEncounterVerticalSoldier_AccelerateVerticalPositive:
@@ -2084,12 +2084,12 @@ MineEncounterVerticalSoldier_AccelerateVerticalPositive:
 MineEncounterHorizontalSoldier_SpawnTrailDebrisEveryFourFrames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  MineEncounterHorizontalSoldier_SpawnTrailDebris_Complete
+    bne.s  MineEncounterHorizontalSoldier_SpawnTrailDebris_Complete
     move.l  #AppearanceScript_BurstPal0, d1
     move.w  #0x0, d2
     move.w  #0x0, d3
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterHorizontalSoldier_SpawnTrailDebris_Complete
+    bne.s  MineEncounterHorizontalSoldier_SpawnTrailDebris_Complete
     move.w  #ObjectSelector_MaskedScriptAppearance, recType(a0)
     move.l  d1, AppearanceRecord_ScriptCursor(a0)
     add.w  recScreenX(a5), d2
@@ -2117,12 +2117,12 @@ MineEncounterHorizontalSoldier_SpawnTrailDebris_Complete:
  */
 MineEncounterFormationSoldier_Update:
     move.w  recVitality(a5), d0
-    bpl.w  MineEncounterFormationSoldier_DispatchLifecyclePhase
+    bpl.s  MineEncounterFormationSoldier_DispatchLifecyclePhase
     cmpi.w  #MineForm_Var_FinalDefeat, MineForm_EncounterVar(a5)
-    bne.w  MineEncounterFormationSoldier_RetireNonFinalVariant
+    bne.s  MineEncounterFormationSoldier_RetireNonFinalVariant
     bsr.w  MineEncounterFormationSoldier_ConvertPoolRecordsToDebris
     move.w  #MineForm_Phase_DefeatInit, MineEncounterFormationSoldier_LifecyclePhase(a5)
-    bra.w  MineEncounterFormationSoldier_DispatchLifecyclePhase
+    bra.s  MineEncounterFormationSoldier_DispatchLifecyclePhase
 MineEncounterFormationSoldier_RetireNonFinalVariant:
     move.w  #ObjectSelector_SevenChildBurstEmitter, recType(a5)
     move.w  #ObjectSelector_MaskedScriptAppearance, SevenChildBurstEmitter_ChildSelector(a5)
@@ -2213,12 +2213,12 @@ MineEncounterFormationSoldier_AnimationDescriptorByVariant:
 
 MineEncounterFormationSoldier_ApproachWorldAnchor:
     cmpi.w  #0x120, recScreenY(a5)
-    beq.w  MineEncounterFormationSoldier_ApproachAnchorCountdown
+    beq.s  MineEncounterFormationSoldier_ApproachAnchorCountdown
     addq.w  #0x1, recScreenY(a5)
 MineEncounterFormationSoldier_ApproachAnchorCountdown:
     bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
     subq.w  #0x1, MineEncounterFormationSoldier_ApproachTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueApproachAnchor
+    bpl.s  MineEncounterFormationSoldier_ContinueApproachAnchor
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.w  #RecControl_RenderPacked, recRenderState(a5)
@@ -2228,7 +2228,7 @@ MineEncounterFormationSoldier_ContinueApproachAnchor:
     rts
 MineEncounterFormationSoldier_AimAtTarget:
     cmpi.w  #0x118, recScreenY(a5)
-    beq.w  MineEncounterFormationSoldier_ContinueTargetAim
+    beq.s  MineEncounterFormationSoldier_ContinueTargetAim
     subq.w  #0x1, recScreenY(a5)
 MineEncounterFormationSoldier_ContinueTargetAim:
     bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
@@ -2237,7 +2237,7 @@ MineEncounterFormationSoldier_ContinueTargetAim:
     movea.l  #TargetingLaunchSupport_StandardMuzzleOffsets, a2
     move.w  #0x1a0, d7
     subq.w  #0x1, MineEncounterFormationSoldier_AimTimer(a5)
-    bmi.w  MineEncounterFormationSoldier_BeginAttackCycle
+    bmi.s  MineEncounterFormationSoldier_BeginAttackCycle
     jmp  TargetingLaunchSupport_FaceTarget.l
 MineEncounterFormationSoldier_BeginAttackCycle:
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
@@ -2246,9 +2246,9 @@ MineEncounterFormationSoldier_BeginAttackCycle:
 MineEncounterFormationSoldier_CompleteAttackCycle:
     bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
     subq.w  #0x1, MineForm_AtkCycleTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueAttackCycle
+    bpl.s  MineEncounterFormationSoldier_ContinueAttackCycle
     cmpi.w  #MineForm_Var_IdleReturn, MineForm_EncounterVar(a5)
-    beq.w  MineEncounterFormationSoldier_ReturnToIdleAfterAttack
+    beq.s  MineEncounterFormationSoldier_ReturnToIdleAfterAttack
     subq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.w  #0x1, MineEncounterFormationSoldier_AimTimer(a5)
     rts
@@ -2281,9 +2281,9 @@ MineEncounterFormationSoldier_SpawnProjectile:
 MineEncounterFormationSoldier_SpawnProjectileIfDue:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  MineEncounterFormationSoldier_ProjectileSpawnNotDue
+    bne.s  MineEncounterFormationSoldier_ProjectileSpawnNotDue
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterFormationSoldier_ProjectileSpawnNotDue
+    bne.s  MineEncounterFormationSoldier_ProjectileSpawnNotDue
     move.w  #0x7d8, recTileAttributes(a0)
     move.w  #ObjectSelector_LifetimeEffect, recType(a0)
     move.w  #0x1, LifetimeEffect_LifecyclePhase(a0)
@@ -2302,18 +2302,18 @@ MineEncounterFormationSoldier_BobAtAnchor:
     move.b  #0xa0, recRenderPriorityBucket(a5)
     bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
     addi.l  #0x1000, recMotionY(a5)
-    bmi.w  MineEncounterFormationSoldier_ContinueVerticalBob
+    bmi.s  MineEncounterFormationSoldier_ContinueVerticalBob
     cmpi.w  #0x118, recScreenY(a5)
-    bmi.w  MineEncounterFormationSoldier_ContinueVerticalBob
+    bmi.s  MineEncounterFormationSoldier_ContinueVerticalBob
     move.l  #-0x8000, recMotionY(a5)
     move.w  #0x118, recScreenY(a5)
     eori.w  #MineForm_BobToggleMask, MineEncounterFormationSoldier_BobDirection(a5)
 MineEncounterFormationSoldier_ContinueVerticalBob:
     move.w  MineEncounterFormationSoldier_BobDirection(a5), d0
-    bne.w  MineEncounterFormationSoldier_AlternateBobDirection
+    bne.s  MineEncounterFormationSoldier_AlternateBobDirection
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     subq.w  #0x1, MineForm_BobOffsetX(a5)
-    bra.w  MineEncounterFormationSoldier_ApplyBobOffset
+    bra.s  MineEncounterFormationSoldier_ApplyBobOffset
 MineEncounterFormationSoldier_AlternateBobDirection:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     addq.w  #0x1, MineForm_BobOffsetX(a5)
@@ -2360,7 +2360,7 @@ MineEncounterFormationSoldier_BobAtStoredHeight:
 MineEncounterFormationSoldier_ScrollCameraAndSpawnDebris:
     move.w  #0x11a, recScreenY(a5)
     subq.w  #0x1, MineForm_ScrollTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueCameraScroll
+    bpl.s  MineEncounterFormationSoldier_ContinueCameraScroll
     addq.w  #0x8, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.b  #0x90, recRenderPriorityBucket(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
@@ -2374,11 +2374,11 @@ MineEncounterFormationSoldier_ContinueCameraScroll:
     bra.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
 MineEncounterFormationSoldier_ScrollCameraToNextPhase:
     cmpi.l  #0x20000, MapCamera_PlaneA_VelocityX.w
-    bpl.w  MineEncounterFormationSoldier_ContinueCameraAdvance
+    bpl.s  MineEncounterFormationSoldier_ContinueCameraAdvance
     addi.l  #0x2000, MapCamera_PlaneA_VelocityX.w
 MineEncounterFormationSoldier_ContinueCameraAdvance:
     cmpi.w  #0x1760, MapCamera_PlaneA_X.w
-    bmi.w  MineEncounterFormationSoldier_ContinueFinalBattleDebris
+    bmi.s  MineEncounterFormationSoldier_ContinueFinalBattleDebris
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.l  #0x0, MapCamera_PlaneA_VelocityX.w
     move.w  #MinePalFade_Normal, PaletteEffectLine0Value.w
@@ -2394,7 +2394,7 @@ MineEncounterFormationSoldier_ContinueFinalBattleDebris:
 MineEncounterFormationSoldier_FadePaletteIn:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  MineEncounterFormationSoldier_ApplyPaletteFadeIn
+    bne.s  MineEncounterFormationSoldier_ApplyPaletteFadeIn
     move.b  #0xc8, d0
     jsr  SoundCommandQueue_Enqueue.l
     addi.w  #0x1, PaletteEffectLine0Value.w
@@ -2405,7 +2405,7 @@ MineEncounterFormationSoldier_ApplyPaletteFadeIn:
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     jsr  PaletteFade_SetTargetAndStep.l
     cmpi.w  #MinePalFade_Peak, PaletteEffectLine0Value.w
-    bne.w  MineEncounterFormationSoldier_ContinuePaletteFadeIn
+    bne.s  MineEncounterFormationSoldier_ContinuePaletteFadeIn
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     addi.w  #0x200, MapCamera_PlaneA_Y.w
     move.l  #-0x40000, MapCamera_PlaneA_VelocityX.w
@@ -2416,7 +2416,7 @@ MineEncounterFormationSoldier_ContinuePaletteFadeIn:
 MineEncounterFormationSoldier_FadePaletteOut:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  MineEncounterFormationSoldier_ApplyPaletteFadeOut
+    bne.s  MineEncounterFormationSoldier_ApplyPaletteFadeOut
     move.b  #0xc8, d0
     jsr  SoundCommandQueue_Enqueue.l
     subi.w  #0x1, PaletteEffectLine0Value.w
@@ -2427,7 +2427,7 @@ MineEncounterFormationSoldier_ApplyPaletteFadeOut:
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     jsr  PaletteFade_SetTargetAndStep.l
     cmpi.w  #MinePalFade_Normal, PaletteEffectLine0Value.w
-    bne.w  MineEncounterFormationSoldier_ContinuePaletteFadeOut
+    bne.s  MineEncounterFormationSoldier_ContinuePaletteFadeOut
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.w  #0x100, MineEncounterFormationSoldier_PanTimer(a5)
     move.b  #0xda, d0
@@ -2439,7 +2439,7 @@ MineEncounterFormationSoldier_ContinuePaletteFadeOut:
     rts
 MineEncounterFormationSoldier_PanCameraToFinalEncounter:
     subq.w  #0x1, MineEncounterFormationSoldier_PanTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueFinalEncounterCameraPan
+    bpl.s  MineEncounterFormationSoldier_ContinueFinalEncounterCameraPan
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.w  #0x80, MineEncounterFormationSoldier_PanTimer(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -2450,7 +2450,7 @@ MineEncounterFormationSoldier_ContinueFinalEncounterCameraPan:
     bra.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
 MineEncounterFormationSoldier_ReleaseCameraAfterPan:
     subq.w  #0x1, MineEncounterFormationSoldier_PanTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueCameraRelease
+    bpl.s  MineEncounterFormationSoldier_ContinueCameraRelease
     move.l  #MineAnim_FormCamRelease, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.w  #0x100, MineEncounterFormationSoldier_PanTimer(a5)
@@ -2462,16 +2462,16 @@ MineEncounterFormationSoldier_ContinueCameraRelease:
     bra.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
 MineEncounterFormationSoldier_SpawnDebrisAndPanCamera:
     subq.w  #0x1, MineEncounterFormationSoldier_PanTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueDebrisCadence
+    bpl.s  MineEncounterFormationSoldier_ContinueDebrisCadence
     move.l  #MineAnim_FormDefeatDebris, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     move.w  #0x80, MineEncounterFormationSoldier_PanTimer(a5)
     subq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
-    bra.w  MineEncounterFormationSoldier_SpawnScheduledFallingDebris
+    bra.s  MineEncounterFormationSoldier_SpawnScheduledFallingDebris
 MineEncounterFormationSoldier_ContinueDebrisCadence:
     move.w  MineEncounterFormationSoldier_PanTimer(a5), d0
     andi.w  #0x1f, d0
-    bne.w  MineEncounterFormationSoldier_SpawnScheduledFallingDebris
+    bne.s  MineEncounterFormationSoldier_SpawnScheduledFallingDebris
     move.l  #MineAnim_FormCamRelease, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
 MineEncounterFormationSoldier_SpawnScheduledFallingDebris:
@@ -2493,19 +2493,19 @@ MineEncounterFormationSoldier_EnterDefeatFall:
     ori.w  #VDP_TilePriority, recTileAttributes(a5)
     move.b  #0xdf, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bra.w  MineEncounterFormationSoldier_UpdateCameraDuringDefeat
+    bra.s  MineEncounterFormationSoldier_UpdateCameraDuringDefeat
 MineEncounterFormationSoldier_FallAfterDefeat:
     addi.l  #0x2000, recMotionY(a5)
-    bne.w  MineEncounterFormationSoldier_ContinueDefeatFall
+    bne.s  MineEncounterFormationSoldier_ContinueDefeatFall
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.l  #MineAnim_FormDefeatSettle, recMappingFrame(a5)
 MineEncounterFormationSoldier_ContinueDefeatFall:
     bsr.w  MineEncounterFormationSoldier_SpawnTrailDebris
-    bra.w  MineEncounterFormationSoldier_UpdateCameraDuringDefeat
+    bra.s  MineEncounterFormationSoldier_UpdateCameraDuringDefeat
 MineEncounterFormationSoldier_CompleteDefeatTransition:
     addi.l  #0x400, MapCamera_PlaneA_VelocityX.w
     cmpi.w  #0x17c0, MapCamera_PlaneA_X.w
-    bmi.w  MineEncounterFormationSoldier_ContinueDefeatCameraSweep
+    bmi.s  MineEncounterFormationSoldier_ContinueDefeatCameraSweep
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #RecControl_Retire, MineEncounter_FormationGuideRecord+recRenderState.w
     jsr  UndergroundMineEncounter_SpawnItemBugVariant8004.l
@@ -2515,12 +2515,12 @@ MineEncounterFormationSoldier_ContinueDefeatCameraSweep:
 MineEncounterFormationSoldier_RepeatingShooterRise:
     /* +50's rise countdown survives birth/approach; it is not seeded here. */
     cmpi.w  #0x118, recScreenY(a5)
-    beq.w  MineEncounterFormationSoldier_ContinueDefeatRise
+    beq.s  MineEncounterFormationSoldier_ContinueDefeatRise
     subq.w  #0x1, recScreenY(a5)
 MineEncounterFormationSoldier_ContinueDefeatRise:
     bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
     subq.w  #0x2, MineForm_RepRiseTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueDefeatRiseTimer
+    bpl.s  MineEncounterFormationSoldier_ContinueDefeatRiseTimer
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
     move.l  #MineAnim_FormDefeatRise, recMappingFrame(a5)
@@ -2534,21 +2534,21 @@ MineEncounterFormationSoldier_RepeatingShooterFire:
  * XY-only write into the empty candidate, spending a second decrement. */
     bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
     subq.w  #0x1, MineForm_RepFireTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_CheckDefeatChildSpawn
+    bpl.s  MineEncounterFormationSoldier_CheckDefeatChildSpawn
     addq.w  #0x4, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.w  #0x20, MineForm_RepFireTimer(a5)
     rts
 MineEncounterFormationSoldier_CheckDefeatChildSpawn:
     cmpi.w  #0xc, MineForm_RepFireTimer(a5)
-    bne.w  MineEncounterFormationSoldier_ContinueDefeatEffect
+    bne.s  MineEncounterFormationSoldier_ContinueDefeatEffect
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterFormationSoldier_ContinueDefeatEffect
+    bne.s  MineEncounterFormationSoldier_ContinueDefeatEffect
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     subq.w  #0x8, recScreenY(a0)
     movea.w  a0, a1
     cmpi.w  #0x0, MineEncounterFormationSoldier_WorldYAnchor(a5)
-    bne.w  MineEncounterFormationSoldier_RepeatingShooterReset
+    bne.s  MineEncounterFormationSoldier_RepeatingShooterReset
     move.w  #ObjectSelector_MineEncounterHomingProjectile, recType(a1)
     move.w  #0x60, HomingProjectile_AimAngle(a1)
     move.w  #0x80, HomingProjectile_HomingTimer(a1)
@@ -2556,9 +2556,9 @@ MineEncounterFormationSoldier_CheckDefeatChildSpawn:
 MineEncounterFormationSoldier_ContinueDefeatEffect:
     rts
 MineEncounterFormationSoldier_RepeatingShooterReset:
-    bsr.w  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
+    bsr.s  MineEncounterFormationSoldier_UpdateScreenXFromWorldX
     subq.w  #0x1, MineForm_RepResetTimer(a5)
-    bpl.w  MineEncounterFormationSoldier_ContinueDefeatReset
+    bpl.s  MineEncounterFormationSoldier_ContinueDefeatReset
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     subi.w  #0xc, MineEncounterFormationSoldier_LifecyclePhase(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
@@ -2593,15 +2593,15 @@ MineEncounterFormationSoldier_SpawnDebrisEveryFourFrames:
      * This differs from the full longword negation in the per-call trail. */
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  MineEncounterFormationSoldier_SpawnDebrisSoundCadence
+    bne.s  MineEncounterFormationSoldier_SpawnDebrisSoundCadence
     move.b  #0xcf, d0
     jsr  SoundCommandQueue_Enqueue.l
 MineEncounterFormationSoldier_SpawnDebrisSoundCadence:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  MineEncounterFormationSoldier_CompleteDebrisSpawn
+    bne.s  MineEncounterFormationSoldier_CompleteDebrisSpawn
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterFormationSoldier_CompleteDebrisSpawn
+    bne.s  MineEncounterFormationSoldier_CompleteDebrisSpawn
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     move.w  #RecControl_RenderMoving, RenderOverrideRecord_RenderState(a0)
@@ -2627,12 +2627,12 @@ MineEncounterFormationSoldier_CompleteDebrisSpawn:
 MineEncounterFormationSoldier_SpawnTrailDebris:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  MineEncounterFormationSoldier_SpawnTrailDebrisPayload
+    bne.s  MineEncounterFormationSoldier_SpawnTrailDebrisPayload
     move.b  #0xc5, d0
     jsr  SoundCommandQueue_Enqueue.l
 MineEncounterFormationSoldier_SpawnTrailDebrisPayload:
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterFormationSoldier_CompleteTrailDebrisSpawn
+    bne.s  MineEncounterFormationSoldier_CompleteTrailDebrisSpawn
     move.w  #ObjectSelector_MaskedScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     move.w  MineEncounterFormationSoldier_WorldXAnchor(a5), d0
@@ -2652,7 +2652,7 @@ MineEncounterFormationSoldier_SpawnTrailDebrisPayload:
     subi.l  #0x40000, d0
     move.l  d0, recMotionX(a0)
     cmpi.w  #0x10c, recScreenY(a0)
-    bpl.w  MineEncounterFormationSoldier_SelectDebrisVerticalVelocity
+    bpl.s  MineEncounterFormationSoldier_SelectDebrisVerticalVelocity
     move.l  #-0x4000, recMotionY(a0)
     rts
 MineEncounterFormationSoldier_SelectDebrisVerticalVelocity:
@@ -2663,7 +2663,7 @@ MineEncounterFormationSoldier_ConvertPoolRecordsToDebris:
     movea.w  #ObjectPoolCE00Start, a0
 MineEncounterFormationSoldier_NextPoolRecord:
     cmpi.w  #ObjectSelector_MineEncounterFormationSoldier, recType(a0)
-    bne.w  MineEncounterFormationSoldier_AdvancePoolRecord
+    bne.s  MineEncounterFormationSoldier_AdvancePoolRecord
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     move.w  #RecControl_RenderMoving, RenderOverrideRecord_RenderState(a0)
@@ -2672,14 +2672,14 @@ MineEncounterFormationSoldier_NextPoolRecord:
 MineEncounterFormationSoldier_AdvancePoolRecord:
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #ObjectPoolD400Start, a0
-    bmi.w  MineEncounterFormationSoldier_NextPoolRecord
+    bmi.s  MineEncounterFormationSoldier_NextPoolRecord
     rts
 MineEncounterFormationSoldier_SpawnFallingDebrisByDifficulty:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  MineEncounterFormationSoldier_DifficultyDebrisSpawnReturn
+    bne.s  MineEncounterFormationSoldier_DifficultyDebrisSpawnReturn
     jsr  FindFreeRecord_D400.l
-    bne.w  MineEncounterFormationSoldier_DifficultyDebrisSpawnReturn
+    bne.s  MineEncounterFormationSoldier_DifficultyDebrisSpawnReturn
     move.w  #ObjectSelector_MineEncounterFallingDebris, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -2693,7 +2693,7 @@ MineEncounterFormationSoldier_SpawnFallingDebrisByDifficulty:
     sub.w  d1, d0
     move.w  d0, recMotionX(a0)
     btst  #0x7, RandomState.w
-    bne.w  MineEncounterFormationSoldier_ChooseDebrisGravityDirection
+    bne.s  MineEncounterFormationSoldier_ChooseDebrisGravityDirection
     move.w  #0x300|VDP_TilePriority|VDP_TileVFlip|VDP_TileHFlip, recTileAttributes(a0)
     move.l  #-0x1000, MineEncounterFallingDebris_GravityStep(a0)
     move.l  #0x18000, recMotionY(a0)
@@ -2732,9 +2732,9 @@ MineEncounterFormationSoldier_DebrisSpawnMaskByRank:
  */
 MineEncounterFallingDebris_Update:
     move.w  recVitality(a5), d0
-    bmi.w  MineEncounterFallingDebris_AwardScoreOnDefeat
+    bmi.s  MineEncounterFallingDebris_AwardScoreOnDefeat
     move.w  MineEncounterFallingDebris_LifecyclePhase(a5), d0
-    bne.w  MineEncounterFallingDebris_AdvanceActiveDebris
+    bne.s  MineEncounterFallingDebris_AdvanceActiveDebris
     addq.w  #0x1, MineEncounterFallingDebris_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingPackedCulled, recRenderState(a5)
     move.l  #MineEncounter_Soldier_DefeatMappingFrame, recMappingFrame(a5)
@@ -2746,11 +2746,11 @@ MineEncounterFallingDebris_Update:
     rts
 MineEncounterFallingDebris_AdvanceActiveDebris:
     cmpi.w  #0x140, recScreenY(a5)
-    bpl.w  MineEncounterFallingDebris_ClampAtLowerScreenBoundary
+    bpl.s  MineEncounterFallingDebris_ClampAtLowerScreenBoundary
     cmpi.w  #0xb0, recScreenY(a5)
-    bmi.w  MineEncounterFallingDebris_ClampAtUpperScreenBoundary
+    bmi.s  MineEncounterFallingDebris_ClampAtUpperScreenBoundary
     subq.w  #0x1, MineEncounterFallingDebris_AnimationTimer(a5)
-    bpl.w  MineEncounterFallingDebris_ApplyGravityStep
+    bpl.s  MineEncounterFallingDebris_ApplyGravityStep
     move.l  #MineEncounter_SoldierTrail_DriftMappingFrame, recMappingFrame(a5)
 MineEncounterFallingDebris_ApplyGravityStep:
     move.l  recMotionY(a5), d0
@@ -2759,10 +2759,10 @@ MineEncounterFallingDebris_ApplyGravityStep:
     rts
 MineEncounterFallingDebris_ClampAtUpperScreenBoundary:
     move.w  #0x1, recMotionY(a5)
-    bra.w  MineEncounterFallingDebris_RetireAsGenericEffect
+    bra.s  MineEncounterFallingDebris_RetireAsGenericEffect
 MineEncounterFallingDebris_ClampAtLowerScreenBoundary:
     move.w  #0xffff, recMotionY(a5)
-    bra.w  MineEncounterFallingDebris_RetireAsGenericEffect
+    bra.s  MineEncounterFallingDebris_RetireAsGenericEffect
 MineEncounterFallingDebris_AwardScoreOnDefeat:
     moveq  #2, d0 /* 2 pts (BCD) */
     jsr  AwardScore.l
@@ -2827,7 +2827,7 @@ MineEncounterLinkedPair_InitializeLinkedPair:
     movea.l  #MineEncounterLinkedPair_SpawnPositionYByVariant, a0
     move.w  (a0, d0.w), recScreenY(a5)
     cmpi.w  #0x4, d0
-    bmi.w  MineEncounterLinkedPair_SelectVariantMotionMode
+    bmi.s  MineEncounterLinkedPair_SelectVariantMotionMode
     ori.w  #VDP_TileVFlip, recTileAttributes(a5)
 MineEncounterLinkedPair_SelectVariantMotionMode:
     move.w  d0, d1
@@ -2866,13 +2866,13 @@ MineEncounterLinkedPair_SpawnDelayByRunningRank:
 
 MineEncounterLinkedPair_ChaseAndSpawn:
     cmpi.w  #0x84, recScreenX(a5)
-    bmi.w  MineEncounterLinkedPair_HideLinkedPairOutsideBounds
+    bmi.s  MineEncounterLinkedPair_HideLinkedPairOutsideBounds
     cmpi.w  #0x1bc, recScreenX(a5)
-    bpl.w  MineEncounterLinkedPair_HideLinkedPairOutsideBounds
+    bpl.s  MineEncounterLinkedPair_HideLinkedPairOutsideBounds
     move.w  #0x8, d0
     bsr.w  MineEncounterMuzzlePair_ConfigureMuzzleFromParent
     subq.w  #0x1, MineEncounterLinkedPair_SpawnDelay(a5)
-    bmi.w  MineEncounterLinkedPair_SpawnAttackChildAfterDelay
+    bmi.s  MineEncounterLinkedPair_SpawnAttackChildAfterDelay
     rts
 MineEncounterLinkedPair_HideLinkedPairOutsideBounds:
     move.w  #RecControl_Retire, recRenderState(a5)
@@ -2903,7 +2903,7 @@ MineEncounterLinkedPair_SpawnAttackChildAfterDelay:
     movea.l  #MineEncounterLinkedPair_ImpactReloadByDifficulty, a1
     move.w  (a1, d0.w), MineEncounterLinkedPair_SpawnDelay(a5)
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    bne.w  MineEncounterLinkedPair_SetAlternateChildMode
+    bne.s  MineEncounterLinkedPair_SetAlternateChildMode
     move.w  #0x0, MineLinkPair_ModeOrAnchor(a0)
     rts
 MineEncounterLinkedPair_SetAlternateChildMode:
@@ -2956,7 +2956,7 @@ MineEncounterLinkedPair_HandleDefeat:
     move.w  #ObjectSelector_RandomRadialSpreadEmitter, recType(a5)
     move.w  #MineLinkPair_Phase_Init, MineEncounterLinkedPair_LifecyclePhase(a5)
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.w  MineEncounterLinkedPair_SetUpperDefeatTransitionAnchor
+    bmi.s  MineEncounterLinkedPair_SetUpperDefeatTransitionAnchor
     move.w  #0x160, MineLinkPair_ModeOrAnchor(a5)
     rts
 MineEncounterLinkedPair_SetUpperDefeatTransitionAnchor:
@@ -3005,7 +3005,7 @@ MineEncounterLinkedDisplay_InitializeLinkedRecordPair:
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.l  #RecBounds(4, 24, -16, 8), recPrimaryBoundsLocalTop(a5)
     btst  #0x0, d7
-    bne.w  MineEncounterLinkedDisplay_InitializePairCompanionRecord
+    bne.s  MineEncounterLinkedDisplay_InitializePairCompanionRecord
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
 MineEncounterLinkedDisplay_InitializePairCompanionRecord:
     lea.l  ObjectRecordSize(a5), a5
@@ -3015,7 +3015,7 @@ MineEncounterLinkedDisplay_InitializePairCompanionRecord:
     move.w  #0x6C8|VDP_TilePriority, recTileAttributes(a5)
     move.b  #0x80, recRenderPriorityBucket(a5)
     btst  #0x0, d7
-    bne.w  MineEncounterLinkedDisplay_AdvanceLinkedRecordPairLoop
+    bne.s  MineEncounterLinkedDisplay_AdvanceLinkedRecordPairLoop
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
 MineEncounterLinkedDisplay_AdvanceLinkedRecordPairLoop:
     lea.l  ObjectRecordSize(a5), a5
@@ -3066,11 +3066,11 @@ MineEncounterLinkedDisplay_UpdateLinkedDisplay:
     move.w  recVitality(a0), d0
     bmi.w  MineEncounterLinkedDisplay_HandleDefeat
     cmpi.w  #0x164, recScreenY(a5)
-    bpl.w  MineEncounterLinkedDisplay_HideLinkedDisplayRecords
+    bpl.s  MineEncounterLinkedDisplay_HideLinkedDisplayRecords
     cmpi.w  #0x84, recScreenY(a5)
-    bmi.w  MineEncounterLinkedDisplay_HideLinkedDisplayRecords
-    bsr.w  MineEncounterLinkedDisplay_PositionThreeLinkedRecords
-    bsr.w  MineEncounterLinkedDisplay_UpdateDisplayPhase
+    bmi.s  MineEncounterLinkedDisplay_HideLinkedDisplayRecords
+    bsr.s  MineEncounterLinkedDisplay_PositionThreeLinkedRecords
+    bsr.s  MineEncounterLinkedDisplay_UpdateDisplayPhase
     rts
 MineEncounterLinkedDisplay_HideLinkedDisplayRecords:
     move.w  #RecControl_Retire, recRenderState(a5)
@@ -3121,19 +3121,19 @@ MineEncounterLinkedDisplay_LinkedRecordOffsetsY:
  */
 MineEncounterLinkedDisplay_UpdateDisplayPhase:
     btst  #MineDisp_ActiveSignBit, MineEncounterLinkedDisplay_DisplayPhase(a5)
-    bne.w  MineEncounterLinkedDisplay_UpdateActiveDisplayPhase
+    bne.s  MineEncounterLinkedDisplay_UpdateActiveDisplayPhase
     subq.w  #0x1, MineEncounterLinkedDisplay_DisplayPhase(a5)
     move.w  #0x0, MineLinkDisp_RecScreenY.w
     rts
 MineEncounterLinkedDisplay_UpdateActiveDisplayPhase:
     subq.w  #0x1, MineEncounterLinkedDisplay_DisplayTimer(a5)
-    bpl.w  MineEncounterLinkedDisplay_ApplyDisplayPhaseFrame
+    bpl.s  MineEncounterLinkedDisplay_ApplyDisplayPhaseFrame
     move.w  MineEncounterLinkedDisplay_InitialDelay(a5), MineEncounterLinkedDisplay_DisplayPhase(a5)
     move.w  #0x40, MineEncounterLinkedDisplay_DisplayTimer(a5)
 MineEncounterLinkedDisplay_ApplyDisplayPhaseFrame:
     move.w  recScreenY(a5), d1
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  MineEncounterLinkedDisplay_ApplyDisplayPhaseAlternateFrame
+    bne.s  MineEncounterLinkedDisplay_ApplyDisplayPhaseAlternateFrame
     move.w  #0x480|VDP_TilePriority, MineLinkDisp_RecTileAttr.w
     bclr  #VDP_TileVFlipHighByteBit, MineLinkDisp_RecTileAttr.w
     move.w  d1, MineLinkDisp_RecScreenY.w

@@ -40,20 +40,20 @@
 VBlank_UpdateControlLatch:
     move.b  RuntimeControlFlags.w,d0
     btst    #VBlankControl_EnabledBit,d0
-    beq.w   VBlankControl_Return
+    beq.s   VBlankControl_Return
     clr.b   d1
     btst    #VBlankControl_Player1Bit,d0
-    beq.w   VBlankControl_CheckPlayer2
+    beq.s   VBlankControl_CheckPlayer2
     or.b    Controller1_Pressed.w,d1
 VBlankControl_CheckPlayer2:
     btst    #VBlankControl_Player2Bit,d0
-    beq.w   VBlankControl_EvaluatePressed
+    beq.s   VBlankControl_EvaluatePressed
     or.b    Controller2_Pressed.w,d1
 VBlankControl_EvaluatePressed:
     tst.b   d1
-    bpl.w   VBlankControl_Return
+    bpl.s   VBlankControl_Return
     tst.b   d0
-    bmi.w   VBlankControl_ClearLatch
+    bmi.s   VBlankControl_ClearLatch
     bset    #VBlankControl_PausedBit,d0
     move.b  d0,RuntimeControlFlags.w
     move.b  #VBlankControl_PauseRequest,RuntimeControlTransitionCode.w
@@ -89,19 +89,19 @@ VBlankControl_Return:
  */
 VBlank_RunDeferredAndSoundTasks:
     move.w  DeferredSoundDelay.w,d0
-    beq.w   VBlankDeferred_TryCommand
+    beq.s   VBlankDeferred_TryCommand
     subq.w  #1,d0
     move.w  d0,DeferredSoundDelay.w
-    bra.w   VBlankDeferred_RunSoundDriver
+    bra.s   VBlankDeferred_RunSoundDriver
 VBlankDeferred_TryCommand:
     move.b  DeferredSoundCommand.w,d0
-    beq.w   VBlankDeferred_RunSoundDriver
+    beq.s   VBlankDeferred_RunSoundDriver
     jsr     SoundCommandQueue_Enqueue.l
-    beq.w   VBlankDeferred_RunSoundDriver
+    beq.s   VBlankDeferred_RunSoundDriver
     clr.b   DeferredSoundCommand.w
 VBlankDeferred_RunSoundDriver:
     tst.b   SoundDriverUpdateInProgress.w
-    bne.w   VBlankDeferred_Return
+    bne.s   VBlankDeferred_Return
     move.b  #1,SoundDriverUpdateInProgress.w
     jsr     SoundDriver_Update.l
     clr.b   SoundDriverUpdateInProgress.w

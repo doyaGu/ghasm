@@ -139,9 +139,9 @@ HomingProjectile_LifecyclePhaseTable:
 HomingProjectile_InitializeHomingProjectile:
     addq.w  #0x4, HomingProjectile_LifecyclePhase(a5)
     move.w  HomingProjectile_Variant(a5), d7
-    bne.w  HomingProjectile_SelectVariantAppearance
+    bne.s  HomingProjectile_SelectVariantAppearance
     move.w  #RecControl_RenderMovingCameraCulled, recRenderState(a5)
-    bra.w  HomingProjectile_InstallCommonHomingProperties
+    bra.s  HomingProjectile_InstallCommonHomingProperties
 HomingProjectile_SelectVariantAppearance:
     move.w  #RecControl_RenderMovingCulled, recRenderState(a5)
 HomingProjectile_InstallCommonHomingProperties:
@@ -162,13 +162,13 @@ HomingProjectile_InstallCommonHomingProperties:
 HomingProjectile_HomeAndRetire:
     move.w  SceneFrameCounter.w, d1
     andi.w  #HomingProj_SpawnMask, d1
-    bne.w  HomingProjectile_CheckVitalityAndTerrain
+    bne.s  HomingProjectile_CheckVitalityAndTerrain
     jsr  FindFreeRecord_D400(pc)
-    bne.w  HomingProjectile_CheckVitalityAndTerrain
+    bne.s  HomingProjectile_CheckVitalityAndTerrain
     move.w  HomingProjectile_Variant(a5), d7
-    bne.w  HomingProjectile_SelectVariantEffectRecord
+    bne.s  HomingProjectile_SelectVariantEffectRecord
     move.w  #HomingProj_DefEffType, recType(a0)
-    bra.w  HomingProjectile_InstallEffectRecord
+    bra.s  HomingProjectile_InstallEffectRecord
 HomingProjectile_SelectVariantEffectRecord:
     move.w  #HomingProj_VarEffType, recType(a0)
 HomingProjectile_InstallEffectRecord:
@@ -177,18 +177,18 @@ HomingProjectile_InstallEffectRecord:
     move.w  recScreenY(a5), recScreenY(a0)
 HomingProjectile_CheckVitalityAndTerrain:
     move.w  recVitality(a5), d0
-    bpl.w  HomingProjectile_CheckTerrainCollision
+    bpl.s  HomingProjectile_CheckTerrainCollision
     moveq  #HomingProjectile_DefeatScore, d0
     jsr  AwardScore.l
-    bra.w  HomingProjectile_ConvertToDefeatEffect
+    bra.s  HomingProjectile_ConvertToDefeatEffect
 HomingProjectile_CheckTerrainCollision:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  HomingProjectile_ConvertToDefeatEffect
+    bne.s  HomingProjectile_ConvertToDefeatEffect
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
     btst  #0x3, d2
-    beq.w  HomingProjectile_AdjustHomingAngle
+    beq.s  HomingProjectile_AdjustHomingAngle
 HomingProjectile_ConvertToDefeatEffect:
     clr.w  HomingProjectile_LifecyclePhase(a5)
     move.w  #HomingProj_DefEffType, recType(a5)
@@ -226,16 +226,16 @@ HomingProjectile_AdjustHomingAngle:
     asr.w  #0x7, d2
     andi.w  #HomingProjectile_TurnAngleMask, d2
     sub.w  HomingProjectile_AimAngle(a5), d2
-    bmi.w  HomingProjectile_CheckWrappedTurnDifference
+    bmi.s  HomingProjectile_CheckWrappedTurnDifference
     cmpi.w  #HomingProjectile_HalfTurnThreshold, d2
-    bpl.w  HomingProjectile_TurnAngleBackward
+    bpl.s  HomingProjectile_TurnAngleBackward
 HomingProjectile_TurnAngleForward:
     add.w  d0, HomingProjectile_AimAngle(a5)
     andi.w  #HomingProjectile_TurnAngleMask, HomingProjectile_AimAngle(a5)
     rts
 HomingProjectile_CheckWrappedTurnDifference:
     cmpi.w  #HomingProj_WrapAngle, d2
-    bmi.w  HomingProjectile_TurnAngleForward
+    bmi.s  HomingProjectile_TurnAngleForward
 HomingProjectile_TurnAngleBackward:
     sub.w  d0, HomingProjectile_AimAngle(a5)
     andi.w  #HomingProjectile_TurnAngleMask, HomingProjectile_AimAngle(a5)
@@ -341,23 +341,23 @@ FallingImpactBurst_Initialize:
     rts
 FallingImpactBurst_TrackImpact:
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.w  FallingImpactBurst_CheckImpactCollision
+    beq.s  FallingImpactBurst_CheckImpactCollision
     move.b  #(1<<CollisionList1Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-16, 16, -16, 16), recSecondaryBoundsLocalTop(a5)
 FallingImpactBurst_CheckImpactCollision:
     btst  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
-    bne.w  ImpactBurst_InitializeAndSpawnOrbitChildren
+    bne.s  ImpactBurst_InitializeAndSpawnOrbitChildren
     addi.l  #0x2000, recMotionY(a5)
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    beq.w  FallingImpactBurst_ContinueFlight
+    beq.s  FallingImpactBurst_ContinueFlight
     cmpi.w  #0x30, d2
-    bmi.w  ImpactBurst_InitializeAndSpawnOrbitChildren
+    bmi.s  ImpactBurst_InitializeAndSpawnOrbitChildren
     cmpi.w  #0x38, d2
-    bpl.w  ImpactBurst_InitializeAndSpawnOrbitChildren
+    bpl.s  ImpactBurst_InitializeAndSpawnOrbitChildren
     move.w  recMotionY(a5), d0
-    bpl.w  ImpactBurst_InitializeAndSpawnOrbitChildren
+    bpl.s  ImpactBurst_InitializeAndSpawnOrbitChildren
 FallingImpactBurst_ContinueFlight:
     rts
 /* Impact transition shared by $0354 and $0098: snap X to an 8-pixel
@@ -391,7 +391,7 @@ ImpactBurst_InitializeAndSpawnOrbitChildren:
     adda.w  #0x48, a1
 ImpactBurst_AllocateOrbitChild:
     jsr  FindFreeRecord_D400(pc)
-    bne.w  ImpactBurst_HandleChildAllocationFailure
+    bne.s  ImpactBurst_HandleChildAllocationFailure
     move.w  #ObjectSelector_OrbitChildAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, OrbitChild_AppearanceScript(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -404,7 +404,7 @@ ImpactBurst_StartOrbitLifetime:
     rts
 ImpactBurst_HandleChildAllocationFailure:
     cmpi.w  #0x3, d7
-    bne.w  ImpactBurst_StartOrbitLifetime
+    bne.s  ImpactBurst_StartOrbitLifetime
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 ImpactBurst_BeginChildOrbit:
@@ -427,10 +427,10 @@ ImpactBurst_AnimateChildOrbit:
     moveq  #1, d7
 ImpactBurst_PositionOuterOrbitChildren:
     move.w  (a3)+, d1
-    beq.w  ImpactBurst_StopOrbitScan
+    beq.s  ImpactBurst_StopOrbitScan
     movea.w  d1, a0
     tst.w  recType(a0)
-    beq.w  ImpactBurst_RetireAfterChildDeath
+    beq.s  ImpactBurst_RetireAfterChildDeath
     move.l  (a1, d0.w), d1
     move.l  (a2, d0.w), d2
     asl.l  #0x3, d1
@@ -448,10 +448,10 @@ ImpactBurst_PositionOuterOrbitChildren:
     moveq  #1, d7
 ImpactBurst_PositionInnerOrbitChildren:
     move.w  (a3)+, d1
-    beq.w  ImpactBurst_StopOrbitScan
+    beq.s  ImpactBurst_StopOrbitScan
     movea.w  d1, a0
     tst.w  recType(a0)
-    beq.w  ImpactBurst_RetireAfterChildDeath
+    beq.s  ImpactBurst_RetireAfterChildDeath
     move.l  (a1, d0.w), d1
     move.l  (a2, d0.w), d2
     asl.l  #0x2, d1
@@ -508,13 +508,13 @@ ImpactProjectile_TrackTerrainImpact:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    beq.w  ImpactProjectile_ReturnAfterTerrainProbe
+    beq.s  ImpactProjectile_ReturnAfterTerrainProbe
     cmpi.w  #0x30, d2
-    bmi.w  ImpactProjectile_ConvertToImpactEffect
+    bmi.s  ImpactProjectile_ConvertToImpactEffect
     cmpi.w  #0x38, d2
-    bpl.w  ImpactProjectile_ConvertToImpactEffect
+    bpl.s  ImpactProjectile_ConvertToImpactEffect
     move.w  recMotionY(a5), d0
-    bpl.w  ImpactProjectile_ConvertToImpactEffect
+    bpl.s  ImpactProjectile_ConvertToImpactEffect
     rts
 ImpactProjectile_ConvertToImpactEffect:
     move.w  recScreenX(a5), d0
@@ -561,7 +561,7 @@ TrajectoryImpactFragment_Initialize:
     move.w  #SingleSprite_Center16x16, recSingleSpriteOffsets(a5)
     move.w  #0x9, recDamage(a5)
     move.w  TrajFrag_InitMode(a5), d0
-    bne.w  TrajectoryImpactFragment_SelectRisingTrajectory
+    bne.s  TrajectoryImpactFragment_SelectRisingTrajectory
     addq.w  #0x4, TrajFrag_Phase(a5)
     rts
 TrajectoryImpactFragment_SelectRisingTrajectory:
@@ -570,15 +570,15 @@ TrajectoryImpactFragment_ContinueCurrentTrajectory:
     rts
 TrajectoryImpactFragment_DescendToFloor:
     addi.l  #0x3800, recMotionY(a5)
-    bmi.w  TrajectoryImpactFragment_ContinueCurrentTrajectory
+    bmi.s  TrajectoryImpactFragment_ContinueCurrentTrajectory
     cmpi.w  #0x13f, recScreenY(a5)
-    bpl.w  TrajectoryImpactFragment_EnterImpactAnimation
+    bpl.s  TrajectoryImpactFragment_EnterImpactAnimation
     rts
 TrajectoryImpactFragment_RiseToImpact:
     subi.l  #0x3800, recMotionY(a5)
-    bpl.w  TrajectoryImpactFragment_ContinueCurrentTrajectory
+    bpl.s  TrajectoryImpactFragment_ContinueCurrentTrajectory
     cmpi.w  #0xb1, recScreenY(a5)
-    bmi.w  TrajectoryImpactFragment_EnterImpactAnimation
+    bmi.s  TrajectoryImpactFragment_EnterImpactAnimation
     rts
 TrajectoryImpactFragment_EnterImpactAnimation:
     move.w  #ObjectSelector_LifetimeScriptAppearance, recType(a5)

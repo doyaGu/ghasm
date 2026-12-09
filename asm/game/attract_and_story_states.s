@@ -223,9 +223,9 @@ AttractGameplay_Load:
     move.w  #PlayerWeapon_Force, SavedPlayer1Weapon.w
     jsr  PlayerSelect_ResetPlayer0Selection.l
     move.w  #PlayerHud_PhaseActiveStatus, Player1Record+playerHudLifecyclePhase.w
-    bsr.w  AttractGameplay_ConfigureDemoVariant
+    bsr.s  AttractGameplay_ConfigureDemoVariant
     tst.b  DemoInputRecordingEnabled.w
-    beq.w  AttractGameplay_LoadSelectedDemoStage
+    beq.s  AttractGameplay_LoadSelectedDemoStage
     lea.l  AttractDemoRecordingBuffer.w, a0
     moveq  #0, d0
     move.w  #AttractDemoRecordingBufferBytes/16-1, d1
@@ -302,7 +302,7 @@ AttractGameplay_ConfigureVariantData:
     move.w  #PlayerInputProvider_DemoStream, Player1Record+playerInputProviderOffset.w
     clr.b  Player1Record+playerDemoInputRunLength.w
     tst.b  DemoInputRecordingEnabled.w
-    beq.w  AttractGameplay_SelectBuiltInInputStream
+    beq.s  AttractGameplay_SelectBuiltInInputStream
     move.l  #AttractDemoRecordingBuffer, Player1Record+playerDemoInputCursor.w
     rts
 AttractGameplay_SelectBuiltInInputStream:
@@ -343,17 +343,17 @@ AttractGameplay_VariantDataPointers:
  */
 AttractGameplay_Run:
     tst.w  PaletteTransitionStep.w
-    bne.w  AttractGameplay_RunFrame
+    bne.s  AttractGameplay_RunFrame
     tst.w  PaletteTransitionLevel.w
     bne.w  AttractGameplay_RestartLoop
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.w  AttractGameplay_ReturnToTitle
+    bne.s  AttractGameplay_ReturnToTitle
     tst.b  ActivePlayerMask.w
-    beq.w  AttractGameplay_StartPaletteStep
+    beq.s  AttractGameplay_StartPaletteStep
     move.w  GameStateCountdown.w, d0
-    bne.w  AttractGameplay_RunFrame
+    bne.s  AttractGameplay_RunFrame
 AttractGameplay_StartPaletteStep:
     move.w  #GameplayFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
@@ -415,7 +415,7 @@ AttractGameplay_RestartLoop:
  */
 AttractDemo_UpdateState:
     move.w  GameStateSubstate.w, d0
-    bne.w  AttractDemo_RunFrame
+    bne.s  AttractDemo_RunFrame
     clr.w  PaletteFadeColor.w
     jsr  SceneRuntime_Reset.l
     bclr  #VBlankControl_EnabledBit, RuntimeControlFlags.w
@@ -438,7 +438,7 @@ AttractDemo_RunFrame:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.w  AttractDemo_DispatchScenePhase
+    bsr.s  AttractDemo_DispatchScenePhase
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     jsr  Gameplay_UpdateAlternatingScreenOffsets.l
@@ -486,7 +486,7 @@ AttractDemo_ScenePhaseTable:
  */
 OpeningStory_Update:
     move.w  GameStateSubstate.w, d0
-    bne.w  OpeningStory_RunFrame
+    bne.s  OpeningStory_RunFrame
     clr.w  PaletteFadeColor.w
     jsr  SceneRuntime_Reset.l
     bclr  #VBlankControl_EnabledBit, RuntimeControlFlags.w
@@ -506,7 +506,7 @@ OpeningStory_RunFrame:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.w  OpeningStory_DispatchScenePhase
+    bsr.s  OpeningStory_DispatchScenePhase
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     jsr  Gameplay_UpdateAlternatingScreenOffsets.l
@@ -551,10 +551,8 @@ AttractDemo_FirstScene_Initialize:
     lea.l  Stage5_BaseResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_FirstSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  PalettePointerTable_AttractDemo(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x1480, d0
     move.w  #0x30, d1
@@ -598,9 +596,9 @@ AttractDemo_FirstScene_Initialize:
  */
 AttractDemo_FirstScene_Run:
     tst.w  PaletteTransitionStep.w
-    bne.w  AttractDemo_FirstScene_UpdateScroll
+    bne.s  AttractDemo_FirstScene_UpdateScroll
     tst.w  PaletteTransitionLevel.w
-    beq.w  AttractDemo_FirstScene_CheckExit
+    beq.s  AttractDemo_FirstScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 AttractDemo_FirstScene_CheckExit:
@@ -609,7 +607,7 @@ AttractDemo_FirstScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  AttractDemo_FirstScene_UpdateScroll
+    bne.s  AttractDemo_FirstScene_UpdateScroll
     move.w  #StorySceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 AttractDemo_FirstScene_UpdateScroll:
@@ -657,7 +655,6 @@ AttractDemo_SecondScene_Initialize:
     lea.l  FlyingBattleship_DefaultResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_SecondSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -700,9 +697,9 @@ AttractDemo_SecondScene_Initialize:
  */
 AttractDemo_SecondScene_Run:
     tst.w  PaletteTransitionStep.w
-    bne.w  AttractDemo_SecondScene_DispatchTransitionPhase
+    bne.s  AttractDemo_SecondScene_DispatchTransitionPhase
     tst.w  PaletteTransitionLevel.w
-    beq.w  AttractDemo_SecondScene_CheckExit
+    beq.s  AttractDemo_SecondScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 AttractDemo_SecondScene_CheckExit:
@@ -711,7 +708,7 @@ AttractDemo_SecondScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  AttractDemo_SecondScene_DispatchTransitionPhase
+    bne.s  AttractDemo_SecondScene_DispatchTransitionPhase
     move.w  #StorySceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 /* @input GameStateAuxiliaryState 0/4/8/C/10, unchecked pointer-table byte offset
@@ -737,7 +734,7 @@ AttractDemo_SecondScene_TransitionPhaseTable:
  */
 AttractDemo_SecondScene_InitialDelayPhase:
     subq.w  #0x1, AttractSecondSceneDelay.w
-    bmi.w  AttractDemo_SecondScene_AdvanceAfterInitialDelay
+    bmi.s  AttractDemo_SecondScene_AdvanceAfterInitialDelay
     rts
 AttractDemo_SecondScene_AdvanceAfterInitialDelay:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -750,7 +747,7 @@ AttractDemo_SecondScene_AdvanceAfterInitialDelay:
  */
 AttractDemo_SecondScene_ScrollPreparationPhase:
     subq.w  #0x1, AttractSecondSceneDelay.w
-    bmi.w  AttractDemo_SecondScene_BeginVerticalScroll
+    bmi.s  AttractDemo_SecondScene_BeginVerticalScroll
     rts
 AttractDemo_SecondScene_BeginVerticalScroll:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -771,7 +768,7 @@ AttractDemo_SecondScene_BeginVerticalScroll:
  */
 AttractDemo_SecondScene_PlaneBScrollPhase:
     cmpi.l  #0x6800000, MapCamera_PlaneB_Y.w
-    bgt.w  AttractDemo_UpdateVerticalScrollAcceleration
+    bgt.s  AttractDemo_UpdateVerticalScrollAcceleration
     addq.w  #0x4, GameStateAuxiliaryState.w
     lea.l  FlyingBattleship_InitialDescentResourceCommands.l, a0
     jsr  CommandStream_Setup.l
@@ -783,7 +780,7 @@ AttractDemo_SecondScene_PlaneBScrollPhase:
  */
 AttractDemo_SecondScene_PlaneAScrollPhase:
     cmpi.l  #0x1B00000, MapCamera_PlaneA_Y.w
-    bgt.w  AttractDemo_UpdateVerticalScrollAcceleration
+    bgt.s  AttractDemo_UpdateVerticalScrollAcceleration
     addq.w  #0x4, GameStateAuxiliaryState.w
     clr.l  SceneCamera_PlaneA_VelocityY.w
     clr.l  MapCamera_PlaneA_VelocityY.w
@@ -809,7 +806,7 @@ AttractDemo_UpdateVerticalScrollAcceleration:
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     subi.l  #0x2000, d0
     cmp.l  d1, d0
-    bge.w  AttractDemo_StorePlaneAVerticalVelocity
+    bge.s  AttractDemo_StorePlaneAVerticalVelocity
     move.l  d1, d0
 AttractDemo_StorePlaneAVerticalVelocity:
     move.l  d0, SceneCamera_PlaneA_VelocityY.w
@@ -818,7 +815,7 @@ AttractDemo_StorePlaneAVerticalVelocity:
     move.l  SceneCamera_PlaneB_VelocityY.w, d0
     subi.l  #0x1000, d0
     cmp.l  d1, d0
-    bge.w  AttractDemo_StorePlaneBVerticalVelocity
+    bge.s  AttractDemo_StorePlaneBVerticalVelocity
     move.l  d1, d0
 AttractDemo_StorePlaneBVerticalVelocity:
     move.l  d0, SceneCamera_PlaneB_VelocityY.w
@@ -841,7 +838,6 @@ AttractDemo_ThirdScene_Initialize:
     lea.l  FlyingBattleship_InitialDescentResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_ThirdSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -895,9 +891,9 @@ AttractDemo_ThirdScene_Initialize:
  */
 AttractDemo_ThirdScene_Run:
     tst.w  PaletteTransitionStep.w
-    bne.w  AttractDemo_ThirdScene_UpdateScroll
+    bne.s  AttractDemo_ThirdScene_UpdateScroll
     tst.w  PaletteTransitionLevel.w
-    beq.w  AttractDemo_ThirdScene_CheckExit
+    beq.s  AttractDemo_ThirdScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 AttractDemo_ThirdScene_CheckExit:
@@ -906,7 +902,7 @@ AttractDemo_ThirdScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  AttractDemo_ThirdScene_UpdateScroll
+    bne.s  AttractDemo_ThirdScene_UpdateScroll
     move.w  #AttractLateSceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 AttractDemo_ThirdScene_UpdateScroll:
@@ -958,7 +954,6 @@ AttractDemo_FinalScene_Initialize:
     lea.l  SharedAncientRuinsOpeningForestResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_FinalSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -981,7 +976,7 @@ AttractDemo_FinalScene_Initialize:
     move.w  #ObjectSelector_AttractDriftingShape, AttractStoryDisplayRecord1.w
     move.w  #0x4, AttractStoryDisplayRecord1+attractStoryObjectSelector.w
     clr.w  AttractStoryDisplayRecord1+recState.w
-    bsr.w  AttractDemo_FinalScene_InitializeDisplayRecords
+    bsr.s  AttractDemo_FinalScene_InitializeDisplayRecords
     move.w  #0x2C0, GameStateCountdown.w
     addq.w  #0x4, GameStateSubstate.w
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
@@ -996,9 +991,9 @@ AttractDemo_FinalScene_Initialize:
  */
 AttractDemo_FinalScene_Run:
     tst.w  PaletteTransitionStep.w
-    bne.w  AttractDemo_FinalScene_ServiceTimer
+    bne.s  AttractDemo_FinalScene_ServiceTimer
     tst.w  PaletteTransitionLevel.w
-    beq.w  AttractDemo_FinalScene_CheckExit
+    beq.s  AttractDemo_FinalScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 AttractDemo_FinalScene_CheckExit:
@@ -1007,13 +1002,13 @@ AttractDemo_FinalScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  AttractDemo_FinalScene_ServiceTimer
+    bne.s  AttractDemo_FinalScene_ServiceTimer
     move.w  #0xEEE, PaletteFadeColor.w
     move.w  #AttractLateSceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 AttractDemo_FinalScene_ServiceTimer:
     cmpi.w  #0xC0, GameStateCountdown.w
-    bne.w  AttractDemo_FinalScene_SubmitOverlay
+    bne.s  AttractDemo_FinalScene_SubmitOverlay
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
 AttractDemo_FinalScene_SubmitOverlay:
@@ -1064,7 +1059,6 @@ OpeningStory_LoadForestScene:
     lea.l  SharedAncientRuinsOpeningForestResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  OpeningStory_ForestSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1083,7 +1077,7 @@ OpeningStory_LoadForestScene:
     move.w  #ObjectSelector_EndingFormationLeader, AttractStoryDisplayRecord0.w
     move.w  #0x4, AttractStoryDisplayRecord0+attractStoryObjectSelector.w
     clr.w  AttractStoryDisplayRecord0+recState.w
-    bsr.w  OpeningStory_ForestScene_InitializeDisplayRecords
+    bsr.s  OpeningStory_ForestScene_InitializeDisplayRecords
     move.w  #0x2C0, GameStateCountdown.w
     addq.w  #0x4, GameStateSubstate.w
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
@@ -1098,9 +1092,9 @@ OpeningStory_LoadForestScene:
  */
 OpeningStory_RunForestScene:
     tst.w  PaletteTransitionStep.w
-    bne.w  OpeningStory_ForestScene_Return
+    bne.s  OpeningStory_ForestScene_Return
     tst.w  PaletteTransitionLevel.w
-    beq.w  OpeningStory_ForestScene_CheckExit
+    beq.s  OpeningStory_ForestScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 OpeningStory_ForestScene_CheckExit:
@@ -1109,7 +1103,7 @@ OpeningStory_ForestScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  OpeningStory_ForestScene_Return
+    bne.s  OpeningStory_ForestScene_Return
     move.w  #StorySceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 OpeningStory_ForestScene_Return:
@@ -1167,7 +1161,6 @@ OpeningStory_LoadCreatorScene:
     lea.l  FlyingBattleship_AlternateResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  OpeningStory_CreatorSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1209,9 +1202,9 @@ OpeningStory_LoadCreatorScene:
  */
 OpeningStory_RunCreatorScene:
     tst.w  PaletteTransitionStep.w
-    bne.w  OpeningStory_CreatorScene_UpdateScroll
+    bne.s  OpeningStory_CreatorScene_UpdateScroll
     tst.w  PaletteTransitionLevel.w
-    beq.w  OpeningStory_CreatorScene_CheckExit
+    beq.s  OpeningStory_CreatorScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 OpeningStory_CreatorScene_CheckExit:
@@ -1220,11 +1213,11 @@ OpeningStory_CreatorScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  OpeningStory_CreatorScene_UpdateScroll
+    bne.s  OpeningStory_CreatorScene_UpdateScroll
     move.w  #StorySceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 OpeningStory_CreatorScene_UpdateScroll:
-    bsr.w  OpeningStory_CreatorScene_UpdateVerticalOscillation
+    bsr.s  OpeningStory_CreatorScene_UpdateVerticalOscillation
     addi.l  #0x20000, OpeningCreatorScrollX0.w
     addi.l  #0x30000, OpeningCreatorScrollX1.w
     addi.l  #0x40000, OpeningCreatorScrollX2.w
@@ -1264,9 +1257,9 @@ OpeningStory_CreatorScene_UpdateScroll:
 OpeningStory_CreatorScene_UpdateVerticalOscillation:
     move.w  OpeningCreatorVerticalOscillationPhase.w, d0
     btst  #CreatorOsc_ReverseDirBit, d0
-    bne.w  OpeningStory_CreatorScene_SetNegativeVelocity
+    bne.s  OpeningStory_CreatorScene_SetNegativeVelocity
     move.l  #0x4000, SceneCamera_PlaneA_VelocityY.w
-    bra.w  OpeningStory_CreatorScene_AdvanceOscillationPhase
+    bra.s  OpeningStory_CreatorScene_AdvanceOscillationPhase
 OpeningStory_CreatorScene_SetNegativeVelocity:
     move.l  #-0x4000, SceneCamera_PlaneA_VelocityY.w
 OpeningStory_CreatorScene_AdvanceOscillationPhase:
@@ -1360,7 +1353,6 @@ OpeningStory_LoadProfessorScene:
     lea.l  SharedUndergroundMineProfessorResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  OpeningStory_ProfessorSceneResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  UndergroundMine_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1405,9 +1397,9 @@ OpeningStory_LoadProfessorScene:
  */
 OpeningStory_RunProfessorScene:
     tst.w  PaletteTransitionStep.w
-    bne.w  OpeningStory_ProfessorScene_UpdatePalette
+    bne.s  OpeningStory_ProfessorScene_UpdatePalette
     tst.w  PaletteTransitionLevel.w
-    beq.w  OpeningStory_ProfessorScene_CheckExit
+    beq.s  OpeningStory_ProfessorScene_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 OpeningStory_ProfessorScene_CheckExit:
@@ -1416,7 +1408,7 @@ OpeningStory_ProfessorScene_CheckExit:
     btst  #PadButton_StartBit, d0
     bne.w  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  OpeningStory_ProfessorScene_UpdatePalette
+    bne.s  OpeningStory_ProfessorScene_UpdatePalette
     move.w  #StorySceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 OpeningStory_ProfessorScene_UpdatePalette:
@@ -1464,12 +1456,10 @@ OpeningStory_LoadTitleScreen:
     clr.w  HIntSetupPhase.w
     jsr  PlayerAndAuxiliaryRecords_ClearAll.l
     lea.l  OpeningStory_TitleScreenResourceCommands(pc), a0
-    nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  SceneMap_BackgroundScreenLayout.l, a1
     move.w  #0x0, (a1)+
     lea.l  PalettePointerTable_OpeningStory(pc), a0
-    nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x2E0, d0
     move.w  #0x200, d1
@@ -1511,27 +1501,27 @@ OpeningStory_LoadTitleScreen:
  */
 OpeningStory_RunTitleScreen:
     tst.w  PaletteTransitionStep.w
-    bne.w  OpeningStory_TitleScreen_UpdateCamera
+    bne.s  OpeningStory_TitleScreen_UpdateCamera
     tst.w  PaletteTransitionLevel.w
-    beq.w  OpeningStory_TitleScreen_CheckExit
+    beq.s  OpeningStory_TitleScreen_CheckExit
     addq.w  #0x4, GameStateSubstate.w
     rts
 OpeningStory_TitleScreen_CheckExit:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.w  AttractDemo_ExitOnInput
+    bne.s  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  OpeningStory_TitleScreen_UpdateCamera
+    bne.s  OpeningStory_TitleScreen_UpdateCamera
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #StorySceneFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 OpeningStory_TitleScreen_UpdateCamera:
     move.w  GameStateAuxiliaryState.w, d0
-    bne.w  OpeningStory_TitleScreen_Return
+    bne.s  OpeningStory_TitleScreen_Return
     cmpi.w  #0xE0, MapCamera_PlaneA_Y.w
-    ble.w  OpeningStory_TitleScreen_StopCamera
+    ble.s  OpeningStory_TitleScreen_StopCamera
     rts
 OpeningStory_TitleScreen_StopCamera:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -1564,9 +1554,9 @@ AttractDemo_WaitForExitOrTimeout:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.w  AttractDemo_ExitOnInput
+    bne.s  AttractDemo_ExitOnInput
     move.w  GameStateCountdown.w, d0
-    bne.w  AttractDemo_WaitBeforeExitReturn
+    bne.s  AttractDemo_WaitBeforeExitReturn
     addq.w  #0x4, GameStateSubstate.w
 AttractDemo_WaitBeforeExitReturn:
     rts
@@ -1651,7 +1641,7 @@ AttractDemo_InitializeTextRecord:
     move.w  #0x144, recScreenY(a0)
     move.b  #TextScript_GlyphNotificationSound, TextScriptRecord_GlyphNotificationCommand(a0)
     clr.b  TextScriptRecord_InputPollingFlagsByte(a0)
-    bra.w  SceneText_ClearLowVram
+    bra.s  SceneText_ClearLowVram
 /*
  * Install the forest/professor caption using the resident $016D tile base.
  * @input D0.w text-script request
@@ -1671,7 +1661,7 @@ OpeningStory_InitializeTextRecord:
     move.w  #0x144, recScreenY(a0)
     move.b  #TextScript_GlyphNotificationSound, TextScriptRecord_GlyphNotificationCommand(a0)
     clr.b  TextScriptRecord_InputPollingFlagsByte(a0)
-    bra.w  SceneText_ClearLowVram
+    bra.s  SceneText_ClearLowVram
 /*
  * Creator captions select dynamic glyph tile $0480. Original fallthrough into
  * the shared clear is retained. Existing active selector/cursor/delay fields

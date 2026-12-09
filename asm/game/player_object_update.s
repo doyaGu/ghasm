@@ -51,10 +51,10 @@
 PlayerCharacterRecord_Update:
     bsr.w  PlayerAPressModeCycle_Update
     tst.b  RuntimeControlFlags.w
-    bpl.w  PlayerCharacterRecord_Update.continue
+    bpl.s  PlayerCharacterRecord_Update.continue
     rts
 PlayerCharacterRecord_Update.continue:
-    bsr.w  PlayerDirectionReversal_Update
+    bsr.s  PlayerDirectionReversal_Update
     bsr.w  PlayerCollisionStateDispatch
     jsr  PlayerPose_InstallRequested
     bsr.w  PlayerBoundary_ResolveEnabledAxes
@@ -93,9 +93,9 @@ PlayerDirectionReversal_WaitDiagonal:
     move.b  playerHeldInput(a5), d1
     andi.b  #PadButton_DirectionMask, d1
     cmpi.b  #PadButton_DownMask|PadButton_RightMask, d1
-    beq.w  PlayerDirectionReversal_WaitDiagonal.advance
+    beq.s  PlayerDirectionReversal_WaitDiagonal.advance
     cmpi.b  #PadButton_DownMask|PadButton_LeftMask, d1
-    bne.w  PlayerDirectionReversal_Countdown
+    bne.s  PlayerDirectionReversal_Countdown
 PlayerDirectionReversal_WaitDiagonal.advance:
     move.b  d1, playerDirectionSequenceAcceptedInput(a5)
     move.b  #PlayerDirectionSequence_WindowFrames, playerDirectionSequenceTimer(a5)
@@ -110,12 +110,12 @@ PlayerDirectionReversal_WaitOpposite:
     move.b  playerHeldInput(a5), d1
     andi.b  #PadButton_DirectionMask, d1
     cmpi.b  #PadButton_RightMask, d1
-    beq.w  PlayerDirectionReversal_WaitOpposite.check_right
+    beq.s  PlayerDirectionReversal_WaitOpposite.check_right
     cmpi.b  #PadButton_LeftMask, d1
-    bne.w  PlayerDirectionReversal_Countdown
+    bne.s  PlayerDirectionReversal_Countdown
     btst  #PadButton_RightBit, playerDirectionSequenceAcceptedInput(a5)
     bne.b  PlayerDirectionReversal_WaitDiagonal.advance
-    bra.w  PlayerDirectionReversal_Countdown
+    bra.s  PlayerDirectionReversal_Countdown
 PlayerDirectionReversal_WaitOpposite.check_right:
     btst  #PadButton_LeftBit, playerDirectionSequenceAcceptedInput(a5)
     bne.b  PlayerDirectionReversal_WaitDiagonal.advance
@@ -127,7 +127,7 @@ PlayerDirectionReversal_WaitOpposite.check_right:
  */
 PlayerDirectionReversal_Countdown:
     move.b  playerDirectionSequenceTimer(a5), d0
-    beq.w  PlayerDirectionReversal_Countdown.reset
+    beq.s  PlayerDirectionReversal_Countdown.reset
     subq.b  #0x1, d0
     move.b  d0, playerDirectionSequenceTimer(a5)
     rts

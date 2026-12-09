@@ -218,24 +218,24 @@ BlackBeatStepper_Update:
     tst.w  blackBeatStepperState(a5)
     beq.w  BlackBeatStepper_DispatchLifecycleState
     tst.w  BlackBeatStepperHitFlashTimer.w
-    bpl.w  BlackBeatStepper_Update_RestoreNormalColors
+    bpl.s  BlackBeatStepper_Update_RestoreNormalColors
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  BlackBeatStepper_Update_AfterHitFlash
+    beq.s  BlackBeatStepper_Update_AfterHitFlash
     btst  #RecControl_RenderEnabledBit, recRenderState(a5)
-    bne.w  BlackBeatStepper_Update_AfterHitFlash
+    bne.s  BlackBeatStepper_Update_AfterHitFlash
     move.w  #0x2, BlackBeatStepperHitFlashTimer.w
     movea.l  #BlackBeatStepper_HitFlashPaletteColors, a0
     bsr.w  BlackBeatStepper_CopyHitPaletteToMirroredBuffers
-    bra.w  BlackBeatStepper_Update_AfterHitFlash
+    bra.s  BlackBeatStepper_Update_AfterHitFlash
 BlackBeatStepper_Update_RestoreNormalColors:
     subq.w  #0x1, BlackBeatStepperHitFlashTimer.w
     movea.l  #BlackBeatStepper_NormalPaletteColors, a0
     bsr.w  BlackBeatStepper_CopyHitPaletteToMirroredBuffers
 BlackBeatStepper_Update_AfterHitFlash:
     move.w  recVitality(a5), d0
-    bpl.w  BlackBeatStepper_DispatchLifecycleState
+    bpl.s  BlackBeatStepper_DispatchLifecycleState
     btst  #RecControl_RenderEnabledBit, recRenderState(a5)
-    bne.w  BlackBeatStepper_DispatchLifecycleState
+    bne.s  BlackBeatStepper_DispatchLifecycleState
     move.l  #0x65816, d0 /* 65,816 pts (BCD) */
     jsr  AwardScore.l
     move.w  #BlackBeatStepperPhase_BreakApartAfterDefeat, blackBeatStepperState(a5)
@@ -249,7 +249,7 @@ BlackBeatStepper_ClearBreakupRecords_CollisionMembershipLoop:
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, BlackBeatStepper_ClearBreakupRecords_CollisionMembershipLoop
     cmpi.w  #ObjectSelector_DicePalaceTurnController, BlackBeatStepperTransitionRecord.w
-    bne.w  BlackBeatStepper_DispatchLifecycleState
+    bne.s  BlackBeatStepper_DispatchLifecycleState
     move.w  #RecControl_Retire, (BlackBeatStepperTransitionRecord+recRenderState).w
 BlackBeatStepper_DispatchLifecycleState:
     movea.w  blackBeatStepperState(a5), a0
@@ -365,7 +365,7 @@ BlackBeatStepper_LifecyclePhaseTable:
 
 BlackBeatStepper_WaitForPalaceCompletionBanner:
     tst.w  BannerMode.w
-    bne.w  BlackBeatStepper_WaitForPalaceCompletionBanner_Hold
+    bne.s  BlackBeatStepper_WaitForPalaceCompletionBanner_Hold
     move.w  #0x866, (CurrentPaletteBuffer+0x52).w
     move.w  #0x866, (TargetPaletteBuffer+0x52).w
     move.w  #0xcaa, (CurrentPaletteBuffer+0x54).w
@@ -377,7 +377,7 @@ BlackBeatStepper_WaitForPalaceCompletionBanner:
     move.w  #BbsCtrl_Idle, BlackBeatStepperControlFlags.w
     move.w  #0xa0, SceneCamera_PlaneB_X.w
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.w  BlackBeatStepper_WaitForPalaceCompletionBanner_SinglePlayerEntry
+    bne.s  BlackBeatStepper_WaitForPalaceCompletionBanner_SinglePlayerEntry
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x60, blackBeatStepperPhaseTimer(a5)
     rts
@@ -388,9 +388,9 @@ BlackBeatStepper_WaitForPalaceCompletionBanner_Hold:
     rts
 BlackBeatStepper_PrepareTwoPlayerEntry:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  BlackBeatStepper_PrepareTwoPlayerEntry_UpdateDelay
+    bne.s  BlackBeatStepper_PrepareTwoPlayerEntry_UpdateDelay
     jsr  FindFreeRecord_D400.l
-    bne.w  BlackBeatStepper_PrepareTwoPlayerEntry_UpdateDelay
+    bne.s  BlackBeatStepper_PrepareTwoPlayerEntry_UpdateDelay
     move.w  #ObjectSelector_OrbitingRing, recType(a0)
     move.w  #0xc0, dicePalacePlacementMarkerX(a0)
     move.w  #0x120, dicePalacePlacementMarkerY(a0)
@@ -398,7 +398,7 @@ BlackBeatStepper_PrepareTwoPlayerEntry:
     move.w  #0x2, dicePalacePlacementMarkerYScaleShift(a0)
 BlackBeatStepper_PrepareTwoPlayerEntry_UpdateDelay:
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_PrepareTwoPlayerEntry_Hold
+    bpl.s  BlackBeatStepper_PrepareTwoPlayerEntry_Hold
     move.w  #BlackBeatStepperPhase_BeginBossAnnouncementAfterDelay, blackBeatStepperState(a5)
     move.w  #0x20, blackBeatStepperPhaseTimer(a5)
     move.w  #0xc0, d0
@@ -406,7 +406,7 @@ BlackBeatStepper_PrepareTwoPlayerEntry_UpdateDelay:
     move.w  #0x0, d2
     move.l  a5, -(a7)
     cmpi.w  #Player1Record, DicePalaceActivePlayerRecord.w
-    beq.w  BlackBeatStepper_PrepareTwoPlayerEntry_PlacePlayer1
+    beq.s  BlackBeatStepper_PrepareTwoPlayerEntry_PlacePlayer1
     jsr  PlayerSelect_PlacePlayer0Record.l
     movea.l  (a7)+, a5
     rts
@@ -417,7 +417,7 @@ BlackBeatStepper_PrepareTwoPlayerEntry_Hold:
     rts
 BlackBeatStepper_BeginBossAnnouncementAfterDelay:
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_BeginBossAnnouncement_HoldDelay
+    bpl.s  BlackBeatStepper_BeginBossAnnouncement_HoldDelay
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #BannerMode_WarningBegin, BannerMode.w
     move.l  #BannerMessageList_BlackBeatStepper, BannerMessageListCursor.w
@@ -427,20 +427,20 @@ BlackBeatStepper_BeginBossAnnouncement_HoldDelay:
     rts
 BlackBeatStepper_WaitForBossAnnouncement:
     tst.w  BannerMode.w
-    bne.w  BlackBeatStepper_WaitForBossAnnouncement_Continue
+    bne.s  BlackBeatStepper_WaitForBossAnnouncement_Continue
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
 BlackBeatStepper_WaitForBossAnnouncement_Continue:
     rts
 BlackBeatStepper_ContinueArenaReveal:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  BlackBeatStepper_ContinueArenaReveal_ContinueTimer
+    bne.s  BlackBeatStepper_ContinueArenaReveal_ContinueTimer
     move.b  #0xd4, d0
     jsr  SoundCommandQueue_Enqueue.l
 BlackBeatStepper_ContinueArenaReveal_ContinueTimer:
     move.w  #0x2, ScreenShakeXCountdown.w
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_ContinueArenaReveal_UpdateHardware
+    bpl.s  BlackBeatStepper_ContinueArenaReveal_UpdateHardware
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     clr.w  HIntModeTableOffset.w /* HIntMode_Disabled */
     clr.w  HIntSetupPhase.w
@@ -530,12 +530,12 @@ BlackBeatStepper_FillHIntScrollTable_DescendingPrefixLoop:
     subq.w  #0x1, d0
     move.w  d0, (a0)+
     cmpa.w  d1, a0
-    bmi.w  BlackBeatStepper_FillHIntScrollTable_DescendingPrefixLoop
+    bmi.s  BlackBeatStepper_FillHIntScrollTable_DescendingPrefixLoop
     move.w  SceneCamera_PlaneB_Y.w, d0
 BlackBeatStepper_FillHIntScrollTable_PlaneBHoldLoop:
     move.w  d0, (a0)+
     cmpa.w  #SceneWorkspace8000+0x17C0, a0
-    bmi.w  BlackBeatStepper_FillHIntScrollTable_PlaneBHoldLoop
+    bmi.s  BlackBeatStepper_FillHIntScrollTable_PlaneBHoldLoop
     rts
 BlackBeatStepper_BeginArenaReveal:
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
@@ -552,7 +552,7 @@ BlackBeatStepper_BeginArenaReveal:
     move.w  #BbsQuad_Phase_Bank2, BlackBeatStepperQuadrant1TilePhase.w
     move.w  #BbsQuad_Phase_Bank2, BlackBeatStepperQuadrant2TilePhase.w
     move.w  #BbsQuad_Phase_Bank2, BlackBeatStepperQuadrant3TilePhase.w
-    bsr.w  BlackBeatStepper_FillHIntScrollTable9600
+    bsr.s  BlackBeatStepper_FillHIntScrollTable9600
     bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks
 BlackBeatStepper_RunFormationAndPresentationUpdate:
     bsr.w  BlackBeatStepper_UpdateCompanionAnimation
@@ -567,26 +567,26 @@ BlackBeatStepper_RunFormationAndPresentationUpdate:
  */
 BlackBeatStepper_LaunchTransitionMarker:
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_LaunchTransitionMarker_ContinueFormationUpdate
+    bpl.s  BlackBeatStepper_LaunchTransitionMarker_ContinueFormationUpdate
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     bsr.w  BlackBeatStepper_InitializeTransitionMarkerRecord
 BlackBeatStepper_LaunchTransitionMarker_ContinueFormationUpdate:
-    bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
+    bra.s  BlackBeatStepper_RunFormationAndPresentationUpdate
 BlackBeatStepper_WaitForTransitionMarker:
     btst  #BlackBeatStepperTransition_CompleteBit, BlackBeatStepperTransitionCompleteFlags.w
-    beq.w  BlackBeatStepper_WaitForTransitionMarker_ContinueFormationUpdate
+    beq.s  BlackBeatStepper_WaitForTransitionMarker_ContinueFormationUpdate
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     bclr  #BlackBeatStepperTransition_CompleteBit, BlackBeatStepperTransitionCompleteFlags.w
     move.w  BlackBeatStepperTransitionCompleteFlags.w, BlackBeatStepperTransitionResult.w
     move.w  #0x10, BlackBeatStepperAttackTimer.w
 BlackBeatStepper_WaitForTransitionMarker_ContinueFormationUpdate:
-    bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
+    bra.s  BlackBeatStepper_RunFormationAndPresentationUpdate
 BlackBeatStepper_RunScriptedMovement:
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_RunScriptedMovement_ContinueFormationUpdate
+    bpl.s  BlackBeatStepper_RunScriptedMovement_ContinueFormationUpdate
     bsr.w  BlackBeatStepper_SelectDirectPhaseFromAttackScript
 BlackBeatStepper_RunScriptedMovement_ContinueFormationUpdate:
-    bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
+    bra.s  BlackBeatStepper_RunFormationAndPresentationUpdate
 /*
  * Update the paired attack-script angles and publish their current sweep limits
  * at $FFFF9204/$FFFF9206 while script flag bit 8 is set.
@@ -596,14 +596,14 @@ BlackBeatStepper_UpdateAttackScriptSweep:
     move.w  blackBeatStepperScriptOffset(a5), d0
     move.l  (a1, d0.w), d0
     btst  #0x8, d0
-    beq.w  BlackBeatStepper_UpdateAttackScriptSweep_NoSweep
+    beq.s  BlackBeatStepper_UpdateAttackScriptSweep_NoSweep
     move.w  #0x10, d1
     move.w  #0x1f0, d2
     subq.w  #0x1, BlackBeatStepperAttackSweepPhase.w
     andi.w  #BbsSweep_CycleMask, BlackBeatStepperAttackSweepPhase.w
     move.w  BlackBeatStepperAttackSweepPhase.w, d0
     btst  #BbsSweep_DecreaseBit, d0
-    bne.w  BlackBeatStepper_UpdateAttackScriptSweep_DecreasingAngleStep
+    bne.s  BlackBeatStepper_UpdateAttackScriptSweep_DecreasingAngleStep
     addq.w  #0x2, blackBeatStepperFormationAAngle(a5)
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationAAngle(a5)
     subq.w  #0x2, blackBeatStepperFormationBAngle(a5)
@@ -612,7 +612,7 @@ BlackBeatStepper_UpdateAttackScriptSweep:
     asl.w  #0x1, d0
     add.w  d0, d1
     sub.w  d0, d2
-    bra.w  BlackBeatStepper_UpdateAttackScriptSweep_StoreSweepLimits
+    bra.s  BlackBeatStepper_UpdateAttackScriptSweep_StoreSweepLimits
 BlackBeatStepper_UpdateAttackScriptSweep_DecreasingAngleStep:
     subq.w  #0x2, blackBeatStepperFormationAAngle(a5)
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationAAngle(a5)
@@ -636,9 +636,9 @@ BlackBeatStepper_UpdateAttackScriptSweep_NoSweep:
  * the optional sweep completes.
  */
 BlackBeatStepper_BeginRedFireballAttack:
-    bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
+    bsr.s  BlackBeatStepper_UpdateAttackScriptSweep
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_RedFireballAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_RedFireballAttack_UpdateCompanion
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x20, BlackBeatStepperAttackTimer.w
 BlackBeatStepper_RedFireballAttack_UpdateCompanion:
@@ -650,21 +650,21 @@ BlackBeatStepper_SpawnRedFireballs:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     move.w  BlackBeatStepperAttackTimer.w, d0
     andi.w  #0x3, d0
-    bne.w  BlackBeatStepper_SpawnRedFireballs_AdvanceTimer
+    bne.s  BlackBeatStepper_SpawnRedFireballs_AdvanceTimer
     bsr.w  BlackBeatStepper_SpawnRedFireballForCurrentLane
 BlackBeatStepper_SpawnRedFireballs_AdvanceTimer:
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_RedFireballAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_RedFireballAttack_UpdateCompanion
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x170, d0
     bsr.w  BlackBeatStepper_SetRankAdjustedAttackTimer
-    bra.w  BlackBeatStepper_RedFireballAttack_UpdateCompanion
+    bra.s  BlackBeatStepper_RedFireballAttack_UpdateCompanion
 BlackBeatStepper_EndRedFireballAttack:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_RedFireballAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_RedFireballAttack_UpdateCompanion
     tst.w  BlackBeatStepperAttackSweepPhase.w
-    bne.w  BlackBeatStepper_RedFireballAttack_UpdateCompanion
+    bne.s  BlackBeatStepper_RedFireballAttack_UpdateCompanion
     bclr  #BlackBeatStepperControl_AttackActiveBit, BlackBeatStepperControlFlags.w
     move.w  #BlackBeatStepperPhase_LaunchTransitionMarker, blackBeatStepperState(a5)
     move.w  #BbsSweep_Reset, BlackBeatStepperAttackSweepPhase.w
@@ -678,7 +678,7 @@ BlackBeatStepper_EndRedFireballAttack:
 BlackBeatStepper_BeginGreenCutterAttack:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x30, BlackBeatStepperAttackTimer.w
 BlackBeatStepper_GreenCutterAttack_UpdateCompanion:
@@ -690,21 +690,21 @@ BlackBeatStepper_SpawnGreenCutters:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     move.w  BlackBeatStepperAttackTimer.w, d0
     andi.w  #0x3, d0
-    bne.w  BlackBeatStepper_SpawnGreenCutters_AdvanceTimer
+    bne.s  BlackBeatStepper_SpawnGreenCutters_AdvanceTimer
     bsr.w  BlackBeatStepper_SpawnGreenCutterForCurrentLane
 BlackBeatStepper_SpawnGreenCutters_AdvanceTimer:
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0xa0, d0
     bsr.w  BlackBeatStepper_SetRankAdjustedAttackTimer
-    bra.w  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
+    bra.s  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
 BlackBeatStepper_EndGreenCutterAttack:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
     tst.w  BlackBeatStepperAttackSweepPhase.w
-    bne.w  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
+    bne.s  BlackBeatStepper_GreenCutterAttack_UpdateCompanion
     bclr  #BlackBeatStepperControl_AttackActiveBit, BlackBeatStepperControlFlags.w
     move.w  #BlackBeatStepperPhase_LaunchTransitionMarker, blackBeatStepperState(a5)
     move.w  #BbsSweep_Reset, BlackBeatStepperAttackSweepPhase.w
@@ -729,9 +729,9 @@ BlackBeatStepper_YellowLaserAttack_UpdateCompanion:
 BlackBeatStepper_EndYellowLaserAttack:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_YellowLaserAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_YellowLaserAttack_UpdateCompanion
     tst.w  BlackBeatStepperAttackSweepPhase.w
-    bne.w  BlackBeatStepper_YellowLaserAttack_UpdateCompanion
+    bne.s  BlackBeatStepper_YellowLaserAttack_UpdateCompanion
     bclr  #BlackBeatStepperControl_AttackActiveBit, BlackBeatStepperControlFlags.w
     move.w  #BlackBeatStepperPhase_LaunchTransitionMarker, blackBeatStepperState(a5)
     move.w  #BbsSweep_Reset, BlackBeatStepperAttackSweepPhase.w
@@ -756,9 +756,9 @@ BlackBeatStepper_BlueCrackerAttack_UpdateCompanion:
 BlackBeatStepper_EndBlueCrackerAttack:
     bsr.w  BlackBeatStepper_UpdateAttackScriptSweep
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_BlueCrackerAttack_UpdateCompanion
+    bpl.s  BlackBeatStepper_BlueCrackerAttack_UpdateCompanion
     tst.w  BlackBeatStepperAttackSweepPhase.w
-    bne.w  BlackBeatStepper_BlueCrackerAttack_UpdateCompanion
+    bne.s  BlackBeatStepper_BlueCrackerAttack_UpdateCompanion
     bclr  #BlackBeatStepperControl_AttackActiveBit, BlackBeatStepperControlFlags.w
     move.w  #BlackBeatStepperPhase_LaunchTransitionMarker, blackBeatStepperState(a5)
     move.w  #BbsSweep_Reset, BlackBeatStepperAttackSweepPhase.w
@@ -788,7 +788,7 @@ BlackBeatStepper_BreakApartAfterDefeat:
     move.w  #RecState_Init, recState(a0)
     subi.w  #0x60, blackBeatStepperBreakupRecordCursor(a5)
     cmpi.w  #FixedRecordC980, blackBeatStepperBreakupRecordCursor(a5)
-    bne.w  BlackBeatStepper_BreakApartAfterDefeat_ContinueEffects
+    bne.s  BlackBeatStepper_BreakApartAfterDefeat_ContinueEffects
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
@@ -822,7 +822,7 @@ BlackBeatStepper_WaitAfterDefeatBreakup:
     move.w  #0x8, ScreenShakeXCountdown.w
     move.w  #0x8, ScreenShakeYCountdown.w
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_WaitAfterDefeatBreakup_ContinueEffects
+    bpl.s  BlackBeatStepper_WaitAfterDefeatBreakup_ContinueEffects
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0xa0, SceneCamera_PlaneB_X.w
     movea.w  #BlackBeatStepperFormationARecordBase, a0
@@ -851,9 +851,9 @@ BlackBeatStepper_LaunchDefeatedBodyWithTrail:
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
     move.b  #0x4, recRenderPriorityBucket(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  BlackBeatStepper_LaunchDefeatedBodyWithTrail_UseFastRightwardVelocity
+    bmi.s  BlackBeatStepper_LaunchDefeatedBodyWithTrail_UseFastRightwardVelocity
     move.l  #0x4000, recMotionX(a5)
-    bra.w  BlackBeatStepper_LaunchDefeatedBodyWithTrail_InitializeTrail
+    bra.s  BlackBeatStepper_LaunchDefeatedBodyWithTrail_InitializeTrail
 BlackBeatStepper_LaunchDefeatedBodyWithTrail_UseFastRightwardVelocity:
     move.l  #0x18000, recMotionX(a5)
 BlackBeatStepper_LaunchDefeatedBodyWithTrail_InitializeTrail:
@@ -862,16 +862,16 @@ BlackBeatStepper_LaunchDefeatedBodyWithTrail_InitializeTrail:
     movea.l  #BlackBeatStepper_TrailVelocityX, a1
     movea.l  #BlackBeatStepper_TrailVelocityY, a2
     move.w  #0xe, d7
-    bsr.w  BlackBeatStepper_InitializePositiveTrailRecords
+    bsr.s  BlackBeatStepper_InitializePositiveTrailRecords
     movea.l  #BlackBeatStepper_TrailVelocityX+5, a1
     movea.l  #BlackBeatStepper_TrailVelocityY+5, a2
     move.w  #0x9, d7
-    bra.w  BlackBeatStepper_InitializeMirroredTrailRecords
+    bra.s  BlackBeatStepper_InitializeMirroredTrailRecords
 /*
  * Initialize the positive-X half of the ScriptedAppearance trail records.
  */
 BlackBeatStepper_InitializePositiveTrailRecords:
-    bsr.w  BlackBeatStepper_InitializeTrailRecord
+    bsr.s  BlackBeatStepper_InitializeTrailRecord
     moveq  #0, d0
     move.b  (a1)+, d0
     ext.w  d0
@@ -888,7 +888,7 @@ BlackBeatStepper_InitializePositiveTrailRecords:
     dbra  d7, BlackBeatStepper_InitializePositiveTrailRecords
     rts
 BlackBeatStepper_InitializeMirroredTrailRecords:
-    bsr.w  BlackBeatStepper_InitializeTrailRecord
+    bsr.s  BlackBeatStepper_InitializeTrailRecord
     moveq  #0, d0
     move.b  (a1)+, d0
     ext.w  d0
@@ -927,7 +927,7 @@ BlackBeatStepper_TrailVelocityY:
 /* Reposition the body above the arena once the launch leaves the screen. */
 BlackBeatStepper_ReenterDefeatedBodyFromAbove:
     cmpi.w  #0x20, recScreenY(a5)
-    bpl.w  BlackBeatStepper_ReenterDefeatedBodyFromAbove_ReentryNotTriggered
+    bpl.s  BlackBeatStepper_ReenterDefeatedBodyFromAbove_ReentryNotTriggered
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.b  #0xbc, recRenderPriorityBucket(a5)
     move.l  #0x8000, recMotionX(a5)
@@ -944,18 +944,18 @@ BlackBeatStepper_ReenterDefeatedBodyFromAbove_ReentryNotTriggered:
  */
 BlackBeatStepper_BounceAndAdvanceDefeatSequence:
     cmpi.w  #0x1a0, recScreenX(a5)
-    bmi.w  BlackBeatStepper_BounceAndAdvanceDefeatSequence_AfterHorizontalClamp
+    bmi.s  BlackBeatStepper_BounceAndAdvanceDefeatSequence_AfterHorizontalClamp
     move.w  #0x1a0, recScreenX(a5)
 BlackBeatStepper_BounceAndAdvanceDefeatSequence_AfterHorizontalClamp:
     addi.l  #0x4000, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.w  BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics
+    bne.s  BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics
     cmpi.w  #0x13c, recScreenY(a5)
-    bmi.w  BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics
+    bmi.s  BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.l  #-0x20000, recMotionY(a5)
     cmpi.w  #BlackBeatStepperPhase_BounceAndAdvanceDefeatSequence_State150, blackBeatStepperState(a5)
-    bne.w  BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics
+    bne.s  BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics
     move.w  #BannerMode_StageClearBegin, BannerMode.w
 BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics:
     rts
@@ -965,19 +965,19 @@ BlackBeatStepper_BounceAndAdvanceDefeatSequence_ContinuePhysics:
  */
 BlackBeatStepper_LandAndAdvanceDefeatSequence:
     cmpi.w  #0x1a0, recScreenX(a5)
-    bmi.w  BlackBeatStepper_LandAndAdvanceDefeatSequence_AfterHorizontalClamp
+    bmi.s  BlackBeatStepper_LandAndAdvanceDefeatSequence_AfterHorizontalClamp
     move.w  #0x1a0, recScreenX(a5)
 BlackBeatStepper_LandAndAdvanceDefeatSequence_AfterHorizontalClamp:
     addi.l  #0x4000, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.w  BlackBeatStepper_LandAndAdvanceDefeatSequence_ContinuePhysics
+    bne.s  BlackBeatStepper_LandAndAdvanceDefeatSequence_ContinuePhysics
     cmpi.w  #0x13c, recScreenY(a5)
-    bmi.w  BlackBeatStepper_LandAndAdvanceDefeatSequence_ContinuePhysics
+    bmi.s  BlackBeatStepper_LandAndAdvanceDefeatSequence_ContinuePhysics
     move.w  #0x80, blackBeatStepperPhaseTimer(a5)
     move.l  #0x0, recMotionY(a5)
     move.l  #0x0, recMotionX(a5)
     cmpi.w  #BlackBeatStepperPhase_LandAndAdvanceDefeatSequence_State188, blackBeatStepperState(a5)
-    bne.w  BlackBeatStepper_LandAndAdvanceDefeatSequence_AdvanceIntermediateBounce
+    bne.s  BlackBeatStepper_LandAndAdvanceDefeatSequence_AdvanceIntermediateBounce
     move.w  #BlackBeatStepperPhase_WaitForContactThenRelaunch_State180, blackBeatStepperState(a5)
     move.l  #BlackBeatStepper_DefeatedBodyIntermediateBounceAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
@@ -993,12 +993,12 @@ BlackBeatStepper_LandAndAdvanceDefeatSequence_ContinuePhysics:
  */
 BlackBeatStepper_WaitBeforeDetachedPartSequence:
     cmpi.w  #0x28, blackBeatStepperPhaseTimer(a5)
-    bne.w  BlackBeatStepper_WaitBeforeDetachedPartSequence_TickTimer
+    bne.s  BlackBeatStepper_WaitBeforeDetachedPartSequence_TickTimer
     move.l  #BlackBeatStepper_DetachedPartPreparationAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
 BlackBeatStepper_WaitBeforeDetachedPartSequence_TickTimer:
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_WaitBeforeDetachedPartSequence_DetachTimerPending
+    bpl.s  BlackBeatStepper_WaitBeforeDetachedPartSequence_DetachTimerPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.l  #BlackBeatStepper_DetachedPartLaunchAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
@@ -1022,7 +1022,7 @@ BlackBeatStepper_WaitBeforeDetachedPartSequence_DetachTimerPending:
 BlackBeatStepper_EmitSmokeBeforeDetachedPartLaunch:
     bsr.w  ImpactTrailRecord_SpawnEveryEightFramesNearTrackedPosition
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_EmitSmokeBeforeDetachedPartLaunch_DelayPending
+    bpl.s  BlackBeatStepper_EmitSmokeBeforeDetachedPartLaunch_DelayPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x20, blackBeatStepperPhaseTimer(a5)
 BlackBeatStepper_EmitSmokeBeforeDetachedPartLaunch_DelayPending:
@@ -1031,7 +1031,7 @@ BlackBeatStepper_EmitSmokeBeforeDetachedPartLaunch_DelayPending:
 BlackBeatStepper_EmitSmokeUntilDetachedPartLaunch:
     bsr.w  ImpactTrailRecord_SpawnEveryEightFramesNearTrackedPosition
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_EmitSmokeUntilDetachedPartLaunch_DelayPending
+    bpl.s  BlackBeatStepper_EmitSmokeUntilDetachedPartLaunch_DelayPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
 BlackBeatStepper_EmitSmokeUntilDetachedPartLaunch_DelayPending:
     rts
@@ -1040,7 +1040,7 @@ BlackBeatStepper_LaunchDetachedPart:
     bsr.w  ImpactTrailRecord_SpawnEveryEightFramesNearTrackedPosition
     addq.w  #0x1, blackBeatStepperPhaseTimer(a5)
     cmpi.w  #0x4, blackBeatStepperPhaseTimer(a5)
-    bne.w  BlackBeatStepper_LaunchDetachedPart_LaunchDelayPending
+    bne.s  BlackBeatStepper_LaunchDetachedPart_LaunchDelayPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.l  #BlackBeatStepper_DetachedPartImpactAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
@@ -1059,7 +1059,7 @@ BlackBeatStepper_WaitForDetachedPartLanding:
     movea.w  #BlackBeatStepperImpactRecord, a1
     addi.l  #0x2000, recMotionY(a0)
     cmpi.w  #0x148, recScreenY(a0)
-    bmi.w  BlackBeatStepper_WaitForDetachedPartLanding_LandingPending
+    bmi.s  BlackBeatStepper_WaitForDetachedPartLanding_LandingPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.l  #BlackBeatStepper_DetachedPartLandingAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
@@ -1079,7 +1079,7 @@ BlackBeatStepper_WaitForDetachedPartLanding_LandingPending:
  */
 BlackBeatStepper_WaitForContactThenRelaunch:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  BlackBeatStepper_WaitForContactThenRelaunch_ContactPending
+    beq.s  BlackBeatStepper_WaitForContactThenRelaunch_ContactPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.l  #SharedBlackBeatCommandLanding_LaunchAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
@@ -1093,12 +1093,12 @@ BlackBeatStepper_WaitForContactThenRelaunch_ContactPending:
  */
 BlackBeatStepper_WaitForContactOrArmDebrisDrop:
     cmpi.w  #0x28, blackBeatStepperPhaseTimer(a5)
-    bne.w  BlackBeatStepper_WaitForContactOrArmDebrisDrop_AfterPoseTimerCheck
+    bne.s  BlackBeatStepper_WaitForContactOrArmDebrisDrop_AfterPoseTimerCheck
     move.l  #BlackBeatStepper_DetachedPartPreparationAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
 BlackBeatStepper_WaitForContactOrArmDebrisDrop_AfterPoseTimerCheck:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContinueTimer
+    beq.s  BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContinueTimer
 BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactDetected:
     move.w  #BlackBeatStepperPhase_BounceAndAdvanceDefeatSequence_State170, blackBeatStepperState(a5)
     move.l  #SharedBlackBeatCommandLanding_LaunchAnimation, blackBeatStepperPackedAnimation(a5)
@@ -1110,7 +1110,7 @@ BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactDetected:
     rts
 BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContinueTimer:
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactAndTimerPending
+    bpl.s  BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactAndTimerPending
     move.l  #BlackBeatStepper_DetachedPartLaunchAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
@@ -1130,9 +1130,9 @@ BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactAndTimerPending:
 BlackBeatStepper_WaitForContactOrReleaseStageClearDebris:
     bsr.w  ImpactTrailRecord_SpawnEveryEightFramesNearTrackedPosition
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    bne.w  BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactDetected
+    bne.s  BlackBeatStepper_WaitForContactOrArmDebrisDrop_ContactDetected
     subq.w  #0x1, blackBeatStepperPhaseTimer(a5)
-    bpl.w  BlackBeatStepper_WaitForContactOrReleaseStageClearDebris_DelayPending
+    bpl.s  BlackBeatStepper_WaitForContactOrReleaseStageClearDebris_DelayPending
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.l  #BlackBeatStepper_DetachedPartImpactAnimation, blackBeatStepperPackedAnimation(a5)
     move.w  #0x0, blackBeatStepperAnimationCursor(a5)
@@ -1157,7 +1157,7 @@ BlackBeatStepper_WriteStablePaletteAccents:
     move.w  #0x66, BlackBeatStepperPhaseScratch2.w
     move.w  #0x620, BlackBeatStepperPhaseScratch3.w
     movea.l  #BlackBeatStepper_WritePaletteWordPair, a2
-    bra.w  BlackBeatStepper_WritePaletteAccentWords
+    bra.s  BlackBeatStepper_WritePaletteAccentWords
 /*
  * Publish four current/target palette accents, flashing them to
  * $0222 when scene-frame bit 1 is set.
@@ -1188,10 +1188,10 @@ BlackBeatStepper_WritePaletteAccentWords:
     jmp  (a2)
 BlackBeatStepper_FormationPhaseA_PrepareAnchorAAngleSweep:
     cmpi.w  #0x88, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseA_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseA_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseA_PrepareAnchorAAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseA_PrepareAnchorAAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseA_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
     subq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
@@ -1206,10 +1206,10 @@ BlackBeatStepper_FormationPhaseA_WaitForScriptAdvance:
     bra.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
 BlackBeatStepper_FormationPhaseA_PrepareAnchorBAngleSweep:
     cmpi.w  #0x8a, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseA_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseA_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseA_PrepareAnchorBAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseA_PrepareAnchorBAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseA_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
     subq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
@@ -1224,7 +1224,7 @@ BlackBeatStepper_FormationPhaseA_SelectDirectScriptMovement:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseA_CollapseFormationARadius:
     cmpi.w  #0x8, BlackBeatStepperFormationARadius.w
-    bne.w  BlackBeatStepper_FormationPhaseA_CollapseFormationARadius_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseA_CollapseFormationARadius_ApplyQuadrantDirectionChange
     move.w  #0x0, BlackBeatStepperQuadrant0Direction.w
     move.w  #0x1, BlackBeatStepperQuadrant2Direction.w
 BlackBeatStepper_FormationPhaseA_CollapseFormationARadius_ApplyQuadrantDirectionChange:
@@ -1278,7 +1278,7 @@ BlackBeatStepper_FormationPhaseA_InterpolateFormationAAnchorAndAngles:
 BlackBeatStepper_FormationPhaseA_AdvanceAfterCountdownAndUpdateQuadrants:
     bsr.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
     cmpi.w  #BlackBeatStepperFormationAAnchorRecord, blackBeatStepperActiveAnchorRecord(a5)
-    bne.w  BlackBeatStepper_FormationPhaseA_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseA_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
     move.w  #0x0, BlackBeatStepperQuadrant2Direction.w
     move.w  #0x1, BlackBeatStepperQuadrant3Direction.w
 BlackBeatStepper_FormationPhaseA_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange:
@@ -1299,10 +1299,10 @@ BlackBeatStepper_FormationPhaseA_SelectDirectScriptAfterRetraction:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseB_PrepareAnchorAAngleSweep:
     cmpi.w  #0xee, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseB_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseB_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseB_PrepareAnchorAAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseB_PrepareAnchorAAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseB_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
     subq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
@@ -1317,10 +1317,10 @@ BlackBeatStepper_FormationPhaseB_WaitForScriptAdvance:
     bra.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
 BlackBeatStepper_FormationPhaseB_PrepareAnchorBAngleSweep:
     cmpi.w  #0xf0, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseB_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseB_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseB_PrepareAnchorBAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseB_PrepareAnchorBAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseB_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
     subq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
@@ -1335,7 +1335,7 @@ BlackBeatStepper_FormationPhaseB_SelectDirectScriptMovement:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseB_CollapseFormationARadius:
     cmpi.w  #0x8, BlackBeatStepperFormationARadius.w
-    bne.w  BlackBeatStepper_FormationPhaseB_CollapseFormationARadius_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseB_CollapseFormationARadius_ApplyQuadrantDirectionChange
     move.w  #0x1, BlackBeatStepperQuadrant0Direction.w
     move.w  #0x0, BlackBeatStepperQuadrant1Direction.w
 BlackBeatStepper_FormationPhaseB_CollapseFormationARadius_ApplyQuadrantDirectionChange:
@@ -1387,7 +1387,7 @@ BlackBeatStepper_FormationPhaseB_InterpolateFormationAAnchorAndAngles:
 BlackBeatStepper_FormationPhaseB_AdvanceAfterCountdownAndUpdateQuadrants:
     bsr.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
     cmpi.w  #BlackBeatStepperFormationAAnchorRecord, blackBeatStepperActiveAnchorRecord(a5)
-    bne.w  BlackBeatStepper_FormationPhaseB_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseB_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
     move.w  #0x0, BlackBeatStepperQuadrant0Direction.w
     move.w  #0x1, BlackBeatStepperQuadrant2Direction.w
 BlackBeatStepper_FormationPhaseB_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange:
@@ -1408,10 +1408,10 @@ BlackBeatStepper_FormationPhaseB_SelectDirectScriptAfterRetraction:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseC_PrepareAnchorAAngleSweep:
     cmpi.w  #0x188, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseC_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseC_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     addq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseC_PrepareAnchorAAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseC_PrepareAnchorAAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseC_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     subq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
@@ -1426,10 +1426,10 @@ BlackBeatStepper_FormationPhaseC_WaitForScriptAdvance:
     bra.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
 BlackBeatStepper_FormationPhaseC_PrepareAnchorBAngleSweep:
     cmpi.w  #0x18a, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseC_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseC_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     addq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseC_PrepareAnchorBAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseC_PrepareAnchorBAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseC_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     subq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
@@ -1444,7 +1444,7 @@ BlackBeatStepper_FormationPhaseC_SelectDirectScriptMovement:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseC_CollapseFormationARadius:
     cmpi.w  #0x8, BlackBeatStepperFormationARadius.w
-    bne.w  BlackBeatStepper_FormationPhaseC_CollapseFormationARadius_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseC_CollapseFormationARadius_ApplyQuadrantDirectionChange
     move.w  #0x1, BlackBeatStepperQuadrant1Direction.w
     move.w  #0x0, BlackBeatStepperQuadrant3Direction.w
 BlackBeatStepper_FormationPhaseC_CollapseFormationARadius_ApplyQuadrantDirectionChange:
@@ -1498,7 +1498,7 @@ BlackBeatStepper_FormationPhaseC_InterpolateFormationAAnchorAndAngles:
 BlackBeatStepper_FormationPhaseC_AdvanceAfterCountdownAndUpdateQuadrants:
     bsr.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
     cmpi.w  #BlackBeatStepperFormationAAnchorRecord, blackBeatStepperActiveAnchorRecord(a5)
-    bne.w  BlackBeatStepper_FormationPhaseC_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseC_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
     move.w  #0x1, BlackBeatStepperQuadrant0Direction.w
     move.w  #0x0, BlackBeatStepperQuadrant1Direction.w
 BlackBeatStepper_FormationPhaseC_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange:
@@ -1519,10 +1519,10 @@ BlackBeatStepper_FormationPhaseC_SelectDirectScriptAfterRetraction:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseD_PrepareAnchorAAngleSweep:
     cmpi.w  #0x1ee, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseD_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseD_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseD_PrepareAnchorAAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseD_PrepareAnchorAAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseD_PrepareAnchorAAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x4, BlackBeatStepperFormationAAngularStep.w
     subq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
@@ -1537,10 +1537,10 @@ BlackBeatStepper_FormationPhaseD_WaitForScriptAdvance:
     bra.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
 BlackBeatStepper_FormationPhaseD_PrepareAnchorBAngleSweep:
     cmpi.w  #0x1f0, blackBeatStepperFormationAAngle(a5)
-    bpl.w  BlackBeatStepper_FormationPhaseD_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
+    bpl.s  BlackBeatStepper_FormationPhaseD_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold
     subq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
-    bra.w  BlackBeatStepper_FormationPhaseD_PrepareAnchorBAngleSweep_ApplyTargetAngles
+    bra.s  BlackBeatStepper_FormationPhaseD_PrepareAnchorBAngleSweep_ApplyTargetAngles
 BlackBeatStepper_FormationPhaseD_PrepareAnchorBAngleSweep_AngleAtOrAboveThreshold:
     addq.w  #0x4, BlackBeatStepperFormationBAngularStep.w
     subq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
@@ -1555,7 +1555,7 @@ BlackBeatStepper_FormationPhaseD_SelectDirectScriptMovement:
     bra.w  BlackBeatStepper_AdvancePhaseFromAttackScript
 BlackBeatStepper_FormationPhaseD_CollapseFormationARadius:
     cmpi.w  #0x8, BlackBeatStepperFormationARadius.w
-    bne.w  BlackBeatStepper_FormationPhaseD_CollapseFormationARadius_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseD_CollapseFormationARadius_ApplyQuadrantDirectionChange
     move.w  #0x0, BlackBeatStepperQuadrant2Direction.w
     move.w  #0x1, BlackBeatStepperQuadrant3Direction.w
 BlackBeatStepper_FormationPhaseD_CollapseFormationARadius_ApplyQuadrantDirectionChange:
@@ -1607,7 +1607,7 @@ BlackBeatStepper_FormationPhaseD_InterpolateFormationAAnchorAndAngles:
 BlackBeatStepper_FormationPhaseD_AdvanceAfterCountdownAndUpdateQuadrants:
     bsr.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown
     cmpi.w  #BlackBeatStepperFormationAAnchorRecord, blackBeatStepperActiveAnchorRecord(a5)
-    bne.w  BlackBeatStepper_FormationPhaseD_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
+    bne.s  BlackBeatStepper_FormationPhaseD_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange
     move.w  #0x1, BlackBeatStepperQuadrant1Direction.w
     move.w  #0x0, BlackBeatStepperQuadrant3Direction.w
 BlackBeatStepper_FormationPhaseD_AdvanceAfterCountdownAndUpdateQuadrants_ApplyQuadrantDirectionChange:
@@ -1634,7 +1634,7 @@ BlackBeatStepper_AdvanceFormationAAnchorAngle:
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationBAngle(a5)
     move.w  blackBeatStepperFormationAAngle(a5), d0
     cmp.w  BlackBeatStepperPhaseScratch0.w, d0
-    bne.w  BlackBeatStepper_AdvanceFormationAAnchorAngle_UpdateTileFrame
+    bne.s  BlackBeatStepper_AdvanceFormationAAnchorAngle_UpdateTileFrame
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x0, BlackBeatStepperAttackTimer.w
     move.w  (a0)+, BbsFormA_AnchorTileAttr.w
@@ -1657,7 +1657,7 @@ BlackBeatStepper_AdvanceFormationAAnchorAngle_UpdateTileFrame:
  */
 BlackBeatStepper_AdvanceFormationPhaseAfterCountdown:
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown_RunFrameTail
+    bpl.s  BlackBeatStepper_AdvanceFormationPhaseAfterCountdown_RunFrameTail
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     movea.w  #BlackBeatStepperFormationAAnchorRecord, a0
     bsr.w  BlackBeatStepper_LoadNextAttackScriptPosition
@@ -1671,7 +1671,7 @@ BlackBeatStepper_AdvanceFormationBAnchorAngle:
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationBAngle(a5)
     move.w  blackBeatStepperFormationAAngle(a5), d0
     cmp.w  BlackBeatStepperPhaseScratch0.w, d0
-    bne.w  BlackBeatStepper_AdvanceFormationBAnchorAngle_UpdateTileFrame
+    bne.s  BlackBeatStepper_AdvanceFormationBAnchorAngle_UpdateTileFrame
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x20, BlackBeatStepperAttackTimer.w
     move.w  (a0)+, BbsFormB_AnchorTileAttr.w
@@ -1691,14 +1691,14 @@ BlackBeatStepper_AdvanceFormationBAnchorAngle_UpdateTileFrame:
     bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
 BlackBeatStepper_AdvancePhaseFromAttackScript:
     subq.w  #0x1, BlackBeatStepperAttackTimer.w
-    bpl.w  BlackBeatStepper_AdvancePhaseFromAttackScript_Tail
+    bpl.s  BlackBeatStepper_AdvancePhaseFromAttackScript_Tail
     bsr.w  BlackBeatStepper_SelectAttackPhaseFromScript
 BlackBeatStepper_AdvancePhaseFromAttackScript_Tail:
     bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
 BlackBeatStepper_CollapseFormationARadius:
     move.w  #BlackBeatStepperFormationBAnchorRecord, blackBeatStepperActiveAnchorRecord(a5)
     subq.w  #0x1, BlackBeatStepperFormationARadius.w
-    bpl.w  BlackBeatStepper_CollapseFormationARadius_Tail
+    bpl.s  BlackBeatStepper_CollapseFormationARadius_Tail
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  BlackBeatStepperPhaseScratch0.w, (a0)
     move.w  BlackBeatStepperPhaseScratch1.w, blackBeatStepperFormationAAngle(a5)
@@ -1713,14 +1713,14 @@ BlackBeatStepper_CollapseFormationARadius_Tail:
 BlackBeatStepper_ConvergeFormationAAngularStep:
     move.w  BlackBeatStepperFormationARadius.w, d0
     cmp.w  BlackBeatStepperPhaseScratch0.w, d0
-    bpl.w  BlackBeatStepper_ConvergeFormationAAngularStep_CheckCompletion
+    bpl.s  BlackBeatStepper_ConvergeFormationAAngularStep_CheckCompletion
     addq.w  #0x1, BlackBeatStepperFormationARadius.w
 BlackBeatStepper_ConvergeFormationAAngularStep_CheckCompletion:
     subq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
     move.w  BlackBeatStepperFormationAAngularStep.w, d0
     cmp.w  BlackBeatStepperPhaseScratch1.w, d0
-    bne.w  BlackBeatStepper_ConvergeFormationAAngularStep_Tail
+    bne.s  BlackBeatStepper_ConvergeFormationAAngularStep_Tail
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x0, BlackBeatStepperAttackTimer.w
     bsr.w  BlackBeatStepper_TriggerShakeAndSoundA6
@@ -1731,24 +1731,24 @@ BlackBeatStepper_ConvergeFormationAAngularStep_Tail:
 BlackBeatStepper_InterpolateFormationBAnchorAndAngles:
     move.w  BlackBeatStepperFormationARadius.w, d0
     cmp.w  BlackBeatStepperPhaseScratch0.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationBAnchor_RadiusAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationBAnchor_RadiusAtTarget
     add.w  d1, BlackBeatStepperFormationARadius.w
 BlackBeatStepper_InterpolateFormationBAnchor_RadiusAtTarget:
     move.w  BlackBeatStepperFormationAAngularStep.w, d0
     cmp.w  BlackBeatStepperPhaseScratch1.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngularStepAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngularStepAtTarget
     add.w  d2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
 BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngularStepAtTarget:
     move.w  BlackBeatStepperFormationBAngularStep.w, d0
     cmp.w  BlackBeatStepperPhaseScratch2.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationBAnchor_FormationBAngularStepAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationBAnchor_FormationBAngularStepAtTarget
     add.w  d3, BlackBeatStepperFormationBAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationBAngularStep.w
 BlackBeatStepper_InterpolateFormationBAnchor_FormationBAngularStepAtTarget:
     move.w  blackBeatStepperFormationAAngle(a5), d0
     cmp.w  BlackBeatStepperPhaseScratch3.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngleAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngleAtTarget
     add.w  d4, blackBeatStepperFormationAAngle(a5)
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationAAngle(a5)
 BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngleAtTarget:
@@ -1756,7 +1756,7 @@ BlackBeatStepper_InterpolateFormationBAnchor_FormationAAngleAtTarget:
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationBAngle(a5)
     move.w  blackBeatStepperFormationBAngle(a5), d0
     cmp.w  BlackBeatStepperPoseCompletionAngle.w, d0
-    bne.w  BlackBeatStepper_InterpolateFormationBAnchor_UpdateTileFrame
+    bne.s  BlackBeatStepper_InterpolateFormationBAnchor_UpdateTileFrame
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  (a0)+, BbsFormB_AnchorTileAttr.w
     move.w  (a0)+, BlackBeatStepperFormationBAnchorSizeAndLink.w
@@ -1777,24 +1777,24 @@ BlackBeatStepper_InterpolateFormationBAnchor_UpdateTileFrame:
 BlackBeatStepper_InterpolateFormationAAnchorAndAngles:
     move.w  BlackBeatStepperFormationBRadius.w, d0
     cmp.w  BlackBeatStepperPhaseScratch0.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationAAnchor_RadiusAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationAAnchor_RadiusAtTarget
     add.w  d1, BlackBeatStepperFormationBRadius.w
 BlackBeatStepper_InterpolateFormationAAnchor_RadiusAtTarget:
     move.w  BlackBeatStepperFormationAAngularStep.w, d0
     cmp.w  BlackBeatStepperPhaseScratch1.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationAAnchor_FormationAAngularStepAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationAAnchor_FormationAAngularStepAtTarget
     add.w  d2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
 BlackBeatStepper_InterpolateFormationAAnchor_FormationAAngularStepAtTarget:
     move.w  BlackBeatStepperFormationBAngularStep.w, d0
     cmp.w  BlackBeatStepperPhaseScratch2.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngularStepAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngularStepAtTarget
     add.w  d3, BlackBeatStepperFormationBAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationBAngularStep.w
 BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngularStepAtTarget:
     move.w  blackBeatStepperFormationBAngle(a5), d0
     cmp.w  BlackBeatStepperPhaseScratch3.w, d0
-    beq.w  BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngleAtTarget
+    beq.s  BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngleAtTarget
     add.w  d4, blackBeatStepperFormationBAngle(a5)
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationBAngle(a5)
 BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngleAtTarget:
@@ -1802,7 +1802,7 @@ BlackBeatStepper_InterpolateFormationAAnchor_FormationBAngleAtTarget:
     andi.w  #TrigWave_OffsetMask, blackBeatStepperFormationAAngle(a5)
     move.w  blackBeatStepperFormationAAngle(a5), d0
     cmp.w  BlackBeatStepperPoseCompletionAngle.w, d0
-    bne.w  BlackBeatStepper_InterpolateFormationAAnchor_UpdateTileFrame
+    bne.s  BlackBeatStepper_InterpolateFormationAAnchor_UpdateTileFrame
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  (a0)+, BbsFormA_AnchorTileAttr.w
     move.w  (a0)+, BlackBeatStepperFormationAAnchorSizeAndLink.w
@@ -1823,7 +1823,7 @@ BlackBeatStepper_InterpolateFormationAAnchor_UpdateTileFrame:
 BlackBeatStepper_CollapseFormationBRadius:
     move.w  #BlackBeatStepperFormationAAnchorRecord, blackBeatStepperActiveAnchorRecord(a5)
     subq.w  #0x1, BlackBeatStepperFormationBRadius.w
-    bpl.w  BlackBeatStepper_CollapseFormationBRadius_Tail
+    bpl.s  BlackBeatStepper_CollapseFormationBRadius_Tail
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  BlackBeatStepperPhaseScratch0.w, (a0)
     move.w  BlackBeatStepperPhaseScratch1.w, blackBeatStepperFormationBAngle(a5)
@@ -1837,12 +1837,12 @@ BlackBeatStepper_CollapseFormationBRadius_Tail:
     bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
 BlackBeatStepper_RebuildFormationBRadiusAndSweep:
     cmpi.w  #0x8, BlackBeatStepperFormationBRadius.w
-    bpl.w  BlackBeatStepper_RebuildFormationBRadiusAndSweep_RadiusBelowLimit
+    bpl.s  BlackBeatStepper_RebuildFormationBRadiusAndSweep_RadiusBelowLimit
     addq.w  #0x1, BlackBeatStepperFormationBRadius.w
 BlackBeatStepper_RebuildFormationBRadiusAndSweep_RadiusBelowLimit:
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     cmpi.w  #0x10, BlackBeatStepperFormationBAngularStep.w
-    bne.w  BlackBeatStepper_RebuildFormationBRadiusAndSweep_Tail
+    bne.s  BlackBeatStepper_RebuildFormationBRadiusAndSweep_Tail
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x20, BlackBeatStepperAttackTimer.w
     move.w  #0x8, BlackBeatStepperFormationBRadius.w
@@ -1853,13 +1853,13 @@ BlackBeatStepper_RebuildFormationBRadiusAndSweep_Tail:
     bra.w  BlackBeatStepper_RunFormationAndPresentationUpdate
 BlackBeatStepper_RebuildFormationARadiusAndSweep:
     cmpi.w  #0xc, BlackBeatStepperFormationARadius.w
-    beq.w  BlackBeatStepper_RebuildFormationARadiusAndSweep_AngularStepAtTarget
+    beq.s  BlackBeatStepper_RebuildFormationARadiusAndSweep_AngularStepAtTarget
     addq.w  #0x1, BlackBeatStepperFormationARadius.w
 BlackBeatStepper_RebuildFormationARadiusAndSweep_AngularStepAtTarget:
     subq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
     cmpi.w  #0x1e8, BlackBeatStepperFormationAAngularStep.w
-    bne.w  BlackBeatStepper_RebuildFormationARadiusAndSweep_Tail
+    bne.s  BlackBeatStepper_RebuildFormationARadiusAndSweep_Tail
     addq.w  #BlackBeatStepperPhase_Stride, blackBeatStepperState(a5)
     move.w  #0x0, BlackBeatStepperAttackTimer.w
     bsr.w  BlackBeatStepper_TriggerShakeAndSoundA6
@@ -1873,15 +1873,15 @@ BlackBeatStepper_RebuildFormationARadiusAndSweep_Tail:
  */
 BlackBeatStepper_InitializeFormationRecords:
     movea.w  #BlackBeatStepperFormationARecordBase, a0
-    bsr.w  BlackBeatStepper_InitializeEightFormationRecords
+    bsr.s  BlackBeatStepper_InitializeEightFormationRecords
     movea.w  #BlackBeatStepperFormationBRecordBase, a0
-    bsr.w  BlackBeatStepper_InitializeEightFormationRecords
+    bsr.s  BlackBeatStepper_InitializeEightFormationRecords
     movea.w  #BlackBeatStepperFormationACenterRecord, a0
-    bsr.w  BlackBeatStepper_InitializeCenterRecord
+    bsr.s  BlackBeatStepper_InitializeCenterRecord
     movea.w  #BlackBeatStepperFormationAAnchorRecord, a0
-    bsr.w  BlackBeatStepper_ConfigureAnchorRecord
+    bsr.s  BlackBeatStepper_ConfigureAnchorRecord
     movea.w  #BlackBeatStepperFormationBAnchorRecord, a0
-    bra.w  BlackBeatStepper_ConfigureAnchorRecord
+    bra.s  BlackBeatStepper_ConfigureAnchorRecord
 BlackBeatStepper_InitializeEightFormationRecords:
     moveq  #0, d0
     move.w  #0x40, d1
@@ -1931,7 +1931,7 @@ BlackBeatStepper_InitializeTransitionMarkerRecord:
     move.l  #-0x20000, recMotionY(a0)
     move.w  #0x0, recAngle(a0)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  BlackBeatStepper_InitializeTransitionMarkerRecord_SetPositiveMotion
+    bmi.s  BlackBeatStepper_InitializeTransitionMarkerRecord_SetPositiveMotion
     move.l  #-0x28000, recMotionX(a0)
     rts
 BlackBeatStepper_InitializeTransitionMarkerRecord_SetPositiveMotion:
@@ -1960,13 +1960,13 @@ BlackBeatStepper_UpdateFormationPositions:
     move.w  blackBeatStepperFormationAAngle(a5), d0
     move.w  BlackBeatStepperFormationARadius.w, d1
     move.w  BlackBeatStepperFormationAAngularStep.w, d2
-    bsr.w  BlackBeatStepper_PositionSevenFormationRecords
+    bsr.s  BlackBeatStepper_PositionSevenFormationRecords
     movea.w  #BlackBeatStepperFormationBRecordBase, a0
     movea.w  #BlackBeatStepperFormationBRecordBase+ObjectRecordSize, a1
     move.w  blackBeatStepperFormationBAngle(a5), d0
     move.w  BlackBeatStepperFormationBRadius.w, d1
     move.w  BlackBeatStepperFormationBAngularStep.w, d2
-    bsr.w  BlackBeatStepper_PositionSevenFormationRecords
+    bsr.s  BlackBeatStepper_PositionSevenFormationRecords
     rts
 BlackBeatStepper_PositionSevenFormationRecords:
     move.w  d2, d3
@@ -1998,7 +1998,7 @@ BlackBeatStepper_LoadPreviousAttackScriptPosition:
     move.w  blackBeatStepperScriptOffset(a5), d0
     subq.w  #0x4, d0
     andi.w  #0x3c, d0
-    bra.w  BlackBeatStepper_DecodeAttackScriptPosition
+    bra.s  BlackBeatStepper_DecodeAttackScriptPosition
 /*
  * Advance to and load the next packed attack-script position into A0.
  */
@@ -2030,7 +2030,7 @@ BlackBeatStepper_TriggerShakeAndSoundA6:
  */
 BlackBeatStepper_SelectAttackPhaseFromScript:
     subq.w  #0x2, BlackBeatStepperTransitionResult.w
-    bpl.w  BlackBeatStepper_SelectDirectPhaseFromAttackScript
+    bpl.s  BlackBeatStepper_SelectDirectPhaseFromAttackScript
     bset  #BlackBeatStepperControl_AttackActiveBit, BlackBeatStepperControlFlags.w
     move.w  #BbsSweep_Reset, BlackBeatStepperAttackSweepPhase.w
     movea.l  #BlackBeatStepper_AttackScript, a1
@@ -2096,96 +2096,96 @@ BlackBeatStepper_UpdatePlaneBCameraFromController:
  */
 BlackBeatStepper_ConvergePose56_E8_9206_28:
     cmpi.w  #0xe8, blackBeatStepperFormationBAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose56_E8_9206_28_BFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_E8_9206_28_BFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationBAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationBAngle(a5)
 BlackBeatStepper_ConvergePose56_E8_9206_28_BFormationAngleReached:
     cmpi.w  #0x28, BlackBeatStepperFormationBAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose56_E8_9206_28_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_E8_9206_28_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationBAngularStep.w
 BlackBeatStepper_ConvergePose56_E8_9206_28_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose54_E0_9204_1F0:
     cmpi.w  #0xe0, blackBeatStepperFormationAAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose54_E0_9204_1F0_AFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_E0_9204_1F0_AFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationAAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationAAngle(a5)
 BlackBeatStepper_ConvergePose54_E0_9204_1F0_AFormationAngleReached:
     cmpi.w  #0x1f0, BlackBeatStepperFormationAAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose54_E0_9204_1F0_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_E0_9204_1F0_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
 BlackBeatStepper_ConvergePose54_E0_9204_1F0_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose56_178_9206_20:
     cmpi.w  #0x178, blackBeatStepperFormationBAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose56_178_9206_20_BFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_178_9206_20_BFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationBAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationBAngle(a5)
 BlackBeatStepper_ConvergePose56_178_9206_20_BFormationAngleReached:
     cmpi.w  #0x20, BlackBeatStepperFormationBAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose56_178_9206_20_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_178_9206_20_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationBAngularStep.w
 BlackBeatStepper_ConvergePose56_178_9206_20_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose54_16C_9204_1F0:
     cmpi.w  #0x16c, blackBeatStepperFormationAAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose54_16C_9204_1F0_AFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_16C_9204_1F0_AFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationAAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationAAngle(a5)
 BlackBeatStepper_ConvergePose54_16C_9204_1F0_AFormationAngleReached:
     cmpi.w  #0x1f0, BlackBeatStepperFormationAAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose54_16C_9204_1F0_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_16C_9204_1F0_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
 BlackBeatStepper_ConvergePose54_16C_9204_1F0_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose56_1E8_9206_28:
     cmpi.w  #0x1e8, blackBeatStepperFormationBAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose56_1E8_9206_28_BFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_1E8_9206_28_BFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationBAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationBAngle(a5)
 BlackBeatStepper_ConvergePose56_1E8_9206_28_BFormationAngleReached:
     cmpi.w  #0x28, BlackBeatStepperFormationBAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose56_1E8_9206_28_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_1E8_9206_28_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationBAngularStep.w
 BlackBeatStepper_ConvergePose56_1E8_9206_28_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose54_1E0_9204_1F0:
     cmpi.w  #0x1e0, blackBeatStepperFormationAAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose54_1E0_9204_1F0_AFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_1E0_9204_1F0_AFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationAAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationAAngle(a5)
 BlackBeatStepper_ConvergePose54_1E0_9204_1F0_AFormationAngleReached:
     cmpi.w  #0x1f0, BlackBeatStepperFormationAAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose54_1E0_9204_1F0_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_1E0_9204_1F0_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
 BlackBeatStepper_ConvergePose54_1E0_9204_1F0_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose56_78_9206_20:
     cmpi.w  #0x78, blackBeatStepperFormationBAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose56_78_9206_20_BFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_78_9206_20_BFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationBAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationBAngle(a5)
 BlackBeatStepper_ConvergePose56_78_9206_20_BFormationAngleReached:
     cmpi.w  #0x20, BlackBeatStepperFormationBAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose56_78_9206_20_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose56_78_9206_20_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationBAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationBAngularStep.w
 BlackBeatStepper_ConvergePose56_78_9206_20_TargetAngleReached:
     rts
 BlackBeatStepper_ConvergePose54_6C_9204_1F0:
     cmpi.w  #0x6c, blackBeatStepperFormationAAngle(a5)
-    beq.w  BlackBeatStepper_ConvergePose54_6C_9204_1F0_AFormationAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_6C_9204_1F0_AFormationAngleReached
     addq.w  #0x4, blackBeatStepperFormationAAngle(a5)
     andi.w  #0x1fc, blackBeatStepperFormationAAngle(a5)
 BlackBeatStepper_ConvergePose54_6C_9204_1F0_AFormationAngleReached:
     cmpi.w  #0x1f0, BlackBeatStepperFormationAAngularStep.w
-    beq.w  BlackBeatStepper_ConvergePose54_6C_9204_1F0_TargetAngleReached
+    beq.s  BlackBeatStepper_ConvergePose54_6C_9204_1F0_TargetAngleReached
     addq.w  #0x2, BlackBeatStepperFormationAAngularStep.w
     andi.w  #TrigWave_OffsetMask, BlackBeatStepperFormationAAngularStep.w
 BlackBeatStepper_ConvergePose54_6C_9204_1F0_TargetAngleReached:
@@ -2201,11 +2201,11 @@ BlackBeatStepper_UpdateFlashPalette:
     addq.w  #0x1, BlackBeatStepperFlashPalettePhase.w
     move.w  BlackBeatStepperFlashPalettePhase.w, d0
     andi.w  #BbsPal_StepMask, d0
-    bne.w  BlackBeatStepper_FlashPalette_Return
+    bne.s  BlackBeatStepper_FlashPalette_Return
     btst  #BbsPal_SignByteBit, BlackBeatStepperFlashPalettePhase.w
-    bne.w  BlackBeatStepper_FlashPalette_ResetPhase
+    bne.s  BlackBeatStepper_FlashPalette_ResetPhase
     cmpi.w  #BbsPal_TableEnd, BlackBeatStepperFlashPalettePhase.w
-    bmi.w  BlackBeatStepper_FlashPalette_LoadFrame
+    bmi.s  BlackBeatStepper_FlashPalette_LoadFrame
 BlackBeatStepper_FlashPalette_ResetPhase:
     move.w  #BbsPal_Reset, BlackBeatStepperFlashPalettePhase.w
 BlackBeatStepper_FlashPalette_LoadFrame:
@@ -2264,28 +2264,28 @@ BlackBeatStepper_FlashPaletteFrame4:
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame0
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame0
     cmpi.w  #0x1, d0
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame1
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame1
     cmpi.w  #0x2, d0
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame2
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame2
     movea.w  #(BlackBeatStepperQuadrant3TilePhase&0xFFFF), a0
     movea.w  #(BlackBeatStepperQuadrant3Direction&0xFFFF), a2
     move.w  #0xe410, d1
     move.w  #0x140, d2
-    bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset
+    bra.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame2:
     movea.w  #(BlackBeatStepperQuadrant2TilePhase&0xFFFF), a0
     movea.w  #(BlackBeatStepperQuadrant2Direction&0xFFFF), a2
     move.w  #0xe400, d1
     move.w  #0x100, d2
-    bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset
+    bra.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame1:
     movea.w  #(BlackBeatStepperQuadrant1TilePhase&0xFFFF), a0
     movea.w  #(BlackBeatStepperQuadrant1Direction&0xFFFF), a2
     move.w  #0xe010, d1
     move.w  #0x40, d2
-    bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset
+    bra.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame0:
     movea.w  #(BlackBeatStepperQuadrant0TilePhase&0xFFFF), a0
     movea.w  #(BlackBeatStepperQuadrant0Direction&0xFFFF), a2
@@ -2295,24 +2295,24 @@ BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_Frame0:
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ResolvePhaseOffset:
     movea.l  #BlackBeatStepper_QuadrantMapBlockSources, a1
     cmpi.w  #0x0, (a0)
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_UpdatePhaseAndDirection
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_UpdatePhaseAndDirection
     cmpi.w  #0x2, (a0)
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ApplyPhaseTwoOffset
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ApplyPhaseTwoOffset
     addi.w  #0x400, d2
-    bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_UpdatePhaseAndDirection
+    bra.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_UpdatePhaseAndDirection
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ApplyPhaseTwoOffset:
     addi.w  #0x200, d2
     bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_UpdatePhaseAndDirection
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_UpdatePhaseAndDirection:
     cmpi.w  #0x1, (a2)
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ReversePhaseStep
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ReversePhaseStep
     cmpi.w  #0x4, (a0)
-    bpl.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks
+    bpl.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks
     addq.w  #0x2, (a0)
-    bra.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks
+    bra.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_ReversePhaseStep:
     cmpi.w  #0x0, (a0)
-    beq.w  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks
+    beq.s  BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks
     subq.w  #0x2, (a0)
 BlackBeatStepper_QueueAnimatedQuadrantMapBlocks_QueueBlocks:
     move.l  (a1)+, d0
@@ -2391,7 +2391,7 @@ BlackBeatStepper_CompanionAnimationFrameMappings:
 
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairA:
     btst  #0x4, d0
-    bne.w  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairA_AlternateFrame
+    bne.s  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairA_AlternateFrame
     move.w  #0x3D8|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a1)
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairA_AlternateFrame:
@@ -2399,7 +2399,7 @@ BlackBeatStepper_CompanionAnimation_SelectBit4TilePairA_AlternateFrame:
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairB:
     btst  #0x4, d0
-    bne.w  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairB_AlternateFrame
+    bne.s  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairB_AlternateFrame
     move.w  #0x3C0|VDP_TilePriority|VDP_TilePalette2|VDP_TileHFlip, recTileAttributes(a1)
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairB_AlternateFrame:
@@ -2407,7 +2407,7 @@ BlackBeatStepper_CompanionAnimation_SelectBit4TilePairB_AlternateFrame:
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairC:
     btst  #0x4, d0
-    bne.w  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairC_AlternateFrame
+    bne.s  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairC_AlternateFrame
     move.w  #0x3B4|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a1)
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairC_AlternateFrame:
@@ -2415,7 +2415,7 @@ BlackBeatStepper_CompanionAnimation_SelectBit4TilePairC_AlternateFrame:
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairD:
     btst  #0x4, d0
-    bne.w  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairD_AlternateFrame
+    bne.s  BlackBeatStepper_CompanionAnimation_SelectBit4TilePairD_AlternateFrame
     move.w  #0x3C0|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a1)
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit4TilePairD_AlternateFrame:
@@ -2423,7 +2423,7 @@ BlackBeatStepper_CompanionAnimation_SelectBit4TilePairD_AlternateFrame:
     rts
 BlackBeatStepper_CompanionAnimation_SelectTimedTileFrame:
     move.w  BlackBeatStepperCompanionAnimationTimer.w, d0
-    bmi.w  BlackBeatStepper_CompanionAnimation_SelectTimedTileFrame_TimerExpired
+    bmi.s  BlackBeatStepper_CompanionAnimation_SelectTimedTileFrame_TimerExpired
     subq.w  #0x1, BlackBeatStepperCompanionAnimationTimer.w
     bne.w  BlackBeatStepper_CompanionAnimation_SelectTimedTileFrame_Standard
 BlackBeatStepper_CompanionAnimation_SelectTimedTileFrame_Standard:
@@ -2434,7 +2434,7 @@ BlackBeatStepper_CompanionAnimation_SelectTimedTileFrame_TimerExpired:
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit2TilePair:
     btst  #0x2, d0
-    bne.w  BlackBeatStepper_CompanionAnimation_SelectBit2TilePair_AlternateFrame
+    bne.s  BlackBeatStepper_CompanionAnimation_SelectBit2TilePair_AlternateFrame
     move.w  #0x39C|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a1)
     rts
 BlackBeatStepper_CompanionAnimation_SelectBit2TilePair_AlternateFrame:
@@ -2456,7 +2456,7 @@ BlackBeatStepper_WriteFlashingPaletteWordPair:
     movea.w  a0, a1
     adda.w  #PaletteBuffer_TargetMirrorOffset, a1
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  BlackBeatStepper_WriteFlashingPaletteWordPair_DimmedFrame
+    bne.s  BlackBeatStepper_WriteFlashingPaletteWordPair_DimmedFrame
     move.w  d0, (a0)
     move.w  d0, (a1)
     rts
@@ -2536,15 +2536,15 @@ BlackBeatStepper_VerticalAnchorFrames:
 BlackBeatStepperRedFireball_Update:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  BlackBeatStepperRedFireball_PlaySoundCadence
+    bne.s  BlackBeatStepperRedFireball_PlaySoundCadence
     move.b  #0xca, d0
     jsr  SoundCommandQueue_Enqueue.l
 BlackBeatStepperRedFireball_PlaySoundCadence:
     move.w  #0x2, ScreenShakeXCountdown.w
     move.w  #0x2, ScreenShakeYCountdown.w
     cmpi.w  #0x0, blackBeatStepperRedEntryDelay(a5)
-    beq.w  BlackBeatStepperRedFireball_AdvanceFlightPhaseWhenTimerExpires
-    bmi.w  BlackBeatStepperRedFireball_AdvanceFlightPhaseWhenTimerExpires
+    beq.s  BlackBeatStepperRedFireball_AdvanceFlightPhaseWhenTimerExpires
+    bmi.s  BlackBeatStepperRedFireball_AdvanceFlightPhaseWhenTimerExpires
     subq.w  #0x1, blackBeatStepperRedEntryDelay(a5)
     move.w  #RecControl_Hidden, recRenderState(a5)
     rts
@@ -2605,7 +2605,7 @@ BlackBeatStepperRedFireball_SpawnYByLane:
 BlackBeatStepperRedFireball_ClimbFromLowerLeft:
     subi.l  #0x1000, recMotionY(a5)
     cmpi.w  #0xc3, recScreenY(a5)
-    bpl.w  BlackBeatStepperRedFireball_ClimbFromLowerLeft_Tail
+    bpl.s  BlackBeatStepperRedFireball_ClimbFromLowerLeft_Tail
     move.w  #0xc3, recScreenY(a5)
     move.l  recMotionY(a5), recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
@@ -2614,7 +2614,7 @@ BlackBeatStepperRedFireball_ClimbFromLowerLeft_Tail:
     bra.w  SharedAlternatingWeaponAppearance_Update
 BlackBeatStepperRedFireball_CrossUpperLaneLeft:
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.w  BlackBeatStepperRedFireball_CrossUpperLaneLeft_Tail
+    bpl.s  BlackBeatStepperRedFireball_CrossUpperLaneLeft_Tail
     subq.w  #0x1, blackBeatStepperRedTurnBudget(a5)
     bmi.w  BlackBeatStepperWeapon_ConvertToRadialEffect
     addq.w  #BlackBeatStepperWeaponPhase_Stride, blackBeatStepperWeaponState(a5)
@@ -2625,7 +2625,7 @@ BlackBeatStepperRedFireball_CrossUpperLaneLeft_Tail:
 BlackBeatStepperRedFireball_CrossUpperLaneRight:
     addi.l  #0x1000, recMotionX(a5)
     cmpi.w  #0x186, recScreenX(a5)
-    bmi.w  BlackBeatStepperRedFireball_CrossUpperLaneRight_Tail
+    bmi.s  BlackBeatStepperRedFireball_CrossUpperLaneRight_Tail
     move.w  #0x186, recScreenX(a5)
     move.l  recMotionX(a5), recMotionY(a5)
     eori.l  #0xffffffff, recMotionY(a5)
@@ -2636,7 +2636,7 @@ BlackBeatStepperRedFireball_CrossUpperLaneRight_Tail:
     bra.w  SharedAlternatingWeaponAppearance_Update
 BlackBeatStepperRedFireball_ClimbFromUpperRight:
     cmpi.w  #0x98, recScreenY(a5)
-    bpl.w  BlackBeatStepperRedFireball_ClimbFromUpperRight_Tail
+    bpl.s  BlackBeatStepperRedFireball_ClimbFromUpperRight_Tail
     subq.w  #0x1, blackBeatStepperRedTurnBudget(a5)
     bmi.w  BlackBeatStepperWeapon_ConvertToRadialEffect
     addq.w  #BlackBeatStepperWeaponPhase_Stride, blackBeatStepperWeaponState(a5)
@@ -2647,27 +2647,27 @@ BlackBeatStepperRedFireball_ClimbFromUpperRight_Tail:
 BlackBeatStepperRedFireball_DescendFromUpperRight:
     addi.l  #0x1000, recMotionY(a5)
     cmpi.w  #0x135, recScreenY(a5)
-    bmi.w  BlackBeatStepperRedFireball_DescendFromUpperRight_Tail
+    bmi.s  BlackBeatStepperRedFireball_DescendFromUpperRight_Tail
     move.w  #0x135, recScreenY(a5)
     move.l  recMotionY(a5), recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
     addq.w  #BlackBeatStepperWeaponPhase_Stride, blackBeatStepperWeaponState(a5)
 BlackBeatStepperRedFireball_DescendFromUpperRight_Tail:
-    bra.w  SharedAlternatingWeaponAppearance_Update
+    bra.s  SharedAlternatingWeaponAppearance_Update
 BlackBeatStepperRedFireball_CrossLowerLaneRight:
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.w  BlackBeatStepperRedFireball_CrossLowerLaneRight_Tail
+    bmi.s  BlackBeatStepperRedFireball_CrossLowerLaneRight_Tail
     subq.w  #0x1, blackBeatStepperRedTurnBudget(a5)
     bmi.w  BlackBeatStepperWeapon_ConvertToRadialEffect
     addq.w  #BlackBeatStepperWeaponPhase_Stride, blackBeatStepperWeaponState(a5)
     move.l  #0x0, recMotionX(a5)
     bra.w  BlackBeatStepperRadialEffect_SpawnRandomRadialVelocity
 BlackBeatStepperRedFireball_CrossLowerLaneRight_Tail:
-    bra.w  SharedAlternatingWeaponAppearance_Update
+    bra.s  SharedAlternatingWeaponAppearance_Update
 BlackBeatStepperRedFireball_CrossLowerLaneLeft:
     subi.l  #0x1000, recMotionX(a5)
     cmpi.w  #0xba, recScreenX(a5)
-    bpl.w  BlackBeatStepperRedFireball_CrossLowerLaneLeft_Tail
+    bpl.s  BlackBeatStepperRedFireball_CrossLowerLaneLeft_Tail
     move.w  #0xba, recScreenX(a5)
     move.l  recMotionX(a5), recMotionY(a5)
     eori.l  #0xffffffff, recMotionY(a5)
@@ -2675,10 +2675,10 @@ BlackBeatStepperRedFireball_CrossLowerLaneLeft:
     move.l  #0x0, recMotionX(a5)
     addq.w  #BlackBeatStepperWeaponPhase_Stride, blackBeatStepperWeaponState(a5)
 BlackBeatStepperRedFireball_CrossLowerLaneLeft_Tail:
-    bra.w  SharedAlternatingWeaponAppearance_Update
+    bra.s  SharedAlternatingWeaponAppearance_Update
 BlackBeatStepperRedFireball_DescendFromLowerLeft:
     cmpi.w  #0x150, recScreenY(a5)
-    bmi.w  BlackBeatStepperRedFireball_DescendFromLowerLeft_Tail
+    bmi.s  BlackBeatStepperRedFireball_DescendFromLowerLeft_Tail
     subq.w  #0x1, blackBeatStepperRedTurnBudget(a5)
     bmi.w  BlackBeatStepperWeapon_ConvertToRadialEffect
     move.w  #BlackBeatStepperRedFireballPhase_ClimbFromLowerLeft, blackBeatStepperWeaponState(a5)
@@ -2702,7 +2702,7 @@ SharedAlternatingWeaponAppearance_Update:
     movea.l  #BlackBeatStepperRedFireball_AnimationByFrame, a0
     move.w  (a0, d0.w), recTileAttributes(a5)
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  BlackBeatStepper_SetAlternatingRenderPriority
+    bne.s  BlackBeatStepper_SetAlternatingRenderPriority
     move.b  #0x0, recRenderPriorityBucket(a5)
     rts
 BlackBeatStepper_SetAlternatingRenderPriority:
@@ -2737,7 +2737,7 @@ BlackBeatStepperRedFireball_AnimationByFrame:
 BlackBeatStepperGreenCutter_Update:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  BlackBeatStepperGreenCutter_PlaySoundCadence
+    bne.s  BlackBeatStepperGreenCutter_PlaySoundCadence
     move.b  #0xc7, d0
     jsr  SoundCommandQueue_Enqueue.l
 BlackBeatStepperGreenCutter_PlaySoundCadence:
@@ -2814,26 +2814,26 @@ BlackBeatStepperGreenCutter_SelectNextCorner:
 BlackBeatStepperGreenCutter_TravelToCorner:
     move.w  recScreenX(a5), d0
     sub.w  blackBeatStepperWeaponTargetX(a5), d0
-    bmi.w  BlackBeatStepperGreenCutter_XDeltaNegative
+    bmi.s  BlackBeatStepperGreenCutter_XDeltaNegative
     cmpi.w  #0x5, d0
-    bpl.w  BlackBeatStepperGreenCutter_TravelTail
-    bra.w  BlackBeatStepperGreenCutter_CheckYDelta
+    bpl.s  BlackBeatStepperGreenCutter_TravelTail
+    bra.s  BlackBeatStepperGreenCutter_CheckYDelta
 BlackBeatStepperGreenCutter_XDeltaNegative:
     cmpi.w  #0xfffb, d0
-    bmi.w  BlackBeatStepperGreenCutter_TravelTail
+    bmi.s  BlackBeatStepperGreenCutter_TravelTail
 BlackBeatStepperGreenCutter_CheckYDelta:
     move.w  recScreenY(a5), d0
     sub.w  blackBeatStepperWeaponTargetY(a5), d0
-    bmi.w  BlackBeatStepperGreenCutter_YDeltaNegative
+    bmi.s  BlackBeatStepperGreenCutter_YDeltaNegative
     cmpi.w  #0x5, d0
-    bmi.w  BlackBeatStepperGreenCutter_AtTarget
+    bmi.s  BlackBeatStepperGreenCutter_AtTarget
     rts
 BlackBeatStepperGreenCutter_YDeltaNegative:
     cmpi.w  #0xfffb, d0
-    bmi.w  BlackBeatStepperGreenCutter_TravelTail
+    bmi.s  BlackBeatStepperGreenCutter_TravelTail
 BlackBeatStepperGreenCutter_AtTarget:
     subq.w  #0x1, blackBeatStepperGreenArrivalBudget(a5)
-    bpl.w  BlackBeatStepperGreenCutter_ContinueTravelCycle
+    bpl.s  BlackBeatStepperGreenCutter_ContinueTravelCycle
     move.w  #RecControl_Retire, recRenderState(a5)
     bra.w  BlackBeatStepperRadialEffect_SpawnRandomRadialVelocity
 BlackBeatStepperGreenCutter_ContinueTravelCycle:
@@ -2899,19 +2899,19 @@ BlackBeatStepperYellowLaserEmitter_YByLane:
 
 BlackBeatStepperYellowLaserEmitter_Wait:
     subq.w  #0x1, blackBeatStepperLaserEntryDelay(a5)
-    bpl.w  BlackBeatStepperYellowLaserEmitter_ReturnFromDelay
+    bpl.s  BlackBeatStepperYellowLaserEmitter_ReturnFromDelay
     addq.w  #BlackBeatStepperWeaponPhase_Stride, blackBeatStepperWeaponState(a5)
 BlackBeatStepperYellowLaserEmitter_ReturnFromDelay:
     rts
 BlackBeatStepperYellowLaserEmitter_Fire:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.w  BlackBeatStepperYellowLaserEmitter_PlaySoundCadence
+    bne.s  BlackBeatStepperYellowLaserEmitter_PlaySoundCadence
     move.b  #0xb6, d0
     jsr  SoundCommandQueue_Enqueue.l
 BlackBeatStepperYellowLaserEmitter_PlaySoundCadence:
     subq.w  #0x1, blackBeatStepperLaserFireTimer(a5)
-    bpl.w  BlackBeatStepperYellowLaserEmitter_FireTimerActive
+    bpl.s  BlackBeatStepperYellowLaserEmitter_FireTimerActive
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 BlackBeatStepperYellowLaserEmitter_FireTimerActive:
@@ -2922,7 +2922,7 @@ BlackBeatStepperYellowLaserEmitter_FireTimerActive:
     movea.l  #BlackBeatStepperYellowLaserBolt_IntegerMotionYByLane, a2
     move.w  blackBeatStepperWeaponLane(a5), d6
     jsr  FindFreeRecord_D400.l
-    bne.w  BlackBeatStepperYellowLaserEmitter_FireTail
+    bne.s  BlackBeatStepperYellowLaserEmitter_FireTail
     move.w  #ObjectSelector_BlackBeatStepperYellowLaserBolt, recType(a0)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a0)
     move.w  #0x2, recDamage(a0)
@@ -2931,7 +2931,7 @@ BlackBeatStepperYellowLaserEmitter_FireTimerActive:
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     btst  #BlackBeatStepperLane_HorizontalBit, blackBeatStepperWeaponLaneLowByte(a5)
-    beq.w  BlackBeatStepperYellowLaserEmitter_ApplyVerticalBoltAttributes
+    beq.s  BlackBeatStepperYellowLaserEmitter_ApplyVerticalBoltAttributes
     move.w  #0x48A|VDP_TilePriority, recTileAttributes(a0)
     move.w  #SingleSprite_Size24x8, recSingleSpriteSizeAndLink(a0)
     move.w  #SingleSprite_Offset(-10, -2), recSingleSpriteOffsets(a0)
@@ -2973,9 +2973,9 @@ BlackBeatStepperYellowLaserBolt_IntegerMotionYByLane:
  */
 BlackBeatStepperYellowLaserBolt_Update:
     move.w  recMotionX(a5), d0
-    beq.w  BlackBeatStepperYellowLaserBolt_VerticalDirectionDispatch
+    beq.s  BlackBeatStepperYellowLaserBolt_VerticalDirectionDispatch
     btst  #0x7, recMotionX(a5)
-    beq.w  BlackBeatStepperYellowLaserBolt_PositiveHorizontalBounds
+    beq.s  BlackBeatStepperYellowLaserBolt_PositiveHorizontalBounds
     cmpi.w  #0xa0, recScreenX(a5)
     bmi.w  BlackBeatStepperWeapon_ConvertToRadialEffect
     rts
@@ -2985,7 +2985,7 @@ BlackBeatStepperYellowLaserBolt_PositiveHorizontalBounds:
     rts
 BlackBeatStepperYellowLaserBolt_VerticalDirectionDispatch:
     btst  #0x7, recMotionY(a5)
-    beq.w  BlackBeatStepperYellowLaserBolt_PositiveVerticalBounds
+    beq.s  BlackBeatStepperYellowLaserBolt_PositiveVerticalBounds
     cmpi.w  #0xc0, recScreenY(a5)
     bmi.w  BlackBeatStepperWeapon_ConvertToRadialEffect
     rts
@@ -3023,7 +3023,7 @@ BlackBeatStepperBlueCracker_DetonationPhaseTable:
 BlackBeatStepperBlueCracker_Initialize:
     move.w  blackBeatStepperWeaponLane(a5), d0
     cmp.w  blackBeatStepperExcludedWeaponLane(a5), d0
-    bne.w  BlackBeatStepperBlueCracker_InitializeActiveLane
+    bne.s  BlackBeatStepperBlueCracker_InitializeActiveLane
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 BlackBeatStepperBlueCracker_InitializeActiveLane:
@@ -3041,9 +3041,9 @@ BlackBeatStepperBlueCracker_InitializeActiveLane:
     move.w  (a1, d0.w), recScreenY(a5)
     move.w  #0x40, blackBeatStepperCrackerFuseTimer(a5)
     btst  #BlackBeatStepperLane_HorizontalBit, blackBeatStepperWeaponLaneLowByte(a5)
-    bne.w  BlackBeatStepperBlueCracker_SelectHorizontalMotion
+    bne.s  BlackBeatStepperBlueCracker_SelectHorizontalMotion
     btst  #BlackBeatStepperLane_OppositeSideBit, blackBeatStepperWeaponLaneLowByte(a5)
-    bne.w  BlackBeatStepperBlueCracker_SetPositiveVerticalMotion
+    bne.s  BlackBeatStepperBlueCracker_SetPositiveVerticalMotion
     move.l  #-0xc000, recMotionY(a5)
     rts
 BlackBeatStepperBlueCracker_SetPositiveVerticalMotion:
@@ -3051,7 +3051,7 @@ BlackBeatStepperBlueCracker_SetPositiveVerticalMotion:
     rts
 BlackBeatStepperBlueCracker_SelectHorizontalMotion:
     btst  #BlackBeatStepperLane_OppositeSideBit, blackBeatStepperWeaponLaneLowByte(a5)
-    bne.w  BlackBeatStepperBlueCracker_SetNegativeHorizontalMotion
+    bne.s  BlackBeatStepperBlueCracker_SetNegativeHorizontalMotion
     move.l  #0xc000, recMotionX(a5)
     rts
 BlackBeatStepperBlueCracker_SetNegativeHorizontalMotion:
@@ -3074,10 +3074,10 @@ BlackBeatStepperBlueCracker_YByLane:
 
 BlackBeatStepperBlueCracker_CountDownAndExplode:
     subq.w  #0x1, blackBeatStepperCrackerFuseTimer(a5)
-    bne.w  BlackBeatStepperBlueCracker_CheckFuseUnderflow
+    bne.s  BlackBeatStepperBlueCracker_CheckFuseUnderflow
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
 BlackBeatStepperBlueCracker_CheckFuseUnderflow:
-    bpl.w  BlackBeatStepperBlueCracker_ExplosionTail
+    bpl.s  BlackBeatStepperBlueCracker_ExplosionTail
     move.w  #0x10, ScreenShakeXCountdown.w
     move.w  #0x10, ScreenShakeYCountdown.w
     move.w  #RecControl_Retire, recRenderState(a5)
@@ -3089,7 +3089,7 @@ BlackBeatStepperBlueCracker_CheckFuseUnderflow:
     moveq  #7, d7
 BlackBeatStepperBlueCracker_SpawnRadialFragments:
     jsr  FindFreeRecord_D400.l
-    bne.w  BlackBeatStepperBlueCracker_ExplosionTail
+    bne.s  BlackBeatStepperBlueCracker_ExplosionTail
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -3125,7 +3125,7 @@ BlackBeatStepperBlueCracker_ExplosionTail:
 BlackBeatStepperStageClearDebris_Update:
     bsr.w  ImpactTrailRecord_SpawnEveryEightFramesNearTrackedPosition
     tst.w  blackBeatStepperStageClearDebrisState(a5)
-    bne.w  BlackBeatStepperStageClearDebris_DelayBeforeGlobalClear
+    bne.s  BlackBeatStepperStageClearDebris_DelayBeforeGlobalClear
     addi.l  #0x2000, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
     bne.w  BlackBeatStepper_ReturnFromSharedUpdate
@@ -3136,7 +3136,7 @@ BlackBeatStepperStageClearDebris_Update:
     move.l  recMotionY(a5), d0
     asr.l  #0x1, d0
     cmpi.l  #0x4000, d0
-    bmi.w  BlackBeatStepperStageClearDebris_BounceComplete
+    bmi.s  BlackBeatStepperStageClearDebris_BounceComplete
     eori.l  #0xffffffff, d0
     addq.l  #0x1, d0
     move.l  d0, recMotionY(a5)
@@ -3172,7 +3172,7 @@ BlackBeatStepperWeapon_ConvertToRadialEffect:
     move.b  d0, recCollisionMembership(a5)
     move.w  d0, recRenderState(a5)
     movea.w  a5, a0
-    bra.w  BlackBeatStepperRadialEffect_InitializeRandomRadialVelocityRecord
+    bra.s  BlackBeatStepperRadialEffect_InitializeRandomRadialVelocityRecord
 /*
  * Allocate a ScriptedAppearance record at the source position with a random radial
  * velocity sampled from the engine sine tables.
@@ -3185,7 +3185,7 @@ BlackBeatStepperWeapon_ConvertToRadialEffect:
  */
 BlackBeatStepperRadialEffect_SpawnRandomRadialVelocity:
     jsr  FindFreeRecord_D400.l
-    bne.w  BlackBeatStepperRadialEffect_SpawnRandomRadialVelocity_AllocationFailed
+    bne.s  BlackBeatStepperRadialEffect_SpawnRandomRadialVelocity_AllocationFailed
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
 /*
@@ -3225,7 +3225,7 @@ BlackBeatStepperRadialEffect_SpawnRandomRadialVelocity_AllocationFailed:
  */
 RandomOffsetEffectRecord_SpawnNearCurrentRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  RandomOffsetEffectRecord_SpawnNearCurrentRecord_AllocationFailed
+    bne.s  RandomOffsetEffectRecord_SpawnNearCurrentRecord_AllocationFailed
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_ImpactFlashPal0Fast, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState.w, d0
@@ -3268,9 +3268,9 @@ ImpactTrailRecord_SpawnEveryEightFramesNearTrackedPosition:
 ImpactTrailRecord_SpawnEveryEightFramesNearPosition:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  ImpactTrailRecord_SpawnEveryEightFramesNearPosition_AllocationSkipped
+    bne.s  ImpactTrailRecord_SpawnEveryEightFramesNearPosition_AllocationSkipped
     jsr  FindFreeRecord_D400.l
-    bne.w  ImpactTrailRecord_SpawnEveryEightFramesNearPosition_AllocationSkipped
+    bne.s  ImpactTrailRecord_SpawnEveryEightFramesNearPosition_AllocationSkipped
     move.w  #ObjectSelector_MaskedScriptAppearance, recType(a0)
     move.l  #AppearanceScript_FontSparkleOnce, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState.w, d0
@@ -3287,7 +3287,7 @@ ImpactTrailRecord_SpawnEveryEightFramesNearPosition_AllocationSkipped:
     rts
 BlackBeatStepper_SpawnRedFireballForCurrentLane:
     move.w  #ObjectSelector_BlackBeatStepperRedFireball, d7
-    bra.w  SpawnBlackBeatStepperWeaponRecord_Initialize
+    bra.s  SpawnBlackBeatStepperWeaponRecord_Initialize
 BlackBeatStepper_SpawnGreenCutterForCurrentLane:
     move.w  #ObjectSelector_BlackBeatStepperGreenCutter, d7
 /*
@@ -3298,14 +3298,14 @@ BlackBeatStepper_SpawnGreenCutterForCurrentLane:
  */
 SpawnBlackBeatStepperWeaponRecord_Initialize:
     jsr  FindFreeRecord_D400.l
-    bne.w  SpawnBlackBeatStepperWeaponRecord_AllocationFailed
+    bne.s  SpawnBlackBeatStepperWeaponRecord_AllocationFailed
     move.w  d7, recType(a0)
     move.w  blackBeatStepperAttackLane(a5), blackBeatStepperWeaponLane(a0)
 SpawnBlackBeatStepperWeaponRecord_AllocationFailed:
     rts
 BlackBeatStepper_SpawnFourYellowLaserEmitters:
     move.w  #ObjectSelector_BlackBeatStepperYellowLaserEmitter, d6
-    bra.w  SpawnFourWeaponRecords_InitializeLoop
+    bra.s  SpawnFourWeaponRecords_InitializeLoop
 BlackBeatStepper_SpawnFourBlueCrackers:
     move.w  #ObjectSelector_BlackBeatStepperBlueCracker, d6
 /*
@@ -3320,7 +3320,7 @@ SpawnFourWeaponRecords_InitializeLoop:
     move.w  #0x3, d7
 SpawnFourWeaponRecords_NextRecord:
     jsr  FindFreeRecord_D400.l
-    bne.w  SpawnFourWeaponRecords_AllocationFailed
+    bne.s  SpawnFourWeaponRecords_AllocationFailed
     move.w  d6, recType(a0)
     move.w  d1, blackBeatStepperWeaponLane(a0)
     move.w  blackBeatStepperAttackLane(a5), blackBeatStepperExcludedWeaponLane(a0)
@@ -3403,14 +3403,14 @@ BlackBeatStepper_HitFlashPaletteColors:
  */
 BlackBeatStepper_ApplyFormationOffsetsToRecords:
     btst  #BlackBeatStepperControl_AttackActiveBit, BlackBeatStepperControlFlags.w
-    bne.w  BlackBeatStepper_ApplyFormationOffsetsToRecords_SelectForwardAnchors
+    bne.s  BlackBeatStepper_ApplyFormationOffsetsToRecords_SelectForwardAnchors
     jmp  MoveRecordsWithLeader.l
 BlackBeatStepper_ApplyFormationOffsetsToRecords_SelectForwardAnchors:
     btst  #BlackBeatStepperScript_ReverseAnchorsBit, blackBeatStepperScriptOffsetLowByte(a5)
-    bne.w  BlackBeatStepper_ApplyFormationOffsetsToRecords_SelectReverseAnchors
+    bne.s  BlackBeatStepper_ApplyFormationOffsetsToRecords_SelectReverseAnchors
     movea.w  #FixedRecordC980, a0
     movea.w  blackBeatStepperActiveAnchorRecord(a5), a1
-    bra.w  BlackBeatStepper_ApplyFormationOffsetsToRecords_ComputeAnchorOffsets
+    bra.s  BlackBeatStepper_ApplyFormationOffsetsToRecords_ComputeAnchorOffsets
 BlackBeatStepper_ApplyFormationOffsetsToRecords_SelectReverseAnchors:
     movea.w  #FixedRecordC980, a1
     movea.w  blackBeatStepperActiveAnchorRecord(a5), a0
@@ -3422,13 +3422,13 @@ BlackBeatStepper_ApplyFormationOffsetsToRecords_ComputeAnchorOffsets:
     movea.w  a5, a2
 BlackBeatStepper_ApplyFormationOffsetsToRecords_RecordLoop:
     cmpa.w  a0, a2
-    beq.w  BlackBeatStepper_ApplyFormationOffsetsToRecords_SkipAnchorX
+    beq.s  BlackBeatStepper_ApplyFormationOffsetsToRecords_SkipAnchorX
     move.w  d0, d2
     add.w  BlackBeatStepperFormationOffsetX(a2), d2
     move.w  d2, recScreenX(a2)
 BlackBeatStepper_ApplyFormationOffsetsToRecords_SkipAnchorX:
     cmpa.w  a1, a2
-    beq.w  BlackBeatStepper_ApplyFormationOffsetsToRecords_SkipAnchorY
+    beq.s  BlackBeatStepper_ApplyFormationOffsetsToRecords_SkipAnchorY
     move.w  d1, d3
     add.w  BlackBeatStepperFormationOffsetY(a2), d3
     move.w  d3, recScreenY(a2)

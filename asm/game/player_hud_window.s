@@ -86,7 +86,7 @@ PlayerHud_ClearHalf_Loop:
 PlayerHud_HideSatPair:
     move.w  #0x0000, d1
     cmpa.w  #Player1Record, a5
-    beq.w  PlayerHud_HideSatPair_HaveOffset
+    beq.s  PlayerHud_HideSatPair_HaveOffset
     move.w  #0x0010, d1
 PlayerHud_HideSatPair_HaveOffset:
     lea.l  SpriteAttributeBuffer.w, a0
@@ -113,7 +113,7 @@ PlayerHud_HideSatPair_HaveOffset:
 PlayerHud_QueueTiles:
     lea.l  PlayerHud_SharedTiles.l, a1
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerHud_QueueTiles_Player2
+    bne.s  PlayerHud_QueueTiles_Player2
     move.w  #HudTiles_Player1Vram, d0
     movea.w  VdpDmaQueue_Cursor.w, a0
     jsr  VdpDmaQueue_AppendLengthPrefixedTransfer.l
@@ -141,11 +141,9 @@ PlayerHud_DrawJoinPrompt:
     movea.l  a4, a0
     lea.l  PlayerHudWindow_Row2Offset(a4), a1
     cmpa.w  #Player1Record, a5
-    bne.w  PlayerHud_DrawJoinPrompt_Player2
+    bne.s  PlayerHud_DrawJoinPrompt_Player2
     lea.l  PlayerHud_P1PromptRow1(pc), a2
-    nop
     lea.l  PlayerHud_P1PromptRow2(pc), a3
-    nop
     move.w  #HudWindow_HalfColumns-1, d0
 PlayerHud_DrawJoinPrompt_CopyP1:
     move.w  (a2)+, (a0)+
@@ -154,9 +152,7 @@ PlayerHud_DrawJoinPrompt_CopyP1:
     rts
 PlayerHud_DrawJoinPrompt_Player2:
     lea.l  PlayerHud_P2PromptRow1(pc), a2
-    nop
     lea.l  PlayerHud_P2PromptRow2(pc), a3
-    nop
     move.w  #HudWindow_HalfColumns-1, d0
 PlayerHud_DrawJoinPrompt_CopyP2:
     move.w  (a2)+, (a0)+
@@ -190,21 +186,21 @@ PlayerHud_P2PromptRow2:
  *       retained (including paused-A override); upper SR retained.
  */
 PlayerHud_UpdatePaletteFlash:
-    bsr.w  PlayerHud_SelectPaletteBits
+    bsr.s  PlayerHud_SelectPaletteBits
     tst.b  playerHudUpdateFlags(a5)
-    beq.w  PlayerHud_UpdatePaletteFlash_Done
+    beq.s  PlayerHud_UpdatePaletteFlash_Done
     lea.l  PlayerHudWindow_Row0Offset(a4), a0
     move.w  #HudWindow_HalfColumns-1, d1
-    bsr.w  PlayerHud_ApplyPaletteBits
+    bsr.s  PlayerHud_ApplyPaletteBits
     lea.l  (a4), a0
     move.w  #0x0000, d1
-    bsr.w  PlayerHud_ApplyPaletteBits
+    bsr.s  PlayerHud_ApplyPaletteBits
     lea.l  PlayerHudWindow_Row1PaletteOffset(a4), a0
     move.w  #0x000F, d1
-    bsr.w  PlayerHud_ApplyPaletteBits
+    bsr.s  PlayerHud_ApplyPaletteBits
     lea.l  PlayerHudWindow_Row2Offset(a4), a0
     move.w  #0x0000, d1
-    bsr.w  PlayerHud_ApplyPaletteBits
+    bsr.s  PlayerHud_ApplyPaletteBits
     lea.l  PlayerHudWindow_Row2PaletteOffset(a4), a0
     move.w  #0x000F, d1
 /*
@@ -243,35 +239,35 @@ PlayerHud_UpdatePaletteFlash_Done:
  */
 PlayerHud_SelectPaletteBits:
     move.b  RuntimeControlFlags.w, d0
-    bpl.w  PlayerHud_SelectPaletteBits_FromVitality
+    bpl.s  PlayerHud_SelectPaletteBits_FromVitality
     btst  #VBlankControl_EnabledBit, d0
-    beq.w  PlayerHud_SelectPaletteBits_FromVitality
+    beq.s  PlayerHud_SelectPaletteBits_FromVitality
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     andi.b  #PadButton_AMask, d0
-    beq.w  PlayerHud_SelectPaletteBits_FromVitality
-    bne.w  PlayerHud_SelectPaletteBits_MarkDirtyLine3
+    beq.s  PlayerHud_SelectPaletteBits_FromVitality
+    bne.s  PlayerHud_SelectPaletteBits_MarkDirtyLine3
 PlayerHud_SelectPaletteBits_FromVitality:
     clr.w  d1
     move.w  recVitality(a5), d0
-    bmi.w  PlayerHud_SelectPaletteBits_NoVitality
-    beq.w  PlayerHud_SelectPaletteBits_NoVitality
+    bmi.s  PlayerHud_SelectPaletteBits_NoVitality
+    beq.s  PlayerHud_SelectPaletteBits_NoVitality
     addq.w  #0x1, d1
     cmpi.w  #0x000A, d0
-    blt.w  PlayerHud_SelectPaletteBits_ComparePhase
+    blt.s  PlayerHud_SelectPaletteBits_ComparePhase
     addq.w  #0x1, d1
     cmpi.w  #0x0019, d0
-    blt.w  PlayerHud_SelectPaletteBits_ComparePhase
+    blt.s  PlayerHud_SelectPaletteBits_ComparePhase
     addq.w  #0x1, d1
     cmpi.w  #0x0032, d0
-    bge.w  PlayerHud_SelectPaletteBits_Line3
+    bge.s  PlayerHud_SelectPaletteBits_Line3
 PlayerHud_SelectPaletteBits_ComparePhase:
     move.w  GameStateFrameCounter.w, d0
     andi.w  #0x0003, d0
-    beq.w  PlayerHud_SelectPaletteBits_MarkDirtyLine3
+    beq.s  PlayerHud_SelectPaletteBits_MarkDirtyLine3
     cmp.w  d1, d0
-    bgt.w  PlayerHud_SelectPaletteBits_Line2
-    blt.w  PlayerHud_SelectPaletteBits_Line3
+    bgt.s  PlayerHud_SelectPaletteBits_Line2
+    blt.s  PlayerHud_SelectPaletteBits_Line3
 PlayerHud_SelectPaletteBits_MarkDirty:
     bset  #HudRefresh_PaletteBit, playerHudUpdateFlags(a5)
 PlayerHud_SelectPaletteBits_Line2:

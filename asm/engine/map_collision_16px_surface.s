@@ -34,15 +34,15 @@
  */
 MapCollision_ResolveSurfaceOffset16:
     subi.w  #0x20, d2
-    bpl.w  MapCollision_Surface16Dispatch
+    bpl.s  MapCollision_Surface16Dispatch
     cmpi.w  #0x40, d2 /* unreachable after the preceding BPL; original logic */
     beq.w  MapCollision_SurfaceApplyFrameParityY
     addi.w  #0x10, d2
-    bmi.w  MapCollision_Surface16Return
+    bmi.s  MapCollision_Surface16Return
     btst  #0x2, d2
-    bne.w  MapCollision_Surface16SelectUpperEdge
+    bne.s  MapCollision_Surface16SelectUpperEdge
     lsr.w  #0x1, d2
-    bcs.w  MapCollision_Surface16XAlign8
+    bcs.s  MapCollision_Surface16XAlign8
     add.w  CollisionMapOriginX.w, d0
     andi.w  #0xFFF0, d0
     sub.w  CollisionMapOriginX.w, d0
@@ -55,7 +55,7 @@ MapCollision_Surface16XAlign8:
     rts
 MapCollision_Surface16SelectUpperEdge:
     lsr.w  #0x1, d2
-    bcs.w  MapCollision_Surface16XAlign7
+    bcs.s  MapCollision_Surface16XAlign7
     add.w  CollisionMapOriginX.w, d0
     andi.w  #0xFFF0, d0
     sub.w  CollisionMapOriginX.w, d0

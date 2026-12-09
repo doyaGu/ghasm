@@ -85,17 +85,17 @@
  */
 DicePalaceColorBarrierMaze_Update:
     tst.b  ActivePlayerMask.w
-    beq.w  ColorBarrierMaze_DispatchLifecyclePhase
+    beq.s  ColorBarrierMaze_DispatchLifecyclePhase
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.w  ColorBarrierMaze_CheckPlayer1Active
+    beq.s  ColorBarrierMaze_CheckPlayer1Active
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.w  ColorBarrierMaze_ReturnIfActivePlayerInvalid
+    bne.s  ColorBarrierMaze_ReturnIfActivePlayerInvalid
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.w  ColorBarrierMaze_DispatchLifecyclePhase
-    bra.w  ColorBarrierMaze_ReturnIfActivePlayerInvalid
+    bne.s  ColorBarrierMaze_DispatchLifecyclePhase
+    bra.s  ColorBarrierMaze_ReturnIfActivePlayerInvalid
 ColorBarrierMaze_CheckPlayer1Active:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.w  ColorBarrierMaze_DispatchLifecyclePhase
+    bne.s  ColorBarrierMaze_DispatchLifecyclePhase
 ColorBarrierMaze_ReturnIfActivePlayerInvalid:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
@@ -125,7 +125,7 @@ ColorBarrierMaze_Initialize:
     bra.w  ColorBarrierMaze_BuildSwitchGrid
 ColorBarrierMaze_MonitorSwitchesGoalOrTimeout:
     move.w  DicePalaceCountdownExpired.w, d0
-    beq.w  ColorBarrierMaze_CheckGoalAndPhase
+    beq.s  ColorBarrierMaze_CheckGoalAndPhase
     move.w  #0x4, DicePalaceEncounterRetirementGate.w
     move.w  #ColorBarrierMazePhase_TimeoutReturn, colorBarrierMazeLifecyclePhase(a5)
     move.w  #0x40, colorBarrierMazeTimeoutReturnDelay(a5)
@@ -135,17 +135,17 @@ ColorBarrierMaze_MonitorSwitchesGoalOrTimeout:
     move.w  #0x100, BannerTimer.w
     rts
 ColorBarrierMaze_CheckGoalAndPhase:
-    bsr.w  ColorBarrierMaze_CheckGoalRegion
-    bne.w  ColorBarrierMaze_ContinueMonitor
+    bsr.s  ColorBarrierMaze_CheckGoalRegion
+    bne.s  ColorBarrierMaze_ContinueMonitor
     move.w  DicePalaceBarrierRequestedPhase.w, d0
     cmp.w  DicePalaceBarrierAppliedPhase.w, d0
-    beq.w  ColorBarrierMaze_ContinueMonitor
+    beq.s  ColorBarrierMaze_ContinueMonitor
     addq.w  #DicePalace_PhaseStep, colorBarrierMazeLifecyclePhase(a5)
 ColorBarrierMaze_ContinueMonitor:
     rts
 ColorBarrierMaze_EraseAppliedBarrierTiles:
     cmpi.w  #ColorBarrierMaze_UninstalledPhase, DicePalaceBarrierAppliedPhase.w
-    beq.w  ColorBarrierMaze_EraseComplete
+    beq.s  ColorBarrierMaze_EraseComplete
     bsr.w  ColorBarrierMaze_QueueAppliedBarrierTiles
 ColorBarrierMaze_EraseComplete:
     addq.w  #DicePalace_PhaseStep, colorBarrierMazeLifecyclePhase(a5)
@@ -156,7 +156,7 @@ ColorBarrierMaze_ApplyRequestedBarrier:
     bra.w  ColorBarrierMaze_BeginRequestedBarrierTileQueue
 ColorBarrierMaze_WaitForTimerBonus:
     tst.w  BannerMode.w
-    bne.w  ColorBarrierMaze_WaitForBanner
+    bne.s  ColorBarrierMaze_WaitForBanner
     jsr  DicePalaceEncounter_ReturnToBoard.l
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  colorBarrierMazeSavedWeaponSelectionMode(a5), playerWeaponSelectionMode(a0)
@@ -164,7 +164,7 @@ ColorBarrierMaze_WaitForBanner:
     rts
 ColorBarrierMaze_WaitAfterTimeout:
     subq.w  #0x1, colorBarrierMazeTimeoutReturnDelay(a5)
-    bpl.w  ColorBarrierMaze_WaitForTimeoutReturn
+    bpl.s  ColorBarrierMaze_WaitForTimeoutReturn
     jsr  DicePalaceEncounter_ReturnToBoard.l
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  colorBarrierMazeSavedWeaponSelectionMode(a5), playerWeaponSelectionMode(a0)
@@ -181,13 +181,13 @@ ColorBarrierMaze_WaitForTimeoutReturn:
 ColorBarrierMaze_CheckGoalRegion:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     cmpi.w  #0x180, recScreenX(a0)
-    bmi.w  ColorBarrierMaze_GoalMiss
+    bmi.s  ColorBarrierMaze_GoalMiss
     cmpi.w  #0x1a0, recScreenX(a0)
-    bpl.w  ColorBarrierMaze_GoalMiss
+    bpl.s  ColorBarrierMaze_GoalMiss
     cmpi.w  #0xb6, recScreenY(a0)
-    bmi.w  ColorBarrierMaze_GoalMiss
+    bmi.s  ColorBarrierMaze_GoalMiss
     cmpi.w  #0xba, recScreenY(a0)
-    bpl.w  ColorBarrierMaze_GoalMiss
+    bpl.s  ColorBarrierMaze_GoalMiss
     move.b  #Song_PalaceChallengeClear, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x4, DicePalaceEncounterRetirementGate.w
@@ -241,7 +241,7 @@ ColorBarrierMaze_InitializeSwitchRecordLoop:
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, ColorBarrierMaze_InitializeSwitchRecordLoop
     move.w  DifficultySetting.w, d7
-    beq.w  ColorBarrierMaze_NoBouncingOrbs
+    beq.s  ColorBarrierMaze_NoBouncingOrbs
     asr.w  #0x1, d7
     subq.w  #0x1, d7
 ColorBarrierMaze_InitializeBouncingOrbRecordLoop:
@@ -291,7 +291,7 @@ ColorBarrierMaze_QueueAppliedBarrierTiles:
     move.l  (a0, d0.w), d5
     addq.w  #0x4, d0
     move.l  (a0, d0.w), d6
-    bra.w  ColorBarrierMaze_QueueNextBarrierTile
+    bra.s  ColorBarrierMaze_QueueNextBarrierTile
 /*
  * Live requested phase must be 0/2/4/6. Sentinel 8 is not a table entry.
  * Applying always uses the same barrier pair, not the restoration table.
@@ -307,17 +307,17 @@ ColorBarrierMaze_BeginRequestedBarrierTileQueue:
 ColorBarrierMaze_QueueNextBarrierTile:
     move.w  (a3)+, d1
     cmpi.w  #ColorBarrierMaze_SlotEnd, d1
-    beq.w  ColorBarrierMaze_FinishBarrierTileQueue
+    beq.s  ColorBarrierMaze_FinishBarrierTileQueue
     btst  #ColorBarrierMaze_SlotSecondSourceBit, d1
-    beq.w  ColorBarrierMaze_UseFirstTileSource
+    beq.s  ColorBarrierMaze_UseFirstTileSource
     bclr  #ColorBarrierMaze_SlotSecondSourceBit, d1
     move.l  d6, d0
-    bra.w  ColorBarrierMaze_AppendBarrierTileBlock
+    bra.s  ColorBarrierMaze_AppendBarrierTileBlock
 ColorBarrierMaze_UseFirstTileSource:
     move.l  d5, d0
 ColorBarrierMaze_AppendBarrierTileBlock:
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
-    bra.w  ColorBarrierMaze_QueueNextBarrierTile
+    bra.s  ColorBarrierMaze_QueueNextBarrierTile
 ColorBarrierMaze_FinishBarrierTileQueue:
     rts
 
@@ -365,14 +365,14 @@ ColorBarrierMaze_TileSlotRun3:
  */
 DicePalaceColorBarrierSwitch_Update:
     tst.w  DicePalaceBarrierSwitchCooldown.w
-    bmi.w  DicePalaceColorBarrierSwitch_Update_CheckDamageHit
+    bmi.s  DicePalaceColorBarrierSwitch_Update_CheckDamageHit
     subq.w  #0x1, DicePalaceBarrierSwitchCooldown.w
     clr.b  recCollisionMembership(a5)
     rts
 DicePalaceColorBarrierSwitch_Update_CheckDamageHit:
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  DicePalaceColorBarrierSwitch_Update_FrameDone
+    beq.s  DicePalaceColorBarrierSwitch_Update_FrameDone
     addq.w  #0x2, DicePalaceBarrierRequestedPhase.w
     andi.w  #0x6, DicePalaceBarrierRequestedPhase.w
     clr.b  recCollisionMembership(a5)
@@ -390,12 +390,12 @@ DicePalaceColorBarrierSwitch_Update_FrameDone:
  */
 DicePalaceColorMazeBouncingOrb_Update:
     tst.w  DicePalaceEncounterRetirementGate.w
-    bmi.w  DicePalaceColorMazeBouncingOrb_Update_InitializeIfNeeded
+    bmi.s  DicePalaceColorMazeBouncingOrb_Update_InitializeIfNeeded
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 DicePalaceColorMazeBouncingOrb_Update_InitializeIfNeeded:
     tst.w  colorMazeBouncingOrbLifecyclePhase(a5)
-    bne.w  DicePalaceColorMazeBouncingOrb_Update_AnimateAndCollide
+    bne.s  DicePalaceColorMazeBouncingOrb_Update_AnimateAndCollide
     addq.w  #ColorMazeBouncingOrbLifecyclePhase_Active, colorMazeBouncingOrbLifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionX+RecControl_ApplyMotionY+RecControl_CullOutsideExtendedBounds, recRenderState(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
@@ -412,13 +412,13 @@ DicePalaceColorMazeBouncingOrb_Update_AnimateAndCollide:
     andi.w  #ColorMazeOrb_AnimationByteOffsetMask, d0
     move.w  (a0, d0.w), recTileAttributes(a5)
     cmpi.w  #ColorMazeOrb_LeftLimit, recScreenX(a5)
-    bmi.w  DicePalaceColorMazeBouncingOrb_Update_BounceRightward
+    bmi.s  DicePalaceColorMazeBouncingOrb_Update_BounceRightward
     move.w  recScreenX(a5), d0
     subq.w  #ColorMazeOrb_ProbeRadius, d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
     cmpi.w  #ColorMazeCollision_LeftWallCode, d2
-    bne.w  DicePalaceColorMazeBouncingOrb_Update_CheckRightBoundary
+    bne.s  DicePalaceColorMazeBouncingOrb_Update_CheckRightBoundary
 DicePalaceColorMazeBouncingOrb_Update_BounceRightward:
     move.l  #ColorMazeOrb_Speed, recMotionX(a5)
 DicePalaceColorMazeBouncingOrb_Update_CheckRightBoundary:
@@ -427,7 +427,7 @@ DicePalaceColorMazeBouncingOrb_Update_CheckRightBoundary:
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
     cmpi.w  #ColorMazeCollision_RightWallCode, d2
-    bne.w  DicePalaceColorMazeBouncingOrb_Update_CheckTopBoundary
+    bne.s  DicePalaceColorMazeBouncingOrb_Update_CheckTopBoundary
     move.l  #-ColorMazeOrb_Speed, recMotionX(a5)
 DicePalaceColorMazeBouncingOrb_Update_CheckTopBoundary:
     move.w  recScreenX(a5), d0
@@ -435,17 +435,17 @@ DicePalaceColorMazeBouncingOrb_Update_CheckTopBoundary:
     subq.w  #ColorMazeOrb_ProbeRadius, d1
     jsr  MapCollision_QueryPoint.l
     cmpi.w  #ColorMazeCollision_TopWallCode, d2
-    bne.w  DicePalaceColorMazeBouncingOrb_Update_CheckBottomBoundary
+    bne.s  DicePalaceColorMazeBouncingOrb_Update_CheckBottomBoundary
     move.l  #ColorMazeOrb_Speed, recMotionY(a5)
 DicePalaceColorMazeBouncingOrb_Update_CheckBottomBoundary:
     cmpi.w  #ColorMazeOrb_BottomLimit, recScreenY(a5)
-    bpl.w  DicePalaceColorMazeBouncingOrb_Update_BounceUpward
+    bpl.s  DicePalaceColorMazeBouncingOrb_Update_BounceUpward
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addq.w  #ColorMazeOrb_ProbeRadius, d1
     jsr  MapCollision_QueryPoint.l
     cmpi.w  #ColorMazeCollision_BottomWallCode, d2
-    bne.w  DicePalaceColorMazeBouncingOrb_Update_FrameDone
+    bne.s  DicePalaceColorMazeBouncingOrb_Update_FrameDone
 DicePalaceColorMazeBouncingOrb_Update_BounceUpward:
     move.l  #-ColorMazeOrb_Speed, recMotionY(a5)
 DicePalaceColorMazeBouncingOrb_Update_FrameDone:

@@ -436,7 +436,7 @@ SoundCommand_SetFmInstrument:
     move.b  (a4)+, d0
     move.b  d0, sndFmInstrumentId(a5)
     btst  #sndFlagSuppressedBit, sndFlags(a5)
-    bne.w  FmChannel_LoadInstrument_Return
+    bne.s  FmChannel_LoadInstrument_Return
     movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     tst.b  (SoundEffectContext+SoundRamW).w
     beq.s  FmChannel_LoadInstrument
@@ -993,7 +993,7 @@ SoundCommandFF_BroadcastLoop:
  */
 SoundCommandFF_ArmRequest:
     cmpi.b  #Sound_AttenuationLatched, (SoundAttenuationTransition+SoundRamW).w
-    beq.w  SoundCommandFF_ArmRequestReturn
+    beq.s  SoundCommandFF_ArmRequestReturn
     move.b  #Sound_AttenuationApply, (SoundAttenuationTransition+SoundRamW).w
     move.b  (a4)+, (SoundAttenuationFmStep+SoundRamW).w
     move.b  (a4)+, (SoundAttenuationPsgStep+SoundRamW).w

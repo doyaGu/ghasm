@@ -39,7 +39,6 @@
 Angle_FromDeltaXY_PreserveInputs:
     movem.l  d0-d1/a0, -(a7)
     jsr  Angle_FromDeltaXY(pc)
-    nop
     movem.l  (a7)+, d0-d1/a0
     rts
 /*
@@ -56,13 +55,12 @@ Angle_FromDeltaXY_PreserveInputs:
  */
 Angle_FromDeltaXY:
     lea.l  ArctangentSlopeTable(pc), a0
-    nop
     tst.w  d0
     bmi.w  Angle_FromDeltaXY_LeftHalf
-    bne.w  Angle_FromDeltaXY_RightHalf
+    bne.s  Angle_FromDeltaXY_RightHalf
     tst.w  d1
-    bmi.w  Angle_FromDeltaXY_Up
-    bne.w  Angle_FromDeltaXY_Down
+    bmi.s  Angle_FromDeltaXY_Up
+    bne.s  Angle_FromDeltaXY_Down
 Angle_FromDeltaXY_Right:
     clr.w  d2
     rts
@@ -78,10 +76,10 @@ Angle_FromDeltaXY_Left:
 Angle_FromDeltaXY_RightHalf:
     tst.w  d1
     beq.s  Angle_FromDeltaXY_Right
-    bmi.w  Angle_FromDeltaXY_UpperRight
+    bmi.s  Angle_FromDeltaXY_UpperRight
     cmp.w  d0, d1
-    bcs.w  Angle_FromDeltaXY_LowerRight_Shallow
-    bne.w  Angle_FromDeltaXY_LowerRight_Steep
+    bcs.s  Angle_FromDeltaXY_LowerRight_Shallow
+    bne.s  Angle_FromDeltaXY_LowerRight_Steep
     move.w  #0x2000, d2
     rts
 Angle_FromDeltaXY_LowerRight_Shallow:
@@ -105,8 +103,8 @@ Angle_FromDeltaXY_LowerRight_Steep:
 Angle_FromDeltaXY_UpperRight:
     neg.w  d1
     cmp.w  d0, d1
-    bcs.w  Angle_FromDeltaXY_UpperRight_Shallow
-    bne.w  Angle_FromDeltaXY_UpperRight_Steep
+    bcs.s  Angle_FromDeltaXY_UpperRight_Shallow
+    bne.s  Angle_FromDeltaXY_UpperRight_Steep
     move.w  #0xe000, d2
     rts
 Angle_FromDeltaXY_UpperRight_Shallow:
@@ -130,11 +128,11 @@ Angle_FromDeltaXY_UpperRight_Steep:
 Angle_FromDeltaXY_LeftHalf:
     neg.w  d0
     tst.w  d1
-    beq.w  Angle_FromDeltaXY_Left
-    bmi.w  Angle_FromDeltaXY_UpperLeft
+    beq.s  Angle_FromDeltaXY_Left
+    bmi.s  Angle_FromDeltaXY_UpperLeft
     cmp.w  d0, d1
-    bcs.w  Angle_FromDeltaXY_LowerLeft_Shallow
-    bne.w  Angle_FromDeltaXY_LowerLeft_Steep
+    bcs.s  Angle_FromDeltaXY_LowerLeft_Shallow
+    bne.s  Angle_FromDeltaXY_LowerLeft_Steep
     move.w  #0x6000, d2
     rts
 Angle_FromDeltaXY_LowerLeft_Shallow:
@@ -158,8 +156,8 @@ Angle_FromDeltaXY_LowerLeft_Steep:
 Angle_FromDeltaXY_UpperLeft:
     neg.w  d1
     cmp.w  d0, d1
-    bcs.w  Angle_FromDeltaXY_UpperLeft_Shallow
-    bne.w  Angle_FromDeltaXY_UpperLeft_Steep
+    bcs.s  Angle_FromDeltaXY_UpperLeft_Shallow
+    bne.s  Angle_FromDeltaXY_UpperLeft_Steep
     move.w  #0xa000, d2
     rts
 Angle_FromDeltaXY_UpperLeft_Shallow:
@@ -336,13 +334,13 @@ IntegerSquareRoot_LongBitPair16Done:
  */
 AwardScore:
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.w  AwardScore_CheckPlayer2
+    beq.s  AwardScore_CheckPlayer2
     bset  #HudRefresh_ScoreBit, Player1HudUpdateFlags.w
     lea.l  Player1ScoreBcdEnd.w, a0
-    bsr.w  AwardScore_AddToBcdDigits
+    bsr.s  AwardScore_AddToBcdDigits
 AwardScore_CheckPlayer2:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.w  AwardScore_Return
+    beq.s  AwardScore_Return
     bset  #HudRefresh_ScoreBit, Player2HudUpdateFlags.w
     lea.l  Player2ScoreBcdEnd.w, a0
 AwardScore_AddToBcdDigits:
@@ -361,7 +359,7 @@ AwardScore_AddToBcdDigits:
     abcd  -(a1), -(a0)
     abcd  -(a1), -(a0)
     cmpi.b  #0x10, (a0)
-    bcs.w  AwardScore_Return
+    bcs.s  AwardScore_Return
     move.l  #0x9999999, (a0)
     move.b  #0x99, PackedBcdCounter_LeastSignificantByteOffset(a0)
 AwardScore_Return:

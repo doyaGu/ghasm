@@ -202,7 +202,7 @@
  */
 LinkedCarrier_Update:
     tst.w  StageEntryOption.w
-    bne.w  LinkedCarrier_DispatchPhase
+    bne.s  LinkedCarrier_DispatchPhase
     bsr.w  LinkedCarrier_QueueSoundAFEveryEightFrames
 LinkedCarrier_DispatchPhase:
     movea.w  LinkedCarrier_LifecyclePhase(a5), a0
@@ -232,9 +232,9 @@ LinkedCarrier_MoveLinkedRecord:
     move.w  d0, recScreenX(a0)
     move.w  d1, recScreenY(a0)
     cmpi.w  #0xca0, SceneCamera_PlaneA_X.w
-    bmi.w  LinkedCarrier_ContinueCompanionMotion
+    bmi.s  LinkedCarrier_ContinueCompanionMotion
     subq.w  #0x1, LinkedCarrier_ExitCountdown(a5)
-    bpl.w  LinkedCarrier_ContinueCompanionMotion
+    bpl.s  LinkedCarrier_ContinueCompanionMotion
     addq.w  #0x4, LinkedCarrier_LifecyclePhase(a5)
     move.w  #0x2000, LinkedCarrier_MotionXFraction(a5)
 LinkedCarrier_ContinueCompanionMotion:
@@ -244,17 +244,17 @@ LinkedCarrier_AccelerateUpwardWithTrail:
     move.w  #0xfff0, d3
     bsr.w  LinkedCarrier_PositionCompanionFromOffsets
     cmpi.l  #-0x40000, recMotionY(a5)
-    bmi.w  LinkedCarrier_ClimbMotionContinue
+    bmi.s  LinkedCarrier_ClimbMotionContinue
     subi.l  #0x1000, recMotionY(a5)
     cmpi.l  #-0x8000, recMotionY(a5)
-    bmi.w  LinkedCarrier_InstallDescendAnimation
+    bmi.s  LinkedCarrier_InstallDescendAnimation
     bsr.w  LinkedCarrier_SpawnScriptedAppearanceFallingTrailOnEvenFrame
-    bra.w  LinkedCarrier_ClimbMotionContinue
+    bra.s  LinkedCarrier_ClimbMotionContinue
 LinkedCarrier_InstallDescendAnimation:
     move.l  #LinkCar_DescendFrame, LinkedCarrier_AnimationScript(a5)
 LinkedCarrier_ClimbMotionContinue:
     cmpi.w  #0x80, recScreenY(a5)
-    bpl.w  LinkedCarrier_ClimbPhaseReturn
+    bpl.s  LinkedCarrier_ClimbPhaseReturn
     move.w  #RecControl_Retire, recRenderState(a5)
     movea.w  LinkedCarrier_CompanionRecord(a5), a0
     move.w  #RecControl_Retire, recRenderState(a0)
@@ -285,18 +285,18 @@ ChaseAimCarrier_Update:
     move.w  recVitality(a5), d0
     bmi.w  ChaseAimCarrier_HandleDefeat
     btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    beq.w  ChaseAimCarrier_CheckVisibleExit
+    beq.s  ChaseAimCarrier_CheckVisibleExit
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
     movea.w  LinkedCarrier_CompanionRecord(a5), a0
     move.w  #RecControl_Retire, recRenderState(a0)
     jmp  LandingWalker_Start.l
 ChaseAimCarrier_CheckVisibleExit:
     btst  #RecControl_RenderEnabledBit, recRenderState(a5)
-    beq.w  ChaseAimCarrier_DispatchPhase
+    beq.s  ChaseAimCarrier_DispatchPhase
     subq.w  #0x1, ChaseAimCarrier_TargetRefreshTimer(a5)
-    bmi.w  ChaseAimCarrier_EnterExitPhase
+    bmi.s  ChaseAimCarrier_EnterExitPhase
     move.w  ObjectPool_RetirementGate.w, d0
-    bmi.w  ChaseAimCarrier_DispatchPhase
+    bmi.s  ChaseAimCarrier_DispatchPhase
 ChaseAimCarrier_EnterExitPhase:
     move.w  #ChaseAim_PhaseExit, ChaseAimCarrier_LifecyclePhase(a5)
     move.w  #0xfffb, recMotionY(a5)
@@ -316,7 +316,7 @@ ChaseAimCarrier_Initialize:
     moveq  #8, d7
     bsr.w  LinkedCarrier_InitializeCompanionRecordAndAnimation
     cmpi.w  #RecControl_Retire, recRenderState(a5)
-    beq.w  ChaseAimCarrier_InitializeReturn
+    beq.s  ChaseAimCarrier_InitializeReturn
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.w  #0x20, recVitality(a5)
     move.w  RandomState.w, d0
@@ -336,14 +336,14 @@ ChaseAimCarrier_ChaseAssignedPlayer:
     bsr.w  LinkedCarrier_PositionCompanionDefaultOffset
     bsr.w  ChaseAimCarrier_FaceAssignedPlayer
     subq.w  #0x1, ChaseAim_TimerOrMask(a5)
-    bpl.w  ChaseAimCarrier_ChasePhaseReturn
+    bpl.s  ChaseAimCarrier_ChasePhaseReturn
     addq.w  #0x4, ChaseAimCarrier_LifecyclePhase(a5)
     move.w  #0x20, ChaseAim_TimerOrMask(a5)
 ChaseAimCarrier_ChasePhaseReturn:
     rts
 ChaseAimCarrier_DriftAndFacePlayer:
     subq.w  #0x1, ChaseAim_TimerOrMask(a5)
-    bpl.w  ChaseAimCarrier_DriftMotionStart
+    bpl.s  ChaseAimCarrier_DriftMotionStart
     addq.w  #0x4, ChaseAimCarrier_LifecyclePhase(a5)
     move.w  #0x20, ChaseAim_TimerOrMask(a5)
 ChaseAimCarrier_DriftMotionStart:
@@ -354,7 +354,7 @@ ChaseAimCarrier_DriftMotionStart:
     rts
 ChaseAimCarrier_AimAndFire:
     subq.w  #0x1, ChaseAim_TimerOrMask(a5)
-    bpl.w  ChaseAimCarrier_AimMotionStart
+    bpl.s  ChaseAimCarrier_AimMotionStart
     move.w  #ChaseAim_PhaseChase, ChaseAimCarrier_LifecyclePhase(a5)
     move.w  #0x40, ChaseAim_TimerOrMask(a5)
 ChaseAimCarrier_AimMotionStart:
@@ -367,7 +367,7 @@ ChaseAimCarrier_ExitAboveScreen:
     bsr.w  LinkedCarrier_UpdateHorizontalMirrorFromX
     bsr.w  LinkedCarrier_PositionCompanionDefaultOffset
     cmpi.w  #0x80, recScreenY(a5)
-    bpl.w  ChaseAimCarrier_ExitPhaseReturn
+    bpl.s  ChaseAimCarrier_ExitPhaseReturn
     move.w  #RecControl_Retire, recRenderState(a5)
     movea.w  LinkedCarrier_CompanionRecord(a5), a0
     move.w  #RecControl_Retire, recRenderState(a0)
@@ -392,11 +392,11 @@ ChaseAimCarrier_ExitPhaseReturn:
  */
 WallReboundSpinDefeat_Update:
     tst.w  StageEntryOption.w
-    bne.w  WallReboundSpinDefeat_DispatchAfterStageSound
+    bne.s  WallReboundSpinDefeat_DispatchAfterStageSound
     bsr.w  LinkedCarrier_QueueSoundAFEveryEightFrames
 WallReboundSpinDefeat_DispatchAfterStageSound:
     move.w  recVitality(a5), d0
-    bpl.w  WallReboundSpinDefeat_AliveRecordPath
+    bpl.s  WallReboundSpinDefeat_AliveRecordPath
     move.w  #WallSpin_PhaseDefeat, WallReboundSpinDefeat_LifecyclePhase(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #0x0, recVitality(a5)
@@ -408,27 +408,27 @@ WallReboundSpinDefeat_DispatchAfterStageSound:
     move.w  recScreenY(a5), WallReboundSpinDefeat_DefeatAnchorY(a5)
     move.b  #0x70, recRenderPriorityBucket(a5)
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    bra.w  WallReboundSpinDefeat_DispatchPhase
+    bra.s  WallReboundSpinDefeat_DispatchPhase
 WallReboundSpinDefeat_AliveRecordPath:
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    beq.w  WallReboundSpinDefeat_NoCollisionEvent
+    beq.s  WallReboundSpinDefeat_NoCollisionEvent
     move.w  #WallSpin_PhaseLinkRecov, WallReboundSpinDefeat_LifecyclePhase(a5)
     move.l  #WallReboundSpinDefeat_HitRecoveryFrame, WallSpin_RecovFrame(a5)
     move.b  #0x70, recRenderPriorityBucket(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
-    bra.w  WallReboundSpinDefeat_DispatchPhase
+    bra.s  WallReboundSpinDefeat_DispatchPhase
 WallReboundSpinDefeat_NoCollisionEvent:
     move.w  WallSpin_FlashFrames(a5), d0
-    bmi.w  WallReboundSpinDefeat_PaletteFlashExpired
+    bmi.s  WallReboundSpinDefeat_PaletteFlashExpired
     subq.w  #0x1, WallSpin_FlashFrames(a5)
-    bpl.w  WallReboundSpinDefeat_RestoreStagePalette
+    bpl.s  WallReboundSpinDefeat_RestoreStagePalette
 WallReboundSpinDefeat_PaletteFlashExpired:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  WallReboundSpinDefeat_RestoreStagePalette
+    beq.s  WallReboundSpinDefeat_RestoreStagePalette
     move.w  #0x4, WallSpin_FlashFrames(a5)
     movea.l  #PaletteTriple_Primary_CarrierHit, a0
     jsr  Palette_WritePrimaryTripleFromA0.l
-    bra.w  WallReboundSpinDefeat_DispatchPhase
+    bra.s  WallReboundSpinDefeat_DispatchPhase
 WallReboundSpinDefeat_RestoreStagePalette:
     jsr  Palette_LoadStagePrimaryTriple.l
 WallReboundSpinDefeat_DispatchPhase:
@@ -450,13 +450,13 @@ WallReboundSpinDefeat_PhaseDispatchTable:
 
 WallReboundSpinDefeat_Initialize:
     cmpi.w  #0x20, ScenePrimarySequenceStep.w
-    bmi.w  WallReboundSpinDefeat_WaitForSceneSequence
+    bmi.s  WallReboundSpinDefeat_WaitForSceneSequence
     cmpi.w  #0x24, ScenePrimarySequenceStep.w
     bpl.w  WallReboundSpinDefeat_CompleteSceneSequence
     move.w  #0xc, d7
     bsr.w  LinkedCarrier_InitializeCompanionRecordAndAnimation
     cmpi.w  #RecControl_Retire, recRenderState(a5)
-    beq.w  WallReboundSpinDefeat_FallbackLinkedRecordHandle
+    beq.s  WallReboundSpinDefeat_FallbackLinkedRecordHandle
 WallReboundSpinDefeat_InstallInitialRecordFields:
     move.w  #0x186, recVitality(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -471,12 +471,12 @@ WallReboundSpinDefeat_InstallInitialRecordFields:
     rts
 WallReboundSpinDefeat_FallbackLinkedRecordHandle:
     movea.w  #ObjectPoolDE80Start+0xC0, a0
-    bra.w  WallReboundSpinDefeat_InstallInitialRecordFields
+    bra.s  WallReboundSpinDefeat_InstallInitialRecordFields
 WallReboundSpinDefeat_WaitForSceneSequence:
     rts
 WallReboundSpinDefeat_AdvanceAndSpawn:
     subq.w  #0x1, WallReboundSpinDefeat_PhaseTimer(a5)
-    bpl.w  WallReboundSpinDefeat_AdvanceMotionFrame
+    bpl.s  WallReboundSpinDefeat_AdvanceMotionFrame
     addq.w  #0x4, WallReboundSpinDefeat_LifecyclePhase(a5)
     move.w  #0x18, WallReboundSpinDefeat_PhaseTimer(a5)
     bsr.w  WallReboundSpinDefeat_SelectRandomTargetX
@@ -490,7 +490,7 @@ WallReboundSpinDefeat_AdvanceMotionFrame:
     rts
 WallReboundSpinDefeat_ChaseAndSpawn:
     subq.w  #0x1, WallReboundSpinDefeat_PhaseTimer(a5)
-    bpl.w  WallReboundSpinDefeat_ChaseMotionFrame
+    bpl.s  WallReboundSpinDefeat_ChaseMotionFrame
     subq.w  #0x4, WallReboundSpinDefeat_LifecyclePhase(a5)
     move.w  #0x40, WallReboundSpinDefeat_PhaseTimer(a5)
 WallReboundSpinDefeat_ChaseMotionFrame:
@@ -512,13 +512,13 @@ WallReboundSpinDefeat_HandleWallCollision:
     subq.w  #0x1, WallReboundSpinDefeat_PhaseTimer(a5)
     bmi.w  WallReboundSpinDefeat_EnterLaunch
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  WallReboundSpinDefeat_WallContactBobFrame
+    bne.s  WallReboundSpinDefeat_WallContactBobFrame
     addq.w  #0x2, recScreenY(a5)
 WallReboundSpinDefeat_WallContactBobFrame:
     rts
 WallReboundSpinDefeat_ReboundFromWall:
     subq.w  #0x1, WallReboundSpinDefeat_PhaseTimer(a5)
-    bpl.w  WallReboundSpinDefeat_ReboundMotionFrame
+    bpl.s  WallReboundSpinDefeat_ReboundMotionFrame
     move.w  #WallSpin_PhaseAdvSpawn, WallReboundSpinDefeat_LifecyclePhase(a5)
     move.w  #0x0, WallReboundSpinDefeat_PhaseTimer(a5)
 WallReboundSpinDefeat_ReboundMotionFrame:
@@ -532,7 +532,7 @@ WallReboundSpinDefeat_LaunchSpin:
     bsr.w  LinkedCarrier_PositionCompanionDefaultOffset
     bsr.w  WallReboundSpinDefeat_SpawnCompanionCollisionEffectsOnEvenFrame
     cmpi.w  #0xa0, recScreenY(a5)
-    bpl.w  WallReboundSpinDefeat_WaitForLaunchHeight
+    bpl.s  WallReboundSpinDefeat_WaitForLaunchHeight
     move.b  #0x78, recRenderPriorityBucket(a5)
     move.l  #WallReboundSpinDefeat_SpinLaunchFrame, WallSpin_LaunchFrame(a5)
     move.w  #0xc, WallReboundSpinDefeat_PhaseTimer(a5)
@@ -542,7 +542,7 @@ WallReboundSpinDefeat_LaunchSpin:
     move.w  #0xa, recDamage(a5)
     move.l  #RecBounds(-16, 8, -16, 16), recSecondaryBoundsLocalTop(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  WallReboundSpinDefeat_SelectSpinDirectionPositive
+    beq.s  WallReboundSpinDefeat_SelectSpinDirectionPositive
     addq.w  #0x8, WallReboundSpinDefeat_LifecyclePhase(a5)
     rts
 WallReboundSpinDefeat_SelectSpinDirectionPositive:
@@ -551,19 +551,19 @@ WallReboundSpinDefeat_WaitForLaunchHeight:
     rts
 WallReboundSpinDefeat_UpdateLinkedRecovery:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  WallReboundSpinDefeat_LinkedRecordStillColliding
+    bne.s  WallReboundSpinDefeat_LinkedRecordStillColliding
     bra.w  WallReboundSpinDefeat_EnterRecoveryPhase
 WallReboundSpinDefeat_LinkedRecordStillColliding:
     bsr.w  LinkedCarrier_PositionCompanionDefaultOffset
     rts
 WallReboundSpinDefeat_SpinWithPositiveHorizontalMotion:
     addi.l  #0x2000, recMotionX(a5)
-    bra.w  WallReboundSpinDefeat_SpinMotionFrame
+    bra.s  WallReboundSpinDefeat_SpinMotionFrame
 WallReboundSpinDefeat_SpinWithNegativeHorizontalMotion:
     subi.l  #0x2000, recMotionX(a5)
 WallReboundSpinDefeat_SpinMotionFrame:
     subq.w  #0x1, WallReboundSpinDefeat_PhaseTimer(a5)
-    bmi.w  WallReboundSpinDefeat_SpinAnimationExpired
+    bmi.s  WallReboundSpinDefeat_SpinAnimationExpired
     movea.l  #WallReboundSpinDefeat_SpinFrameTable, a0
     move.w  WallReboundSpinDefeat_PhaseTimer(a5), d0
     andi.w  #0xc, d0
@@ -573,7 +573,7 @@ WallReboundSpinDefeat_SpinAnimationExpired:
     bsr.w  LinkedCarrier_PositionCompanionDefaultOffset
     bsr.w  WallReboundSpinDefeat_SpawnCompanionCollisionEffectsOnEvenFrame
     btst  #0x7, recMotionY(a5)
-    beq.w  WallReboundSpinDefeat_SpinContinue
+    beq.s  WallReboundSpinDefeat_SpinContinue
     cmpi.w  #0xb0, recScreenY(a5)
     bmi.w  WallReboundSpinDefeat_EnterRecoveryPhase
 WallReboundSpinDefeat_SpinContinue:
@@ -592,16 +592,16 @@ WallReboundSpinDefeat_SpinFrameTable:
 
 WallReboundSpinDefeat_PresentDefeat:
     subq.w  #0x1, WallReboundSpinDefeat_PhaseTimer(a5)
-    bmi.w  WallReboundSpinDefeat_DefeatPresentationComplete
+    bmi.s  WallReboundSpinDefeat_DefeatPresentationComplete
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  WallReboundSpinDefeat_DefeatOddFrame
+    bne.s  WallReboundSpinDefeat_DefeatOddFrame
     move.w  #0x240, recScreenX(a5)
-    bra.w  WallReboundSpinDefeat_PositionDefeatLinkedRecord
+    bra.s  WallReboundSpinDefeat_PositionDefeatLinkedRecord
 WallReboundSpinDefeat_DefeatOddFrame:
     move.w  WallReboundSpinDefeat_DefeatAnchorX(a5), recScreenX(a5)
     move.w  WallReboundSpinDefeat_DefeatAnchorY(a5), d0
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    beq.w  WallReboundSpinDefeat_DefeatVerticalOffsetReady
+    beq.s  WallReboundSpinDefeat_DefeatVerticalOffsetReady
     addq.w  #0x3, d0
 WallReboundSpinDefeat_DefeatVerticalOffsetReady:
     move.w  d0, recScreenY(a5)
@@ -636,7 +636,7 @@ WallReboundSpinDefeat_EnterWallCollision:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     cmp.w  recScreenX(a5), d0
-    bmi.w  WallReboundSpinDefeat_MirrorTowardLeftTarget
+    bmi.s  WallReboundSpinDefeat_MirrorTowardLeftTarget
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 WallReboundSpinDefeat_MirrorTowardLeftTarget:
@@ -682,7 +682,7 @@ WallReboundSpinDefeat_EnterRecoveryPhase:
  */
 LinkedCarrier_InitializeCompanionRecordAndAnimation:
     jsr  FindFreeRecord_D400.l
-    bne.w  LinkedCarrier_RetireAfterCompanionAllocationFailure
+    bne.s  LinkedCarrier_RetireAfterCompanionAllocationFailure
     move.w  a0, LinkedCarrier_CompanionRecord(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping|RecControl_CameraLinked, recRenderState(a0)
     move.w  #0x6D6|VDP_TileHFlip, recTileAttributes(a0)
@@ -729,7 +729,7 @@ LinkedCarrier_PositionCompanionDefaultOffset:
  */
 LinkedCarrier_PositionCompanionFromOffsets:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  LinkedCarrier_WriteCompanionPosition
+    beq.s  LinkedCarrier_WriteCompanionPosition
     eori.w  #0xffff, d2
     addq.w  #0x1, d2
 LinkedCarrier_WriteCompanionPosition:
@@ -755,11 +755,11 @@ LinkedCarrier_WriteCompanionPosition:
 LinkedCarrier_SpawnScriptedAppearanceFallingTrailOnEvenFrame:
     move.w  SceneFrameCounter.w, d0
     btst  #0x0, d0
-    bne.w  LinkedCarrier_TrailSpawnSkipped
+    bne.s  LinkedCarrier_TrailSpawnSkipped
     andi.w  #0x2, d0
-    bne.w  LinkedCarrier_TrailVelocityPositive
+    bne.s  LinkedCarrier_TrailVelocityPositive
     move.l  #0xffff4000, d1
-    bra.w  LinkedCarrier_PrepareTrailSpawn
+    bra.s  LinkedCarrier_PrepareTrailSpawn
 LinkedCarrier_TrailVelocityPositive:
     move.l  #0xc000, d1
 LinkedCarrier_PrepareTrailSpawn:
@@ -767,7 +767,7 @@ LinkedCarrier_PrepareTrailSpawn:
     move.w  #0x8, d3
     move.l  #AppearanceScript_SmokePuffPal3Large, d4
     jsr  FindFreeRecord_D400.l
-    bne.w  LinkedCarrier_TrailSpawnSkipped
+    bne.s  LinkedCarrier_TrailSpawnSkipped
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  d4, LinkedCarrier_TrailAnimationScript(a0)
     move.l  d1, recMotionX(a0)
@@ -784,9 +784,9 @@ LinkedCarrier_TrailSpawnSkipped:
  */
 WallReboundSpinDefeat_SpawnCompanionCollisionEffectsOnEvenFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  WallReboundSpinDefeat_ChildEmissionSkipped
+    bne.s  WallReboundSpinDefeat_ChildEmissionSkipped
     jsr  FindFreeRecord_D400.l
-    bne.w  WallReboundSpinDefeat_ChildEmissionSkipped
+    bne.s  WallReboundSpinDefeat_ChildEmissionSkipped
     move.w  #ObjectSelector_FlyingBattleshipAuxiliaryCollisionEffect, recType(a0)
     movea.w  LinkedCarrier_CompanionRecord(a5), a1
     move.w  recScreenX(a1), recScreenX(a0)
@@ -814,9 +814,9 @@ ChaseAimCarrier_HandleDefeat:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
     cmpi.w  #0x2, d0
-    bmi.w  ChaseAimCarrier_DefeatInitializeMeleeGrabEnemy
+    bmi.s  ChaseAimCarrier_DefeatInitializeMeleeGrabEnemy
     cmpi.w  #0x2, d0
-    beq.w  ChaseAimCarrier_DefeatHideLinkedRecord
+    beq.s  ChaseAimCarrier_DefeatHideLinkedRecord
     move.w  #ObjectSelector_OrbitingChildEmitter, recType(a0)
     move.w  #ObjectSelector_RadialBurstEmitter, recType(a5)
     move.w  #0x0, ChaseAimCarrier_LifecyclePhase(a5)
@@ -851,10 +851,10 @@ ChaseAimCarrier_DefeatInitializeMeleeGrabEnemy:
 LinkedCarrier_UpdateHorizontalMirrorFromX:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.w  LinkedCarrier_MirrorUpdateNotDue
+    bne.s  LinkedCarrier_MirrorUpdateNotDue
     movea.w  LinkedCarrier_CompanionRecord(a5), a0
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.w  LinkedCarrier_ClearHorizontalMirrorBits
+    bmi.s  LinkedCarrier_ClearHorizontalMirrorBits
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     ori.w  #VDP_TileHFlip, recTileAttributes(a0)
     rts
@@ -870,7 +870,7 @@ LinkedCarrier_MirrorUpdateNotDue:
 ChaseAimCarrier_RefreshRandomTargetEverySixteenTicks:
     move.w  ChaseAimCarrier_TargetRefreshTimer(a5), d0
     andi.w  #0xf, d0
-    bne.w  ChaseAimCarrier_TargetRefreshNotDue
+    bne.s  ChaseAimCarrier_TargetRefreshNotDue
     jsr  Random_Next.l
     move.b  RandomState.w, d0
     andi.w  #0xff, d0
@@ -905,16 +905,16 @@ ChaseAimCarrier_SteerTowardTarget:
     asr.w  #0x7, d2
     andi.w  #0x1fe, d2
     sub.w  ChaseAimCarrier_SteeringAngle(a5), d2
-    bmi.w  ChaseAimCarrier_CheckSteeringWraparound
+    bmi.s  ChaseAimCarrier_CheckSteeringWraparound
     cmpi.w  #0x100, d2
-    bpl.w  ChaseAimCarrier_RetreatSteeringAngle
+    bpl.s  ChaseAimCarrier_RetreatSteeringAngle
 ChaseAimCarrier_AdvanceSteeringAngle:
     add.w  d0, ChaseAimCarrier_SteeringAngle(a5)
     andi.w  #TrigWave_OffsetMask, ChaseAimCarrier_SteeringAngle(a5)
     rts
 ChaseAimCarrier_CheckSteeringWraparound:
     cmpi.w  #0xff00, d2
-    bmi.w  ChaseAimCarrier_AdvanceSteeringAngle
+    bmi.s  ChaseAimCarrier_AdvanceSteeringAngle
 ChaseAimCarrier_RetreatSteeringAngle:
     sub.w  d0, ChaseAimCarrier_SteeringAngle(a5)
     andi.w  #TrigWave_OffsetMask, ChaseAimCarrier_SteeringAngle(a5)
@@ -932,7 +932,7 @@ ChaseAimCarrier_AimAtAssignedPlayerAndMaybeFire:
     move.w  RunningRank.w, d0
     move.w  (a3, d0.w), d0
     and.w  ChaseAim_TimerOrMask(a5), d0
-    bne.w  ChaseAimCarrier_SuppressFireAndFaceTarget
+    bne.s  ChaseAimCarrier_SuppressFireAndFaceTarget
     move.w  #ObjectSelector_BouncingOrbAttack|1, d7
     jmp  TargetingLaunchSupport_AimAndPlaceAtMuzzle.l
 ChaseAimCarrier_SuppressFireAndFaceTarget:
@@ -966,40 +966,40 @@ ChaseAimCarrier_FaceAssignedPlayer:
  */
 ChaseAimCarrier_UpdateOscillatingVelocity:
     btst  #0x7, recMotionX(a5)
-    bne.w  ChaseAimCarrier_ApproachZeroFromNegativeHorizontalVelocity
+    bne.s  ChaseAimCarrier_ApproachZeroFromNegativeHorizontalVelocity
     cmpi.l  #0x1000, recMotionX(a5)
-    bmi.w  ChaseAimCarrier_ClampHorizontalVelocityToZero
+    bmi.s  ChaseAimCarrier_ClampHorizontalVelocityToZero
     subi.l  #0x2000, recMotionX(a5)
-    bra.w  ChaseAimCarrier_UpdateVerticalVelocityPhase
+    bra.s  ChaseAimCarrier_UpdateVerticalVelocityPhase
 ChaseAimCarrier_ApproachZeroFromNegativeHorizontalVelocity:
     cmpi.l  #-0x1000, recMotionX(a5)
-    bpl.w  ChaseAimCarrier_ClampHorizontalVelocityToZero
+    bpl.s  ChaseAimCarrier_ClampHorizontalVelocityToZero
     addi.l  #0x2000, recMotionX(a5)
 ChaseAimCarrier_UpdateVerticalVelocityPhase:
     move.w  ChaseAimCarrier_VelocityPhase(a5), d0
-    bne.w  ChaseAimCarrier_AdvancePositiveVerticalVelocity
+    bne.s  ChaseAimCarrier_AdvancePositiveVerticalVelocity
     addi.l  #-0x4000, recMotionY(a5)
     cmpi.l  #-0x20000, recMotionY(a5)
-    bpl.w  ChaseAimCarrier_ReturnAfterVelocityPhaseUpdate
+    bpl.s  ChaseAimCarrier_ReturnAfterVelocityPhaseUpdate
     move.w  #0x2, ChaseAimCarrier_VelocityPhase(a5)
     rts
 ChaseAimCarrier_AdvancePositiveVerticalVelocity:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.l  #0x24000, recMotionY(a5)
-    bmi.w  ChaseAimCarrier_ReturnAfterVelocityPhaseUpdate
+    bmi.s  ChaseAimCarrier_ReturnAfterVelocityPhaseUpdate
     move.w  #0x0, ChaseAimCarrier_VelocityPhase(a5)
 ChaseAimCarrier_ReturnAfterVelocityPhaseUpdate:
     rts
 ChaseAimCarrier_ClampHorizontalVelocityToZero:
     move.l  #0x0, recMotionX(a5)
-    bra.w  ChaseAimCarrier_UpdateVerticalVelocityPhase
+    bra.s  ChaseAimCarrier_UpdateVerticalVelocityPhase
 /*
  * Queue sound command $AF once every eight frames.
  */
 LinkedCarrier_QueueSoundAFEveryEightFrames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.w  LinkedCarrier_SoundFrameGateReturn
+    bne.s  LinkedCarrier_SoundFrameGateReturn
     move.b  #Sfx_CarrierLoop, d0
     jmp  SoundCommandQueue_Enqueue.l
 LinkedCarrier_SoundFrameGateReturn:

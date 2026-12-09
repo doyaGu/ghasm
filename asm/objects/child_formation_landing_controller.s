@@ -122,13 +122,13 @@ ChildFormationLandingController_InitializeAndSpawnChildren:
     move.w  #ChildLand_InitVitality, recVitality(a5)
     move.w  #ChildLand_DropOff, ChildLand_DropEnabled(a5)
     bclr  #ChildFormationLandingFlag_DefeatDropHighByteBit, ChildLand_ProfileHi(a5)
-    beq.w  ChildFormationLandingController_PrepareChildRecordSpawn
+    beq.s  ChildFormationLandingController_PrepareChildRecordSpawn
     move.w  #ChildLand_DropOn, ChildLand_DropEnabled(a5)
 ChildFormationLandingController_PrepareChildRecordSpawn:
     move.w  ChildLand_Profile(a5), d7
-    bmi.w  ChildFormationLandingController_InitializationComplete
+    bmi.s  ChildFormationLandingController_InitializationComplete
     bclr  #ChildFormationLandingFlag_ShiftLeaderXBit, d7
-    beq.w  ChildFormationLandingController_ConfigureChildSpawn
+    beq.s  ChildFormationLandingController_ConfigureChildSpawn
     addi.w  #ChildLand_LeaderShiftX, recScreenX(a5)
 ChildFormationLandingController_ConfigureChildSpawn:
     move.b  #ChildLand_BasePrio, recRenderPriorityBucket(a5)
@@ -138,10 +138,10 @@ ChildFormationLandingController_ConfigureChildSpawn:
     move.w  recScreenX(a5), d3
 ChildFormationLandingController_SpawnChildRecords:
     jsr  FindFreeRecord_D400.l
-    bne.w  ChildFormationLandingController_InitializationComplete
+    bne.s  ChildFormationLandingController_InitializationComplete
     move.w  #ObjectSelector_ChildFormationLandingController, recType(a0)
     btst  #ChildFormationLandingFlag_TightSpacingHighByteBit, ChildLand_ProfileHi(a5)
-    beq.w  ChildFormationLandingController_StoreChildPosition
+    beq.s  ChildFormationLandingController_StoreChildPosition
     subi.w  #ChildLand_TightStepX, d3
 ChildFormationLandingController_StoreChildPosition:
     move.w  d3, recScreenX(a0)
@@ -160,9 +160,9 @@ ChildFormationLandingController_InitializationComplete:
  * preserve the fraction and, in this phase, the old vertical motion too. */
 ChildFormationLandingController_UpdateSupported:
     cmpi.w  #ChildLand_FloorY, recScreenY(a5)
-    bpl.w  ChildFormationLandingController_ClampToLandingSurface
+    bpl.s  ChildFormationLandingController_ClampToLandingSurface
     btst  #SolidContact_TargetBottomBit, recSolidContactFlags(a5)
-    bne.w  ChildFormationLandingController_AwaitLandingContact
+    bne.s  ChildFormationLandingController_AwaitLandingContact
     addq.w  #ChildLand_PhaseStep, ChildLand_Phase(a5)
 ChildFormationLandingController_AwaitLandingContact:
     rts
@@ -174,7 +174,7 @@ ChildFormationLandingController_ClampToLandingSurface:
 ChildFormationLandingController_UpdateFalling:
     addi.l  #ChildLand_GravityStep, recMotionY(a5)
     btst  #SolidContact_TargetBottomBit, recSolidContactFlags(a5)
-    bne.w  ChildFormationLandingController_CompleteLanding
+    bne.s  ChildFormationLandingController_CompleteLanding
     cmpi.w  #ChildLand_FloorY, recScreenY(a5)
     bmi.w  SharedRecordUpdate_ReturnWithoutTransition
     move.w  #ChildLand_FloorY, recScreenY(a5)

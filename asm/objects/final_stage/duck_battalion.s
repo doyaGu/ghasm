@@ -238,9 +238,9 @@
  */
 DuckBattalionController_Update:
     tst.w  recVitality(a5)
-    bpl.w  DuckBattalionController_RunPhaseAndCollisionUpdate
+    bpl.s  DuckBattalionController_RunPhaseAndCollisionUpdate
     btst  #DuckCtrl_AwardLatchedBit, DuckBattalionController_RecordFlags(a5)
-    bne.w  DuckBattalionController_RunPhaseAndCollisionUpdate
+    bne.s  DuckBattalionController_RunPhaseAndCollisionUpdate
     move.w  #DuckCtrl_Phase_AnimLimbs, DuckBattalionController_LifecyclePhase(a5)
     move.l  #0x39025, d0 /* 39,025 pts (BCD) */
     jsr  AwardScore.l
@@ -253,11 +253,11 @@ DuckBattalionController_Update:
     move.w  #DuckBattalionController_RayAFootB, DuckBattalionController_LimbConversionCursor(a5)
     move.w  #0xffff, DuckBattalionController_DefeatPhaseTimer(a5)
 DuckBattalionController_RunPhaseAndCollisionUpdate:
-    bsr.w  DuckBattalionController_Dispatch
+    bsr.s  DuckBattalionController_Dispatch
     btst  #DuckCtrl_NoBodyRefreshBit, DuckBattalionController_RecordFlags(a5)
-    bne.w  DuckBattalionController_ReturnAfterControllerUpdate
+    bne.s  DuckBattalionController_ReturnAfterControllerUpdate
     tst.w  DuckBattalionController_CollisionCooldown(a5)
-    bmi.w  DuckBattalionController_CheckContactMappingRefresh
+    bmi.s  DuckBattalionController_CheckContactMappingRefresh
     subq.w  #0x1, DuckBattalionController_CollisionCooldown(a5)
 DuckBattalionController_RefreshBodyMappings:
     move.l  #DuckBattalion_MainBodyFrame, DuckCtrl_Main_MapFrame.w
@@ -265,9 +265,9 @@ DuckBattalionController_RefreshBodyMappings:
     rts
 DuckBattalionController_CheckContactMappingRefresh:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.w  DuckBattalionController_ReturnAfterControllerUpdate
+    beq.s  DuckBattalionController_ReturnAfterControllerUpdate
     move.w  #0x3, DuckBattalionController_CollisionCooldown(a5)
-    bra.w  DuckBattalionController_RefreshBodyMappings
+    bra.s  DuckBattalionController_RefreshBodyMappings
 DuckBattalionController_ReturnAfterControllerUpdate:
     rts
 DuckBattalionController_Dispatch:
@@ -328,7 +328,7 @@ DuckBattalionController_LifecyclePhaseTable:
 
 DuckBattalionController_InitializeFormation:
     tst.w  BannerMode.w
-    bne.w  DuckBattalionController_ReturnAfterPhaseCheck
+    bne.s  DuckBattalionController_ReturnAfterPhaseCheck
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.b  #1<<DuckCtrl_NoBodyRefreshBit|1<<DuckCtrl_AwardLatchedBit, DuckBattalionController_RecordFlags(a5)
     moveq  #0, d0
@@ -360,7 +360,7 @@ DuckBattalionController_DescendWithFormation:
     move.w  d0, DuckBattalionController_RayAngleB(a5)
     addi.l  #0x6000, recMotionY(a5)
     cmpi.w  #0x11a, (DuckBattalionController_RayAEndRecord+recScreenY).w
-    bmi.w  DuckBattalionController_UpdateFormationAndPresentation
+    bmi.s  DuckBattalionController_UpdateFormationAndPresentation
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
@@ -379,7 +379,7 @@ DuckBattalionController_UpdateFormationAndPresentation:
 DuckBattalionController_SweepOrbitInward:
     move.w  #0xc, ScreenShakeXCountdown.w
     tst.w  DuckBattalionController_RaySpacingA(a5)
-    beq.w  DuckBattalionController_ContinueInwardOrbitRotation
+    beq.s  DuckBattalionController_ContinueInwardOrbitRotation
     subq.w  #0x1, DuckBattalionController_RaySpacingA(a5)
     move.w  DuckBattalionController_RaySpacingA(a5), DuckBattalionController_RaySpacingB(a5)
 DuckBattalionController_ContinueInwardOrbitRotation:
@@ -389,21 +389,21 @@ DuckBattalionController_ContinueInwardOrbitRotation:
     move.w  d0, DuckBattalionController_RayAngleA(a5)
     move.w  d0, DuckBattalionController_RayAngleB(a5)
     cmpi.w  #0x1c0, d0
-    bne.w  DuckBattalionController_UpdateFormationAndPresentation
+    bne.s  DuckBattalionController_UpdateFormationAndPresentation
     addq.w  #0x8, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x10, DuckBattalionController_PatternWaitCountdown(a5)
-    bra.w  DuckBattalionController_UpdateFormationAndPresentation
+    bra.s  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_ExpandOrbitPhase:
     addq.w  #0x1, DuckBattalionController_RaySpacingA(a5)
     move.w  DuckBattalionController_RaySpacingA(a5), DuckBattalionController_RaySpacingB(a5)
     move.w  #0x8, ScreenShakeXCountdown.w
     subq.w  #0x1, DuckBattalionController_PatternWaitCountdown(a5)
-    bpl.w  DuckBattalionController_UpdateFormationAndPresentation
+    bpl.s  DuckBattalionController_UpdateFormationAndPresentation
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     rts
 DuckBattalionController_ExpandOrbitOutward:
     cmpi.w  #0x18, DuckBattalionController_RaySpacingA(a5)
-    bpl.w  DuckBattalionController_ContinueOutwardOrbitRotation
+    bpl.s  DuckBattalionController_ContinueOutwardOrbitRotation
     addq.w  #0x1, DuckBattalionController_RaySpacingA(a5)
     move.w  DuckBattalionController_RaySpacingA(a5), DuckBattalionController_RaySpacingB(a5)
 DuckBattalionController_ContinueOutwardOrbitRotation:
@@ -432,17 +432,17 @@ DuckBattalionController_RotateToRightPattern:
     move.w  #DuckBattalionController_RayAEndRecord, DuckBattalionController_FormationAnchorRecord(a5)
     moveq  #0, d0
     cmpi.w  #0x0, DuckBattalionController_RayAngleA(a5)
-    bne.w  DuckBattalionController_RightPatternLeaderAdvance
+    bne.s  DuckBattalionController_RightPatternLeaderAdvance
     bset  #0x0, d0
-    bra.w  DuckBattalionController_RightPatternFollowerCheck
+    bra.s  DuckBattalionController_RightPatternFollowerCheck
 DuckBattalionController_RightPatternLeaderAdvance:
     subq.w  #0x4, DuckBattalionController_RayAngleA(a5)
     andi.w  #TrigWave_Mask4, DuckBattalionController_RayAngleA(a5)
 DuckBattalionController_RightPatternFollowerCheck:
     cmpi.w  #0x100, DuckBattalionController_RayAngleB(a5)
-    bne.w  DuckBattalionController_RightPatternFollowerAdvance
+    bne.s  DuckBattalionController_RightPatternFollowerAdvance
     bset  #0x1, d0
-    bra.w  DuckBattalionController_RightPatternPairCheck
+    bra.s  DuckBattalionController_RightPatternPairCheck
 DuckBattalionController_RightPatternFollowerAdvance:
     subi.w  #0x10, DuckBattalionController_RayAngleB(a5)
     andi.w  #TrigWave_Mask16, DuckBattalionController_RayAngleB(a5)
@@ -461,7 +461,7 @@ DuckBattalionController_SelectRightPattern:
     andi.w  #TrigWave_Mask8, DuckBattalionController_RayAngleB(a5)
     bne.w  DuckBattalionController_UpdateFormationAndPresentation
     bsr.w  DuckBattalionController_RollWhenPlayerRight
-    bne.w  DuckBattalionController_RightPatternAlternateSelect
+    bne.s  DuckBattalionController_RightPatternAlternateSelect
     move.w  #DuckCtrl_Phase_SelLeftAlt, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_EmitFormationImpactFeedback
 DuckBattalionController_RightPatternAlternateSelect:
@@ -484,17 +484,17 @@ DuckBattalionController_RotateToLeftPattern:
     move.w  #DuckBattalionController_RayBEndRecord, DuckBattalionController_FormationAnchorRecord(a5)
     moveq  #0, d0
     cmpi.w  #0x0, DuckBattalionController_RayAngleA(a5)
-    bne.w  DuckBattalionController_LeftPatternLeaderAdvance
+    bne.s  DuckBattalionController_LeftPatternLeaderAdvance
     bset  #0x0, d0
-    bra.w  DuckBattalionController_LeftPatternFollowerCheck
+    bra.s  DuckBattalionController_LeftPatternFollowerCheck
 DuckBattalionController_LeftPatternLeaderAdvance:
     addi.w  #0x10, DuckBattalionController_RayAngleA(a5)
     andi.w  #TrigWave_Mask16, DuckBattalionController_RayAngleA(a5)
 DuckBattalionController_LeftPatternFollowerCheck:
     cmpi.w  #0x100, DuckBattalionController_RayAngleB(a5)
-    bne.w  DuckBattalionController_LeftPatternFollowerAdvance
+    bne.s  DuckBattalionController_LeftPatternFollowerAdvance
     bset  #0x1, d0
-    bra.w  DuckBattalionController_LeftPatternPairCheck
+    bra.s  DuckBattalionController_LeftPatternPairCheck
 DuckBattalionController_LeftPatternFollowerAdvance:
     addq.w  #0x8, DuckBattalionController_RayAngleB(a5)
     andi.w  #TrigWave_Mask8, DuckBattalionController_RayAngleB(a5)
@@ -524,7 +524,7 @@ DuckBattalionController_SelectLeftPatternAlternate:
     andi.w  #TrigWave_Mask8, DuckBattalionController_RayAngleA(a5)
     bne.w  DuckBattalionController_UpdateFormationAndPresentation
     bsr.w  DuckBattalionController_RollWhenPlayerLeft
-    bne.w  DuckBattalionController_LeftPatternAlternateSelect
+    bne.s  DuckBattalionController_LeftPatternAlternateSelect
     move.w  #DuckCtrl_Phase_SelRight, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_EmitFormationImpactFeedback
 DuckBattalionController_LeftPatternAlternateSelect:
@@ -536,17 +536,17 @@ DuckBattalionController_ConvergeFromRight:
     move.w  #DuckBattalionController_RayBEndRecord, DuckBattalionController_FormationAnchorRecord(a5)
     moveq  #0, d0
     cmpi.w  #0x50, DuckBattalionController_RayAngleA(a5)
-    bne.w  DuckBattalionController_RightConvergenceLeaderAdvance
+    bne.s  DuckBattalionController_RightConvergenceLeaderAdvance
     bset  #0x0, d0
-    bra.w  DuckBattalionController_RightConvergenceFollowerCheck
+    bra.s  DuckBattalionController_RightConvergenceFollowerCheck
 DuckBattalionController_RightConvergenceLeaderAdvance:
     addq.w  #0x2, DuckBattalionController_RayAngleA(a5)
     andi.w  #TrigWave_OffsetMask, DuckBattalionController_RayAngleA(a5)
 DuckBattalionController_RightConvergenceFollowerCheck:
     cmpi.w  #0x50, DuckBattalionController_RayAngleB(a5)
-    bne.w  DuckBattalionController_RightConvergenceFollowerAdvance
+    bne.s  DuckBattalionController_RightConvergenceFollowerAdvance
     bset  #0x1, d0
-    bra.w  DuckBattalionController_RightConvergencePairCheck
+    bra.s  DuckBattalionController_RightConvergencePairCheck
 DuckBattalionController_RightConvergenceFollowerAdvance:
     subq.w  #0x4, DuckBattalionController_RayAngleB(a5)
     andi.w  #TrigWave_Mask4, DuckBattalionController_RayAngleB(a5)
@@ -560,17 +560,17 @@ DuckBattalionController_ConvergeFromLeft:
     move.w  #DuckBattalionController_RayBEndRecord, DuckBattalionController_FormationAnchorRecord(a5)
     moveq  #0, d0
     cmpi.w  #0x50, DuckBattalionController_RayAngleA(a5)
-    bne.w  DuckBattalionController_LeftConvergenceLeaderAdvance
+    bne.s  DuckBattalionController_LeftConvergenceLeaderAdvance
     bset  #0x0, d0
-    bra.w  DuckBattalionController_LeftConvergenceFollowerCheck
+    bra.s  DuckBattalionController_LeftConvergenceFollowerCheck
 DuckBattalionController_LeftConvergenceLeaderAdvance:
     addq.w  #0x8, DuckBattalionController_RayAngleA(a5)
     andi.w  #TrigWave_Mask8, DuckBattalionController_RayAngleA(a5)
 DuckBattalionController_LeftConvergenceFollowerCheck:
     cmpi.w  #0x50, DuckBattalionController_RayAngleB(a5)
-    bne.w  DuckBattalionController_LeftConvergenceFollowerAdvance
+    bne.s  DuckBattalionController_LeftConvergenceFollowerAdvance
     bset  #0x1, d0
-    bra.w  DuckBattalionController_LeftConvergencePairCheck
+    bra.s  DuckBattalionController_LeftConvergencePairCheck
 DuckBattalionController_LeftConvergenceFollowerAdvance:
     addq.w  #0x2, DuckBattalionController_RayAngleB(a5)
     andi.w  #TrigWave_OffsetMask, DuckBattalionController_RayAngleB(a5)
@@ -582,47 +582,47 @@ DuckBattalionController_LeftConvergencePairCheck:
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_EvaluateNextPattern:
     tst.w  DuckBattalionController_PatternWaitCountdown(a5)
-    bmi.w  DuckBattalionController_PatternTimerExpired
+    bmi.s  DuckBattalionController_PatternTimerExpired
     subq.w  #0x1, DuckBattalionController_PatternWaitCountdown(a5)
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_PatternTimerExpired:
     cmpi.w  #0x1c0, recScreenX(a5)
     bpl.w  DuckBattalionController_SelectRightPatternWithDelay
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  DuckBattalionController_EvaluatePatternNearCenter
+    bpl.s  DuckBattalionController_EvaluatePatternNearCenter
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
     bmi.w  DuckBattalionController_SelectLeftPatternWithDelay
-    bra.w  DuckBattalionController_ReturnToLaunchFromPattern
+    bra.s  DuckBattalionController_ReturnToLaunchFromPattern
 DuckBattalionController_EvaluatePatternNearCenter:
     move.w  #0x50, DuckBattalionController_RayAngleA(a5)
     move.w  #0x50, DuckBattalionController_RayAngleB(a5)
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bpl.w  DuckBattalionController_EvaluatePatternDifficulty
+    bpl.s  DuckBattalionController_EvaluatePatternDifficulty
     btst  #SolidContact_TargetTopBit, recSolidContactFlags(a5)
-    beq.w  DuckBattalionController_EvaluateClosePlayerBand
+    beq.s  DuckBattalionController_EvaluateClosePlayerBand
 DuckBattalionController_EvaluatePatternDifficulty:
     move.w  DifficultySetting.w, d0
-    beq.w  DuckBattalionController_RestartLeftPattern
+    beq.s  DuckBattalionController_RestartLeftPattern
     cmpi.w  #Difficulty_Normal, d0
-    bne.w  DuckBattalionController_ReturnToLaunchFromPattern
+    bne.s  DuckBattalionController_ReturnToLaunchFromPattern
     btst  #SceneFrame_64FrameToggleBit, SceneFrameCounter_LowByte.w
-    beq.w  DuckBattalionController_RestartLeftPattern
+    beq.s  DuckBattalionController_RestartLeftPattern
 DuckBattalionController_ReturnToLaunchFromPattern:
     move.w  #DuckCtrl_Phase_RetLaunch, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_EvaluateClosePlayerBand:
     cmpi.w  #0x68, d0
-    bpl.w  DuckBattalionController_SelectRandomExitPattern
+    bpl.s  DuckBattalionController_SelectRandomExitPattern
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    beq.w  DuckBattalionController_RestartRightPattern
+    beq.s  DuckBattalionController_RestartRightPattern
     move.w  #DuckCtrl_Phase_PrepRaised, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x40, DuckBattalionController_PatternWaitCountdown(a5)
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_SelectRandomExitPattern:
     btst  #0x0, RandomState_Byte1.w
-    bne.w  DuckBattalionController_SelectRaisedExitPattern
+    bne.s  DuckBattalionController_SelectRaisedExitPattern
     move.w  #DuckCtrl_Phase_RotRightPost, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_SelectRaisedExitPattern:
@@ -646,7 +646,7 @@ DuckBattalionController_SelectLeftPatternWithDelay:
     rts
 DuckBattalionController_ReturnToLaunchAngle:
     cmpi.w  #0x1c0, DuckBattalionController_RayAngleB(a5)
-    beq.w  DuckBattalionController_LaunchAngleReached
+    beq.s  DuckBattalionController_LaunchAngleReached
     subq.w  #0x4, DuckBattalionController_RayAngleA(a5)
     andi.w  #TrigWave_Mask4, DuckBattalionController_RayAngleA(a5)
     subq.w  #0x4, DuckBattalionController_RayAngleB(a5)
@@ -681,9 +681,9 @@ DuckBattalionController_DescendWithHorizontalPair:
     bsr.w  DuckBattalionController_SetHorizontalPairFromFrameBit
     move.w  DuckBattalionController_RayAngleA(a5), d0
     addi.l  #0x6000, recMotionY(a5)
-    bmi.w  DuckBattalionController_StepAnglePairUp
+    bmi.s  DuckBattalionController_StepAnglePairUp
     cmpi.w  #0x11a, (DuckBattalionController_RayAEndRecord+recScreenY).w
-    bmi.w  DuckBattalionController_StepPairAngleDown
+    bmi.s  DuckBattalionController_StepPairAngleDown
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     moveq  #0, d0
     move.w  d0, DuckBattalionController_PairOffsetX(a5)
@@ -709,7 +709,7 @@ DuckBattalionController_StepPairAngleDown:
     beq.w  DuckBattalionController_UpdateFormationAndPresentation
     subq.w  #0x4, d0
     andi.w  #TrigWave_Mask4, d0
-    bra.w  DuckBattalionController_CommitPairAngles
+    bra.s  DuckBattalionController_CommitPairAngles
 DuckBattalionController_RotateToUpperExit:
     move.w  DuckBattalionController_RayAngleA(a5), d0
     subq.w  #0x8, d0
@@ -725,7 +725,7 @@ DuckBattalionController_WaitForExitPath:
     subq.w  #0x1, DuckBattalionController_PatternWaitCountdown(a5)
     bpl.w  DuckBattalionController_UpdateFormationAndPresentation
     cmpi.w  #0x1c0, recScreenX(a5)
-    bpl.w  DuckBattalionController_EnterReturnPatternFromExitPath
+    bpl.s  DuckBattalionController_EnterReturnPatternFromExitPath
     move.w  #DuckCtrl_Phase_LaunchForm, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x3, DuckBattalionController_PatternWaitCountdown(a5)
     move.l  #DuckBattalion_FormationPairFrame, DuckCtrl_FormA_MapFrame.w
@@ -764,9 +764,9 @@ DuckBattalionController_SelectOrbitExit:
     andi.w  #TrigWave_Mask32, DuckBattalionController_RayAngleA(a5)
     bne.w  DuckBattalionController_UpdateFormationAndPresentation
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.w  DuckBattalionController_SelectRightSideExitPhase
+    bpl.s  DuckBattalionController_SelectRightSideExitPhase
     move.w  #DuckCtrl_Phase_ConvRight, DuckBattalionController_LifecyclePhase(a5)
-    bra.w  DuckBattalionController_PrepareOrbitExitPattern
+    bra.s  DuckBattalionController_PrepareOrbitExitPattern
 DuckBattalionController_SelectRightSideExitPhase:
     subq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
 DuckBattalionController_PrepareOrbitExitPattern:
@@ -778,13 +778,13 @@ DuckBattalionController_PrepareRaisedPair:
     move.l  #DuckBattalion_FormationPairFrame, DuckCtrl_FormB_MapFrame.w
     bsr.w  DuckBattalionController_SetHorizontalPairFromFrameBit
     subq.w  #0x1, DuckBattalionController_PatternWaitCountdown(a5)
-    bpl.w  DuckBattalionController_SelectRaisedPairApproachAngles
+    bpl.s  DuckBattalionController_SelectRaisedPairApproachAngles
     move.w  #0x0, DuckBattalionController_PairOffsetX(a5)
     move.w  #0x0, DuckBattalionController_PairOffsetY(a5)
     btst  #0x0, RandomState_Byte1.w
-    bne.w  DuckBattalionController_ReturnToPatternEvaluationAfterRaisedPair
+    bne.s  DuckBattalionController_ReturnToPatternEvaluationAfterRaisedPair
     move.w  #DuckCtrl_Phase_RetLaunch, DuckBattalionController_LifecyclePhase(a5)
-    bra.w  DuckBattalionController_SetRaisedPairNormalAngles
+    bra.s  DuckBattalionController_SetRaisedPairNormalAngles
 DuckBattalionController_ReturnToPatternEvaluationAfterRaisedPair:
     move.w  #DuckCtrl_Phase_EvalNext, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x8, DuckBattalionController_PatternWaitCountdown(a5)
@@ -792,7 +792,7 @@ DuckBattalionController_ReturnToPatternEvaluationAfterRaisedPair:
     move.l  #DuckBattalion_FormationPairDescendingFrame, DuckCtrl_FormB_MapFrame.w
 DuckBattalionController_SelectRaisedPairApproachAngles:
     btst  #DuckCtrl_WaitAltAngleBit, DuckBattalionController_PatternWaitLowByte(a5)
-    bne.w  DuckBattalionController_SetRaisedPairAlternateAngles
+    bne.s  DuckBattalionController_SetRaisedPairAlternateAngles
 DuckBattalionController_SetRaisedPairNormalAngles:
     move.w  #0x50, DuckBattalionController_RayAngleA(a5)
     move.w  #0x50, DuckBattalionController_RayAngleB(a5)
@@ -821,14 +821,14 @@ DuckBattalionController_RaiseFollowerPair:
     move.l  #DuckBattalion_FormationPairDescendingFrame, DuckCtrl_FormB_MapFrame.w
     bsr.w  DuckBattalionController_SetRaisedPairFromFrameBit
     subq.w  #0x1, DuckBattalionController_PatternWaitCountdown(a5)
-    bpl.w  DuckBattalionController_SelectRaisedFollowerOrbitAngles
+    bpl.s  DuckBattalionController_SelectRaisedFollowerOrbitAngles
     move.w  #0x0, DuckBattalionController_PairOffsetX(a5)
     move.w  #0x0, DuckBattalionController_PairOffsetY(a5)
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
 DuckBattalionController_SelectRaisedFollowerOrbitAngles:
     btst  #DuckCtrl_WaitAltAngleBit, DuckBattalionController_PatternWaitLowByte(a5)
-    bne.w  DuckBattalionController_SetRaisedFollowerOrbitAnglesAlternate
+    bne.s  DuckBattalionController_SetRaisedFollowerOrbitAnglesAlternate
     move.w  #0x0, DuckBattalionController_RayAngleA(a5)
     move.w  #0x0, DuckBattalionController_RayAngleB(a5)
     bra.w  DuckBattalionController_UpdateFormationAndPresentation
@@ -851,10 +851,10 @@ DuckBattalionController_SweepRaisedPair:
 DuckBattalionController_AnimateLimbMappings:
     move.w  #0x2, ScreenShakeXCountdown.w
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
-    bpl.w  DuckBattalionController_SetLimbMappingsByFrameBit
+    bpl.s  DuckBattalionController_SetLimbMappingsByFrameBit
     move.w  #0x5, DuckBattalionController_DefeatPhaseTimer(a5)
     cmpi.w  #DuckBattalionController_LinkedBodyRecord, DuckBattalionController_LimbConversionCursor(a5)
-    bne.w  DuckBattalionController_WrapLimbConversionCursor
+    bne.s  DuckBattalionController_WrapLimbConversionCursor
     subi.w  #0xc0, DuckBattalionController_LimbConversionCursor(a5)
 DuckBattalionController_WrapLimbConversionCursor:
     /* Skip D0A0/D040 at the gap; convert fourteen parts, leaving CBC0/CC20. */
@@ -863,12 +863,12 @@ DuckBattalionController_WrapLimbConversionCursor:
     move.w  #RecState_Init, recState(a0)
     subi.w  #0x60, DuckBattalionController_LimbConversionCursor(a5)
     cmpi.w  #DuckBattalionController_FormationRecordB, DuckBattalionController_LimbConversionCursor(a5)
-    bne.w  DuckBattalionController_SetLimbMappingsByFrameBit
+    bne.s  DuckBattalionController_SetLimbMappingsByFrameBit
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x5, DuckBattalionController_DefeatPhaseTimer(a5)
 DuckBattalionController_SetLimbMappingsByFrameBit:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  DuckBattalionController_SetAlternateLimbMappings
+    bne.s  DuckBattalionController_SetAlternateLimbMappings
     move.l  #DuckBattalion_MainBodyFrame, DuckCtrl_Main_MapFrame.w
     move.l  #DuckBattalion_LinkedBodyFrame, DuckCtrl_Linked_MapFrame.w
     rts
@@ -877,7 +877,7 @@ DuckBattalionController_SetAlternateLimbMappings:
     move.l  #DuckBattalion_LinkedBodyAlternateFrame, DuckCtrl_Linked_MapFrame.w
     rts
 DuckBattalionController_LaunchMainBody:
-    bsr.w  DuckBattalionController_SetLimbMappingsByFrameBit
+    bsr.s  DuckBattalionController_SetLimbMappingsByFrameBit
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
     bpl.w  DuckBattalionController_ReturnAfterPhaseCheck
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
@@ -907,7 +907,7 @@ DuckBattalionController_LaunchMainBody:
     move.l  #DuckBattalion_FormationPairDescendingFrame, DuckCtrl_FormA_MapFrame.w
     move.l  #-0x18000, recMotionY(a5)
     cmpi.w  #0xb0, recScreenX(a5)
-    bpl.w  DuckBattalionController_SetMainBodyLaunchMotionLeft
+    bpl.s  DuckBattalionController_SetMainBodyLaunchMotionLeft
     move.l  #0xc000, recMotionX(a5)
     rts
 DuckBattalionController_SetMainBodyLaunchMotionLeft:
@@ -916,7 +916,7 @@ DuckBattalionController_SetMainBodyLaunchMotionLeft:
 DuckBattalionController_BounceAndSpawn:
     bsr.w  DuckBattalionController_BounceAtFloor
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
-    bpl.w  DuckBattalionController_ReturnAfterBounceSetup
+    bpl.s  DuckBattalionController_ReturnAfterBounceSetup
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     clr.w  DuckBattalionController_MainBodyBounceBudget(a5)
     move.l  #0x29000, DuckBattalionController_MainBody_MotionX.w
@@ -936,16 +936,16 @@ DuckBattalionController_ProcessBounceMotion:
     bsr.w  DuckBattalionController_BounceAtFloor
     moveq  #0, d1
     addi.l  #0x4000, DuckBattalionController_MainBody_MotionY.w
-    bmi.w  DuckBattalionController_UpdateLinkedBodyBounce
+    bmi.s  DuckBattalionController_UpdateLinkedBodyBounce
     cmpi.w  #0x126, DuckBattalionController_MainBody_ScreenY.w
-    bmi.w  DuckBattalionController_UpdateLinkedBodyBounce
+    bmi.s  DuckBattalionController_UpdateLinkedBodyBounce
     move.w  #0x126, DuckBattalionController_MainBody_ScreenY.w
     tst.w  DuckBattalionController_MainBodyBounceBudget(a5)
-    bpl.w  DuckBattalionController_ApplyRemainingMainBodyBounce
+    bpl.s  DuckBattalionController_ApplyRemainingMainBodyBounce
     clr.l  DuckBattalionController_MainBody_MotionY.w
     clr.l  DuckBattalionController_MainBody_MotionX.w
     bset  #0x0, d1
-    bra.w  DuckBattalionController_PlayMainBodyBounceSound
+    bra.s  DuckBattalionController_PlayMainBodyBounceSound
 DuckBattalionController_ApplyRemainingMainBodyBounce:
     move.l  #-0x2e000, DuckBattalionController_MainBody_MotionY.w
     subq.w  #0x1, DuckBattalionController_MainBodyBounceBudget(a5)
@@ -955,21 +955,21 @@ DuckBattalionController_PlayMainBodyBounceSound:
 DuckBattalionController_UpdateLinkedBodyBounce:
     addi.l  #0x3800, DuckBattalionController_LinkedBody_MotionY.w
     cmpi.w  #0x120, DuckBattalionController_LinkedBody_ScreenY.w
-    bmi.w  DuckBattalionController_ReturnAfterBounceIntegration
+    bmi.s  DuckBattalionController_ReturnAfterBounceIntegration
     move.l  #0x0, DuckBattalionController_LinkedBody_MotionY.w
     move.l  #0x0, DuckBattalionController_LinkedBody_MotionX.w
     move.w  #0x120, DuckBattalionController_LinkedBody_ScreenY.w
     move.l  #DuckBattalion_LinkedBodySettledBounceFrame, DuckCtrl_Linked_MapFrame.w
     bset  #0x1, d1
     cmpi.w  #0x3, d1
-    bne.w  DuckBattalionController_ReturnAfterBounceIntegration
+    bne.s  DuckBattalionController_ReturnAfterBounceIntegration
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x8, DuckBattalionController_DefeatPhaseTimer(a5)
 DuckBattalionController_ReturnAfterBounceIntegration:
     rts
 DuckBattalionController_HoldAfterBounce:
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
-    bpl.w  DuckBattalionController_ReturnAfterBounceHold
+    bpl.s  DuckBattalionController_ReturnAfterBounceHold
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.l  #DuckBattalion_LinkedBodyBounceFrame, DuckCtrl_Linked_MapFrame.w
     move.l  #-0x48000, DuckBattalionController_LinkedBody_MotionY.w
@@ -983,7 +983,7 @@ DuckBattalionController_ReturnAfterBounceHold:
 DuckBattalionController_DescendLinkedBody:
     addi.l  #0x4000, DuckCtrl_FormA_MotionY.w
     addi.l  #0x3800, DuckBattalionController_LinkedBody_MotionY.w
-    bmi.w  DuckBattalionController_ReturnAfterLinkedBodyDescent
+    bmi.s  DuckBattalionController_ReturnAfterLinkedBodyDescent
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.w  #RecControl_Retire, DuckCtrl_FormA_RenderState.w
     move.l  #DuckBattalion_LinkedBodyDescentFrame, DuckCtrl_Linked_MapFrame.w
@@ -992,7 +992,7 @@ DuckBattalionController_ReturnAfterLinkedBodyDescent:
 DuckBattalionController_SettleLinkedBody:
     addi.l  #0x3800, DuckBattalionController_LinkedBody_MotionY.w
     cmpi.w  #0x120, DuckBattalionController_LinkedBody_ScreenY.w
-    bmi.w  DuckBattalionController_ReturnAfterPhaseTick
+    bmi.s  DuckBattalionController_ReturnAfterPhaseTick
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x1f, DuckBattalionController_DefeatPhaseTimer(a5)
     move.w  #0x120, DuckBattalionController_LinkedBody_ScreenY.w
@@ -1001,7 +1001,7 @@ DuckBattalionController_SettleLinkedBody:
     rts
 DuckBattalionController_AnimateLinkedBody:
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
-    bpl.w  DuckBattalionController_ReturnAfterPhaseTick
+    bpl.s  DuckBattalionController_ReturnAfterPhaseTick
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.w  #0x20, DuckBattalionController_DefeatPhaseTimer(a5)
     move.l  #DuckBattalion_LinkedBodyDefeatFrame, DuckCtrl_Linked_MapFrame.w
@@ -1013,12 +1013,12 @@ DuckBattalionController_ReturnAfterPhaseTick:
     rts
 DuckBattalionController_ContinueLinkedBodyMotion:
     cmpi.w  #0x1b, DuckBattalionController_DefeatPhaseTimer(a5)
-    bne.w  DuckBattalionController_AdvanceMainBodyDuringLinkedMotion
+    bne.s  DuckBattalionController_AdvanceMainBodyDuringLinkedMotion
     move.l  #DuckBattalion_LinkedBodyDefeatTransitionFrame, DuckCtrl_Linked_MapFrame.w
 DuckBattalionController_AdvanceMainBodyDuringLinkedMotion:
     addi.l  #0x4000, DuckBattalionController_MainBody_MotionY.w
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
-    bpl.w  DuckBattalionController_ReturnAfterPhaseTick
+    bpl.s  DuckBattalionController_ReturnAfterPhaseTick
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.l  #DuckBattalion_LinkedBodyDefeatFrame, DuckCtrl_Linked_MapFrame.w
     eori.w  #VDP_TileHFlip, DuckCtrl_Linked_TileAttr.w
@@ -1029,7 +1029,7 @@ DuckBattalionController_ConvertLinkedBodyToCombatant:
      * is initialized in place, so the child inherits its current position
      * and render chain rather than being allocated from either object pool. */
     subq.w  #0x1, DuckBattalionController_DefeatPhaseTimer(a5)
-    bpl.w  DuckBattalionController_ReturnAfterPhaseTick
+    bpl.s  DuckBattalionController_ReturnAfterPhaseTick
     addq.w  #0x4, DuckBattalionController_LifecyclePhase(a5)
     move.w  #ObjectSelector_DuckBattalionDetachedBody, DuckBattalionController_LimbChild_Selector.w
     move.w  #DuckBody_Phase_Init, DuckCtrl_LimbChild_Phase.w
@@ -1041,7 +1041,7 @@ DuckBattalionController_WaitForChildCompletion:
      * $03A4 chain retires, after which the controller may return to the
      * presentation layer. */
     tst.w  DuckBattalionController_LimbChild_Selector.w
-    bne.w  DuckBattalionController_ReturnAfterChildCompletionCheck
+    bne.s  DuckBattalionController_ReturnAfterChildCompletionCheck
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #BannerMode_LabelAt188E8Begin, BannerMode.w
 DuckBattalionController_ReturnAfterChildCompletionCheck:
@@ -1060,41 +1060,41 @@ DuckBattalionController_BuildEscortRecords:
     moveq  #16, d2
     bsr.w  DuckBattalionController_StampPackedRecord
     move.w  #0x98, d2
-    bsr.w  DuckBattalionController_StampPackedRecord
+    bsr.s  DuckBattalionController_StampPackedRecord
     move.w  #0xa8, d0
     bsr.w  DuckBattalionController_StampFourSingleSprites
     move.l  #DuckBattalion_EscortFollowerFrame, d0
     moveq  #28, d2
-    bsr.w  DuckBattalionController_StampPackedRecord
+    bsr.s  DuckBattalionController_StampPackedRecord
     moveq  #32, d0
     bsr.w  DuckBattalionController_StampFourSingleSprites
     move.l  #DuckBattalion_EscortFollowerFrame, d0
     move.w  #0xa4, d2
-    bsr.w  DuckBattalionController_StampPackedRecord
+    bsr.s  DuckBattalionController_StampPackedRecord
     move.l  #DuckBattalion_MainBodyAlternateFrame, d0
     move.w  #0x98, d2
-    bsr.w  DuckBattalionController_StampPackedRecord
+    bsr.s  DuckBattalionController_StampPackedRecord
     move.l  #DuckBattalion_LinkedBodyAlternateFrame, d0
     moveq  #16, d2
-    bsr.w  DuckBattalionController_StampPackedRecord
+    bsr.s  DuckBattalionController_StampPackedRecord
     move.w  #0xa0, d2
-    bsr.w  DuckBattalionController_StampFootA
+    bsr.s  DuckBattalionController_StampFootA
     move.w  #0xa8, d2
-    bsr.w  DuckBattalionController_StampFootB
+    bsr.s  DuckBattalionController_StampFootB
     move.w  #0x18, d2
-    bsr.w  DuckBattalionController_StampFootA
+    bsr.s  DuckBattalionController_StampFootA
     move.w  #0x20, d2
-    bra.w  DuckBattalionController_StampFootB
+    bra.s  DuckBattalionController_StampFootB
 DuckBattalionController_StampFootA:
     move.w  #0x45A|VDP_TilePalette2, recTileAttributes(a0)
     move.w  #SingleSprite_Size16x8, recSingleSpriteSizeAndLink(a0)
     move.w  #SingleSprite_Offset(-8, 0), recSingleSpriteOffsets(a0)
-    bra.w  DuckBattalionController_StampSingleSpriteRecord
+    bra.s  DuckBattalionController_StampSingleSpriteRecord
 DuckBattalionController_StampFootB:
     move.w  #0x45D|VDP_TilePalette2, recTileAttributes(a0)
     move.w  #SingleSprite_Size16x8, recSingleSpriteSizeAndLink(a0)
     move.w  #SingleSprite_Offset(-8, 0), recSingleSpriteOffsets(a0)
-    bra.w  DuckBattalionController_StampSingleSpriteRecord
+    bra.s  DuckBattalionController_StampSingleSpriteRecord
 DuckBattalionController_StampPackedRecord:
     move.w  #ObjectSelector_InactiveRecord, recType(a0)
     move.w  #RecControl_RenderPacked, recRenderState(a0)
@@ -1111,7 +1111,7 @@ DuckBattalionController_StampFourRecordsLoop:
     move.w  #0x44D|VDP_TilePalette2, recTileAttributes(a0)
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a0)
     move.w  #SingleSprite_Center8x8, recSingleSpriteOffsets(a0)
-    bsr.w  DuckBattalionController_StampSingleSpriteRecord
+    bsr.s  DuckBattalionController_StampSingleSpriteRecord
     dbra  d7, DuckBattalionController_StampFourRecordsLoop
     rts
 DuckBattalionController_StampSingleSpriteRecord:
@@ -1148,7 +1148,7 @@ DuckBattalionController_UpdateFollowerOffsets:
     move.w  d0, (DuckBattalionController_RayABaseRecord+DuckBattalionController_FollowerOffsetX).w
     move.w  d1, (DuckBattalionController_RayABaseRecord+DuckBattalionController_FollowerOffsetY).w
     movea.w  #DuckBattalionController_RayABaseRecord+ObjectRecordSize, a0
-    bsr.w  DuckBattalionController_PlaceFourRayOffsets
+    bsr.s  DuckBattalionController_PlaceFourRayOffsets
     move.w  #0xfff8, d0
     move.w  #0x10, d1
     move.w  DuckBattalionController_RayAngleB(a5), d2
@@ -1181,7 +1181,7 @@ DuckBattalionController_AlignFollowerPairs:
     movea.w  #DuckBattalionController_RayAEndRecord, a0
     movea.w  #DuckBattalionController_RayAFootA, a1
     movea.w  #DuckBattalionController_RayAFootB, a2
-    bsr.w  DuckBattalionController_AlignFollowerPair
+    bsr.s  DuckBattalionController_AlignFollowerPair
     movea.w  #DuckBattalionController_RayBEndRecord, a0
     movea.w  #DuckBattalionController_RayBFootA, a1
     movea.w  #DuckBattalionController_RayBFootB, a2
@@ -1193,7 +1193,7 @@ DuckBattalionController_AlignFollowerPair:
     move.w  recScreenY(a0), d0
     addi.w  #0x12, d0
     cmpi.w  #0x128, d0
-    bmi.w  DuckBattalionController_ClampFollowerPairY
+    bmi.s  DuckBattalionController_ClampFollowerPairY
     move.w  #0x128, d0
 DuckBattalionController_ClampFollowerPairY:
     move.w  d0, recScreenY(a1)
@@ -1202,7 +1202,7 @@ DuckBattalionController_ClampFollowerPairY:
 DuckBattalionController_WriteBodyMappingsByOrbitPhase:
     move.l  #DuckBattalion_LinkedBodyAlternateFrame, DuckCtrl_Linked_MapFrame.w
     btst  #DuckCtrl_OrbitAltFrameBit, DuckBattalionController_RayAngleALowByte(a5)
-    bne.w  DuckBattalionController_WriteAlternateMainBodyMapping
+    bne.s  DuckBattalionController_WriteAlternateMainBodyMapping
     move.l  #DuckBattalion_MainBodyAlternateFrame, DuckCtrl_Main_MapFrame.w
     rts
 DuckBattalionController_WriteAlternateMainBodyMapping:
@@ -1211,12 +1211,12 @@ DuckBattalionController_WriteAlternateMainBodyMapping:
 DuckBattalionController_RollWhenPlayerRight:
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bmi.w  DuckBattalionController_ReturnPatternRollFailure
-    bra.w  DuckBattalionController_ReturnPatternRandomRoll
+    bmi.s  DuckBattalionController_ReturnPatternRollFailure
+    bra.s  DuckBattalionController_ReturnPatternRandomRoll
 DuckBattalionController_RollWhenPlayerLeft:
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bpl.w  DuckBattalionController_ReturnPatternRollFailure
+    bpl.s  DuckBattalionController_ReturnPatternRollFailure
 DuckBattalionController_ReturnPatternRandomRoll:
     move.w  RandomState.w, d0
     add.w  recScreenX(a5), d0
@@ -1229,17 +1229,17 @@ DuckBattalionController_SelectRightPatternContinuation:
     move.w  #DuckBattalionController_RayBEndRecord, DuckBattalionController_FormationAnchorRecord(a5)
     move.w  #0x11a, (DuckBattalionController_RayBEndRecord+recScreenY).w
     tst.w  DuckBattalionController_PatternBoundaryMode(a5)
-    bne.w  DuckBattalionController_RightPatternContinuationWithTimer
+    bne.s  DuckBattalionController_RightPatternContinuationWithTimer
     tst.w  d1
-    bpl.w  DuckBattalionController_ReturnToRightConvergence
+    bpl.s  DuckBattalionController_ReturnToRightConvergence
     cmpi.w  #0xff88, d1
-    bmi.w  DuckBattalionController_ReturnToRightConvergence
+    bmi.s  DuckBattalionController_ReturnToRightConvergence
     cmpi.w  #0x90, recScreenX(a5)
-    bmi.w  DuckBattalionController_ReturnToRightConvergence
-    bra.w  DuckBattalionController_RetryRightPatternSelection
+    bmi.s  DuckBattalionController_ReturnToRightConvergence
+    bra.s  DuckBattalionController_RetryRightPatternSelection
 DuckBattalionController_RightPatternContinuationWithTimer:
     cmpi.w  #0x1a0, recScreenX(a5)
-    bpl.w  DuckBattalionController_RetryRightPatternSelection
+    bpl.s  DuckBattalionController_RetryRightPatternSelection
 DuckBattalionController_ReturnToRightConvergence:
     move.w  #DuckCtrl_Phase_ConvRight, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_EmitFormationImpactFeedback
@@ -1250,13 +1250,13 @@ DuckBattalionController_SelectLeftPatternContinuation:
     move.w  #DuckBattalionController_RayBEndRecord, DuckBattalionController_FormationAnchorRecord(a5)
     move.w  #0x11a, (DuckBattalionController_RayBEndRecord+recScreenY).w
     tst.w  DuckBattalionController_PatternBoundaryMode(a5)
-    bne.w  DuckBattalionController_LeftPatternContinuationWithTimer
+    bne.s  DuckBattalionController_LeftPatternContinuationWithTimer
     tst.w  d1
-    bpl.w  DuckBattalionController_AdvanceLeftPatternSelection
-    bra.w  DuckBattalionController_ProceedToLeftConvergence
+    bpl.s  DuckBattalionController_AdvanceLeftPatternSelection
+    bra.s  DuckBattalionController_ProceedToLeftConvergence
 DuckBattalionController_LeftPatternContinuationWithTimer:
     cmpi.w  #0x1c0, recScreenX(a5)
-    bmi.w  DuckBattalionController_AdvanceLeftPatternSelection
+    bmi.s  DuckBattalionController_AdvanceLeftPatternSelection
 DuckBattalionController_ProceedToLeftConvergence:
     move.w  #DuckCtrl_Phase_ConvLeft, DuckBattalionController_LifecyclePhase(a5)
     bra.w  DuckBattalionController_EmitFormationImpactFeedback
@@ -1285,21 +1285,21 @@ DuckBattalionController_SetHorizontalPairFromFrameBit:
     move.w  #0xfff0, d6
     moveq  #16, d7
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  DuckBattalionController_UseRaisedPairOffset
+    bne.s  DuckBattalionController_UseRaisedPairOffset
 DuckBattalionController_UseCenteredPairOffset:
     move.w  #0x0, DuckBattalionController_PairOffsetX(a5)
     move.w  #0x0, DuckBattalionController_PairOffsetY(a5)
-    bra.w  DuckBattalionController_SpawnFormationProjectileEveryFourthFrame
+    bra.s  DuckBattalionController_SpawnFormationProjectileEveryFourthFrame
 DuckBattalionController_UseRaisedPairOffset:
     move.w  #0x5, DuckBattalionController_PairOffsetX(a5)
     move.w  #0xfffb, DuckBattalionController_PairOffsetY(a5)
-    bra.w  DuckBattalionController_SpawnFormationProjectileEveryFourthFrame
+    bra.s  DuckBattalionController_SpawnFormationProjectileEveryFourthFrame
 DuckBattalionController_SetRaisedPairFromFrameBit:
     moveq  #10, d5
     move.w  #0xffe8, d6
     moveq  #0, d7
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    beq.w  DuckBattalionController_UseCenteredPairOffset
+    beq.s  DuckBattalionController_UseCenteredPairOffset
     move.w  #0x5, DuckBattalionController_PairOffsetX(a5)
     move.w  #0xffff, DuckBattalionController_PairOffsetY(a5)
     bra.w  DuckBattalionController_SpawnFormationProjectileEveryFourthFrame
@@ -1308,9 +1308,9 @@ DuckBattalionController_SpawnFormationProjectileEveryFourthFrame:
     andi.w  #0x3, d0
     bne.w  DuckBattalionController_ReturnAfterPhaseCheck
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.w  DuckBattalionController_SpawnFormationProjectileFromRecordB
+    bne.s  DuckBattalionController_SpawnFormationProjectileFromRecordB
     movea.w  #DuckBattalionController_FormationRecordA, a1
-    bra.w  DuckBattalionProjectile_SpawnNearSourceRecord
+    bra.s  DuckBattalionProjectile_SpawnNearSourceRecord
 DuckBattalionController_SpawnFormationProjectileFromRecordB:
     movea.w  #DuckBattalionController_FormationRecordB, a1
 DuckBattalionProjectile_SpawnNearSourceRecord:
@@ -1336,7 +1336,7 @@ DuckBattalionProjectile_SpawnFromControllerEveryFourthFrame:
     andi.w  #0x3, d0
     bne.w  DuckBattalionController_ReturnAfterPhaseTick
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.w  DuckBattalionController_ContinueSelfSpawnWithRandomOffset
+    bne.s  DuckBattalionController_ContinueSelfSpawnWithRandomOffset
     addi.w  #0x14, d5
     eori.w  #0xffff, d6
     addq.w  #0x1, d6
@@ -1353,27 +1353,27 @@ DuckBattalionController_BounceAtFloor:
     tst.w  DuckBattalionController_RootBounceBudget(a5)
     bmi.w  DuckBattalionController_ReturnAfterBounceMotion
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  DuckBattalionController_SetBounceRenderFlag
+    bne.s  DuckBattalionController_SetBounceRenderFlag
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
-    bra.w  DuckBattalionController_ContinueBounceMotion
+    bra.s  DuckBattalionController_ContinueBounceMotion
 DuckBattalionController_SetBounceRenderFlag:
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
 DuckBattalionController_ContinueBounceMotion:
     jsr  RequestSoundCAEveryEighthFrame.l
     addi.l  #0x4000, recMotionY(a5)
-    bmi.w  DuckBattalionController_SpawnBounceParticleOrContinue
+    bmi.s  DuckBattalionController_SpawnBounceParticleOrContinue
     cmpi.w  #0x124, recScreenY(a5)
-    bmi.w  DuckBattalionController_SpawnBounceParticleOrContinue
+    bmi.s  DuckBattalionController_SpawnBounceParticleOrContinue
     move.w  #0xa, ScreenShakeXCountdown.w
     move.l  #-0x34000, recMotionY(a5)
     subq.w  #0x1, DuckBattalionController_RootBounceBudget(a5)
-    bpl.w  DuckBattalionController_SpawnBounceParticleOrContinue
+    bpl.s  DuckBattalionController_SpawnBounceParticleOrContinue
     move.w  #RecControl_Hidden, recRenderState(a5)
 DuckBattalionController_SpawnBounceParticleOrContinue:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  DuckBattalionController_ReturnAfterBounceMotion
+    bne.s  DuckBattalionController_ReturnAfterBounceMotion
     jsr  FindFreeRecord_D400.l
-    bne.w  DuckBattalionController_ReturnAfterBounceMotion
+    bne.s  DuckBattalionController_ReturnAfterBounceMotion
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState.w, d0
@@ -1400,7 +1400,7 @@ DuckBattalionController_ReturnAfterBounceMotion:
  */
 DuckBattalionProjectile_Update:
     tst.w  DuckBattalionProjectile_LifecyclePhase(a5)
-    bne.w  DuckBattalionProjectile_UpdateActiveFlight
+    bne.s  DuckBattalionProjectile_UpdateActiveFlight
     subq.w  #0x1, DuckBattalionProjectile_ActivationCountdown(a5)
     bpl.w  DuckBattalionProjectile_ReturnWithinBounds
     addq.w  #0x4, DuckBattalionProjectile_LifecyclePhase(a5)
@@ -1422,13 +1422,13 @@ DuckBattalionProjectile_Update:
     move.w  #0x3, recDamage(a5)
 DuckBattalionProjectile_UpdateActiveFlight:
     cmpi.w  #0x80, recScreenX(a5)
-    bmi.w  DuckBattalionProjectile_RetireOffscreen
+    bmi.s  DuckBattalionProjectile_RetireOffscreen
     cmpi.w  #0x1c0, recScreenX(a5)
-    bpl.w  DuckBattalionProjectile_RetireOffscreen
+    bpl.s  DuckBattalionProjectile_RetireOffscreen
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.w  DuckBattalionProjectile_EnterDebrisLifecycle
+    bne.s  DuckBattalionProjectile_EnterDebrisLifecycle
     cmpi.w  #0x129, recScreenY(a5)
-    bmi.w  DuckBattalionProjectile_ReturnWithinBounds
+    bmi.s  DuckBattalionProjectile_ReturnWithinBounds
 DuckBattalionProjectile_EnterDebrisLifecycle:
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_ImpactFlashPal0Fast, AppearanceRecord_ScriptCursor(a5)
@@ -1461,11 +1461,11 @@ DuckBattalionProjectile_LaunchProfiles:
  * @note no public CCR result
  */
 DuckBattalionDetachedBody_Update:
-    bsr.w  DuckBattalionDetachedBody_Setup
+    bsr.s  DuckBattalionDetachedBody_Setup
     jmp  SmashDaisaku_PostUpdate.l
 DuckBattalionDetachedBody_Setup:
     move.w  recVitality(a5), d0
-    bpl.w  DuckBattalionDetachedBody_ClampScreenXMinimum
+    bpl.s  DuckBattalionDetachedBody_ClampScreenXMinimum
     move.l  #0x3210, d0 /* 3,210 pts (BCD) */
     jsr  AwardScore.l
     move.l  #DuckBattalionDetachedBody_ImpactFrame, recMappingFrame(a5)
@@ -1475,7 +1475,7 @@ DuckBattalionDetachedBody_Setup:
     clr.b  recCollisionMembership(a5)
     clr.w  DuckBattalionDetachedBody_VisibilityCountdown(a5)
     btst  #DuckBody_BounceDamagedBit, DuckBattalionDetachedBody_RecordFlags(a5)
-    bne.w  DuckBattalionDetachedBody_StartDefeatHoldInAir
+    bne.s  DuckBattalionDetachedBody_StartDefeatHoldInAir
     move.w  #DuckBattalionDetachedBody_Phase_LandAndReset, DuckBattalionDetachedBody_LifecyclePhase(a5)
     move.l  #-0x20000, recMotionY(a5)
     move.l  #0x18000, recMotionX(a5)
@@ -1488,11 +1488,11 @@ DuckBattalionDetachedBody_StartDefeatHoldInAir:
     bra.w  DuckBattalionDetachedBody_DispatchLifecyclePhase
 DuckBattalionDetachedBody_ClampScreenXMinimum:
     cmpi.w  #0x88, recScreenX(a5)
-    bpl.w  DuckBattalionDetachedBody_ClampScreenXMaximum
+    bpl.s  DuckBattalionDetachedBody_ClampScreenXMaximum
     move.w  #0x89, recScreenX(a5)
 DuckBattalionDetachedBody_ClampScreenXMaximum:
     cmpi.w  #0x1b8, recScreenX(a5)
-    bmi.w  DuckBattalionDetachedBody_ProcessCollisionStatus
+    bmi.s  DuckBattalionDetachedBody_ProcessCollisionStatus
     move.w  #0x1b7, recScreenX(a5)
 DuckBattalionDetachedBody_ProcessCollisionStatus:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
@@ -1500,11 +1500,11 @@ DuckBattalionDetachedBody_ProcessCollisionStatus:
     btst  #DuckBattalionDetachedBody_Flags_ReactingBit, DuckBattalionDetachedBody_RecordFlags(a5)
     bne.w  DuckBattalionDetachedBody_CheckSecondaryCollision
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.w  DuckBattalionDetachedBody_ApplyCollisionImpact
+    bne.s  DuckBattalionDetachedBody_ApplyCollisionImpact
     btst  #DuckBody_BounceDamagedBit, DuckBattalionDetachedBody_RecordFlags(a5)
-    beq.w  DuckBattalionDetachedBody_CheckSecondaryCollision
+    beq.s  DuckBattalionDetachedBody_CheckSecondaryCollision
     subq.w  #0x1, DuckBattalionDetachedBody_ContactReactionCounter(a5)
-    bmi.w  DuckBattalionDetachedBody_ApplyCollisionImpact
+    bmi.s  DuckBattalionDetachedBody_ApplyCollisionImpact
     move.l  #DuckBattalionDetachedBody_ImpactFrame, recMappingFrame(a5)
     move.w  #DuckBody_Phase_PostAtkWait, DuckBattalionDetachedBody_LifecyclePhase(a5)
     bset  #DuckBattalionDetachedBody_Flags_ReactingBit, DuckBattalionDetachedBody_RecordFlags(a5)
@@ -1521,15 +1521,15 @@ DuckBattalionDetachedBody_ApplyCollisionImpact:
     bset  #DuckBattalionDetachedBody_Flags_ReactingBit, DuckBattalionDetachedBody_RecordFlags(a5)
     move.l  #-0x38000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.w  DuckBattalionDetachedBody_SetCollisionMotionLeft
+    beq.s  DuckBattalionDetachedBody_SetCollisionMotionLeft
     move.l  #0x23000, recMotionX(a5)
-    bra.w  DuckBattalionDetachedBody_DispatchLifecyclePhase
+    bra.s  DuckBattalionDetachedBody_DispatchLifecyclePhase
 DuckBattalionDetachedBody_SetCollisionMotionLeft:
     move.l  #-0x23000, recMotionX(a5)
-    bra.w  DuckBattalionDetachedBody_DispatchLifecyclePhase
+    bra.s  DuckBattalionDetachedBody_DispatchLifecyclePhase
 DuckBattalionDetachedBody_CheckSecondaryCollision:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.w  DuckBattalionDetachedBody_DispatchLifecyclePhase
+    beq.s  DuckBattalionDetachedBody_DispatchLifecyclePhase
     move.l  #DuckBattalionDetachedBody_ImpactFrame, recMappingFrame(a5)
     move.w  #DuckBody_Phase_WaitHit, DuckBattalionDetachedBody_LifecyclePhase(a5)
     move.l  #0x0, recMotionX(a5)
@@ -1574,10 +1574,10 @@ DuckBattalionDetachedBody_InitializeCombatant:
 DuckBattalionDetachedBody_ChooseAttackOrLeap:
     move.b  #DuckBody_Flags_BounceDmg, DuckBattalionDetachedBody_RecordFlags(a5)
     subq.w  #0x1, DuckBattalionDetachedBody_IntroDecisionTimer(a5)
-    bpl.w  DuckBattalionDetachedBody_ReturnAfterAttackDecision
+    bpl.s  DuckBattalionDetachedBody_ReturnAfterAttackDecision
     jsr  SmashDaisaku_UpdateFacingFromTarget.l
     btst  #0x0, RandomState_Byte1.w
-    bne.w  DuckBattalionDetachedBody_SelectFireAttack
+    bne.s  DuckBattalionDetachedBody_SelectFireAttack
     move.w  #DuckBattalionDetachedBody_Phase_AimAndSpawn, DuckBattalionDetachedBody_LifecyclePhase(a5)
     move.w  #0x18, DuckBattalionDetachedBody_AimBurstTimer(a5)
     rts
@@ -1587,7 +1587,7 @@ DuckBattalionDetachedBody_SelectFireAttack:
     move.b  #DuckBody_Flags_Clear, DuckBattalionDetachedBody_RecordFlags(a5)
     move.l  #-0x53000, recMotionY(a5)
     tst.w  d1
-    bpl.w  DuckBattalionDetachedBody_SetRightwardLeapMotion
+    bpl.s  DuckBattalionDetachedBody_SetRightwardLeapMotion
     move.l  #-0x24000, recMotionX(a5)
     rts
 DuckBattalionDetachedBody_SetRightwardLeapMotion:
@@ -1596,7 +1596,7 @@ DuckBattalionDetachedBody_ReturnAfterAttackDecision:
     rts
 DuckBattalionDetachedBody_HoldInAir:
     subq.w  #0x1, DuckBattalionDetachedBody_AirborneHoldTimer(a5)
-    bpl.w  DuckBattalionDetachedBody_HoldAirbornePosition
+    bpl.s  DuckBattalionDetachedBody_HoldAirbornePosition
     move.w  DuckBattalionDetachedBody_TargetGroundY(a5), recScreenY(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
     move.l  #DuckBattalionDetachedBody_AirborneDescentAnimation, recMappingFrame(a5)
@@ -1606,13 +1606,13 @@ DuckBattalionDetachedBody_HoldInAir:
     rts
 DuckBattalionDetachedBody_HoldAirbornePosition:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.w  DuckBattalionDetachedBody_ApplyAirborneFrameOffset
+    bne.s  DuckBattalionDetachedBody_ApplyAirborneFrameOffset
     move.w  #0x240, recScreenY(a5)
     rts
 DuckBattalionDetachedBody_ApplyAirborneFrameOffset:
     move.w  DuckBattalionDetachedBody_TargetGroundY(a5), d0
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    beq.w  DuckBattalionDetachedBody_StoreAirborneScreenY
+    beq.s  DuckBattalionDetachedBody_StoreAirborneScreenY
     subq.w  #0x3, d0
 DuckBattalionDetachedBody_StoreAirborneScreenY:
     move.w  d0, recScreenY(a5)
@@ -1638,7 +1638,7 @@ DuckBattalionDetachedBody_DescendAndSpawnDebris:
     jmp  FinalStageSceneRecords_ApplyVariantC.l
 DuckBattalionDetachedBody_SpawnDebris:
     jsr  FindFreeRecord_D400.l
-    bne.w  DuckBattalionDetachedBody_ReturnAfterDebrisSpawnAttempt
+    bne.s  DuckBattalionDetachedBody_ReturnAfterDebrisSpawnAttempt
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Short, AppearanceRecord_ScriptCursor(a0)
     move.w  RandomState.w, d0
@@ -1664,7 +1664,7 @@ DuckBattalionDetachedBody_LandAndReset:
     rts
 DuckBattalionDetachedBody_WaitAfterAttack:
     subq.w  #0x1, DuckBody_AtkRecovTimer(a5)
-    bpl.w  DuckBattalionDetachedBody_ReturnFromAttackRecovery
+    bpl.s  DuckBattalionDetachedBody_ReturnFromAttackRecovery
 DuckBattalionDetachedBody_ResetToAttackDecision:
     move.w  #DuckBody_Phase_ChooseAct, DuckBattalionDetachedBody_LifecyclePhase(a5)
     move.w  #0xffff, DuckBattalionDetachedBody_IntroDecisionTimer(a5)
@@ -1675,17 +1675,17 @@ DuckBattalionDetachedBody_ReturnFromAttackRecovery:
 DuckBattalionDetachedBody_FireSpawnPattern:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.w  DuckBattalionDetachedBody_CheckFirePatternConditions
+    bne.s  DuckBattalionDetachedBody_CheckFirePatternConditions
     jsr  SmashDaisaku_UpdateFacingFromTarget.l
 DuckBattalionDetachedBody_CheckFirePatternConditions:
     tst.w  DifficultySetting.w
-    beq.w  DuckBattalionDetachedBody_SeedAttackCountdown
+    beq.s  DuckBattalionDetachedBody_SeedAttackCountdown
     cmpi.w  #0x102, recScreenY(a5)
-    bpl.w  DuckBattalionDetachedBody_SeedAttackCountdown
+    bpl.s  DuckBattalionDetachedBody_SeedAttackCountdown
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bpl.w  DuckBattalionDetachedBody_SpawnFireBurst
+    bpl.s  DuckBattalionDetachedBody_SpawnFireBurst
     btst  #0x7, recMotionY(a5)
-    bne.w  DuckBattalionDetachedBody_SeedAttackCountdown
+    bne.s  DuckBattalionDetachedBody_SeedAttackCountdown
 DuckBattalionDetachedBody_SpawnFireBurst:
     moveq  #0, d5
     moveq  #-40, d6
@@ -1705,11 +1705,11 @@ DuckBattalionDetachedBody_LandAndReturnToAttack:
     bra.w  DuckBattalionDetachedBody_ResetToAttackDecision
 DuckBattalionDetachedBody_WaitForCollisionResponse:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.w  DuckBattalionDetachedBody_ReturnWhileCollisionPolicyActive
+    bne.s  DuckBattalionDetachedBody_ReturnWhileCollisionPolicyActive
     addq.w  #0x4, DuckBattalionDetachedBody_LifecyclePhase(a5)
     move.w  #0x1, DuckBody_HitRespTimer(a5)
     btst  #0x7, recMotionX(a5)
-    beq.w  DuckBattalionDetachedBody_SetCollisionTileOrientation
+    beq.s  DuckBattalionDetachedBody_SetCollisionTileOrientation
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 DuckBattalionDetachedBody_SetCollisionTileOrientation:
@@ -1718,12 +1718,12 @@ DuckBattalionDetachedBody_ReturnWhileCollisionPolicyActive:
     rts
 DuckBattalionDetachedBody_BounceAndApplyDamage:
     addi.l  #0x3800, recMotionY(a5)
-    bmi.w  DuckBattalionDetachedBody_ReturnDuringBounceDescent
+    bmi.s  DuckBattalionDetachedBody_ReturnDuringBounceDescent
     cmpi.w  #0x120, recScreenY(a5)
-    bmi.w  DuckBattalionDetachedBody_ReturnDuringBounceDescent
+    bmi.s  DuckBattalionDetachedBody_ReturnDuringBounceDescent
     move.l  #0x0, recMotionX(a5)
     subq.w  #0x1, DuckBattalionDetachedBody_BounceDamageTimer(a5)
-    bmi.w  DuckBattalionDetachedBody_CompleteBounceDamage
+    bmi.s  DuckBattalionDetachedBody_CompleteBounceDamage
     move.l  #-0x28000, recMotionY(a5)
     jmp  SharedCombat_LoadVisibilityDuration.l
 DuckBattalionDetachedBody_CompleteBounceDamage:
@@ -1740,7 +1740,7 @@ DuckBattalionDetachedBody_ReturnDuringBounceDescent:
 DuckBattalionDetachedBody_AimAndSpawn:
     jsr  SmashDaisaku_UpdateFacingFromTarget.l
     subq.w  #0x1, DuckBattalionDetachedBody_AimBurstTimer(a5)
-    bpl.w  DuckBattalionDetachedBody_ContinueAimBurst
+    bpl.s  DuckBattalionDetachedBody_ContinueAimBurst
     move.w  #DuckBody_Phase_ChooseAct, DuckBattalionDetachedBody_LifecyclePhase(a5)
     move.w  #0x20, DuckBattalionDetachedBody_IntroDecisionTimer(a5)
     rts

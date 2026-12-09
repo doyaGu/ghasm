@@ -61,7 +61,7 @@ ObjectCollision_RunFrame:
     bpl.s  ObjectCollision_RunFrame_Active
     rts
 ObjectCollision_RunFrame_Active:
-    bsr.w  ObjectCollision_BuildListsAndBounds
+    bsr.s  ObjectCollision_BuildListsAndBounds
     bsr.w  ObjectCollision_TestMutualContacts
     bsr.w  ObjectCollision_TestDamageList0AgainstList3
     bsr.w  ObjectCollision_TestDamageList2AgainstList1
