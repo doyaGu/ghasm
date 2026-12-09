@@ -7,6 +7,7 @@ This branch preserves all `perf` CPU/DMA optimizations and vanilla gameplay cues
 - **2 MiB relocatable ROM build**: exact `2,097,152` bytes (`RomEnd=0x1FFFFF`) with updated Genesis header checksum and automatic upper-bank pinning (`0x100000`-`0x1FFFFF`, Z80 banks `$20`-`$3F`)
 - **Z80 3-channel 15.1 kHz signed 8-bit PCM mixer** (`asm/sound/z80_driver.z80`): mixes BGM drums (Ch0 via `DrumMailbox` `$1FFE`), BGM accents/explosions/SFX (Ch1), and character/boss voices (Ch2) simultaneously with inlined hardware signed-overflow saturation and 2-sample anti-click retrigger ramps
 - **Faithful high-resolution restoration + drop-in custom WAV workflow**: `tools/hd_pcm_pipeline.py` defaults to `--pack-mode faithful`, restoring all 29 original ROM cues at their exact hardware pitch (`199.5 / 202.5 + 13 * delay` T-states) via polyphase anti-aliased resampling, gentle STFT 4-bit DPCM de-hissing, and 15.1 kHz linear 8-bit TPDF-dithered packing into gitignored `assets/source/hd_pcm/` (optional `--pack-mode hybrid` / `--pack-mode synth` also available); replace any `.wav` listed in `assets/source/hd_pcm/manifest.json` and re-run `build.py build` to pack your own kit automatically
+- **Drop-in sprite, tile and palette replacements** (`tools/gfx_mod_pipeline.py`): export editable PNGs of all 36 extracted graphics banks and every palette into gitignored `assets/source/gfx_mod/`, edit them in any image editor, and re-run `build.py build`; see [Graphics Replacement (gfx_mod)](#graphics-replacement-gfx_mod)
 - **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`, and `python build.py reloc` builds a valid shifted 2 MiB ROM
 
 ## Requirements
@@ -84,7 +85,10 @@ python build.py reloc
 # 5. Customize any cue: replace WAVs in assets/source/hd_pcm/ and re-run build.py build
 #    (or regenerate the default pack with: python tools/hd_pcm_pipeline.py generate --overwrite)
 
-# 6. Remove build/ outputs
+# 6. Optionally edit graphics: export PNGs once, edit them, re-run build.py build
+python tools/gfx_mod_pipeline.py export
+
+# 7. Remove build/ outputs
 python build.py clean
 ```
 
@@ -102,6 +106,59 @@ in Make.
 
 Git preserves the tracked source bytes on all hosts, including historical
 assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`.
+
+## Graphics Replacement (gfx_mod)
+
+`gfx_mod` is the graphics counterpart of the HD PCM WAV workflow. It overlays
+edited PNGs on top of the extracted originals at build time, so the files in
+`assets/source/graphics_banks/` and `assets/source/palettes/` stay pristine.
+
+```text
+python tools/gfx_mod_pipeline.py export          # writes manifest.json, 77 bank/palette PNGs, 877 frames
+# edit assets/source/gfx_mod/frames/**/*.png, graphics/*.png or palettes/**/*.png
+python build.py build                            # runs gfx_mod_pipeline.py apply automatically
+```
+
+- **Animation frames** (`frames/<module>/<frame>.png`): all 877 cached sprite
+  frames (player poses, melee actors, Smash Daisaku and scene actors) parsed
+  from the `CachedSpritePiece` records in `asm/data/sprites/` and assembled as
+  the VDP draws them with an unflipped record: piece offsets, column-major tile
+  order, H/V flips, and earlier pieces on top. Each PNG has a 64-entry palette
+  (index = CRAM line x 16 + color, color 0 transparent), and `index.json` in
+  the same folder lists each frame's origin, aliases and pieces. Only pixels
+  that differ from the original render are written back, to the topmost piece
+  that showed them (or the topmost piece covering a newly painted pixel), so
+  frames that share tile blobs can be edited independently; two frames that
+  paint the same blob pixel differently stop the build with both names.
+  Warnings report paint outside every piece (ignored), erased pixels that let
+  a lower piece show through, and frames that look different in game because
+  a shared blob was edited elsewhere. Canvas sizes follow the piece layout and
+  cannot change. Set a frame set's `"palettes"` (one spec per CRAM line 0..3)
+  in `manifest.json` and re-export with `--overwrite <module>` for real colors.
+- **Graphics** (`graphics/<bank>.png`): one 32-tile-wide atlas per bank, in the
+  same tile order as `assets/source/graphics_banks/<bank>/tiles.png`. Keep the
+  PNG indexed to edit palette indices directly, or save it as RGB/RGBA: each
+  pixel is then matched to the bank's palette (unchanged pixels keep their
+  original index, transparent pixels become index 0, and colors outside the
+  palette snap to the nearest entry with a build warning).
+- **Real colors**: banks export with the gray index preview palette because a
+  bank does not record which CRAM line the game uses for it. Set the entry's
+  `"palette"` in `manifest.json` to `"main:<line 0-32>"` or
+  `"fragment:<name>:<first color>"`, then re-export that bank with
+  `python tools/gfx_mod_pipeline.py export --overwrite <bank>`.
+- **Palettes** (`palettes/main_palette_bank.png`, `palettes/standalone/*.png`):
+  8x8 swatches, 16 per row, read from each swatch center and snapped to the
+  9-bit Mega Drive color space. Magenta cells after a fragment's last color are
+  ignored.
+- **Size rules (v1)**: tile counts cannot change. Uncompressed cached sprite
+  banks accept any pixel edit. Edited command-bitstream banks are re-encoded
+  from scratch and must fit the original stream's ROM slot; the encoder
+  reproduces every unedited stream in at most its original size, but the median
+  headroom is only about 10 bytes per stream, so recolors and small touch-ups
+  fit while added detail usually does not. The build stops with the exact
+  overflow in bytes.
+- Untouched PNGs, or no `assets/source/gfx_mod/` at all, keep the ROM
+  byte-identical. Delete a PNG to restore that bank's original.
 
 ## Optimization Summary
 

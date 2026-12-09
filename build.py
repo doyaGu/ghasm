@@ -89,6 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / "build/gas").mkdir(parents=True, exist_ok=True)
         run(str(sjasm), "-q", "asm/system/z80_bootstrap.z80", "build/gas/z80_bootstrap.bin")
         python("tools/resource_pipeline.py", "build", *config)
+        python("tools/gfx_mod_pipeline.py", "apply")
         python("tools/hd_pcm_pipeline.py", "pack")
         run(str(sjasm), "-q", "-i./", "asm/sound/z80_driver.z80", "build/gas/z80_driver.bin")
         if args.command == "assets":

@@ -302,3 +302,175 @@ def encode_command_bitstream_with_recipe(
             )
     writer.write_text(recipe.tail_bits)
     return bytes((recipe.tile_count - 1,)) + writer.to_bytes()
+
+
+# ---------------------------------------------------------------------------
+# Generic encoder for edited tiles (no preserved recipe required).
+# ---------------------------------------------------------------------------
+
+# Marker spacing -> encoded bit cost (2-bit codes for 7..9, 4-bit for 6/10).
+_MARKER_SPACING_COST = {7: 2, 8: 2, 9: 2, 6: 4, 10: 4}
+_MARKER_TERMINATOR_BITS = 3
+
+
+def _repeat_code_bits(repeat_count: int) -> int:
+    width = max(1, (repeat_count + 2).bit_length() - 1)
+    while repeat_count > (1 << (width + 1)) - 3:
+        width += 1
+    return 2 * width
+
+
+def _choose_marker_chain(
+    tile: bytes,
+    start: int,
+    value: int,
+    markers: dict[int, int],
+) -> list[int]:
+    """Greedily chain markers onto later positions where ``value`` begins again.
+
+    A marker is always pixel-consistent because it is placed only where the
+    tile already holds ``value``; it is useful where the pixel to its left
+    differs, letting an ongoing run switch value without a new literal.
+    """
+
+    chain: list[int] = []
+    previous = start
+    while True:
+        best: int | None = None
+        best_cost = 99
+        for spacing, cost in _MARKER_SPACING_COST.items():
+            position = previous + spacing
+            if position >= 64 or tile[position] != value:
+                continue
+            if markers.get(position) == value:
+                continue
+            if tile[position - 1] == value:
+                continue
+            if cost < best_cost or (cost == best_cost and best is not None and position < best):
+                best, best_cost = position, cost
+        if best is None:
+            # Bridge through one harmless same-value position when it reaches
+            # a transition on the following hop.
+            for spacing in (7, 8, 9):
+                bridge = previous + spacing
+                if bridge >= 64 or tile[bridge] != value:
+                    continue
+                for next_spacing in (7, 8, 9):
+                    position = bridge + next_spacing
+                    if (
+                        position < 64
+                        and tile[position] == value
+                        and tile[position - 1] != value
+                        and markers.get(position) != value
+                    ):
+                        best = bridge
+                        break
+                if best is not None:
+                    break
+            if best is None:
+                break
+        chain.append(best)
+        previous = best
+    return chain
+
+
+def _encode_tile(
+    writer: _BitWriter | None,
+    tile: bytes,
+    *,
+    use_markers: bool,
+    min_chain: int,
+) -> int:
+    """Encode one 64-nibble tile; return its bit length (write if ``writer``)."""
+
+    bits = 0
+    markers: dict[int, int] = {}
+    cursor = 0
+    while cursor < 64:
+        value = tile[cursor]
+        chain = (
+            _choose_marker_chain(tile, cursor, value, markers)
+            if use_markers
+            else []
+        )
+        if len(chain) < min_chain:
+            chain = []
+        bits += 5
+        if writer is not None:
+            writer.write((value << 1) | bool(chain), 5)
+        previous = cursor
+        for position in chain:
+            spacing = position - previous
+            bits += _MARKER_SPACING_COST[spacing]
+            if writer is not None:
+                if spacing in (7, 8, 9):
+                    writer.write(spacing - 6, 2)
+                else:
+                    writer.write(0, 2)
+                    writer.write(1, 1)
+                    writer.write(spacing == 10, 1)
+            markers[position] = value
+            previous = position
+        if chain:
+            bits += _MARKER_TERMINATOR_BITS
+            if writer is not None:
+                writer.write(0, 2)
+                writer.write(0, 1)
+        current = value
+        repeat_count = 0
+        position = cursor + 1
+        while position < 64:
+            expected = markers.get(position, current)
+            if tile[position] != expected:
+                break
+            current = expected
+            repeat_count += 1
+            position += 1
+        bits += _repeat_code_bits(repeat_count)
+        if writer is not None:
+            _write_repeat_count(writer, repeat_count)
+        cursor = position
+    return bits
+
+
+_TILE_STRATEGIES = (
+    {"use_markers": False, "min_chain": 0},
+    {"use_markers": True, "min_chain": 1},
+    {"use_markers": True, "min_chain": 2},
+)
+
+
+def encode_command_bitstream(packed_tiles: bytes) -> bytes:
+    """Compress packed 4bpp tiles for the ROM $002712 decoder from scratch.
+
+    Each tile independently picks the smallest of a plain run-length and two
+    marker-chain strategies. The result is padded to the decoder's 68000 word
+    refill size and always decodes back to ``packed_tiles``; it is not
+    required to match the original game's byte layout.
+    """
+
+    if not packed_tiles or len(packed_tiles) % 32:
+        raise CommandBitstreamError("packed tiles must be a non-zero multiple of 32 bytes")
+    tile_count = len(packed_tiles) // 32
+    if tile_count > 256:
+        raise CommandBitstreamError("one bitstream holds at most 256 tiles")
+    nibbles = bytes(
+        nibble for value in packed_tiles for nibble in (value >> 4, value & 0x0F)
+    )
+    writer = _BitWriter()
+    for index in range(tile_count):
+        tile = nibbles[index * 64 : (index + 1) * 64]
+        strategy = min(
+            _TILE_STRATEGIES,
+            key=lambda item: _encode_tile(None, tile, **item),
+        )
+        _encode_tile(writer, tile, **strategy)
+    payload_bits = len(writer._bits)
+    loaded_size = 2 + 2 * max(0, (payload_bits - 8 + 15) // 16)
+    pad_bits = (loaded_size - 1) * 8 - payload_bits
+    writer.write_text("0" * pad_bits)
+    encoded = bytes((tile_count - 1,)) + writer.to_bytes()
+    result = decode_command_bitstream(encoded)
+    if result.packed != packed_tiles or result.loaded_size != len(encoded):
+        raise CommandBitstreamError("internal error: encoder output does not round-trip")
+    return encoded
