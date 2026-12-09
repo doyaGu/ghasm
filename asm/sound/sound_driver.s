@@ -303,37 +303,13 @@ DpcmChannel_CommitEvent:
     move.b  sndDpcmSampleId(a5), d0
     cmpi.b  #SoundEvent_Rest, d0
     beq.s  DpcmChannel_Return
-    cmpi.b  #SoundDpcmEvent_FirstRateVariant, d0
-    bcc.s  DpcmChannel_HandleRateVariant
+    /* Route all BGM drum cues ($81-$8C) to Channel 0 (DrumMailbox) without
+     * blocking on Channel 1 RequestState or patching Z80 descriptor delays. */
     jsr  SoundZ80Bus_AcquireWhenDriverIdle(pc)
-    tst.b  SoundZ80_RequestState.l
-    bne.s  DpcmChannel_ReleaseBus
-    move.b  d0, SoundZ80_CommandMailbox.l
-DpcmChannel_ReleaseBus:
+    move.b  d0, SoundZ80_DrumMailbox.l
     move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
 DpcmChannel_Return:
     rts
-DpcmChannel_HandleRateVariant:
-    subi.b  #SoundDpcmEvent_FirstRateVariant, d0
-    move.b  .LGasPcTarget_06575A(pc, d0.w), d0
-    jsr  SoundZ80Bus_AcquireWhenDriverIdle(pc)
-    tst.b  SoundZ80_RequestState.l
-    bne.s  DpcmChannel_ReleaseBusAndReturn
-    move.b  d0, SoundZ80_InternalDescriptor4_PlaybackDelay.l
-    move.b  #SoundDpcmEvent_RateVariantCommand, SoundZ80_CommandMailbox.l
-DpcmChannel_ReleaseBusAndReturn:
-    move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
-    rts
-
-.LGasPcTarget_06575A:
-/*
- * Sound commands $89-$8C all submit Z80 command $85, which selects internal
- * DPCM descriptor 4. Before submitting it, the 68000 replaces that descriptor's
- * +$0B playback-loop delay with one of these values. These are rate/delay
- * variants of one sample descriptor, not sample identifiers.
- */
-Z80DpcmPlaybackDelay_ByCommand:
-    .byte  0x11,0x15,0x1C,0x00 /* sound commands $89-$8C */
 
 /*
  * FM channel event parsing and duration handling.
@@ -1735,6 +1711,10 @@ SoundDriver_CopyZ80PayloadLoop:
     move.b  #MainRomDpcmBank_WindowHigh, (a0)+
     move.b  #MainRomDpcmBank_SerialHigh, (a0)+
     move.b  #MainRomDpcmBank_SerialLowBit, (a0)
+    clr.b  SoundZ80_RequestState.l
+    clr.b  SoundZ80_DacBusy.l
+    clr.b  SoundZ80_DrumMailbox.l
+    clr.b  SoundZ80_CommandMailbox.l
     move.w  #Z80_Reset_Assert, Z80_Reset.l
     nop
     nop

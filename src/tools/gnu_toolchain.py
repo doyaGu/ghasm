@@ -989,6 +989,11 @@ _CACHED_SPRITE_TILE_BANKS = {
     ".rom.resource.shared_cached_sprite_tile_bank_c",
 }
 
+# Upper-ROM expansion banks pinned at fixed Mega Drive addresses above 1 MiB.
+_PINNED_EXPANSION_SECTIONS = {
+    ".rom.hd_pcm_bank",
+}
+
 
 def _group_linker_script(
     specs: tuple[GnuModuleSpec, ...],
@@ -1146,6 +1151,26 @@ def _group_linker_script(
                     f"((({lma_expr}) & 0x1FFFF) + SIZEOF({bank}) <= 0x20000 "
                     f"? ({lma_expr}) : ALIGN(({lma_expr}), 0x20000))"
                 )
+            if placement.section in _PINNED_EXPANSION_SECTIONS:
+                if prev_section is not None:
+                    rendered_placements.append(
+                        f"  ASSERT((LOADADDR({prev_section}) + SIZEOF({prev_section})) <= "
+                        f'0x{placement.lma:08X}, "base ROM overflows into {placement.section}")'
+                    )
+                rendered_placements.extend(
+                    (
+                        f"  {placement.section} 0x{placement.vma:08X} :",
+                        "  {",
+                        f"    KEEP(*({placement.section}))",
+                        "  }",
+                        f"  ASSERT(ADDR({placement.section}) == "
+                        f'0x{placement.vma:08X}, "{placement.section} VMA moved")',
+                        f"  ASSERT(SIZEOF({placement.section}) == "
+                        f'0x{placement.size:X}, "{placement.section} size changed")',
+                    )
+                )
+                prev_section = placement.section
+                continue
             if placement.vma == placement.lma:
                 rendered_placements.extend(
                     (

@@ -1,13 +1,13 @@
-# ghasm (`perf` branch)
+# ghasm (`hd-audio` branch)
 
-Performance-optimized, strictly equivalent GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis.
+2 MiB HD PCM remaster branch built on top of the performance-optimized `perf` GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis.
 
-This branch preserves vanilla gameplay, logic, RNG, audio, and visual output while reducing 68000 CPU load, VBlank DMA bandwidth, and loading stalls across heavy scenes (such as Stage 5 and boss transitions). For the unmodified, byte-exact `1,048,576`-byte USA ROM match (SHA-256 `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87` via `python build.py verify`), use the **`main`** branch.
+This branch preserves all `perf` CPU/DMA optimizations and vanilla gameplay cues with **zero new gameplay triggers**, while upgrading all 25 active PCM sample cues (12 BGM drum/tom slots + 17 active SFX/voice slots) from 4-bit DPCM to **signed 8-bit PCM** streamed by a **Z80 3-channel 15.1 kHz real-time mixer** from an upper 1 MiB ROM expansion bank (`0x100000`-`0x1FFFFF`). For the strictly equivalent 1 MiB performance branch, use **`perf`**; for the unmodified byte-exact USA ROM match, use **`main`**.
 
-- **Relocatable offline ROM build**: `1,047,982` bytes (`-594` bytes vs original, `RomEnd=0x0FFDAD`) with automatic bank placement for Z80 DPCM (32 KiB) and cached sprite DMA (128 KiB)
-- **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`
-- **Copyright-safe build-time pre-baking**: Golden Silver's `7,680`-byte scale series is generated locally from your extracted tiles into gitignored `assets/generated/golden_silver_scale_series.bin` (zero copyrighted bytes in Git)
-- **Relocation verified**: `python build.py reloc` builds a valid shifted ROM with updated header `RomEnd` and `Checksum`
+- **2 MiB relocatable ROM build**: exact `2,097,152` bytes (`RomEnd=0x1FFFFF`) with updated Genesis header checksum and automatic upper-bank pinning (`0x100000`-`0x1FFFFF`, Z80 banks `$20`-`$3F`)
+- **Z80 3-channel 15.1 kHz signed 8-bit PCM mixer** (`asm/sound/z80_driver.z80`): mixes BGM drums (Ch0 via `DrumMailbox` `$1FFE`), BGM accents/explosions/SFX (Ch1), and character/boss voices (Ch2) simultaneously with inlined hardware signed-overflow saturation and 2-sample anti-click retrigger ramps
+- **Faithful high-resolution restoration + drop-in custom WAV workflow**: `tools/hd_pcm_pipeline.py` defaults to `--pack-mode faithful`, restoring all 29 original ROM cues at their exact hardware pitch (`199.5 / 202.5 + 13 * delay` T-states) via polyphase anti-aliased resampling, gentle STFT 4-bit DPCM de-hissing, and 15.1 kHz linear 8-bit TPDF-dithered packing into gitignored `assets/source/hd_pcm/` (optional `--pack-mode hybrid` / `--pack-mode synth` also available); replace any `.wav` listed in `assets/source/hd_pcm/manifest.json` and re-run `build.py build` to pack your own kit automatically
+- **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`, and `python build.py reloc` builds a valid shifted 2 MiB ROM
 
 ## Requirements
 
@@ -74,14 +74,17 @@ python build.py public-check
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
 python build.py import-assets
 
-# 3. Assemble the relocatable perf ROM offline (1,047,982 bytes, RomEnd=0x0FFDAD)
-#    Also auto-generates assets/generated/golden_silver_scale_series.bin locally
+# 3. Assemble the 2 MiB HD-audio ROM offline (2,097,152 bytes, RomEnd=0x1FFFFF)
+#    Auto-generates assets/source/hd_pcm/ (if absent) and packs assets/generated/hd_pcm/
 python build.py build
 
-# 4. Optionally build the shifted ROM with injected section padding
+# 4. Optionally build the shifted 2 MiB ROM with injected section padding
 python build.py reloc
 
-# 5. Remove build/ outputs
+# 5. Customize any cue: replace WAVs in assets/source/hd_pcm/ and re-run build.py build
+#    (or regenerate the default pack with: python tools/hd_pcm_pipeline.py generate --overwrite)
+
+# 6. Remove build/ outputs
 python build.py clean
 ```
 

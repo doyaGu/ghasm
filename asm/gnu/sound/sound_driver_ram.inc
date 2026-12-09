@@ -15,6 +15,7 @@
     .equ SoundZ80_RepeatAccumulator, 0xA01FFC
     .equ SoundZ80_DacBusy, 0xA01FFD
     .equ SoundZ80_RepeatCount, 0xA01FFE
+    .equ SoundZ80_DrumMailbox, 0xA01FFE
     .equ SoundZ80_CommandMailbox, 0xA01FFF
 
     .equ SoundZ80_RequestPending, 0x80

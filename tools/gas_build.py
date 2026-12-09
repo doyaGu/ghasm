@@ -171,6 +171,14 @@ def main(argv: list[str] | None = None) -> int:
         help="link a separately produced exact binary as a fixed ELF input",
     )
     parser.add_argument(
+        "--expansion-bank",
+        action="append",
+        default=[],
+        type=parse_binary_input,
+        metavar="BINARY,SECTION,START,SIZE[,SYMBOLS]",
+        help="with --relocatable, append a fixed upper-ROM expansion bank above 1 MiB",
+    )
+    parser.add_argument(
         "--bridge-binary",
         type=Path,
         help="fill every non-migrated ROM interval from this frozen binary",
@@ -252,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--direct-binary-resources requires --accepted-root")
     if args.pad_before and not args.relocatable:
         parser.error("--pad-before requires --relocatable")
+    if args.expansion_bank and not args.relocatable:
+        parser.error("--expansion-bank requires --relocatable")
     if args.relocatable and args.rom_output is None:
         parser.error("--relocatable requires --rom-output")
     if args.relocatable and args.bridge_binary is not None:
@@ -373,6 +383,23 @@ def main(argv: list[str] | None = None) -> int:
             args.rom_output is not None and not bridge_specs
         ):
             validate_contiguous_rom_coverage(specs, rom_size)
+        expansion_specs = tuple(
+            write_binary_input_module(
+                binary=binary,
+                section=section,
+                start=start,
+                size=size,
+                output_dir=args.output_dir / "expansion_inputs",
+                symbols=symbols,
+            )
+            for binary, section, start, size, symbols in args.expansion_bank
+        )
+        if expansion_specs:
+            specs = (*specs, *expansion_specs)
+            print(
+                f"EXPANSION BANKS: {len(expansion_specs)} bank(s), "
+                f"{sum(spec.size for spec in expansion_specs)} bytes"
+            )
         if args.bridge_report != "none" and not bridge_specs:
             print_bridge_report(
                 bridges=(),

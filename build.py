@@ -89,6 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / "build/gas").mkdir(parents=True, exist_ok=True)
         run(str(sjasm), "-q", "asm/system/z80_bootstrap.z80", "build/gas/z80_bootstrap.bin")
         python("tools/resource_pipeline.py", "build", *config)
+        python("tools/hd_pcm_pipeline.py", "pack")
         run(str(sjasm), "-q", "-i./", "asm/sound/z80_driver.z80", "build/gas/z80_driver.bin")
         if args.command == "assets":
             return 0
@@ -97,13 +98,14 @@ def main(argv: list[str] | None = None) -> int:
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
                   *manifest, "--require-no-bridge", "--offline", *tool_args, *config]
+        expansion = ["--expansion-bank", "assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x100000"]
         if args.command == "reloc":
-            python("tools/gas_build.py", *common, "--relocatable",
+            python("tools/gas_build.py", *common, "--relocatable", *expansion,
                    "--pad-before", ".rom.interrupt_system.head=0x100",
                    "--pad-before", ".rom.resource.main_rom_dpcm_sample_bank=0x100",
                    "--rom-output", "build/gas/reloc/game-shifted.bin", "--output-dir", "build/gas/reloc")
         elif args.command == "build":
-            python("tools/gas_build.py", *common, "--relocatable",
+            python("tools/gas_build.py", *common, "--relocatable", *expansion,
                    "--bridge-report", "summary", "--no-external-provide",
                    "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")
         else:
