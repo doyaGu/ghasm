@@ -1465,7 +1465,7 @@ def _validate_bulk_bank_header(
     if (
         not isinstance(document, dict)
         or document.get("format") != format_name
-        or document.get("module") != bank.module_source
+        or not isinstance(document.get("module"), str) or Path(document["module"]).name != Path(bank.module_source).name
         or document.get("atlas") != "tiles.png"
         or document.get("atlas_columns") != BULK_GRAPHICS_ATLAS_COLUMNS
         or document.get("preview_palette")

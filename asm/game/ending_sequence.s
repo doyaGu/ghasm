@@ -305,7 +305,7 @@
     .include "../gnu/objects/selectors.inc"
     .include "../gnu/objects/render_fields.inc"
     .include "../gnu/objects/appearance_record_fields.inc"
-    .include "../gnu/objects/text_script_fields.inc"
+    .include "../gnu/game/text_script_fields.inc"
     .include "../gnu/sprite_formats.inc"
     .include "../gnu/sound/sound_control.inc"
     .include "../gnu/hardware/input.inc"

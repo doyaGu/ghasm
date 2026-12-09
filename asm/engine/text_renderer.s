@@ -36,7 +36,7 @@
     .include "../gnu/game_ram.inc"
     .include "../gnu/objects/record_fields.inc"
     .include "../gnu/objects/render_fields.inc"
-    .include "../gnu/objects/text_script_fields.inc"
+    .include "../gnu/game/text_script_fields.inc"
     .include "../gnu/hardware/input.inc"
 
 #include "../gnu/hardware.inc"
