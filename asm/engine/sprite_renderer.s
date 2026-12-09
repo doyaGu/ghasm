@@ -50,12 +50,9 @@
     .include "../gnu/objects/render_fields.inc"
     .include "../gnu/sprite_formats.inc"
 
-    /* 1-frame SAT entry count consumed by VBlank_FlushDmaQueue ($FFFFF768). */
-    .equ SpriteRendererDmaEntryCount, VdpControlCommandScratch+0x68
-    /* Per-slot cached sprite VRAM shadow ($FFFFEB00..$FFFFEBEF, 3 x 80 B;
-     * zeroed on screen init by VdpDmaSourceBufferE400_Clear). Each slot holds
-     * VramBase.w, ValidCount.w, and up to 12 (vramDst.w, taggedSrc.l) pairs. */
-    .equ SpriteCacheShadow_Base, -0x1500
+    /* Per-slot cached sprite VRAM shadow layout at SpriteCacheShadow_Base
+     * (defined in game_ram.inc, $FFFFEB00..$FFFFEBEF, 3 x 80 B). Each slot
+     * holds VramBase.w, ValidCount.w, and up to 12 (vramDst.w, taggedSrc.l) pairs. */
     .equ SpriteCacheShadow_SlotBytes, 0x50
     .equ SpriteCacheShadow_MaxEntries, 12
     .equ SpriteCacheShadow_P1, SpriteCacheShadow_Base

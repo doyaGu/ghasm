@@ -375,13 +375,8 @@
     .equ FlyingBattleshipFinale_PlaneAVScrollSample, VScrollDefaultBuffer
     .equ FlyingBattleshipFinale_PlaneAHScrollSample, HScrollDefaultBuffer
     .equ Finale_PlaneAVScrollEx, VScrollDefaultBuffer+0x50
-    /* Unused Work RAM (auto-zeroed on screen init, cleared on finale init/exit):
-     * - $FFFFE900..$FFFFE9FF: 4 contiguous 64-byte rows for coalesced animated-strip DMA.
-     * - $FFFFF769: last uploaded strip key (bit 7 valid, bit 4 toggle, bits 3..0 block-1).
-     * - $FFFFF76A: last uploaded Plane B arena block state (0=none, 1=$3000, 2=$3020). */
-    .equ Finale_AnimStripRowBuf, HScrollDefaultBuffer+0x500
-    .equ Finale_AnimStripState, VdpControlCommandScratch+0x69
-    .equ Finale_PlaneBArenaBlockState, VdpControlCommandScratch+0x6A
+    /* Finale_AnimStripRowBuf, Finale_AnimStripState, and
+     * Finale_PlaneBArenaBlockState are centralized in game_ram.inc. */
     .equ FlyingBattleshipFinale_HIntBottomCommand, SceneWorkspace8000+0x1C
     .equ FlyingBattleshipFinale_HIntTopCommand, SceneWorkspace8000+0x1E
 

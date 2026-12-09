@@ -557,6 +557,8 @@
     .equ SpriteRendererEmittedEntryCount, -0x4200
     .equ SpriteRendererRemainingEntryCapacity, -0x41FF
     .equ SpriteRendererSatWriteCursor, -0x41FE
+    /* Sprite renderer repacks the 256-byte $FFFFBE04..$FFFFBF03 bucket block
+     * in place as 64-byte Heads, 64-word Tails, and a 2-byte InitSentinel. */
     .equ SpriteRendererPriorityBucketHeads, -0x41FC
     .equ SpriteRendererPriorityBucketTails, -0x41FA
     .equ SpriteRendererReservedEntryCount, -0x8AA
@@ -597,5 +599,24 @@
     .equ BannerSingleEntryTile, BannerSingleEntryScratch+4
     .equ BannerSingleEntryX, BannerSingleEntryScratch+6
     .equ BannerSingleEntryEnd, BannerSingleEntryScratch+8
+
+    /* Performance-branch Work RAM reservations (620 B total; unused in the
+     * original ROM and zeroed automatically during screen initialization):
+     * - $FFFFA940..$FFFFA947 (8 B): cleared by SceneCameraState_Clear ($A900+$100)
+     * - $FFFFE800..$FFFFE877 (112 B), $FFFFE900..$FFFFE9FF (256 B), and
+     *   $FFFFEB00..$FFFFEBEF (240 B): cleared by VdpDmaSourceBufferE400_Clear ($E400+$800)
+     * - $FFFFF768..$FFFFF76B (4 B): cleared by InputAndVdpBookkeeping_Clear ($F700+$D0) */
+    .equ SceneScroll_LastPlaneAXKey, -0x56C0     /* $FFFFA940 */
+    .equ SceneScroll_LastPlaneAYKey, -0x56BE     /* $FFFFA942 */
+    .equ SceneScroll_LastPlaneBXKey, -0x56BC     /* $FFFFA944 */
+    .equ SceneScroll_LastPlaneBYKey, -0x56BA     /* $FFFFA946 */
+    .equ HScrollCellPackPlaneA, -0x1800          /* $FFFFE800..$FFFFE837 (28 words) */
+    .equ HScrollCellPackPlaneB, -0x17C0          /* $FFFFE840..$FFFFE877 (28 words) */
+    .equ Finale_AnimStripRowBuf, -0x1700         /* $FFFFE900..$FFFFE9FF (4 x 64 B) */
+    .equ SpriteCacheShadow_Base, -0x1500         /* $FFFFEB00..$FFFFEBEF (3 x 80 B) */
+    .equ SpriteRendererDmaEntryCount, -0x898     /* $FFFFF768 */
+    .equ Finale_AnimStripState, -0x897           /* $FFFFF769 */
+    .equ Finale_PlaneBArenaBlockState, -0x896    /* $FFFFF76A */
+    .equ Stage5_PalettePulseState, -0x895        /* $FFFFF76B */
 
     .endif

@@ -84,9 +84,8 @@
     .include "../gnu/stages/stage_5.inc"
     .include "../gnu/sound/sound_control.inc"
 
-    /* Dirty-flip byte for Stage 5 2-frame palette pulse ($FFFFF76B):
+    /* Stage5_PalettePulseState ($FFFFF76B) is defined in game_ram.inc:
      * 0 = uninitialized, 1 = dark, 3 = bright. */
-    .equ Stage5_PalettePulseState, -0x895
 
 /*
  * @input StageSelectionOffset=$10, configured players/rank and initialized

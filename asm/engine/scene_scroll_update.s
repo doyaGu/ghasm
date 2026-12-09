@@ -61,13 +61,8 @@
     .equ SceneScroll_LinesPerCell, 8
     .equ SceneScroll_HorizontalCellStride, SceneScroll_LinesPerCell*SceneScroll_PlanePairBytes
     .equ SceneScroll_CollisionOriginBias, 0x80
-    /* Four unused words inside the $100-byte SceneCameraState_Clear block
-     * ($FFFFA940..$FFFFA947) caching the last streamed tile-edge key:
-     * (pixel_coord & $FFF8) | dir_pos(2) | short_mode(4) | valid(1). */
-    .equ SceneScroll_LastPlaneAXKey, -0x56C0
-    .equ SceneScroll_LastPlaneAYKey, -0x56BE
-    .equ SceneScroll_LastPlaneBXKey, -0x56BC
-    .equ SceneScroll_LastPlaneBYKey, -0x56BA
+    /* SceneScroll_LastPlane*Key ($FFFFA940..$FFFFA947) live in game_ram.inc.
+     * Format: (pixel_coord & $FFF8) | dir_pos(2) | short_mode(4) | valid(1). */
 
 /* Writes H/V staging first, then background horizontal/vertical edges, then
  * foreground horizontal/vertical edges. Each enabled nonzero 16.16 velocity

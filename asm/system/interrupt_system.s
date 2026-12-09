@@ -115,12 +115,7 @@
     .equ HIntBufferedVScroll_CopyLongwords, 28
     .equ HIntStory_LowerRegionVScrollBias, 0x68
 
-    /* Unused Work RAM windows (zeroed on every screen init):
-     * - $FFFFF768: 1-frame SAT entry count published by SpriteRenderer_EndFrame.
-     * - $FFFFE800/$FFFFE840: 28-word Plane A/B cell-mode HScroll DMA pack buffers. */
-    .equ SpriteRendererDmaEntryCount, VdpControlCommandScratch+0x68
-    .equ HScrollCellPackPlaneA, HScrollDefaultBuffer+0x400
-    .equ HScrollCellPackPlaneB, HScrollDefaultBuffer+0x440
+    /* VBlank DMA and HUD split constants (RAM symbols live in game_ram.inc). */
     .equ VDP_AutoIncrement_32, VDP_RegisterValue(VDP_Reg_AutoIncrement, 0x20)
     .equ HScrollCell_RowCount, 28
     .equ HScrollLine_VisibleWords, 0x01C0
