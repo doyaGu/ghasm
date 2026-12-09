@@ -441,19 +441,29 @@ def main(argv: list[str] | None = None) -> int:
                 output=args.rom_output,
             )
             if args.relocatable:
-                expected_size = rom_size + sum(section_padding.values())
-                if len(linked_rom) != expected_size:
+                if len(linked_rom) < 0x200 or len(linked_rom) % 2 != 0:
                     raise GnuToolchainError(
-                        f"relocatable linked ROM has size 0x{len(linked_rom):X}; "
-                        f"expected 0x{expected_size:X}"
+                        f"relocatable linked ROM has invalid size 0x{len(linked_rom):X}"
+                    )
+                if len(linked_rom) > 0x400000:
+                    raise GnuToolchainError(
+                        f"relocatable linked ROM size 0x{len(linked_rom):X} "
+                        "exceeds 4 MiB Mega Drive ROM window"
+                    )
+                rom_end = int.from_bytes(linked_rom[0x1A4:0x1A8], "big")
+                if rom_end != len(linked_rom) - 1:
+                    raise GnuToolchainError(
+                        f"relocatable linked ROM header RomEnd=0x{rom_end:06X} "
+                        f"does not match image end 0x{len(linked_rom) - 1:06X}"
                     )
                 linked_rom = patch_genesis_checksum(linked_rom)
                 args.rom_output.write_bytes(linked_rom)
                 digest = sha256(linked_rom).hexdigest()
                 checksum = int.from_bytes(linked_rom[0x18E:0x190], "big")
-                rom_end = int.from_bytes(linked_rom[0x1A4:0x1A8], "big")
+                delta = len(linked_rom) - rom_size
                 print(
                     f"RELOCATABLE ROM: {args.rom_output} ({len(linked_rom)} bytes, "
+                    f"delta {delta:+d} vs {rom_size} B vanilla, "
                     f"RomEnd=0x{rom_end:06X}, Checksum=0x{checksum:04X}, "
                     f"SHA-256 {digest})"
                 )

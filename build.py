@@ -102,6 +102,10 @@ def main(argv: list[str] | None = None) -> int:
                    "--pad-before", ".rom.interrupt_system.head=0x100",
                    "--pad-before", ".rom.resource.main_rom_dpcm_sample_bank=0x100",
                    "--rom-output", "build/gas/reloc/game-shifted.bin", "--output-dir", "build/gas/reloc")
+        elif args.command == "build":
+            python("tools/gas_build.py", *common, "--relocatable",
+                   "--bridge-report", "summary", "--no-external-provide",
+                   "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")
         else:
             python("tools/gas_build.py", *common, "--bridge-report", "summary", "--no-external-provide",
                    "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")

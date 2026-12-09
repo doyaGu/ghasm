@@ -1090,6 +1090,21 @@ def _group_linker_script(
                 prev_section = pad_sec
                 pad_index += 1
                 lma_expr = f"LOADADDR({prev_section}) + SIZEOF({prev_section})"
+            if (
+                placement.section == ".rom.resource.main_rom_dpcm_sample_bank"
+                and placement.size <= 0x8000
+            ):
+                rendered_placements.extend(
+                    (
+                        f"  __dpcm_bank_lma_raw = {lma_expr};",
+                        "  __dpcm_bank_lma = "
+                        f"((((__dpcm_bank_lma_raw + 0x{placement.size:X} - 1) >> 15) "
+                        "!= (__dpcm_bank_lma_raw >> 15)) "
+                        "? ((__dpcm_bank_lma_raw + 0x7FFF) & ~0x7FFF) "
+                        ": __dpcm_bank_lma_raw);",
+                    )
+                )
+                lma_expr = "__dpcm_bank_lma"
             if placement.vma == placement.lma:
                 rendered_placements.extend(
                     (
@@ -1386,6 +1401,7 @@ def extract_linked_binary(
             str(tools.objcopy),
             "-O",
             "binary",
+            "--gap-fill=0xFF",
             str(elf.resolve()),
             str(output),
         ],

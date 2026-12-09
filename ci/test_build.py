@@ -46,6 +46,42 @@ class BuildTest(unittest.TestCase):
                 self.assertIs(call.kwargs["shell"], False)
                 self.assertEqual(call.kwargs["cwd"], root)
 
+    def test_build_uses_relocatable_link_without_forced_padding(self):
+        with tempfile.TemporaryDirectory(prefix="cross tools ") as temp:
+            root = Path(temp).resolve()
+            compiler = str(root / "GNU tools" / "m68k-elf-")
+            assembler = root / "Z80 tools" / "sjasm.exe"
+            with mock.patch.object(build, "ROOT", root), \
+                    mock.patch.object(build, "find_executable", return_value=assembler), \
+                    mock.patch.object(build.GnuTools, "from_prefix"), \
+                    mock.patch.object(build.subprocess, "run") as run:
+                self.assertEqual(build.main(["build", "--tool-prefix", compiler]), 0)
+            commands = [call.args[0] for call in run.call_args_list]
+            gas = next(c for c in commands if len(c) > 1 and c[1] == "tools/gas_build.py")
+            self.assertIn("--relocatable", gas)
+            self.assertIn("--no-external-provide", gas)
+            self.assertIn("--offline", gas)
+            self.assertNotIn("--pad-before", gas)
+            self.assertEqual(commands[-1][1], "tools/gas_build.py")
+
+    def test_relocatable_linker_script_aligns_dpcm_bank_across_32k_boundary(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        from tools.gnu_toolchain import GnuModuleSpec, _group_linker_script
+
+        specs = (
+            GnuModuleSpec(Path("a.s"), ".rom.code", 0x000000, 0x078914),
+            GnuModuleSpec(
+                Path("b.s"),
+                ".rom.resource.main_rom_dpcm_sample_bank",
+                0x078914,
+                0x0076EC,
+            ),
+        )
+        script = _group_linker_script(specs, relocatable=True)
+        self.assertIn("__dpcm_bank_lma_raw = LOADADDR(.rom.code) + SIZEOF(.rom.code);", script)
+        self.assertIn("(__dpcm_bank_lma_raw + 0x76EC - 1) >> 15", script)
+        self.assertIn(".rom.resource.main_rom_dpcm_sample_bank __dpcm_bank_lma :", script)
+
     def test_failed_build_step_stops_later_steps(self):
         with mock.patch.object(build, "run", side_effect=subprocess.CalledProcessError(7, ["tool"])) as run:
             self.assertEqual(build.main(["import-assets"]), 7)
