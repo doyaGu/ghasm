@@ -65,10 +65,8 @@
 /* @external FindFreeRecord_C980 $0560DA */
 /* @external FindFreeRecord_CE00 $055F6A */
 /* @external FindFreeRecord_D400 $055FC0 */
-/* @external ImmediateCommandInterpreter_Run $0022DE */
 /* @external ScriptedAppearance_Update $0561F4 */
 /* @external LinkedCombatController_FaceTargetHorizontally $05D0D8 */
-/* @external TileResampler_BuildScaleSeries $020686 */
 /* @external PaletteFade_SetTargetAndStep $00369E */
 /* @external PickTargetPlayerByVitality $02A038 */
 /* @external Random_Next $003630 */
@@ -77,7 +75,6 @@
 /* @external SoundCommandQueue_Enqueue $003196 */
 /* @external SineTable $02977C */
 /* @external CosineTable $0297FC */
-/* @external FinalStageArena_ScaleSourceTileBitstream $064022 */
 /* @external VdpDmaQueue_Append4x4Block $001AB0 */
 /* @external FinalStageArena_VisibleIdleAnimation $0E4C1E */
 /* @external FinalStageArena_TargetPatternMidVitalityAnimation $0E4C74 */
@@ -138,10 +135,8 @@
     .extern FindFreeRecord_C980
     .extern FindFreeRecord_CE00
     .extern FindFreeRecord_D400
-    .extern ImmediateCommandInterpreter_Run
     .extern ScriptedAppearance_Update
     .extern LinkedCombatController_FaceTargetHorizontally
-    .extern TileResampler_BuildScaleSeries
     .extern PaletteFade_SetTargetAndStep
     .extern PickTargetPlayerByVitality
     .extern Random_Next
@@ -150,7 +145,6 @@
     .extern SoundCommandQueue_Enqueue
     .extern SineTable
     .extern CosineTable
-    .extern FinalStageArena_ScaleSourceTileBitstream
     .extern VdpDmaQueue_Append4x4Block
 
     .extern FinalStageArena_VisibleIdleAnimation
@@ -177,6 +171,7 @@
     .extern FinalStageArena_CoreDescentFrame
     .include "../../gnu/shared_routines.inc"
 #include "../../gnu/hardware/vdp.inc"
+    .include "../../gnu/hardware/z80.inc"
     .include "../../gnu/game_ram.inc"
     .include "../../gnu/tile_resampler.inc"
     .include "../../gnu/objects/record_fields.inc"
@@ -203,6 +198,10 @@
 .equ GoldenSilver_ProjectionAngleHistory, SceneWorkspace8000+0x1800
 .equ GoldenSilver_ScaleDescriptor, SceneWorkspace8000+0x1E00
 .equ GoldenSilver_ScaleSource, SceneWorkspace8000+0x1C00
+.equ GsScale_DmaChunkWords, 0x0100
+.equ GsScale_DmaChunkCount, 15
+.equ GsScale_VramBase, 0x6000
+.equ GsScale_VramChunkStep, 0x02000000
 .equ GoldenSilver_EntryPickups, MainObjectPoolStart
 .equ GoldenSilver_EntryHealthRecovery, GoldenSilver_EntryPickups+3*ObjectRecordSize+PlayerHealthPickup_RecoveryAmount
 .equ GoldenSilver_FirstSatellite, MainObjectPoolStart+0x240
@@ -857,33 +856,58 @@ GoldenSilver_FadeOutArena:
     subq.w  #0x1, PaletteEffectLine3Value.w
 GoldenSilver_ContinueArenaFade:
     jmp  PaletteFade_SetTargetAndStep.l
-/* Decode the owned 16-tile image into $9C00..$9DFF, then synchronously emit
- * widths 32..1 to VRAM $6000..$7DFF (240 tiles). Descriptor $9E00..$9E09
- * remains disjoint from source and shared $9800..$9A01 staging. Preserve the
- * arena record across both services; no queued transfer survives this return.
- * HInt has been disabled before this reuses its earlier $9800 work buffer. */
+/* Upload the build-time pre-baked 240-tile (7,680-byte) scale series for
+ * widths 32..1 directly to VRAM $6000..$7DFF in 15 x 512-byte DMA chunks.
+ * Releasing the Z80 bus and restoring SR between chunks avoids blocking
+ * VBlank or Z80 DPCM audio while preserving the synchronous VRAM contract
+ * and leaving the VDP DMA queue untouched. The linker script asserts that
+ * GoldenSilver_PrebakedScaleSeries stays within a single 128 KiB DMA bank,
+ * so R23 and R21 remain constant while R22 increments by 1 per 512 B chunk. */
 GoldenSilver_RunSetupCommandList:
-    movea.l  #GoldenSilver_SetupCommandList, a0
-    movem.l  a5, -(a7)
-    jsr  ImmediateCommandInterpreter_Run.l
-    movem.l  (a7)+, a5
-    movea.w  #GoldenSilver_ScaleDescriptor, a0
-    movea.w  #GoldenSilver_ScaleSource, a1
-    movea.w  #0x6000, a4
-    move.w  #0x1, TileResampler_WidthStep.w
-    movem.l  a5, -(a7)
-    jsr  TileResampler_BuildScaleSeries.l
-    movem.l  (a7)+, a5
+    lea.l  VDP_Control.l, a0
+    move.l  #GoldenSilver_PrebakedScaleSeries, d1
+    lsr.l  #0x1, d1
+    move.w  #VDP_RegCommand_DmaSourceLow, d2
+    move.b  d1, d2
+    lsr.l  #0x8, d1
+    move.w  #VDP_RegCommand_DmaSourceMid, d3
+    move.b  d1, d3
+    lsr.l  #0x8, d1
+    andi.b  #0x7F, d1
+    move.w  #VDP_RegCommand_DmaSourceHigh, d4
+    move.b  d1, d4
+    move.l  #VDP_Command_DmaWriteVRAM(GsScale_VramBase), d5
+    moveq  #GsScale_DmaChunkCount-1, d6
+GoldenSilver_UploadScaleChunk:
+    move.w  sr, -(a7)
+    move.w  #0x2700, sr
+    move.w  #Z80_BusRequest_Take, Z80_BusRequest.l
+GoldenSilver_WaitZ80Bus:
+    btst  #Z80_BusRequest_GrantedBit, Z80_BusRequest.l
+    bne.s  GoldenSilver_WaitZ80Bus
+    move.w  VdpRegisterCache_Mode2Command.w, d0
+    bset  #VDP_Mode2_DmaEnabledBit, d0
+    move.w  d0, (a0)
+    move.w  #VDP_AutoIncrement_2, (a0)
+    move.l  #VDP_DmaLengthCommands_LowHigh(GsScale_DmaChunkWords), (a0)
+    move.w  d2, (a0)
+    move.w  d3, (a0)
+    move.w  d4, (a0)
+    move.l  d5, VdpControlCommandScratch.w
+    move.w  VdpControlCommandScratch.w, (a0)
+    move.w  VdpControlCommandScratch_LowWord.w, (a0)
+    move.w  VdpRegisterCache_Mode2Command.w, d0
+    bclr  #VDP_Mode2_DmaEnabledBit, d0
+    move.w  d0, (a0)
+    move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
+GoldenSilver_WaitZ80Release:
+    btst  #Z80_BusRequest_GrantedBit, Z80_BusRequest.l
+    beq.s  GoldenSilver_WaitZ80Release
+    move.w  (a7)+, sr
+    addq.w  #0x1, d3
+    addi.l  #GsScale_VramChunkStep, d5
+    dbra  d6, GoldenSilver_UploadScaleChunk
     rts
-
-GoldenSilver_SetupCommandList:
-/*
- * Decode 16 tiles / 512 packed bytes into the work-RAM staging buffer.
- */
-    .2byte  0x0002
-    .4byte  FinalStageArena_ScaleSourceTileBitstream
-    .2byte  0x9C00 /* RAM $FFFF9C00 */
-    .2byte  0xFFFF /* end of list */
 
 /* Fade-out tests line 0 >=8; this fade-in advances when line 3 reaches zero,
  * not when all four lines are independently checked. */
@@ -3327,3 +3351,9 @@ GoldenSilverPhaseBurst_RestoreDamageSatellitePose:
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center8x8, recSingleSpriteOffsets(a5)
     rts
+
+/* Build-time pre-baked 240-tile (7,680-byte) scale series (widths 32..1).
+ * Linked into existing pre-DPCM alignment slack right before 0x078000. */
+    .section .rodata.golden_silver_scale_series,"a",@progbits
+GoldenSilver_PrebakedScaleSeries:
+    .incbin "../../../assets/generated/golden_silver_scale_series.bin"

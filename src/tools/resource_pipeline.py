@@ -50,6 +50,7 @@ from .sound_banks import (
     sound_payload_to_document,
 )
 from .text_script import decode_text_script
+from .tile_resampler import build_golden_silver_scale_series
 from .treasure_logo_geometry import (
     TREASURE_LOGO_GEOMETRY_END,
     TREASURE_LOGO_GEOMETRY_START,
@@ -4431,6 +4432,7 @@ def build_all_resources(repository_root: Path) -> None:
     build_player_hud_life_tiles(repository_root)
     build_command_tile_atlas_banks(repository_root)
     build_bulk_graphics(repository_root)
+    build_golden_silver_scale_series(repository_root)
     build_scene_map_resources(repository_root)
     build_map_corpus(repository_root)
     build_text_tile_font(repository_root)

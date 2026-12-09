@@ -51,7 +51,7 @@
     .equ TileResampler_WorkBufferBlockStride, 0x80
     .equ TileResampler_WorkBufferDataOffset, 0x2
     .equ TileResampler_InterleavedPixelStride, 0x4
-    .equ TileResampler_WorkBufferLongwordsMinusOne, 0x7F
+    .equ TileResampler_WorkBufferClearLoopsMinusOne, 0x1F
 
     /* Immediate command layout: opcode, source address, VDP destination, end. */
     .equ TileResampler_Command_Opcode, 0x0
@@ -190,32 +190,87 @@ TileResampler_ResolveEndSampleAddress:
     andi.w  #0x3, d4
     add.l  d0, d2
     movem.l  d0-d2, -(a7)
-TileResampler_SamplePackedPixelsLoop:
-    move.b  (a2, d3.w), d0
-    btst  #0x0, d7
-    beq.s  TileResampler_MaskFirstSample
-    asl.b  #0x4, d0
-TileResampler_MaskFirstSample:
-    andi.b  #0xf0, d0
-    move.b  (a3, d4.w), d2
-    btst  #0x1, d7
-    beq.s  TileResampler_CombineSecondSample
-    asr.b  #0x4, d2
-TileResampler_CombineSecondSample:
-    andi.b  #0xf, d2
-    or.b  d0, d2
+    /* Fold per-column byte offsets into A2/A3 and hoist invariant nibble mode
+     * (D7 = 0..3) and loop constants out of the row loop. */
+    adda.w  d3, a2
+    adda.w  d4, a3
+    moveq  #0, d0
+    moveq  #-4, d3
+    move.l  #TileResampler_OutputPhaseLimit, d4
+    add.w  d7, d7
+    move.w  TileResampler_RowLoopTable(pc, d7.w), d7
+    jmp  TileResampler_RowLoopTable(pc, d7.w)
+TileResampler_RowLoopTable:
+    .2byte  TileResampler_RowLoop_HiLo-TileResampler_RowLoopTable
+    .2byte  TileResampler_RowLoop_LoLo-TileResampler_RowLoopTable
+    .2byte  TileResampler_RowLoop_HiHi-TileResampler_RowLoopTable
+    .2byte  TileResampler_RowLoop_LoHi-TileResampler_RowLoopTable
+TileResampler_RowLoop_HiLo:
+    moveq  #0x0f, d7
+TileResampler_RowLoop_HiLo_Next:
+    move.b  (a2, d0.w), d2
+    andi.b  #0xf0, d2
+    move.b  (a3, d0.w), d6
+    and.b  d7, d6
+    or.b  d6, d2
     move.b  d2, (a6)
+    addq.w  #TileResampler_InterleavedPixelStride, a6
     add.l  d1, d5
     move.l  d5, d0
     swap  d0
-    andi.w  #0xfffc, d0
-    movea.w  d0, a2
-    movea.w  d0, a3
-    adda.w  TileResampler_SourceStartColumnPointer.w, a2
-    adda.w  TileResampler_SourceEndColumnPointer.w, a3
+    and.w  d3, d0
+    cmp.l  d4, d5
+    bmi.s  TileResampler_RowLoop_HiLo_Next
+    bra.s  TileResampler_ColumnAdvance
+TileResampler_RowLoop_LoLo:
+    moveq  #0x0f, d7
+TileResampler_RowLoop_LoLo_Next:
+    move.b  (a2, d0.w), d2
+    lsl.b  #0x4, d2
+    move.b  (a3, d0.w), d6
+    and.b  d7, d6
+    or.b  d6, d2
+    move.b  d2, (a6)
     addq.w  #TileResampler_InterleavedPixelStride, a6
-    cmpi.l  #TileResampler_OutputPhaseLimit, d5
-    bmi.s  TileResampler_SamplePackedPixelsLoop
+    add.l  d1, d5
+    move.l  d5, d0
+    swap  d0
+    and.w  d3, d0
+    cmp.l  d4, d5
+    bmi.s  TileResampler_RowLoop_LoLo_Next
+    bra.s  TileResampler_ColumnAdvance
+TileResampler_RowLoop_HiHi:
+    moveq  #-0x10, d7
+TileResampler_RowLoop_HiHi_Next:
+    move.b  (a2, d0.w), d2
+    and.b  d7, d2
+    move.b  (a3, d0.w), d6
+    lsr.b  #0x4, d6
+    or.b  d6, d2
+    move.b  d2, (a6)
+    addq.w  #TileResampler_InterleavedPixelStride, a6
+    add.l  d1, d5
+    move.l  d5, d0
+    swap  d0
+    and.w  d3, d0
+    cmp.l  d4, d5
+    bmi.s  TileResampler_RowLoop_HiHi_Next
+    bra.s  TileResampler_ColumnAdvance
+TileResampler_RowLoop_LoHi:
+    move.b  (a2, d0.w), d2
+    lsl.b  #0x4, d2
+    move.b  (a3, d0.w), d6
+    lsr.b  #0x4, d6
+    or.b  d6, d2
+    move.b  d2, (a6)
+    addq.w  #TileResampler_InterleavedPixelStride, a6
+    add.l  d1, d5
+    move.l  d5, d0
+    swap  d0
+    and.w  d3, d0
+    cmp.l  d4, d5
+    bmi.s  TileResampler_RowLoop_LoHi
+TileResampler_ColumnAdvance:
     addq.w  #0x1, a5
     move.w  a5, d7
     andi.w  #0x3, d7
@@ -308,8 +363,11 @@ TileResampler_ExecuteTransferRecord:
 TileResampler_ClearWorkBuffer:
     movea.w  #TileResampler_WorkBufferAddressWord, a3
     moveq  #0x0, d6
-    move.w  #TileResampler_WorkBufferLongwordsMinusOne, d7
+    moveq  #TileResampler_WorkBufferClearLoopsMinusOne, d7
 TileResampler_ClearWorkBufferLoop:
+    move.l  d6, (a3)+
+    move.l  d6, (a3)+
+    move.l  d6, (a3)+
     move.l  d6, (a3)+
     dbra  d7, TileResampler_ClearWorkBufferLoop
     rts

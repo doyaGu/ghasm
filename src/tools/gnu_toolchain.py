@@ -1094,6 +1094,30 @@ def _group_linker_script(
                 placement.section == ".rom.resource.main_rom_dpcm_sample_bank"
                 and placement.size <= 0x8000
             ):
+                if any(
+                    item.section == ".rom.final_stage_golden_silver_combat_family"
+                    for item in ordered_placements
+                ):
+                    rendered_placements.extend(
+                        (
+                            f"  .rodata.golden_silver_scale_series "
+                            f"((({lma_expr}) + 1) & ~1) :",
+                            "  {",
+                            "    KEEP(*(.rodata.golden_silver_scale_series))",
+                            "  }",
+                            "  ASSERT((ADDR(.rodata.golden_silver_scale_series) & 1) == 0, "
+                            '".rodata.golden_silver_scale_series must be word-aligned")',
+                            "  ASSERT("
+                            "(ADDR(.rodata.golden_silver_scale_series) >> 17) == "
+                            "((ADDR(.rodata.golden_silver_scale_series) + "
+                            "SIZEOF(.rodata.golden_silver_scale_series) - 1) >> 17), "
+                            '".rodata.golden_silver_scale_series crosses 128 KiB VDP DMA boundary")',
+                        )
+                    )
+                    lma_expr = (
+                        "LOADADDR(.rodata.golden_silver_scale_series) + "
+                        "SIZEOF(.rodata.golden_silver_scale_series)"
+                    )
                 rendered_placements.extend(
                     (
                         f"  __dpcm_bank_lma_raw = {lma_expr};",
