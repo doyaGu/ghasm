@@ -596,7 +596,6 @@ CommandBuffer_ClearLoop:
 
 CommandBitstream_DecodeAndPack:
     bsr.s  CommandBitstream_DecodeCore
-CommandNibbles_Pack:
     lea.l  CommandDecodeWorkBuffer.w, a5
     moveq  #3, d6
 CommandNibbles_PackLoop:
