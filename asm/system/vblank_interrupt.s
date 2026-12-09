@@ -70,11 +70,6 @@ VBlankInterrupt_WaitForVBlank:
     move.w  VDP_Control.l,d0
     andi.w  #VDP_StatusVBlank,d0
     beq.s   VBlankInterrupt_WaitForVBlank
-    btst    #IO_Version_PalBit,ConsoleVersion.w
-    beq.s   VBlankInterrupt_BeginFrameServices
-    move.w  #VBlank_PalDelayDbraSeed,d0
-VBlankInterrupt_PalDelayLoop:
-    dbra    d0,VBlankInterrupt_PalDelayLoop
 VBlankInterrupt_BeginFrameServices:
     jsr     HIntMode_UpdateForVBlank.l
     bsr.w   VdpRegister0_ApplyCached
@@ -86,6 +81,14 @@ VBlankInterrupt_BeginFrameServices:
     rte
 VBlankInterrupt_RunFullUpdate:
     clr.b   VBlankFullUpdateReady.w
+    /* Delay PAL full-update VDP/CRAM DMA past visible bottom border
+     * (avoiding CRAM dots) while skipping the 7,702-cycle wait on lag VBlanks. */
+    btst    #IO_Version_PalBit,ConsoleVersion.w
+    beq.s   VBlankInterrupt_FlushVdp
+    move.w  #VBlank_PalDelayDbraSeed,d0
+VBlankInterrupt_PalDelayLoop:
+    dbra    d0,VBlankInterrupt_PalDelayLoop
+VBlankInterrupt_FlushVdp:
     bsr.w   VdpRegisters_FlushCached
     /* Hold the Z80 bus once across both VDP DMA flush and controller polling. */
     bsr.w   VBlank_FlushDmaQueue_KeepBus
