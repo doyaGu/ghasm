@@ -52,6 +52,15 @@
 
     /* 1-frame SAT entry count consumed by VBlank_FlushDmaQueue ($FFFFF768). */
     .equ SpriteRendererDmaEntryCount, VdpControlCommandScratch+0x68
+    /* Per-slot cached sprite VRAM shadow ($FFFFEB00..$FFFFEBEF, 3 x 80 B;
+     * zeroed on screen init by VdpDmaSourceBufferE400_Clear). Each slot holds
+     * VramBase.w, ValidCount.w, and up to 12 (vramDst.w, taggedSrc.l) pairs. */
+    .equ SpriteCacheShadow_Base, -0x1500
+    .equ SpriteCacheShadow_SlotBytes, 0x50
+    .equ SpriteCacheShadow_MaxEntries, 12
+    .equ SpriteCacheShadow_P1, SpriteCacheShadow_Base
+    .equ SpriteCacheShadow_P2, SpriteCacheShadow_Base+SpriteCacheShadow_SlotBytes
+    .equ SpriteCacheShadow_A800, SpriteCacheShadow_Base+(2*SpriteCacheShadow_SlotBytes)
     /* Contiguous 64-byte Heads ($BE04..$BE43), 64-word Tails ($BE44..$BEC3), and
      * 2-byte init sentinel ($BEC4) inside the existing 256-byte bucket block. */
     .equ SpriteBucket_Heads, SpriteRendererPriorityBucketHeads
@@ -138,9 +147,17 @@ SpriteRenderer_BuildFrame_CheckAnimatedRecord:
 SpriteRenderer_ProcessWordStateRecord:
     move.w  recRenderState(a5), d7
     bmi.s  SpriteRenderer_WordState_HasMapping
-    beq.s  SpriteRenderer_WordState_Return
+    beq.s  SpriteRenderer_WordState_Inactive
     movea.l  recMappingFrame(a5), a4
     bra.w  SpriteMapping_SelectByteTimedFrame
+SpriteRenderer_WordState_Inactive:
+    cmpa.w  #Player1Record, a5
+    beq.s  SpriteRenderer_WordState_ClearP1Shadow
+    clr.w  (SpriteCacheShadow_P2+2).w
+    rts
+SpriteRenderer_WordState_ClearP1Shadow:
+    clr.w  (SpriteCacheShadow_P1+2).w
+    rts
 SpriteRenderer_WordState_HasMapping:
     move.l  recMappingFrame(a5), d0
     beq.s  SpriteRenderer_WordState_Return
@@ -150,20 +167,28 @@ SpriteRenderer_WordState_HasMapping:
     bne.w  SpriteRenderer_EmitPackedPieces6Byte
     cmpa.l  recCachedMappingFrame(a5), a4
     beq.w  SpriteRenderer_EmitCachedPiecesRecordAttributes_Hit
+    lea.l  SpriteCacheShadow_P1.w, a1
+    cmpa.w  #Player1Record, a5
+    beq.s  SpriteRenderer_WordState_CheckReset
+    lea.l  SpriteCacheShadow_P2.w, a1
+SpriteRenderer_WordState_CheckReset:
+    tst.l  recCachedMappingFrame(a5)
+    bne.s  SpriteRenderer_WordState_StoreFrame
+    clr.w  2(a1)
+SpriteRenderer_WordState_StoreFrame:
     move.l  a4, recCachedMappingFrame(a5)
     lea.l  recCachedTileSourceList(a5), a2
     bsr.w  SpriteRenderer_EmitCachedPiecesRecordAttributes
     lea.l  recCachedTileSourceList(a5), a4
     cmpa.w  a4, a2
     beq.s  SpriteRenderer_WordState_Return
-    movea.w  VdpDmaQueue_Cursor.w, a0
+    lea.l  SpriteCacheShadow_P1.w, a1
+    cmpa.w  #Player1Record, a5
+    beq.s  SpriteRenderer_WordState_QueueTiles
+    lea.l  SpriteCacheShadow_P2.w, a1
+SpriteRenderer_WordState_QueueTiles:
     move.w  recCachedTileDestination(a5), d0
-SpriteRenderer_WordState_UploadLoop:
-    movea.l  (a4)+, a1
-    jsr  VdpDmaQueue_AppendLengthPrefixedTransfer.l
-    cmpa.w  a4, a2
-    bhi.s  SpriteRenderer_WordState_UploadLoop
-    move.w  a0, VdpDmaQueue_Cursor.w
+    bra.s  SpriteRenderer_QueueCachedTiles
 SpriteRenderer_WordState_Return:
     rts
 
@@ -173,20 +198,22 @@ SpriteRenderer_WordState_Return:
  * The resolved-frame cache is published BEFORE capacity-limited emission. A
  * partial/full SAT miss therefore marks the whole frame cached although only
  * emitted pieces queue tile uploads; a later hit does not upload missing pieces.
- * Source tags at +$E0 are refreshed on both hits and misses. No retry marker.
- * Equality compares only A4: changing +$DA or tile attributes does not invalidate
- * the frame cache. A800 prefix retirement also leaves +$DC untouched.
+ * Source tags at +$E0 are refreshed on misses; unchanged pieces skip DMA via the
+ * per-slot VRAM shadow.
  */
 SpriteRenderer_ProcessByteStateRecord:
     move.b  recRenderState(a5), d7
     bmi.s  SpriteRenderer_ByteState_HasMapping
-    beq.s  SpriteRenderer_ByteState_Return
+    beq.s  SpriteRenderer_ByteState_Inactive
     add.b  d7, d7
     bpl.s  SpriteRenderer_ByteState_Return
     add.b  d7, d7
     bpl.s  SpriteRenderer_ByteState_Return
     movea.l  recMappingFrame(a5), a4
     bra.w  SpriteMapping_SelectWordTimedFrame
+SpriteRenderer_ByteState_Inactive:
+    clr.w  (SpriteCacheShadow_A800+2).w
+    rts
 SpriteRenderer_ByteState_HasMapping:
     move.l  recMappingFrame(a5), d0
     beq.s  SpriteRenderer_ByteState_Return
@@ -197,21 +224,79 @@ SpriteRenderer_ByteState_HasMapping:
 SpriteRenderer_ByteState_PrepareCachedMapping:
     cmpa.l  recCachedMappingFrame(a5), a4
     beq.w  SpriteRenderer_EmitCachedPiecesPreservePalette_Hit
+    tst.l  recCachedMappingFrame(a5)
+    bne.s  SpriteRenderer_ByteState_StoreFrame
+    clr.w  (SpriteCacheShadow_A800+2).w
+SpriteRenderer_ByteState_StoreFrame:
     move.l  a4, recCachedMappingFrame(a5)
     lea.l  recCachedTileSourceList(a5), a2
     bsr.w  SpriteRenderer_EmitCachedPiecesPreservePalette
     lea.l  recCachedTileSourceList(a5), a4
     cmpa.w  a4, a2
     beq.s  SpriteRenderer_ByteState_Return
-    movea.w  VdpDmaQueue_Cursor.w, a0
+    lea.l  SpriteCacheShadow_A800.w, a1
     move.w  recCachedTileDestination(a5), d0
-SpriteRenderer_ByteState_UploadLoop:
-    movea.l  (a4)+, a1
-    jsr  VdpDmaQueue_AppendLengthPrefixedTransfer.l
-    cmpa.w  a4, a2
-    bhi.s  SpriteRenderer_ByteState_UploadLoop
-    move.w  a0, VdpDmaQueue_Cursor.w
+    bra.s  SpriteRenderer_QueueCachedTiles
 SpriteRenderer_ByteState_Return:
+    rts
+/*
+ * Deduplicated cached-sprite tile DMA enqueue. Skips DMA for any piece whose
+ * (vram_dst, tagged_rom_src) matches the slot's previous-frame shadow at the
+ * same piece index; monotonic non-overlapping VRAM layout + immutable ROM
+ * length-prefixed blobs guarantee bit-exact VRAM residency.
+ * @input A4.l recCachedTileSourceList start
+ * @input A2.l recCachedTileSourceList end (A2 > A4)
+ * @input A1.l shadow slot base (SpriteCacheShadow_P1/P2/A800)
+ * @input D0.w recCachedTileDestination
+ * @preserve D4 A3 A5 A6
+ * @trash D0-D3 D5-D7 A0-A2 A4
+ */
+SpriteRenderer_QueueCachedTiles:
+    move.w  a2, d5
+    movea.l  a1, a2
+    move.w  a2, d3
+    moveq  #0x0, d2
+    cmp.w  (a2), d0
+    beq.s  SpriteRenderer_QCT_LoadValid
+    move.w  d0, (a2)
+    moveq  #0x0, d6
+    bra.s  SpriteRenderer_QCT_BeginLoop
+SpriteRenderer_QCT_LoadValid:
+    move.w  2(a2), d6
+SpriteRenderer_QCT_BeginLoop:
+    addq.l  #0x4, a2
+    movea.w  VdpDmaQueue_Cursor.w, a0
+SpriteRenderer_QCT_Loop:
+    move.l  (a4)+, d1
+    movea.l  d1, a1
+    cmpi.w  #SpriteCacheShadow_MaxEntries, d2
+    bcc.s  SpriteRenderer_QCT_UploadNoRecord
+    addq.w  #0x1, d2
+    subq.w  #0x1, d6
+    bmi.s  SpriteRenderer_QCT_MissClamp
+    cmp.w  (a2), d0
+    bne.s  SpriteRenderer_QCT_Miss
+    cmp.l  2(a2), d1
+    bne.s  SpriteRenderer_QCT_Miss
+    /* Exact piece bytes already resident at d0..d0+(a1).w: skip DMA. */
+    add.w  (a1), d0
+    addq.l  #0x6, a2
+    cmp.w  a4, d5
+    bhi.s  SpriteRenderer_QCT_Loop
+    bra.s  SpriteRenderer_QCT_Finish
+SpriteRenderer_QCT_MissClamp:
+    moveq  #0x0, d6
+SpriteRenderer_QCT_Miss:
+    move.w  d0, (a2)+
+    move.l  d1, (a2)+
+SpriteRenderer_QCT_UploadNoRecord:
+    jsr  VdpDmaQueue_AppendLengthPrefixedTransfer.l
+    cmp.w  a4, d5
+    bhi.s  SpriteRenderer_QCT_Loop
+SpriteRenderer_QCT_Finish:
+    move.w  a0, VdpDmaQueue_Cursor.w
+    movea.w  d3, a2
+    move.w  d2, 2(a2)
     rts
 
 /*
@@ -385,6 +470,9 @@ SpriteRenderer_BeginFrame_InitTailsLoop:
     addq.w  #0x1, d0
     dbra  d2, SpriteRenderer_BeginFrame_InitTailsLoop
     move.w  #SpriteBucket_InitMagic, (a0)
+    clr.w  (SpriteCacheShadow_P1+2).w
+    clr.w  (SpriteCacheShadow_P2+2).w
+    clr.w  (SpriteCacheShadow_A800+2).w
 SpriteRenderer_BeginFrame_BucketsClean:
     move.w  SpriteRendererReservedEntryCount.w, d0
     bne.s  SpriteRenderer_BeginFrame_SetCursor
