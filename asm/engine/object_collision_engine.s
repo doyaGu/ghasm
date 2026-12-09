@@ -68,8 +68,268 @@ ObjectCollision_RunFrame_Active:
     bra.w  ObjectCollision_TestSolidContacts
 
 /* Eight $C0-byte arrays hold at most 96 short addresses each. Publication
-   rewinds cursors and replaces counts, not array storage. No capacity check. */
+   rewinds cursors and replaces counts, not array storage. No capacity check.
+   When H-Int is hardware-disabled and HIntModeTableOffset is 0, A6 is unused
+   by Level-4/Level-6 handlers and is saved/restored to hold List6 directly,
+   freeing D6 to cache the tile H/V flip mask without swaps. */
 ObjectCollision_BuildListsAndBounds:
+    tst.w  HIntModeTableOffset.w
+    bne.w  ObjectCollision_BuildLists_HIntSafe
+    btst  #VDP_Mode1_HIntEnabledBit, VdpRegisterCache_Mode1Value.w
+    bne.w  ObjectCollision_BuildLists_HIntSafe
+    move.l  a6, -(a7)
+    move.l  #ObjectCollisionList0, d4
+    lea.l  ObjectCollisionList1.w, a0
+    lea.l  ObjectCollisionList2.w, a1
+    lea.l  ObjectCollisionList3.w, a2
+    lea.l  ObjectCollisionList4.w, a3
+    move.l  #ObjectCollisionList5, d5
+    lea.l  ObjectCollisionList6.w, a6
+    move.l  #ObjectCollisionList7, d7
+    lea.l  Player1Record.w, a5
+    moveq  #0x0, d1
+    bsr.s  ObjectCollision_ClassifyFast
+    lea.l  Player2Record.w, a5
+    moveq  #0x0, d1
+    bsr.s  ObjectCollision_ClassifyFast
+    lea.l  AuxiliaryObjectRecord.w, a5
+    moveq  #0x0, d1
+    bsr.s  ObjectCollision_ClassifyFast
+    move.w  ActiveRecordCount.w, d1
+    beq.s  ObjectCollision_BuildListsFast_Done
+    subq.w  #0x1, d1
+    lea.l  ActiveRecordList.w, a4
+    bsr.s  ObjectCollision_ClassifyFastDynamicLoop
+ObjectCollision_BuildListsFast_Done:
+    move.w  a6, d6
+    movea.l  (a7)+, a6
+    bra.w  ObjectCollision_PublishCounts
+
+ObjectCollision_ClassifyFastDynamicLoop:
+    movea.w  (a4)+, a5
+ObjectCollision_ClassifyFast:
+    move.b  recCollisionMembership(a5), d0
+    beq.w  ObjectCollision_ClassifyFast_NextRecord
+    clr.b  recCollisionStatus(a5)
+    swap  d1
+    move.b  d0, d1
+    move.b  recTileAttributes(a5), d6
+    andi.b  #(1<<VDP_TileHFlipHighByteBit|1<<VDP_TileVFlipHighByteBit), d6
+    move.w  recScreenX(a5), d2
+    move.w  recScreenY(a5), d3
+    andi.b  #CollisionPrimaryListMask, d0
+    beq.w  ObjectCollision_ClassifyFast_OddLists
+    /* Shift chain for even lists: bits 7(L0), 5(L2), 3(L4), 1(L6 -> A6). */
+    bpl.s  ObjectCollision_Fast_CheckL2
+    exg  d4, a0
+    move.w  a5, (a0)+
+    exg  d4, a0
+ObjectCollision_Fast_CheckL2:
+    add.b  d0, d0
+    beq.s  ObjectCollision_Fast_PriBounds
+    add.b  d0, d0
+    bpl.s  ObjectCollision_Fast_CheckL4
+    move.w  a5, (a1)+
+ObjectCollision_Fast_CheckL4:
+    add.b  d0, d0
+    beq.s  ObjectCollision_Fast_PriBounds
+    add.b  d0, d0
+    bpl.s  ObjectCollision_Fast_CheckL6
+    move.w  a5, (a3)+
+ObjectCollision_Fast_CheckL6:
+    add.b  d0, d0
+    beq.s  ObjectCollision_Fast_PriBounds
+    move.w  a5, (a6)+
+ObjectCollision_Fast_PriBounds:
+    tst.b  d6
+    bne.s  ObjectCollision_Fast_PriFlipped
+    move.b  recPrimaryBoundsLocalLeft(a5), d0
+    ext.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsLeft(a5)
+    move.b  recPrimaryBoundsLocalRight(a5), d0
+    ext.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsRight(a5)
+    move.b  recPrimaryBoundsLocalTop(a5), d0
+    ext.w  d0
+    add.w  d3, d0
+    move.w  d0, recPrimaryBoundsTop(a5)
+    move.b  recPrimaryBoundsLocalBottom(a5), d0
+    ext.w  d0
+    add.w  d3, d0
+    move.w  d0, recPrimaryBoundsBottom(a5)
+    bra.s  ObjectCollision_ClassifyFast_OddLists
+ObjectCollision_Fast_PriFlipped:
+    cmpi.b  #(1<<VDP_TileHFlipHighByteBit), d6
+    bne.w  ObjectCollision_Fast_PriVFlip
+    move.b  recPrimaryBoundsLocalRight(a5), d0
+    ext.w  d0
+    neg.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsLeft(a5)
+    move.b  recPrimaryBoundsLocalLeft(a5), d0
+    ext.w  d0
+    neg.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsRight(a5)
+    move.b  recPrimaryBoundsLocalTop(a5), d0
+    ext.w  d0
+    add.w  d3, d0
+    move.w  d0, recPrimaryBoundsTop(a5)
+    move.b  recPrimaryBoundsLocalBottom(a5), d0
+    ext.w  d0
+    add.w  d3, d0
+    move.w  d0, recPrimaryBoundsBottom(a5)
+ObjectCollision_ClassifyFast_OddLists:
+    andi.b  #CollisionSecondaryListMask, d1
+    beq.w  ObjectCollision_ClassifyFast_RestoreCounter
+    /* Shift chain for odd lists: bits 6(L1), 4(L3), 2(L5), 0(L7). */
+    add.b  d1, d1
+    bpl.s  ObjectCollision_Fast_CheckL3
+    move.w  a5, (a0)+
+ObjectCollision_Fast_CheckL3:
+    add.b  d1, d1
+    beq.s  ObjectCollision_Fast_SecBounds
+    add.b  d1, d1
+    bpl.s  ObjectCollision_Fast_CheckL5
+    move.w  a5, (a2)+
+ObjectCollision_Fast_CheckL5:
+    add.b  d1, d1
+    beq.s  ObjectCollision_Fast_SecBounds
+    add.b  d1, d1
+    bpl.s  ObjectCollision_Fast_CheckL7
+    exg  d5, a0
+    move.w  a5, (a0)+
+    exg  d5, a0
+ObjectCollision_Fast_CheckL7:
+    add.b  d1, d1
+    beq.s  ObjectCollision_Fast_SecBounds
+    exg  d7, a0
+    move.w  a5, (a0)+
+    exg  d7, a0
+ObjectCollision_Fast_SecBounds:
+    tst.b  d6
+    bne.s  ObjectCollision_Fast_SecFlipped
+    move.b  recSecondaryBoundsLocalLeft(a5), d1
+    ext.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsLeft(a5)
+    move.b  recSecondaryBoundsLocalRight(a5), d1
+    ext.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsRight(a5)
+    move.b  recSecondaryBoundsLocalTop(a5), d1
+    ext.w  d1
+    add.w  d3, d1
+    move.w  d1, recSecondaryBoundsTop(a5)
+    move.b  recSecondaryBoundsLocalBottom(a5), d1
+    ext.w  d1
+    add.w  d3, d1
+    move.w  d1, recSecondaryBoundsBottom(a5)
+    swap  d1
+    dbra  d1, ObjectCollision_ClassifyFastDynamicLoop
+    rts
+ObjectCollision_Fast_SecFlipped:
+    cmpi.b  #(1<<VDP_TileHFlipHighByteBit), d6
+    bne.w  ObjectCollision_Fast_SecVFlip
+    move.b  recSecondaryBoundsLocalRight(a5), d1
+    ext.w  d1
+    neg.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsLeft(a5)
+    move.b  recSecondaryBoundsLocalLeft(a5), d1
+    ext.w  d1
+    neg.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsRight(a5)
+    move.b  recSecondaryBoundsLocalTop(a5), d1
+    ext.w  d1
+    add.w  d3, d1
+    move.w  d1, recSecondaryBoundsTop(a5)
+    move.b  recSecondaryBoundsLocalBottom(a5), d1
+    ext.w  d1
+    add.w  d3, d1
+    move.w  d1, recSecondaryBoundsBottom(a5)
+ObjectCollision_ClassifyFast_RestoreCounter:
+    swap  d1
+ObjectCollision_ClassifyFast_NextRecord:
+    dbra  d1, ObjectCollision_ClassifyFastDynamicLoop
+    rts
+
+ObjectCollision_Fast_PriVFlip:
+    btst  #VDP_TileHFlipHighByteBit, d6
+    beq.s  ObjectCollision_Fast_PriVFlip_HUnflipped
+    move.b  recPrimaryBoundsLocalRight(a5), d0
+    ext.w  d0
+    neg.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsLeft(a5)
+    move.b  recPrimaryBoundsLocalLeft(a5), d0
+    ext.w  d0
+    neg.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsRight(a5)
+    bra.s  ObjectCollision_Fast_PriVFlip_Vert
+ObjectCollision_Fast_PriVFlip_HUnflipped:
+    move.b  recPrimaryBoundsLocalLeft(a5), d0
+    ext.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsLeft(a5)
+    move.b  recPrimaryBoundsLocalRight(a5), d0
+    ext.w  d0
+    add.w  d2, d0
+    move.w  d0, recPrimaryBoundsRight(a5)
+ObjectCollision_Fast_PriVFlip_Vert:
+    move.b  recPrimaryBoundsLocalBottom(a5), d0
+    ext.w  d0
+    neg.w  d0
+    add.w  d3, d0
+    move.w  d0, recPrimaryBoundsTop(a5)
+    move.b  recPrimaryBoundsLocalTop(a5), d0
+    ext.w  d0
+    neg.w  d0
+    add.w  d3, d0
+    move.w  d0, recPrimaryBoundsBottom(a5)
+    bra.w  ObjectCollision_ClassifyFast_OddLists
+
+ObjectCollision_Fast_SecVFlip:
+    btst  #VDP_TileHFlipHighByteBit, d6
+    beq.s  ObjectCollision_Fast_SecVFlip_HUnflipped
+    move.b  recSecondaryBoundsLocalRight(a5), d1
+    ext.w  d1
+    neg.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsLeft(a5)
+    move.b  recSecondaryBoundsLocalLeft(a5), d1
+    ext.w  d1
+    neg.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsRight(a5)
+    bra.s  ObjectCollision_Fast_SecVFlip_Vert
+ObjectCollision_Fast_SecVFlip_HUnflipped:
+    move.b  recSecondaryBoundsLocalLeft(a5), d1
+    ext.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsLeft(a5)
+    move.b  recSecondaryBoundsLocalRight(a5), d1
+    ext.w  d1
+    add.w  d2, d1
+    move.w  d1, recSecondaryBoundsRight(a5)
+ObjectCollision_Fast_SecVFlip_Vert:
+    move.b  recSecondaryBoundsLocalBottom(a5), d1
+    ext.w  d1
+    neg.w  d1
+    add.w  d3, d1
+    move.w  d1, recSecondaryBoundsTop(a5)
+    move.b  recSecondaryBoundsLocalTop(a5), d1
+    ext.w  d1
+    neg.w  d1
+    add.w  d3, d1
+    move.w  d1, recSecondaryBoundsBottom(a5)
+    bra.w  ObjectCollision_ClassifyFast_RestoreCounter
+
+ObjectCollision_BuildLists_HIntSafe:
     move.l  #ObjectCollisionList0, d4
     lea.l  ObjectCollisionList1.w, a0
     lea.l  ObjectCollisionList2.w, a1
@@ -88,6 +348,7 @@ ObjectCollision_BuildListsAndBounds:
     moveq  #0x0, d1
     bsr.s  ObjectCollision_ClassifyAndComputeBounds
     bsr.s  ObjectCollision_AppendDynamicRecords
+ObjectCollision_PublishCounts:
     subi.w  #ObjectCollisionList0, d4
     lsr.w  #0x1, d4
     move.w  d4, ObjectCollisionList0Count.w
@@ -125,11 +386,8 @@ ObjectCollision_AppendDynamicRecords:
 ObjectCollision_ClassifyDynamicLoop:
     movea.w  (a4)+, a5
 ObjectCollision_ClassifyAndComputeBounds:
-    /* Zero membership preserves old status and both boxes. Otherwise only
-       status is cleared here; solid-face flags and contact links survive.
-       D1's low word is the DBRA counter, parked high while its byte holds
-       membership. D0[23:16] caches the tile-attribute high byte (H/V flip
-       at bits 19/20) across all .b/.w operations in this record. */
+    /* H-Int-safe fallback: never touches A6; D6 holds List6 cursor while
+       D0[23:16] caches the tile-attribute high byte (H/V flip at bits 19/20). */
     move.b  recCollisionMembership(a5), d0
     beq.w  ObjectCollision_Classify_NextRecord
     clr.b  recCollisionStatus(a5)
@@ -142,21 +400,24 @@ ObjectCollision_ClassifyAndComputeBounds:
     move.w  recScreenY(a5), d3
     andi.b  #CollisionPrimaryListMask, d0
     beq.w  ObjectCollision_ClassifyOddLists
-    /* CollisionList0Bit is bit 7, already reflected in N from andi.b above. */
     bpl.s  ObjectCollision_Classify_CheckList2
     exg  d4, a0
     move.w  a5, (a0)+
     exg  d4, a0
 ObjectCollision_Classify_CheckList2:
-    btst  #CollisionList2Bit, d0
-    beq.s  ObjectCollision_Classify_CheckList4
+    add.b  d0, d0
+    beq.s  ObjectCollision_ComputePrimaryHorizontalBounds
+    add.b  d0, d0
+    bpl.s  ObjectCollision_Classify_CheckList4
     move.w  a5, (a1)+
 ObjectCollision_Classify_CheckList4:
-    btst  #CollisionList4Bit, d0
-    beq.s  ObjectCollision_Classify_CheckList6
+    add.b  d0, d0
+    beq.s  ObjectCollision_ComputePrimaryHorizontalBounds
+    add.b  d0, d0
+    bpl.s  ObjectCollision_Classify_CheckList6
     move.w  a5, (a3)+
 ObjectCollision_Classify_CheckList6:
-    btst  #CollisionList6Bit, d0
+    add.b  d0, d0
     beq.s  ObjectCollision_ComputePrimaryHorizontalBounds
     exg  d6, a0
     move.w  a5, (a0)+
@@ -210,21 +471,25 @@ ObjectCollision_PrimaryVerticalUnflipped:
 ObjectCollision_ClassifyOddLists:
     andi.b  #CollisionSecondaryListMask, d1
     beq.w  ObjectCollision_Classify_RestoreCounter
-    btst  #CollisionList1Bit, d1
-    beq.s  ObjectCollision_Classify_CheckList3
+    add.b  d1, d1
+    bpl.s  ObjectCollision_Classify_CheckList3
     move.w  a5, (a0)+
 ObjectCollision_Classify_CheckList3:
-    btst  #CollisionList3Bit, d1
-    beq.s  ObjectCollision_Classify_CheckList5
+    add.b  d1, d1
+    beq.s  ObjectCollision_ComputeSecondaryHorizontalBounds
+    add.b  d1, d1
+    bpl.s  ObjectCollision_Classify_CheckList5
     move.w  a5, (a2)+
 ObjectCollision_Classify_CheckList5:
-    btst  #CollisionList5Bit, d1
-    beq.s  ObjectCollision_Classify_CheckList7
+    add.b  d1, d1
+    beq.s  ObjectCollision_ComputeSecondaryHorizontalBounds
+    add.b  d1, d1
+    bpl.s  ObjectCollision_Classify_CheckList7
     exg  d5, a0
     move.w  a5, (a0)+
     exg  d5, a0
 ObjectCollision_Classify_CheckList7:
-    btst  #CollisionList7Bit, d1
+    add.b  d1, d1
     beq.s  ObjectCollision_ComputeSecondaryHorizontalBounds
     exg  d7, a0
     move.w  a5, (a0)+
