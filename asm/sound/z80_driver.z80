@@ -434,7 +434,8 @@ Z80Mixer_Bit2Done:
 ; Cue Loaders (descriptor table in Z80 SRAM at $1400 - zero bank switch)
 ; Descriptor layout (8 bytes):
 ;   +0: bank_lo, +1: bank_hi, +2..3: addr (LE), +4..5: chunks (LE),
-;   +6: channel_tag (0=Ch0, 1=Ch1, 2=Ch2), +7: reserved
+;   +6: channel_tag (0=Ch0, 1=Ch1, 2=Ch2), +7: reserved (slot 31: table index
+;   tag for the 68000 per-stage table sync; never read here)
 ; ============================================================================
 Z80Mixer_LoadDrumCueIdle:
 	ld	(hl),0

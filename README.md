@@ -8,6 +8,7 @@ This branch preserves all `perf` CPU/DMA optimizations and vanilla gameplay cues
 - **Z80 3-channel 15.1 kHz signed 8-bit PCM mixer** (`asm/sound/z80_driver.z80`): mixes BGM drums (Ch0 via `DrumMailbox` `$1FFE`), BGM accents/explosions/SFX (Ch1), and character/boss voices (Ch2) simultaneously with inlined hardware signed-overflow saturation and 2-sample anti-click retrigger ramps
 - **Faithful high-resolution restoration + drop-in custom WAV workflow**: `tools/hd_pcm_pipeline.py` defaults to `--pack-mode faithful`, restoring all 29 original ROM cues at their exact hardware pitch (`199.5 / 202.5 + 13 * delay` T-states) via polyphase anti-aliased resampling, gentle STFT 4-bit DPCM de-hissing, and 15.1 kHz linear 8-bit TPDF-dithered packing into gitignored `assets/source/hd_pcm/` (optional `--pack-mode hybrid` / `--pack-mode synth` also available); replace any `.wav` listed in `assets/source/hd_pcm/manifest.json` and re-run `build.py build` to pack your own kit automatically
 - **Drop-in sprite, tile and palette replacements** (`tools/gfx_mod_pipeline.py`): export editable PNGs of all 36 extracted graphics banks and every palette into gitignored `assets/source/gfx_mod/`, edit them in any image editor, and re-run `build.py build`; see [Graphics Replacement (gfx_mod)](#graphics-replacement-gfx_mod)
+- **Per-stage descriptor tables**: optional `stage_tables` in the HD PCM manifest give each of the seven stages its own drum kit, SFX or voices on the same command numbers, using the free expansion-bank space instead of the fixed 32 descriptor slots (see [Per-Stage HD PCM Tables](#per-stage-hd-pcm-tables))
 - **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`, and `python build.py reloc` builds a valid shifted 2 MiB ROM
 
 ## Requirements
@@ -159,6 +160,45 @@ python build.py build                            # runs gfx_mod_pipeline.py appl
   overflow in bytes.
 - Untouched PNGs, or no `assets/source/gfx_mod/` at all, keep the ROM
   byte-identical. Delete a PNG to restore that bank's original.
+
+## Per-Stage HD PCM Tables
+
+The Z80 mixer reads one 32-slot descriptor table at Z80 RAM `$1400`; drum
+commands `$81`-`$8C` select slots 0-11 and SFX/voice commands `$88`-`$9A`
+select slots 12-30. The bank starts with eight 256-byte copies of that table
+(`$100000`-`$1007FF`): table 0 is global and tables 1-7 belong to the stage
+selections in loader order. Each VBlank, before the sound driver runs, the game
+picks the selected stage's table during attract gameplay, stage entry,
+gameplay, game over and stage complete, and the global table everywhere else.
+`SoundDriver_SyncHdPcmTable` copies a different table into Z80 RAM and pulses
+the Z80 reset, so a descriptor is never read half old and half new. Playing PCM
+stops and queued commands survive. This only happens when the game enters or
+leaves a stage.
+
+Overrides go in `assets/source/hd_pcm/manifest.json` next to `cues`:
+
+```json
+"stage_tables": {
+  "dice_palace": [
+    {"slot": 0, "name": "kick_heavy", "channel": "drum", "wav": "dice_kick.wav", "gain": 0.9}
+  ],
+  "final_stage": [
+    {"slot": 18, "name": "boss_taunt", "channel": "voice", "wav": "final_taunt.wav"}
+  ]
+}
+```
+
+- Stage keys: `ancient_ruins`, `underground_mine`, `flying_battleship`,
+  `dice_palace`, `smasher_challenge`, `spaceflight`, `final_stage`.
+- Slots 0-11 must stay `drum`; slots 12-30 take `sfx` or `voice`; slot 31 is
+  never addressed by a command and is rejected.
+- Add `"global": true` to a cue in `cues` (player shots, menu sounds and so on)
+  to forbid stage overrides of that slot; the pack step fails if one is tried.
+- Slots a stage does not list keep the global cue. Identical WAV/gain pairs
+  are mastered once and shared between tables.
+- Byte +7 of slot 31 holds each table's index. The 68000 caches the resident
+  index in sound RAM `$FFF82B` (cleared by song loads and sound resets) and
+  rereads that tag when the cache is empty.
 
 ## Optimization Summary
 

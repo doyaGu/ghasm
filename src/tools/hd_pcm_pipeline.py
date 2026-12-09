@@ -19,6 +19,15 @@ Two subcommands:
     and TPDF dithering, emitting:
       * ``assets/generated/hd_pcm/descriptors.bin`` (32 x 8 = 256 bytes)
       * ``assets/generated/hd_pcm/hd_pcm_bank.bin`` (1,048,576 bytes, 1 MiB)
+
+Per-stage descriptor tables: the bank starts with ``STAGE_TABLE_COUNT`` 256-byte
+tables (table 0 = global, tables 1..7 = the seven stage selections). The 68000
+copies the active stage's table into Z80 RAM $1400 when gameplay enters a
+stage and restores table 0 elsewhere. A manifest ``stage_tables`` object maps
+stage keys (``STAGE_TABLE_KEYS``) to cue lists that override global slots;
+global cues marked ``"global": true`` cannot be overridden. Byte +7 of slot 31
+in each table holds the table's index so the 68000 can identify the resident
+table after a driver reload or sound reset.
 """
 
 from __future__ import annotations
@@ -51,6 +60,23 @@ EXPANSION_BANK_SIZE = 0x100000  # 1 MiB -> total 2 MiB ROM ($000000-$1FFFFF)
 DESCRIPTOR_SLOTS = 32
 DESCRIPTOR_BYTES = 8
 CHUNK_BYTES = 32  # Matches 64-byte double buffer (two 32-byte halves) per channel.
+
+# Table 0 is global; tables 1..7 follow StageSelectionOffset / 4.
+STAGE_TABLE_KEYS = (
+    "ancient_ruins",
+    "underground_mine",
+    "flying_battleship",
+    "dice_palace",
+    "smasher_challenge",
+    "spaceflight",
+    "final_stage",
+)
+STAGE_TABLE_COUNT = 1 + len(STAGE_TABLE_KEYS)
+STAGE_TABLE_BYTES = DESCRIPTOR_SLOTS * DESCRIPTOR_BYTES
+STAGE_TABLE_REGION_BYTES = STAGE_TABLE_COUNT * STAGE_TABLE_BYTES
+STAGE_TABLE_TAG_OFFSET = (DESCRIPTOR_SLOTS - 1) * DESCRIPTOR_BYTES + 7
+DRUM_SLOT_COUNT = 12
+LAST_CUE_SLOT = 30  # Slot 31 is never addressed by a Z80 command.
 
 CHANNEL_TAG_BY_NAME = {
     "drum": 0,
@@ -863,6 +889,100 @@ def master_wav_to_signed_pcm8(
     return raw
 
 
+def _stage_overrides(stage_tables: dict, by_slot: dict[int, dict]) -> dict[str, dict[int, dict]]:
+    """Validate manifest ``stage_tables`` and return {stage key: {slot: cue}}."""
+    if not isinstance(stage_tables, dict):
+        raise HdPcmError("stage_tables must map stage keys to cue lists")
+    result: dict[str, dict[int, dict]] = {}
+    for key, entries in stage_tables.items():
+        if key not in STAGE_TABLE_KEYS:
+            raise HdPcmError(
+                f"unknown stage table {key!r}; expected one of {', '.join(STAGE_TABLE_KEYS)}"
+            )
+        overrides: dict[int, dict] = {}
+        for entry in entries or []:
+            slot = int(entry["slot"])
+            if not 0 <= slot <= LAST_CUE_SLOT:
+                raise HdPcmError(f"stage table {key}: slot {slot} is not addressable (0..{LAST_CUE_SLOT})")
+            if slot in overrides:
+                raise HdPcmError(f"stage table {key}: slot {slot} listed twice")
+            base = by_slot.get(slot) or {}
+            if base.get("global"):
+                raise HdPcmError(
+                    f"stage table {key}: slot {slot} ({base.get('name', '?')}) is global and cannot be overridden"
+                )
+            channel = str(entry.get("channel", "drum" if slot < DRUM_SLOT_COUNT else "sfx"))
+            if (slot < DRUM_SLOT_COUNT) != (channel == "drum"):
+                raise HdPcmError(
+                    f"stage table {key}: slot {slot} needs channel "
+                    f"{'drum' if slot < DRUM_SLOT_COUNT else 'sfx or voice'}, got {channel!r}"
+                )
+            overrides[slot] = {**entry, "channel": channel}
+        if overrides:
+            result[key] = overrides
+    return result
+
+
+def _retag(table: bytearray, index: int) -> bytearray:
+    copy = bytearray(table)
+    copy[STAGE_TABLE_TAG_OFFSET] = index
+    return copy
+
+
+def _pack_cue(
+    entry: dict,
+    slot: int,
+    source_dir: Path,
+    target_rate: int,
+    bank_base: int,
+    bank_size: int,
+    bank_payload: bytearray,
+    packed_cache: dict[tuple[str, float], tuple[int, int]],
+) -> bytes | None:
+    """Master one cue into the bank (deduplicated) and return its 8-byte descriptor."""
+    wav_name = str(entry["wav"])
+    gain = float(entry.get("gain", 0.90))
+    channel_name = str(entry.get("channel", "drum" if slot < DRUM_SLOT_COUNT else "sfx"))
+    if channel_name not in CHANNEL_TAG_BY_NAME:
+        raise HdPcmError(f"invalid channel {channel_name!r} for slot {slot}")
+    channel_tag = CHANNEL_TAG_BY_NAME[channel_name]
+
+    cache_key = (wav_name, round(gain, 4))
+    if cache_key in packed_cache:
+        rom_addr, chunks = packed_cache[cache_key]
+    else:
+        wav_path = source_dir / wav_name
+        if not wav_path.is_file():
+            raise HdPcmError(f"missing HD PCM WAV for slot {slot}: {wav_path}")
+        samples, src_rate = _read_wav_float(wav_path)
+        pcm = master_wav_to_signed_pcm8(
+            samples,
+            src_rate,
+            target_rate=target_rate,
+            gain=gain,
+            seed=0x51A0 + slot,
+        )
+        if not pcm:
+            return None
+        assert len(pcm) % CHUNK_BYTES == 0
+        assert len(bank_payload) % CHUNK_BYTES == 0
+        rom_addr = bank_base + len(bank_payload)
+        if len(bank_payload) + len(pcm) > bank_size:
+            raise HdPcmError(
+                f"HD PCM bank overflow on {wav_name}: "
+                f"{len(bank_payload) + len(pcm)} > {bank_size}"
+            )
+        bank_payload.extend(pcm)
+        chunks = len(pcm) // CHUNK_BYTES
+        if chunks > 0xFFFF:
+            raise HdPcmError(f"HD PCM cue {wav_name} exceeds 65535 chunks")
+        packed_cache[cache_key] = (rom_addr, chunks)
+
+    bank_num = rom_addr >> 15
+    win_addr = 0x8000 | (rom_addr & 0x7FFF)
+    return struct.pack("<BBHHBB", bank_num & 0xFF, (bank_num >> 8) & 0x01, win_addr, chunks, channel_tag, 0)
+
+
 def pack_hd_pcm_bank(
     source_dir: Path,
     output_dir: Path,
@@ -884,6 +1004,8 @@ def pack_hd_pcm_bank(
     bank_size = int(manifest.get("expansion_bank_size", EXPANSION_BANK_SIZE))
     if bank_base & 0x7FFF:
         raise HdPcmError(f"expansion_bank_base 0x{bank_base:X} must be 32 KiB aligned")
+    if bank_size < STAGE_TABLE_REGION_BYTES:
+        raise HdPcmError(f"expansion_bank_size {bank_size} cannot hold the {STAGE_TABLE_REGION_BYTES}-byte stage tables")
 
     cues = manifest.get("cues", [])
     by_slot: dict[int, dict] = {}
@@ -892,71 +1014,36 @@ def pack_hd_pcm_bank(
         if not 0 <= slot < DESCRIPTOR_SLOTS:
             raise HdPcmError(f"invalid HD PCM slot {slot}")
         by_slot[slot] = entry
+    stage_overrides = _stage_overrides(manifest.get("stage_tables") or {}, by_slot)
 
-    bank_payload = bytearray()
+    # Stage tables occupy the start of the bank; PCM follows (32-byte aligned).
+    bank_payload = bytearray(STAGE_TABLE_REGION_BYTES)
     packed_cache: dict[tuple[str, float], tuple[int, int]] = {}
-    descriptors = bytearray(DESCRIPTOR_SLOTS * DESCRIPTOR_BYTES)
 
-    for slot in range(DESCRIPTOR_SLOTS):
-        entry = by_slot.get(slot)
-        if not entry or not entry.get("wav"):
-            continue
-        wav_name = str(entry["wav"])
-        gain = float(entry.get("gain", 0.90))
-        channel_name = str(entry.get("channel", "drum" if slot < 12 else "sfx"))
-        if channel_name not in CHANNEL_TAG_BY_NAME:
-            raise HdPcmError(f"invalid channel {channel_name!r} for slot {slot}")
-        channel_tag = CHANNEL_TAG_BY_NAME[channel_name]
-
-        cache_key = (wav_name, round(gain, 4))
-        if cache_key in packed_cache:
-            rom_addr, chunks = packed_cache[cache_key]
-        else:
-            wav_path = source_dir / wav_name
-            if not wav_path.is_file():
-                raise HdPcmError(f"missing HD PCM WAV for slot {slot}: {wav_path}")
-            samples, src_rate = _read_wav_float(wav_path)
-            pcm = master_wav_to_signed_pcm8(
-                samples,
-                src_rate,
-                target_rate=target_rate,
-                gain=gain,
-                seed=0x51A0 + slot,
-            )
-            if not pcm:
-                continue
-            assert len(pcm) % CHUNK_BYTES == 0
-            assert len(bank_payload) % CHUNK_BYTES == 0
-            rom_addr = bank_base + len(bank_payload)
-            if len(bank_payload) + len(pcm) > bank_size:
-                raise HdPcmError(
-                    f"HD PCM bank overflow on {wav_name}: "
-                    f"{len(bank_payload) + len(pcm)} > {bank_size}"
+    def build_table(entries: dict[int, dict], index: int) -> bytearray:
+        table = bytearray(STAGE_TABLE_BYTES)
+        for slot in range(DESCRIPTOR_SLOTS):
+            entry = entries.get(slot)
+            if entry and entry.get("wav"):
+                descriptor = _pack_cue(
+                    entry, slot, source_dir, target_rate, bank_base, bank_size,
+                    bank_payload, packed_cache,
                 )
-            bank_payload.extend(pcm)
-            chunks = len(pcm) // CHUNK_BYTES
-            if chunks > 0xFFFF:
-                raise HdPcmError(f"HD PCM cue {wav_name} exceeds 65535 chunks")
-            packed_cache[cache_key] = (rom_addr, chunks)
+                if descriptor:
+                    table[slot * DESCRIPTOR_BYTES:(slot + 1) * DESCRIPTOR_BYTES] = descriptor
+        table[STAGE_TABLE_TAG_OFFSET] = index
+        return table
 
-        bank_num = rom_addr >> 15
-        bank_lo = bank_num & 0xFF
-        bank_hi = (bank_num >> 8) & 0x01
-        win_addr = 0x8000 | (rom_addr & 0x7FFF)
-        struct.pack_into(
-            "<BBHHBB",
-            descriptors,
-            slot * DESCRIPTOR_BYTES,
-            bank_lo,
-            bank_hi,
-            win_addr,
-            chunks,
-            channel_tag,
-            0,
-        )
+    descriptors = build_table(by_slot, 0)
+    tables = [descriptors]
+    for index, key in enumerate(STAGE_TABLE_KEYS, start=1):
+        overrides = stage_overrides.get(key)
+        tables.append(build_table({**by_slot, **overrides}, index) if overrides else
+                      _retag(descriptors, index))
+    bank_payload[:STAGE_TABLE_REGION_BYTES] = b"".join(tables)
 
-    used_bytes = len(bank_payload)
-    bank_payload.extend(b"\xFF" * (bank_size - used_bytes))
+    used_bytes = len(bank_payload) - STAGE_TABLE_REGION_BYTES
+    bank_payload.extend(b"\xFF" * (bank_size - len(bank_payload)))
 
     output_dir.mkdir(parents=True, exist_ok=True)
     desc_path = output_dir / "descriptors.bin"
@@ -968,4 +1055,10 @@ def pack_hd_pcm_bank(
         f"({used_bytes / target_rate:.2f}s @ {target_rate} Hz, "
         f"{len(packed_cache)} unique cues, padded to {bank_size:,} B)"
     )
+    if stage_overrides:
+        summary = ", ".join(
+            f"{key}: {', '.join(str(slot) for slot in sorted(slots))}"
+            for key, slots in stage_overrides.items()
+        )
+        print(f"HD PCM stage tables: slot overrides -> {summary}")
     return desc_path, bank_path

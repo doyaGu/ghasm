@@ -20,9 +20,16 @@
 
     .include "../gnu/game_ram.inc"
     .include "../gnu/system/vblank_tasks.inc"
+    .include "../gnu/game/frontend.inc"
 
     .extern SoundCommandQueue_Enqueue
     .extern SoundDriver_Update
+    .extern SoundDriver_SyncHdPcmTable
+
+    /* Game states that keep the selected stage's HD PCM table resident, as
+     * bits of GameStateTableOffset/4: AttractGameplay, StageEntry, Gameplay,
+     * GameOver and StageComplete. Every other state uses the global table. */
+    .equ HdPcmStageStateMask, (1<<(GameState_AttractGameplay/4))|(1<<(GameState_StageEntry/4))|(1<<(GameState_Gameplay/4))|(1<<(GameState_GameOver/4))|(1<<(GameState_StageComplete/4))
 
 /* @trash D0-D1
  * @preserve D2-D7 A0-A6
@@ -70,7 +77,8 @@ VBlankControl_Return:
  * @trash D0-D7 A0-A6
  * @effect Decrement any nonzero delay word (including negative/wrapped values),
  *         or retry the pending byte; clear it only on enqueue Z=0. Independently
- *         bracket a non-busy SoundDriver_Update with the in-progress byte.
+ *         bracket a non-busy SoundDriver_Update with the in-progress byte,
+ *         first syncing the resident HD PCM table to the current game state.
  *         Inherits driver channel RAM and Z80/YM2612/PSG hardware effects.
  * @note No retry on the decrement-to-zero call: earliest enqueue is next call.
  *       Sound guard tests nonzero, not sign; it guards only driver reentry.
@@ -103,7 +111,29 @@ VBlankDeferred_RunSoundDriver:
     tst.b   SoundDriverUpdateInProgress.w
     bne.s   VBlankDeferred_Return
     move.b  #1,SoundDriverUpdateInProgress.w
+    bsr.s   VBlank_SelectHdPcmTable
+    jsr     SoundDriver_SyncHdPcmTable.l
     jsr     SoundDriver_Update.l
     clr.b   SoundDriverUpdateInProgress.w
 VBlankDeferred_Return:
+    rts
+
+/* @trash D1-D2
+ * @effect D0.l = HD PCM table index: StageSelectionOffset/4 + 1 in stage game
+ *         states with a valid selection ($00..$18), else 0 (global table).
+ */
+VBlank_SelectHdPcmTable:
+    moveq   #0,d0
+    move.w  GameStateTableOffset.w,d1
+    lsr.w   #2,d1
+    move.l  #HdPcmStageStateMask,d2
+    btst    d1,d2
+    beq.s   VBlankHdPcm_Return
+    move.w  StageSelectionOffset.w,d1
+    cmpi.w  #StageSelection_FinalStage,d1
+    bhi.s   VBlankHdPcm_Return
+    lsr.w   #2,d1
+    addq.w  #1,d1
+    move.w  d1,d0
+VBlankHdPcm_Return:
     rts
