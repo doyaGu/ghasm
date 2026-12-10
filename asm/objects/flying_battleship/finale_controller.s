@@ -2404,9 +2404,10 @@ FlyingBattleshipFinale_BeginPlayerProjectionB:
     move.w  #0x0, recScreenY(a0)
     rts
 FlyingBattleshipFinale_ProjectPlayerProjectionB:
-    .if GH_OPTIMIZE
-    /* Tail-call so 2P returns to UpdateSceneProjection instead of falling through
-     * and running UpdateTrackedProjection twice per frame. */
+    .if GH_FIX_FINALE_2P_TRACKING
+    /* Fix: tail-call so 2P returns to UpdateSceneProjection instead of falling
+     * through and running UpdateTrackedProjection twice per frame (which also
+     * clobbered D6 before the controller projection). */
     bra.w  FlyingBattleshipFinale_ProjectPlayerRecordToScene
     .else
     bsr.w  FlyingBattleshipFinale_ProjectPlayerRecordToScene

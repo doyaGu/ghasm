@@ -178,6 +178,7 @@
 /*
  * A newly pressed A cancels attack progress and cycles equipped-weapon mode.
  * Fixed-player handlers call this before pause gating; mode zero stays disabled.
+ * GH_FIX_WEAPON_MODE_A clears the attack only when the mode actually changes.
  * @input A5 player record; pressed input and weapon slot/mode fields
  * @preserve D0-D7 A0-A6
  * @effect Clears attack flags/step on A; missing weapon slots select mode 3,
@@ -186,6 +187,35 @@
  *       No pause check; upper SR unchanged, CCR/X depend on the selected path.
  */
 PlayerAPressModeCycle_Update:
+    .if GH_FIX_WEAPON_MODE_A
+/* Fix: clear the attack state only when A changes the weapon mode (or the mode
+ * is disabled, as before). With one weapon the mode stays "both", and the
+ * original still reset rapid fire, including on an A press while paused. */
+.LFix_WeaponModeA:
+    btst  #PadButton_ABit, playerPressedInput(a5)
+    beq.s  PlayerAPressModeCycle_Return
+    tst.b  playerWeaponSelectionMode(a5)
+    beq.s  PlayerAPressModeCycle_ClearAttack
+    tst.w  playerPrimaryWeapon(a5)
+    beq.s  PlayerWeaponSelection_UseBothSlots
+    tst.w  playerSecondaryWeapon(a5)
+    beq.s  PlayerWeaponSelection_UseBothSlots
+    addi.b  #0x1, playerWeaponSelectionMode(a5)
+    cmpi.b  #PlayerWeaponMode_Both, playerWeaponSelectionMode(a5)
+    bls.s  PlayerAPressModeCycle_ClearAttack
+    move.b  #PlayerWeaponMode_Primary, playerWeaponSelectionMode(a5)
+    bra.s  PlayerAPressModeCycle_ClearAttack
+PlayerWeaponSelection_UseBothSlots:
+    cmpi.b  #PlayerWeaponMode_Both, playerWeaponSelectionMode(a5)
+    beq.s  PlayerAPressModeCycle_Return
+    move.b  #PlayerWeaponMode_Both, playerWeaponSelectionMode(a5)
+PlayerAPressModeCycle_ClearAttack:
+    clr.b  playerAttackFlags(a5)
+    clr.w  playerAttackStep(a5)
+PlayerAPressModeCycle_Return:
+    rts
+    fix_pad .LFix_WeaponModeA, 74
+    .else
     btst  #PadButton_ABit, playerPressedInput(a5)
     beq.opt  PlayerAPressModeCycle_Return
     clr.b  playerAttackFlags(a5)
@@ -205,6 +235,7 @@ PlayerWeaponSelection_UseBothSlots:
     move.b  #PlayerWeaponMode_Both, playerWeaponSelectionMode(a5)
 PlayerAPressModeCycle_Return:
     rts
+    .endif
 
 /*
  * Retained debug weapon editor; no static caller is established. Negative
@@ -4258,10 +4289,17 @@ PlayerCollisionLinkedHorizontal_ProbeRight:
     move.w  #0x8, d3
     add.w  d3, d0
     jsr  MapCollision_QueryPreserve_KeepLowBit2Clear
+    .if GH_FIX_HANG_WALL_CONTACT
+    /* Fix: an upper-probe hit records the wall contact like a lower-probe hit;
+     * the original resolved the position without setting the contact bit. */
+    bne.s  PlayerCollisionLinkedHorizontal_RightContact
+    .else
     bne.s  PlayerCollisionLinkedHorizontal_ResolveContact
+    .endif
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_KeepLowBit2Clear
     beq.opt  PlayerCollisionLinkedHorizontal_Return
+PlayerCollisionLinkedHorizontal_RightContact:
     bset  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
     bra.s  PlayerCollisionLinkedHorizontal_ResolveContact
 PlayerCollisionLinkedHorizontal_Return:

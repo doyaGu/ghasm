@@ -244,6 +244,7 @@ OrbitingBurstController_UpdateAliveOrbitLifecycle:
  * @note +$54 is radius, not an angular step; the effective timer is $20.
  *       Failure keeps the old child pointer. The $0450 public cull/hide tail
  *       still dereferences that pointer, so its caller must seed readable RAM.
+ *       GH_FIX_ORBIT_SPAWN_FAILURE points it at the parent first.
  *       Success advances parent phase by four, preserves inherited motion and
  *       writes only child selector/render/priority. Descriptor 01 configures
  *       the PARENT, not that inactive companion. No command/hardware output.
@@ -254,7 +255,17 @@ OrbitingBurstController_UpdateAliveOrbitLifecycle:
  */
 OrbitingChildController_InitializeShared:
     move.w  #0x180, OrbitingParent_UnconsumedInitializerStamp(a5)
+    .if GH_FIX_ORBIT_SPAWN_FAILURE
+/* Fix: point the child link at the parent itself until a child is allocated.
+ * On a full pool the original kept the previous record's link, and the cull
+ * tail then retired that unrelated record. This replaces a dead timer store
+ * (the timer is set to $20 below). */
+.LFix_OrbitSpawnFailure:
+    move.w  a5, OrbitingParent_ChildRecord(a5)
+    fix_pad .LFix_OrbitSpawnFailure, 6
+    .else
     move.w  #0x30, OrbitingParent_SpawnTimer(a5)
+    .endif
     move.w  #0x16, OrbitingParent_OrbitRadius(a5)
     clr.w  OrbitingParent_OrbitAngle(a5)
     move.w  #0x20, OrbitingParent_SpawnTimer(a5)

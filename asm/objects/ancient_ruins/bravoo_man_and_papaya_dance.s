@@ -2907,6 +2907,26 @@ PapayaDance_ArcMeter_HandleDefeat_InstallAppearanceEffects:
  * negative transfer if child vitality exceeds $4000. Shared by both encounters.
  * No resource/queue/VDP effect. SP balanced; final MOVE gives NZVC=0, X from SUB.
  */
+    .if GH_FIX_PAPAYA_SCORE
+/* Fix: pass the segment's player credit (owner bits) to the parent along with
+ * the damage. The original passed only damage, so AwardScore found no player
+ * when the arc meter broke and its 64 points were lost. Bravoo Man's followers
+ * share this routine. Room comes from LineScroll_IntegrateBuffers below, which
+ * nothing calls; this build drops it. */
+PapayaDance_ArcMeterSegment_TransferVitalityToParent:
+PapayaDance_ArcMeterSegment_Update:
+.LFix_PapayaScore:
+    move.w  #0x4000, d0
+    sub.w  recVitality(a5), d0
+    movea.w  PapayaMeterSeg_Parent(a5), a0
+    sub.w  d0, recVitality(a0)
+    move.w  #0x4000, recVitality(a5)
+    move.b  recCollisionPolicy(a5), d0
+    andi.b  #CollisionPolicy_OwnerMask, d0
+    or.b  d0, recCollisionPolicy(a0)
+    rts
+    fix_pad .LFix_PapayaScore, 108
+    .else
 PapayaDance_ArcMeterSegment_TransferVitalityToParent:
 PapayaDance_ArcMeterSegment_Update:
     move.w  #0x4000, d0
@@ -2949,3 +2969,4 @@ LineScroll_IntegrateBuffers_WriteNextSample:
     suba.w  #0x4, a0
     dbra  d7, LineScroll_IntegrateBuffers_WriteNextSample
     rts
+    .endif

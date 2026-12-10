@@ -792,7 +792,13 @@ OptionsMenu_HandleMainInput:
  * row/value input and render. Exit initiation also finishes that frame.
  */
     tst.w  PaletteTransitionStep.w
+    .if GH_FIX_OPTIONS_EXIT_FADE
+    /* Fix: fade frames only render. The original also ran row/value input, so
+     * a direction pressed while leaving still changed the setting (LEVEL). */
+    bne.opt  OptionsMenu_RenderMainFrame
+    .else
     bne.opt  OptionsMenu_UpdateMainFrame
+    .endif
     tst.w  PaletteTransitionLevel.w
     bne.w  OptionsMenu_CompleteExit
     cmpi.w  #OptionsMenuRow_Exit, MenuSelectionOffset.w
@@ -827,6 +833,7 @@ OptionsMenu_UpdateMainFrame:
  * Rendering queues Plane-A text transfers; it does not construct SAT records.
  */
     bsr.w  OptionsMenu_UpdateMainInput
+OptionsMenu_RenderMainFrame:
     bsr.w  OptionsMenu_RenderMainList
     jmp  GameOverContinue_UpdatePaletteFlash.l
 OptionsMenu_BeginConfigTransition:
@@ -1080,6 +1087,28 @@ OptionsMenu_UpdateSoundEffectTest:
     move.b  #0x9B, d0
     jmp  SoundCommandQueue_Enqueue.l
 OptionsMenu_CheckSoundEffectButtons:
+    .if GH_FIX_SOUND_TEST_STOP
+/* Fix: B also cancels the effect C/A deferred two ticks ago. The original only
+ * queued the stop command, so an effect requested just before still started. */
+.LFix_SoundTestStop:
+    btst  #PadButton_CBit, d7
+    bne.s  OptionsMenu_QueueSelectedSoundEffect
+    btst  #PadButton_BBit, d7
+    bne.s  OptionsMenu_CancelSoundEffect
+    btst  #PadButton_ABit, d7
+    bne.s  OptionsMenu_QueueSelectedSoundEffect
+    rts
+OptionsMenu_CancelSoundEffect:
+    clr.b  DeferredSoundCommand.w
+    bra.s  OptionsMenu_StopSoundEffect
+OptionsMenu_QueueSelectedSoundEffect:
+    move.b  OptionsSoundEffectTestCommandByte.w, DeferredSoundCommand.w
+    move.w  #0x2, DeferredSoundDelay.w
+OptionsMenu_StopSoundEffect:
+    move.b  #Sound_StopAll, d0
+    jmp  SoundCommandQueue_Enqueue.l
+    fix_pad .LFix_SoundTestStop, 48
+    .else
     btst  #PadButton_CBit, d7
     bne.opt  OptionsMenu_QueueSelectedSoundEffect
     btst  #PadButton_BBit, d7
@@ -1097,6 +1126,7 @@ OptionsMenu_QueueSelectedSoundEffect:
 OptionsMenu_StopSoundEffect:
     move.b  #Sound_StopAll, d0
     jmp  SoundCommandQueue_Enqueue.l
+    .endif
 OptionsMenu_AdjustSoundEffectTestValue:
     move.w  OptionsSoundEffectTestCommand.w, d1
     btst  #PadButton_RightBit, d7

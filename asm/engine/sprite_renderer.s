@@ -141,6 +141,7 @@ SpriteRenderer_BuildFrame_CheckAnimatedRecord:
  * requires a nonzero pointer; low-byte bit 5 selects packed rather than cached.
  * Cached A4 is published before emission, even if capacity prevents tile upload.
  * A later cache hit does not retry skipped pieces, including a full SAT miss.
+ * GH_FIX_SPRITE_CACHE_FULL drops the cached frame when the SAT fills.
  */
 SpriteRenderer_ProcessWordStateRecord:
     move.w  recRenderState(a5), d7
@@ -190,6 +191,13 @@ SpriteRenderer_WordState_StoreFrame:
     move.l  a4, recCachedMappingFrame(a5)
     .endif
     bsr.w  SpriteRenderer_EmitCachedPiecesRecordAttributes
+    .if GH_FIX_SPRITE_CACHE_FULL && GH_OPTIMIZE
+    /* Fix: a full SAT drops the cached frame (see CachedPieces_SatFull). */
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    blt.s  .LFix_SpriteCacheFull_RecordAttributes
+    clr.l  recCachedMappingFrame(a5)
+.LFix_SpriteCacheFull_RecordAttributes:
+    .endif
     lea.l  recCachedTileSourceList(a5), a4
     cmpa.w  a4, a2
     .if GH_OPTIMIZE
@@ -223,6 +231,7 @@ SpriteRenderer_WordState_Return:
  * The resolved-frame cache is published BEFORE capacity-limited emission. A
  * partial/full SAT miss therefore marks the whole frame cached although only
  * emitted pieces queue tile uploads; a later hit does not upload missing pieces.
+ * GH_FIX_SPRITE_CACHE_FULL drops the cached frame when the SAT fills.
  * Source tags at +$E0 are refreshed on misses; unchanged pieces skip DMA via the
  * per-slot VRAM shadow.
  */
@@ -274,6 +283,13 @@ SpriteRenderer_ByteState_StoreFrame:
     move.l  a4, recCachedMappingFrame(a5)
     .endif
     bsr.w  SpriteRenderer_EmitCachedPiecesPreservePalette
+    .if GH_FIX_SPRITE_CACHE_FULL && GH_OPTIMIZE
+    /* Fix: a full SAT drops the cached frame (see CachedPieces_SatFull). */
+    cmpi.b  #SpriteSat_MaxEntries, d4
+    blt.s  .LFix_SpriteCacheFull_PreservePalette
+    clr.l  recCachedMappingFrame(a5)
+.LFix_SpriteCacheFull_PreservePalette:
+    .endif
     lea.l  recCachedTileSourceList(a5), a4
     cmpa.w  a4, a2
     .if GH_OPTIMIZE
@@ -1067,7 +1083,11 @@ SpriteRenderer_EmitCachedPiecesRecordAttributes:
     move.w  recScreenX(a5), d5
     move.w  recScreenY(a5), d6
     tst.b  recRenderPositionFlags(a5)
+    .if GH_FIX_SPRITE_CACHE_FULL
+    bmi.s  SpriteRenderer_CachedRecordAttributes_SelectFlipPath
+    .else
     bmi.opt  SpriteRenderer_CachedRecordAttributes_SelectFlipPath
+    .endif
     add.w  ScreenShakeXOffset.w, d6
 SpriteRenderer_CachedRecordAttributes_SelectFlipPath:
     move.b  recRenderPriorityBucket(a5), d0
@@ -1098,7 +1118,11 @@ SpriteRenderer_CachedRecordAttributes_HFlip:
 SpriteRenderer_CachedRecordAttributes_Loop:
     .if GH_OPTIMIZE == 0
     cmpi.b  #SpriteSat_MaxEntries, d4
+    .if GH_FIX_SPRITE_CACHE_FULL
+    bge.s  SpriteRenderer_CachedPieces_SatFull
+    .else
     bge.s  SpriteRenderer_CachedRecordAttributes_Return
+    .endif
     .endif
     move.w  (a4)+, d3
     move.l  (a4)+, d0
@@ -1119,7 +1143,11 @@ SpriteRenderer_CachedRecordAttributes_Loop:
 SpriteRenderer_CachedRecordAttributes_WriteY:
     add.w  d6, d0
     cmpi.w  #SpriteSat_CoordinateLimit, d0
+    .if GH_FIX_SPRITE_CACHE_FULL
+    bcs.s  SpriteRenderer_CachedRecordAttributes_YReady
+    .else
     bcs.opt  SpriteRenderer_CachedRecordAttributes_YReady
+    .endif
     clr.w  d0
 SpriteRenderer_CachedRecordAttributes_YReady:
     move.w  d0, (a3)+
@@ -1362,6 +1390,18 @@ SpriteRenderer_CachedRecHit_VDone:
 SpriteRenderer_CachedRecordAttributes_Return:
     .endif
     rts
+    .if GH_FIX_SPRITE_CACHE_FULL && (GH_OPTIMIZE == 0)
+/* Fix: when the SAT fills before every piece is emitted, forget the cached
+ * frame so the next frame emits and uploads it again. The original kept the
+ * frame marked cached, so the skipped pieces' tiles were never uploaded and
+ * the sprite showed whatever tiles VRAM held. Room comes from four branches
+ * in the two emitters that no longer need word offsets. The optimized build
+ * makes the same check in the callers. */
+SpriteRenderer_CachedPieces_SatFull:
+    clr.l  recCachedMappingFrame(a5)
+    rts
+    nop  /* keeps the module at its original size */
+    .endif
 
 /*
  * Cached variant retaining piece palette bits BEFORE XOR with record attributes.
@@ -1389,7 +1429,11 @@ SpriteRenderer_EmitCachedPiecesPreservePalette:
     move.w  recScreenX(a5), d5
     move.w  recScreenY(a5), d6
     tst.b  recRenderPositionFlags(a5)
+    .if GH_FIX_SPRITE_CACHE_FULL
+    bmi.s  SpriteRenderer_CachedPreservePalette_SelectFlipPath
+    .else
     bmi.opt  SpriteRenderer_CachedPreservePalette_SelectFlipPath
+    .endif
     add.w  ScreenShakeXOffset.w, d6
 SpriteRenderer_CachedPreservePalette_SelectFlipPath:
     move.b  recRenderPriorityBucket(a5), d0
@@ -1420,7 +1464,11 @@ SpriteRenderer_CachedPreservePalette_HFlip:
 SpriteRenderer_CachedPreservePalette_Loop:
     .if GH_OPTIMIZE == 0
     cmpi.b  #SpriteSat_MaxEntries, d4
+    .if GH_FIX_SPRITE_CACHE_FULL
+    bge.s  SpriteRenderer_CachedPieces_SatFull
+    .else
     bge.s  SpriteRenderer_CachedPreservePalette_Return
+    .endif
     .endif
     move.w  (a4)+, d3
     move.l  (a4)+, d0
@@ -1441,7 +1489,11 @@ SpriteRenderer_CachedPreservePalette_Loop:
 SpriteRenderer_CachedPreservePalette_WriteY:
     add.w  d6, d0
     cmpi.w  #SpriteSat_CoordinateLimit, d0
+    .if GH_FIX_SPRITE_CACHE_FULL
+    bcs.s  SpriteRenderer_CachedPreservePalette_YReady
+    .else
     bcs.opt  SpriteRenderer_CachedPreservePalette_YReady
+    .endif
     clr.w  d0
 SpriteRenderer_CachedPreservePalette_YReady:
     move.w  d0, (a3)+

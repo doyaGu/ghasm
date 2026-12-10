@@ -198,7 +198,62 @@ TitleMenu_UpdateAndRoute:
  * Fade gates Start/route handling, not visible-menu directions or timer refresh.
  * Expiry wins over Start. Mode commits before this frame's direction input;
  * the eventual destination reads the possibly changed selection after fade.
+ * GH_FIX_TITLE_MENU_FADE stops directions and timer refresh once the fade starts.
  */
+    .if GH_FIX_TITLE_MENU_FADE
+/* Fix: once the fade starts, directions no longer move the selection or
+ * refresh the timeout, so the destination is the confirmed choice. The
+ * original kept reading directions until the route was taken. Same code
+ * otherwise, with short branches to make room in the vanilla layout. */
+.LFix_TitleMenuFade:
+    tst.w  PaletteTransitionStep.w
+    bne.s  TitleMenu_UpdateVisuals
+    tst.w  PaletteTransitionLevel.w
+    bne.w  TitleMenu_RouteAfterFade
+    clr.w  PaletteFadeColor.w
+    tst.w  GameStateCountdown.w
+    beq.s  TitleMenu_BeginFadeOut
+    move.b  Controller1_Pressed.w, d0
+    or.b  Controller2_Pressed.w, d0
+    btst  #PadButton_StartBit, d0
+    beq.s  TitleMenu_UpdateVisuals
+    tst.w  GameStateAuxiliaryState.w
+    bne.s  TitleMenu_CommitStartSelection
+    cmpi.w  #TitleMenuPrompt_RevealThreshold, GameStateCountdown.w
+    bgt.s  TitleMenu_UpdateVisuals
+    move.b  #Sfx_MenuAccept, d0
+    jsr  SoundCommandQueue_Enqueue.l
+    move.w  #TitleMenuPrompt_MenuVisible, GameStateAuxiliaryState.w
+    move.w  #GameState_TitleMenu, GameStateTableOffset.w
+    move.w  #TitleMenuPrompt_ReloadFrames, GameStateCountdown.w
+    bra.s  TitleMenu_UpdateVisuals
+TitleMenu_CommitStartSelection:
+    move.b  #Sfx_MenuAccept, d0
+    jsr  SoundCommandQueue_Enqueue.l
+    bsr.w  TitleMenu_CommitSelectedMode
+TitleMenu_BeginFadeOut:
+    move.w  #TitleMenuFade_Out, PaletteTransitionStep.w
+    clr.w  PaletteTransitionLevel.w
+TitleMenu_UpdateVisuals:
+    jsr  MenuVisual_Initialize.l
+    tst.w  GameStateAuxiliaryState.w
+    bne.s  TitleMenu_UpdateVisibleMenu
+    cmpi.w  #TitleMenuPrompt_RevealThreshold, GameStateCountdown.w
+    bgt.w  TitleMenu_BuildCopyrightOnly
+    bra.w  TitleMenu_BuildPromptAndCopyright
+TitleMenu_UpdateVisibleMenu:
+    bsr.w  TitleMenu_BuildOptionRecords
+    tst.w  PaletteTransitionStep.w
+    bne.w  TitleMenu_UpdateCursor
+    bsr.w  TitleMenu_UpdateSelectionAndCursor
+    move.b  Controller1_Pressed.w, d0
+    or.b  Controller2_Pressed.w, d0
+    beq.s  TitleMenu_UpdateAndRouteReturn
+    move.w  #TitleMenuPrompt_ReloadFrames, GameStateCountdown.w
+TitleMenu_UpdateAndRouteReturn:
+    rts
+    fix_pad .LFix_TitleMenuFade, 174
+    .else
     tst.w  PaletteTransitionStep.w
     bne.opt  TitleMenu_UpdateVisuals
     tst.w  PaletteTransitionLevel.w
@@ -243,6 +298,7 @@ TitleMenu_UpdateVisibleMenu:
     move.w  #TitleMenuPrompt_ReloadFrames, GameStateCountdown.w
 TitleMenu_UpdateAndRouteReturn:
     rts
+    .endif
 TitleMenu_RouteAfterFade:
 /* Countdown zero selects demo/story by the CURRENT alias, not the entry alias:
  * revealing the menu has already replaced $50 with the standard title state.

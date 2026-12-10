@@ -387,7 +387,7 @@ FindFreeRecord_C980:
  * The first candidate is probed BEFORE the stop check. An A0 at/above $E000
  * can therefore succeed outside the pool; callers must enforce the input bound.
  * DualOrbitLinkedRecords' second search advances the first candidate by $60
- * without checking this bound. Preserve that overflow edge, not a safe rescan.
+ * without checking this bound. GH_FIX_POOL_BOUND checks the bound first.
  * @input A0.l first candidate record below $FFFFE000
  * @output A0.l free record only when Z=1
  * @output D0.w zero on success, one when no free record remains
@@ -395,6 +395,37 @@ FindFreeRecord_C980:
  * @note Z=1 is the allocation result; A0 is past the pool on failure
  */
 FindFreeRecord_C980_FromA0:
+    .if GH_FIX_POOL_BOUND
+/* Fix: test the bound before the first probe too. The original probed the
+ * first candidate unchecked, so a search starting at $E000 (Seven Force's
+ * second orbit record after $DFA0) "found" sprite-table RAM. The optimized
+ * build checks once at entry and keeps its loop; the vanilla layout has no
+ * room for that, so it tests at the top of the loop. */
+.LFix_PoolBound:
+    .if GH_OPTIMIZE
+    cmpa.w  #MainObjectPoolEnd, a0
+    bpl.s  RecordPool_C980_Full
+RecordPool_C980_Probe:
+    move.w  recType(a0), d0
+    beq.s  RecordPool_C980_Return
+    lea.l  ObjectRecordSize(a0), a0
+    cmpa.w  #MainObjectPoolEnd, a0
+    bmi.s  RecordPool_C980_Probe
+    .else
+RecordPool_C980_Probe:
+    cmpa.w  #MainObjectPoolEnd, a0
+    bpl.s  RecordPool_C980_Full
+    move.w  recType(a0), d0
+    beq.s  RecordPool_C980_Return
+    lea.l  ObjectRecordSize(a0), a0
+    bra.s  RecordPool_C980_Probe
+    .endif
+RecordPool_C980_Full:
+    moveq  #1, d0
+RecordPool_C980_Return:
+    rts
+    fix_pad .LFix_PoolBound, 22
+    .else
 RecordPool_C980_Probe:
     move.w  recType(a0), d0
     beq.opt  RecordPool_C980_Return
@@ -404,6 +435,7 @@ RecordPool_C980_Probe:
     moveq  #1, d0
 RecordPool_C980_Return:
     rts
+    .endif
 
 /*
  * Equality-timed stepper used by the random burst's own appearance. Decrement

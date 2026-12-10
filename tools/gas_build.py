@@ -217,6 +217,14 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        "--modified-fixed-layout",
+        action="store_true",
+        help=(
+            "keep the original fixed addresses and ROM size but accept changed "
+            "bytes (bug fixes padded to the original code size); updates the checksum"
+        ),
+    )
+    parser.add_argument(
         "--relocatable",
         action="store_true",
         help=(
@@ -530,15 +538,25 @@ def main(argv: list[str] | None = None) -> int:
                         f"offline linked ROM has size 0x{len(linked_rom):X}; "
                         f"expected 0x{rom_size:X}"
                     )
-                if digest != config.expected_sha256:
+                if args.modified_fixed_layout:
+                    linked_rom = patch_genesis_checksum(linked_rom)
+                    args.rom_output.write_bytes(linked_rom)
+                    digest = sha256(linked_rom).hexdigest()
+                    checksum = int.from_bytes(linked_rom[0x18E:0x190], "big")
+                    print(
+                        f"FIXED-LAYOUT ROM: {args.rom_output} ({len(linked_rom)} bytes, "
+                        f"Checksum=0x{checksum:04X}, SHA-256 {digest})"
+                    )
+                elif digest != config.expected_sha256:
                     raise GnuToolchainError(
                         "offline linked ROM SHA-256 differs: "
                         f"expected {config.expected_sha256}, got {digest}"
                     )
-                print(
-                    f"OFFLINE MATCH linked ROM: {args.rom_output} "
-                    f"({len(linked_rom)} bytes, SHA-256 {digest})"
-                )
+                else:
+                    print(
+                        f"OFFLINE MATCH linked ROM: {args.rom_output} "
+                        f"({len(linked_rom)} bytes, SHA-256 {digest})"
+                    )
             else:
                 difference = first_difference(rom, linked_rom)
                 if difference is not None:

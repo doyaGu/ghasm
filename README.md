@@ -1,7 +1,7 @@
 # ghasm (`enhanced` branch)
 
 A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
-Sega Mega Drive / Genesis, with three improvements built in as **optional
+Sega Mega Drive / Genesis, with four improvements built in as **optional
 enhancements**:
 
 - **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
@@ -11,6 +11,8 @@ enhancements**:
   replaceable WAVs; `--per-stage-samples` lets each stage use its own.
 - **Graphics replacement** (`--gfx-mod`): edit exported PNGs of sprites, tiles
   and palettes, and the build re-encodes them into the ROM.
+- **Bug fixes** (`--bug-fixes`): 15 original-game bugs fixed, each with its own
+  switch; without the other enhancements they keep the original ROM layout.
 
 `python build.py build` enables all of them. Each one can be switched off, and
 with all of them off (`--vanilla`, or `verify`) the build is the original USA
@@ -132,12 +134,14 @@ original game.
 | `--hd-pcm` | `GH_HD_PCM` | [2 MiB ROM with the Z80 HD PCM mixer](#hd-pcm-audio---hd-pcm) | 1 MiB ROM with the original DPCM driver |
 | `--per-stage-samples` | `GH_PER_STAGE_SAMPLES` | [each stage can use its own samples](#per-stage-samples---per-stage-samples) (needs `--hd-pcm`) | one sample set for the whole game |
 | `--gfx-mod` | (build step) | [edited PNGs](#graphics-replacement---gfx-mod) from `assets/source/gfx_mod/` | extracted graphics |
+| `--bug-fixes` | `GH_FIX_*` | [15 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
 
 ```text
 python build.py build                           # everything (default)
 python build.py build --no-hd-pcm               # optimized code only, 1 MiB
 python build.py build --no-optimize             # vanilla code + HD PCM, 2 MiB
 python build.py build --no-per-stage-samples    # one sample set for every stage
+python build.py build --skip-fix expert-rank    # every enhancement but one bug fix
 python build.py build --vanilla                 # the original ROM
 python build.py verify                          # the original ROM, checked against its SHA-256
 ```
@@ -145,8 +149,13 @@ python build.py verify                          # the original ROM, checked agai
 What is guaranteed:
 
 - With every switch off the ROM is the original USA ROM.
-- `--no-hd-pcm` reproduces the former `perf` branch ROM, and the default build
-  the former `hd-audio`/`gfx-mod` ROM, byte for byte.
+- `--no-hd-pcm --no-bug-fixes` reproduces the former `perf` branch ROM, and
+  `--no-bug-fixes` the former `hd-audio`/`gfx-mod` ROM, except for the one
+  instruction of the Flying Battleship finale fix, which moved from
+  `--optimize` to `--bug-fixes` (`finale-2p-tracking`).
+- Bug fixes without `--optimize` and `--hd-pcm` keep the original fixed
+  addresses and ROM size; only the fixed routines and the header checksum
+  change.
 - Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
   change the ROM.
 
@@ -155,10 +164,10 @@ How it works:
 - `build.py` passes each switch to every module as `--defsym NAME=0|1` and
   force-includes [`asm/gnu/enhancements.inc`](asm/gnu/enhancements.inc), which
   defaults missing switches to 0, rejects `--per-stage-samples` without
-  `--hd-pcm`, and
-  defines two helper macros.
-- Code that differs sits in `.if GH_OPTIMIZE` / `.else` / `.endif` blocks (546 of
-  them) or in `GH_HD_PCM` / `GH_PER_STAGE_SAMPLES` blocks. Shared code is
+  `--hd-pcm`, and defines the helper macros below.
+- Code that differs sits in `.if GH_OPTIMIZE` / `.else` / `.endif` blocks (547 of
+  them), in `GH_HD_PCM` / `GH_PER_STAGE_SAMPLES` blocks, or in one `GH_FIX_*`
+  block per bug fix. Shared code is
   written once.
 - `Bcc.opt label` marks a branch that optimized code shortens: `Bcc.s` with
   `GH_OPTIMIZE`, the vanilla `Bcc.w` otherwise (9,132 sites). `vanilla_nop`
@@ -187,7 +196,7 @@ faster in real time than in the original.
 ### Optimization Summary
 
 - **Code size & branch tuning**: Shrunk `9,204` short branches (`.w` to `.s`) and removed `212` redundant `PC+NOP` paddings (`-18,832` bytes of code before targeted fast paths), preserving all indexed 4-byte `bra.w` dispatch tables and fixed-size H-Int overlays.
-- **VDP, DMA & VBlank**: Combined Z80 bus hold across VBlank DMA flush and controller polling; partial SAT DMA (`4 * N` words when `1 <= N < 80`, falling back to full 80 entries for direct SAT writers and skipped render frames); Line-mode HScroll trim (`1,024` to `896` B) and Cell-mode 28-row HScroll packing with `$8F20` stride DMA (`-912` B/frame, restoring `R15=2`); longword-packed 18-register VDP cache flush (`9 x move.l`); per-player HUD half-width (`120` B) and score-only (`18` B) dirty split; register-packed unrolled 4x4 tilemap DMA enqueue; per-piece cached sprite DMA deduplication (`P1`/`P2`/`A800`); Flying Battleship Finale 2P projection fall-through fix plus dirty-flip coalesced strip DMA (`32` to `4` row DMAs, skipping unchanged frames).
+- **VDP, DMA & VBlank**: Combined Z80 bus hold across VBlank DMA flush and controller polling; partial SAT DMA (`4 * N` words when `1 <= N < 80`, falling back to full 80 entries for direct SAT writers and skipped render frames); Line-mode HScroll trim (`1,024` to `896` B) and Cell-mode 28-row HScroll packing with `$8F20` stride DMA (`-912` B/frame, restoring `R15=2`); longword-packed 18-register VDP cache flush (`9 x move.l`); per-player HUD half-width (`120` B) and score-only (`18` B) dirty split; register-packed unrolled 4x4 tilemap DMA enqueue; per-piece cached sprite DMA deduplication (`P1`/`P2`/`A800`); Flying Battleship Finale dirty-flip coalesced strip DMA (`32` to `4` row DMAs, skipping unchanged frames).
 - **Sprite rendering**: Repacked the 64 priority buckets in place inside `$FFFFBE04..$FFFFBF03` into contiguous 64-byte `Heads`, 64-word `Tails`, and an init sentinel so `EndFrame` cleans active buckets in-place and `BeginFrame` skips re-clearing in 46 cycles; split non-VFlip (`H=0`/`H=1`) tight loops across packed and cached-hit piece emitters.
 - **Collision, terrain & math**: `List2x1` and `List0x3` resolve hits in publication order. Dense lists already ordered by left edge use X-axis sweep-and-prune; H-Int-off `A6` fast path with split AABB writers and shift-chain list dispatch (falling back to the H-Int-safe path whenever H-Int is enabled); specialized multi-point terrain probes; 1P fast path in `DeltaToNearerPlayer`; bit-exact 3-tier reciprocal lookup table in `Angle_FromDeltaXY` (`den = 2..329`, 0 mismatches across the full 16-bit signed domain); zero-amplitude early-out in `MotionWave_BuildNextChunk`.
 - **Object pools, motion & scrolling**: Main and auxiliary object pools skip four empty slots at a time with `OR.W` and publish live slots before bounds culling so same-frame reuse remains visible; specialized `CameraDeltaY == 0` and stationary-camera loops in `Gameplay_ApplyRecordMotion`; map-scroll tile-boundary crossing guards, trimmed VScroll, unrolled HScroll, `move.l` foreground column expansion, and `GatherForegroundColumn` off-by-one fix; Stage 5 palette/HScroll dirty guards and Articulated Giant Soldier / Pinky Roader hot-loop tightenings.
@@ -350,6 +359,60 @@ python build.py build                            # runs gfx_mod_pipeline.py appl
 - Untouched PNGs, or no `assets/source/gfx_mod/` at all, keep the ROM
   byte-identical. Delete a PNG to restore that bank's original.
 
+## Bug Fixes (`--bug-fixes`)
+
+Each fix is its own switch, on by default. `--no-bug-fixes` turns them all off,
+`--skip-fix NAME` (repeatable) turns off one, and `--vanilla` and `verify`
+build none. The notes on how each bug was reproduced in the original ROM are
+kept outside this repository.
+
+| `--skip-fix` name | Original bug | With the fix |
+|---|---|---|
+| `expert-rank` | Expert returns before publishing its enemy reaction bonus, so the bonus stays 0 (Hard publishes `$2F`) | Expert publishes `$3F` like every other level. The attract demo also runs at Expert, so its enemies react sooner and the demo plays out differently from frame ~8,190 on |
+| `title-menu-fade` | Directions still move the title menu during the fade after Start, and the game goes where the cursor ends up | The confirmed choice is final; directions and the timeout refresh stop once the fade starts |
+| `options-exit-fade` | Directions during the fade out of OPTIONS change the level for the next game | The fade only redraws the menu |
+| `stage-select-2p` | Both players pressing the same direction in one frame move the shared stage cursor twice | P2 does not move the cursor in a frame where P1 already moved it |
+| `weapon-mode-a` | Pressing A resets the attack even when the weapon mode cannot change (Force alone with an empty second slot), so A pressed during pause cuts a held rapid fire | The attack resets only when the mode actually changes |
+| `hang-wall-contact` | A hanging player whose upper right probe hits a wall is pushed back but the wall contact is not recorded | The contact is recorded as for the lower probe |
+| `finale-2p-tracking` | With P2 active, the Flying Battleship finale tracking object is moved twice per update | It moves once |
+| `seven-force-cleanup` | After the tiger reveal, Seven Force retires 20 records behind the one it keeps, one more than its 19 other reveal objects, so the next record (`$D820`) goes too | It retires the 19 |
+| `placement-eviction` | When a placement window is full, the replacement search starts past the window and evicts an object outside it | The search covers the window |
+| `orbit-spawn-failure` | When the orbit child pool is full, the parent keeps an old child link and later retires that unrelated record | The parent links to itself, so only it is retired |
+| `papaya-score` | Breaking Papaya Dance's seven-segment arc meter awards no points, because the segments do not pass on who hit them | The 64 points go to the player who broke it (Bravoo Man's followers share the routine) |
+| `shared-score` | When both players hold credit for a kill, P2 gets 0 points | Both get the full award |
+| `pool-bound` | Record pool searches probe the first candidate before checking the pool end, so a search starting at `$E000` claims sprite table RAM and corrupts the first sprite (seen with Seven Force) | The bound is checked first |
+| `sprite-cache-full` | A cached sprite cut off by a full sprite table (80 entries) is still marked uploaded, so it later shows stale tiles | The cached frame is forgotten and uploaded again on the next frame |
+| `sound-test-stop` | B right after C in the sound test stops the driver, then the delayed C request starts the sound anyway | B also cancels the waiting request |
+
+How it works:
+
+- `asm/gnu/enhancements.inc` defaults every `GH_FIX_*` to 0 and defines
+  `fix_pad start, size`. Each fix is an `.if GH_FIX_... / .else / .endif`
+  block. In the vanilla layout `fix_pad` fills the block with NOPs up to the
+  size of the original code it replaces and fails the build if the fix is
+  larger, so every address outside the fixed routines stays the same. Room
+  comes from word branches that fit in a byte, dead stores, redundant reloads,
+  and in one case (`papaya-score`) the uncalled `LineScroll_IntegrateBuffers`
+  routine that follows.
+- `sprite-cache-full` is checked inside the two cached-piece emitters in the
+  vanilla layout and after their calls in optimized code.
+- `build.py` passes `--modified-fixed-layout` to the fixed-address link when
+  any fix is on: the ROM size and section addresses are still asserted, the
+  SHA-256 check is skipped and the header checksum is updated.
+
+Not fixed:
+
+- **P1 standing on an item blocks P2's pickup.** Collision claims the item for
+  the first player in range before this frame's input reaches the player
+  records, so the claim cannot depend on who presses Down+B. A fix would have
+  to move the claim into the players' pickup handling.
+- **The Flying Battleship finale ignores a failed proxy allocation.** There is
+  no clear correct fallback.
+- **OPTIONS writes one extra VRAM word** past the end of its 64x28 background
+  map. It lands off screen, and the decoder is shared with other screens.
+- **Foreground columns that cross the buffer midpoint reserve 8 extra bytes** of
+  DMA staging. Invisible, and optimized code already avoids it.
+
 ## Directory Layout
 
 ```text
@@ -383,7 +446,7 @@ asm/
     compressed/    Compressed multi-stage graphics and map banks
     padding/       Fixed ROM alignment padding blocks
   gnu/             Shared hardware, RAM, VDP, object, stage, and sound `.inc` headers,
-                   plus `enhancements.inc` (switch defaults and `Bcc.opt`/`vanilla_nop` macros)
+                   plus `enhancements.inc` (switch defaults, `Bcc.opt`/`vanilla_nop`/`fix_pad` macros)
 assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
 src/tools/         Python build, asset conversion, tile pre-bake, and verification library

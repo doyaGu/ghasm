@@ -190,6 +190,32 @@ class BuildTest(unittest.TestCase):
                 sjasm = [c for c in commands if c[0].endswith("sjasm")]
                 self.assertEqual(sjasm[-1][3], "asm/sound/z80_driver.z80")
 
+    def test_bug_fixes_default_on_and_can_be_skipped_one_by_one(self):
+        from tools.enhancements import BUG_FIXES, fix_switch
+
+        _, gas = self._gas_command("build")
+        for name in BUG_FIXES:
+            self.assertIn(f"--define={fix_switch(name)}=1", gas)
+        _, gas = self._gas_command("build", "--skip-fix", "expert-rank", "--skip-fix", "pool-bound")
+        self.assertIn("--define=GH_FIX_EXPERT_RANK=0", gas)
+        self.assertIn("--define=GH_FIX_POOL_BOUND=0", gas)
+        self.assertIn("--define=GH_FIX_SHARED_SCORE=1", gas)
+        for arguments in (("build", "--no-bug-fixes"), ("build", "--vanilla"), ("verify",)):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                for name in BUG_FIXES:
+                    self.assertIn(f"--define={fix_switch(name)}=0", gas)
+                self.assertNotIn("--modified-fixed-layout", gas)
+
+    def test_bug_fixes_in_the_vanilla_layout_keep_fixed_addresses(self):
+        _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm")
+        self.assertNotIn("--relocatable", gas)
+        self.assertIn("--modified-fixed-layout", gas)
+
+    def test_unknown_fix_name_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            build.main(["build", "--skip-fix", "no-such-fix"])
+
     def test_per_stage_samples_need_hd_pcm_and_hd_pcm_alone_relaxes_dpcm_window(self):
         _, gas = self._gas_command("build", "--no-hd-pcm")
         self.assertIn("--define=GH_PER_STAGE_SAMPLES=0", gas)

@@ -501,7 +501,8 @@ IntegerSquareRoot_LongBitPair16Done:
 /*
  * Credit P1 then P2 by collision-policy bits 7/6, without an active-player test.
  * The adder clears D0.w to seed X=0. If BOTH bits are set, P1 gets the original
- * award and P2 gets its low four BCD digits zeroed. Preserve this asymmetry.
+ * award and P2 gets its low four BCD digits zeroed. GH_FIX_SHARED_SCORE reloads
+ * the award for P2, so a P1 credit then leaves D0 holding it, not D0.w zero.
  * @input D0.l eight valid packed-BCD award digits, not binary points
  * @input A5.l awarding record with recCollisionPolicy credit bits
  * @trash D0 A0 A1
@@ -511,11 +512,25 @@ IntegerSquareRoot_LongBitPair16Done:
  *       Score leading nibble must be zero; scratch use is not reentrant.
  */
 AwardScore:
+    .if GH_FIX_SHARED_SCORE
+/* Fix: reload the award after crediting P1, so P2 gets the same points. The
+ * BCD adder clears D0.w, and the original passed that to P2 when both players
+ * held credit. */
+.LFix_SharedScore:
+    btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
+    beq.s  AwardScore_CheckPlayer2
+    bset  #HudRefresh_ScoreBit, Player1HudUpdateFlags.w
+    lea.l  Player1ScoreBcdEnd.w, a0
+    bsr.s  AwardScore_AddToBcdDigits
+    move.l  PackedBcdAddScratch_Digits.w, d0
+    fix_pad .LFix_SharedScore, 24
+    .else
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
     beq.opt  AwardScore_CheckPlayer2
     bset  #HudRefresh_ScoreBit, Player1HudUpdateFlags.w
     lea.l  Player1ScoreBcdEnd.w, a0
     bsr.opt  AwardScore_AddToBcdDigits
+    .endif
 AwardScore_CheckPlayer2:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
     beq.opt  AwardScore_Return

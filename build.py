@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from tools.enhancements import BUG_FIXES, fix_switch  # noqa: E402
 from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
 
 
@@ -56,6 +57,11 @@ def main(argv: list[str] | None = None) -> int:
                               help="per-stage HD PCM descriptor tables (GH_PER_STAGE_SAMPLES; needs --hd-pcm)")
     enhancements.add_argument("--gfx-mod", action=argparse.BooleanOptionalAction, default=True,
                               help="apply edited PNGs from assets/source/gfx_mod")
+    enhancements.add_argument("--bug-fixes", action=argparse.BooleanOptionalAction, default=True,
+                              help="fix original-game bugs (GH_FIX_*; see --skip-fix)")
+    enhancements.add_argument("--skip-fix", action="append", default=[], metavar="NAME",
+                              choices=sorted(BUG_FIXES),
+                              help="leave one bug unfixed; repeatable. Names: " + ", ".join(BUG_FIXES))
     enhancements.add_argument("--vanilla", action="store_true",
                               help="disable every enhancement (the original game, byte for byte)")
     toolchain = parser.add_mutually_exclusive_group()
@@ -63,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     toolchain.add_argument("--sgdk", type=Path, help="explicit SGDK-style tool directory")
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
-        args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = False
+        args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = args.bug_fixes = False
     if not args.hd_pcm:
         args.per_stage_samples = False
     if args.sgdk is not None:
@@ -119,8 +125,10 @@ def main(argv: list[str] | None = None) -> int:
 
         python(*symbols)
         defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples}
-        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(value)}" for name, value in defines.items())
-              + f", gfx_mod={int(args.gfx_mod)}")
+        fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
+        defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:3])
+              + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
                   *manifest, "--require-no-bridge", "--offline", *tool_args, *config,
@@ -147,8 +155,12 @@ def main(argv: list[str] | None = None) -> int:
                    "--bridge-report", "summary", "--no-external-provide",
                    "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")
         else:
-            python("tools/gas_build.py", *common, "--bridge-report", "summary", "--no-external-provide",
-                   "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")
+            # Bug fixes keep the vanilla layout (each is padded to the size of the
+            # code it replaces), so only the ROM bytes and checksum change.
+            modified = ["--modified-fixed-layout"] if fixes else []
+            python("tools/gas_build.py", *common, *modified, "--bridge-report", "summary",
+                   "--no-external-provide", "--rom-output", args.rom_output,
+                   "--output-dir", "build/gas/offline")
             if args.command == "verify":
                 python("tools/audit_offline_build.py", *config, *manifest, "--rebuilt", args.rom_output)
     except subprocess.CalledProcessError as error:

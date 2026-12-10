@@ -1802,7 +1802,13 @@ SevenForce_FillTwentyInactiveRecords_NextRecord:
  * D0A0..D7C0. These are retirement flags, not display priority buckets. */
 SevenForce_RetireTwentyRevealSuccessors:
     movea.w  #SevenForce_TigerRevealRecordGrid, a0
+    .if GH_FIX_SEVEN_FORCE_CLEANUP
+    /* Fix: retire the 19 successors D100..D7C0 only; the original count also
+     * retired the unrelated record after the reveal group (D820). */
+    move.w  #0x12, d7
+    .else
     move.w  #0x13, d7
+    .endif
 SevenForce_RetireTwentyRevealSuccessors_NextRecord:
     lea.l  ObjectRecordSize(a0), a0
     move.w  #RecControl_Retire, recRenderState(a0)

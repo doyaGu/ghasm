@@ -1208,6 +1208,65 @@ StageSelect_EnterInputPhase:
     clr.w  FrontEndTextPromptGate.w
     rts
 StageSelect_HandleInput:
+    .if GH_FIX_STAGE_SELECT_2P
+/* Fix: P2 does not move the stage cursor in a frame where P1 already moved it
+ * (the highlight handler preserves D3). The original let both players step
+ * the shared cursor, skipping a stage when both pressed the same way. Same
+ * code otherwise, with short branches to make room in the vanilla layout. */
+.LFix_StageSelect2P:
+    bsr.w  GameState_CollectActivePlayerFlags
+    btst  #PadButton_StartBit, d0
+    beq.s  StageSelect_CheckPlayerHighlights
+    move.b  #Sfx_MenuAccept, d0
+    jsr  SoundCommandQueue_Enqueue.l
+    bra.w  StageSelect_BeginExitTransition
+StageSelect_CheckPlayerHighlights:
+    andi.b  #PadButton_CAndAMask, d0
+    bne.s  StageSelect_BeginMissionBriefing
+    move.w  StageSelectionOffset.w, d3
+    btst  #ActivePlayer1Bit, ActivePlayerMask.w
+    beq.s  StageSelect_CheckPlayer2Highlight
+    lea.l  Player1Record.w, a5
+    bsr.w  StageSelect_DispatchPlayerHighlight
+StageSelect_CheckPlayer2Highlight:
+    cmp.w  StageSelectionOffset.w, d3
+    bne.s  StageSelect_HandleInputReturn
+    btst  #ActivePlayer2Bit, ActivePlayerMask.w
+    beq.s  StageSelect_HandleInputReturn
+    lea.l  Player2Record.w, a5
+    bsr.w  StageSelect_DispatchPlayerHighlight
+StageSelect_HandleInputReturn:
+    rts
+StageSelect_BeginMissionBriefing:
+    move.w  #StageSelectPhase_ShowMissionBriefing, GameStateSubstate.w
+    move.b  #Sfx_MenuAccept, d0
+    jsr  SoundCommandQueue_Enqueue.l
+    jsr  TextPlane_ClearRowsEA00_ED80.l
+    move.w  StageSelectionOffset.w, d0
+    andi.w  #0xC, d0
+    addi.w  #TextSelector_AncientRuinsMissionBriefing, d0
+    move.w  d0, FrontEndTextRequest.w
+    move.w  #SelectionP1Mode_TextGate, FrontEndP1DisplayRequestedMode.w
+    move.w  #SelectionP2Mode_Confirm, FrontEndP2DisplayRequestedMode.w
+    rts
+StageSelect_ShowMissionBriefing:
+/* Completion requires the pending request AND active selector to be zero.
+ * Start bypasses that test while busy. A/B/C during a negative text delay
+ * only requests the P1 display animation; the text record handles advancement. */
+    tst.l  FrontEndTextRequestAndActive.w
+    beq.s  StageSelect_BeginExitTransition
+    bsr.w  GameState_CollectActivePlayerFlags
+    btst  #PadButton_StartBit, d0
+    bne.s  StageSelect_BeginExitTransition
+    tst.w  FrontEndTextDelayCountdown.w
+    bpl.s  StageSelect_ShowMissionBriefingReturn
+    andi.b  #PadButton_BCAndAMask, d0
+    beq.s  StageSelect_ShowMissionBriefingReturn
+    move.w  #SelectionP1Mode_Animated, FrontEndP1DisplayRequestedMode.w
+StageSelect_ShowMissionBriefingReturn:
+    rts
+    fix_pad .LFix_StageSelect2P, 168
+    .else
     bsr.w  GameState_CollectActivePlayerFlags
     btst  #PadButton_StartBit, d0
     beq.opt  StageSelect_CheckPlayerHighlights
@@ -1256,6 +1315,7 @@ StageSelect_ShowMissionBriefing:
     move.w  #SelectionP1Mode_Animated, FrontEndP1DisplayRequestedMode.w
 StageSelect_ShowMissionBriefingReturn:
     rts
+    .endif
 StageSelect_BeginExitTransition:
 /* Begin the fade without cancelling text or waiting for the release countdown.
  * Local updates precede the object pass, so the nonzero palette step freezes

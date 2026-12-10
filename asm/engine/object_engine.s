@@ -326,6 +326,18 @@ ObjectPlacement_Return:
 ObjectPlacement_SpawnCurrent:
     movea.w  PlacementFirstRecord(a4), a5
     movea.w  PlacementEndRecord(a4), a0
+    .if GH_FIX_PLACEMENT_EVICTION
+/* Fix: restart the eviction search at the window's first record. The original
+ * searched on from where the empty-slot scan stopped, so it replaced a $00D8
+ * object outside the placement window (for example $CE00 for $CB00..$CDA0). */
+.LFix_PlacementEviction:
+    jsr  ObjectPlacement_FindEmptySlot(pc)
+    beq.s  ObjectPlacement_InitializeRecord
+    movea.w  PlacementFirstRecord(a4), a5
+    jsr  ObjectPlacement_FindEvictionCandidate(pc)
+    bne.s  ObjectPlacement_SpawnReturn
+    fix_pad .LFix_PlacementEviction, 20
+    .else
     jsr  ObjectPlacement_FindEmptySlot(pc)
     .if GH_OPTIMIZE
     beq.s  ObjectPlacement_InitializeRecord
@@ -344,6 +356,7 @@ ObjectPlacement_SpawnCurrent:
     .else
     nop
     bne.w  ObjectPlacement_SpawnReturn
+    .endif
     .endif
 ObjectPlacement_InitializeRecord:
     jsr  ObjectRecord_ClearBaseFields(pc)

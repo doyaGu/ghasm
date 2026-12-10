@@ -11,7 +11,33 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-SWITCHES = ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES")
+# Original-game bug fixes: CLI name -> what the fix changes. Each one is the
+# assembler switch GH_FIX_<NAME> (upper case, "-" -> "_"); asm/gnu/enhancements.inc
+# lists the same switches.
+BUG_FIXES = {
+    "expert-rank": "Expert publishes its enemy reaction bonus like the other levels",
+    "title-menu-fade": "the title menu ignores directions once a choice is confirmed",
+    "options-exit-fade": "leaving OPTIONS ignores directions during the fade",
+    "stage-select-2p": "two players pressing a direction in one frame move the stage cursor once",
+    "weapon-mode-a": "pressing A only resets the attack when the weapon mode actually changes",
+    "hang-wall-contact": "a hanging player's upper right probe records the wall contact",
+    "finale-2p-tracking": "an active P2 no longer moves the finale tracking object twice",
+    "seven-force-cleanup": "Seven Force retires its twenty reveal successors, not one extra record",
+    "placement-eviction": "spawn eviction searches the placement window, not the record after it",
+    "orbit-spawn-failure": "a failed orbit child spawn no longer retires an unrelated record",
+    "papaya-score": "breaking the Papaya Dance arc meter awards its 64 points",
+    "shared-score": "both players get the full award when they share credit for a kill",
+    "pool-bound": "record pool searches stop at the pool end before probing",
+    "sprite-cache-full": "a sprite cut off by a full SAT uploads its tiles on the next frame",
+    "sound-test-stop": "B in the sound test also cancels a sound still waiting to start",
+}
+
+
+def fix_switch(name: str) -> str:
+    return "GH_FIX_" + name.upper().replace("-", "_")
+
+
+SWITCHES = ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES", *map(fix_switch, BUG_FIXES))
 VANILLA = {name: 0 for name in SWITCHES}
 ALL_ENABLED = {name: 1 for name in SWITCHES}
 

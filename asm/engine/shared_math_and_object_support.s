@@ -226,6 +226,7 @@ RadialBurst_ParticleAngles:
  * to [setting base, min(base+4,$E)]. A lower rank jumps directly to the base.
  * Setting 6 pins rank to $E after the vitality pass and RETURNS WITHOUT
  * refreshing RunningRankSpeed. Other settings publish the selected speed.
+ * GH_FIX_EXPERT_RANK publishes Expert's speed too.
  * No table checks.
  * @input DifficultySetting.w $00/$02/$04/$06; RunningRank.w even $00..$0E
  * @input ActivePlayerMask.b and bounded nonnegative active-player vitality
@@ -263,7 +264,13 @@ Rank_PublishSpeedValue:
     rts
 Rank_ForceExpertMaximum:
     move.w  #RunningRank_Max, RunningRank.w
+    .if GH_FIX_EXPERT_RANK
+    /* Fix: publish Expert's speed ($3F) like every other level. The original
+     * returned here, so Expert kept a zero enemy reaction bonus. */
+    bra.s  Rank_PublishSpeedValue
+    .else
     rts
+    .endif
 
 /*
  * Word-wrap sum of active players' vitality; LSR.W halves it only when the
