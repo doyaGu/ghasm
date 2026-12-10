@@ -111,26 +111,26 @@
  */
 DicePalaceCollectItems_Update:
     tst.b  ActivePlayerMask.w
-    beq.ps  CollectItems_ContinueActiveEncounter
+    beq.opt  CollectItems_ContinueActiveEncounter
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.ps  CollectItems_CheckPlayer1ActiveMask
+    beq.opt  CollectItems_CheckPlayer1ActiveMask
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.ps  CollectItems_ReturnToBoardForInactivePlayer
+    bne.opt  CollectItems_ReturnToBoardForInactivePlayer
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  CollectItems_ContinueActiveEncounter
-    bra.ps  CollectItems_ReturnToBoardForInactivePlayer
+    bne.opt  CollectItems_ContinueActiveEncounter
+    bra.opt  CollectItems_ReturnToBoardForInactivePlayer
 CollectItems_CheckPlayer1ActiveMask:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  CollectItems_ContinueActiveEncounter
+    bne.opt  CollectItems_ContinueActiveEncounter
 CollectItems_ReturnToBoardForInactivePlayer:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
 CollectItems_ContinueActiveEncounter:
     movea.w  DicePalaceActivePlayerRecord.w, a0
     cmpi.w  #CollectItemsGoal_MinimumX, recScreenX(a0)
-    bmi.ps  CollectItems_DispatchPhase
+    bmi.opt  CollectItems_DispatchPhase
     cmpi.w  #CollectItemsGoal_MinimumY, recScreenY(a0)
-    bmi.ps  CollectItems_DispatchPhase
+    bmi.opt  CollectItems_DispatchPhase
     jsr  DicePalaceEncounter_ReturnToBoard.l
     move.w  #HIntMode_Disabled, HIntModeTableOffset.w
     move.w  #HIntSetup_InstallPhase, HIntSetupPhase.w
@@ -149,21 +149,21 @@ CollectItems_InitializeRosterAndHInt:
     move.w  #HIntMode_VScrollPlaneB, HIntModeTableOffset.w
     move.w  #HIntSetup_InstallPhase, HIntSetupPhase.w
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    bne.ps  CollectItems_LoadPlayer2BoardSlot
+    bne.opt  CollectItems_LoadPlayer2BoardSlot
     move.w  DicePalacePlayer1BoardSlot.w, d0
-    bra.ps  CollectItems_SelectRosterVariant
+    bra.opt  CollectItems_SelectRosterVariant
 CollectItems_LoadPlayer2BoardSlot:
     move.w  DicePalacePlayer2BoardSlot.w, d0
 CollectItems_SelectRosterVariant:
     move.w  #CollectItemsVariant_Sine, collectItemsVariantOffset(a5)
     cmpi.w  #CollectItemsBoardSlot_Sine, d0
-    beq.ps  CollectItems_BuildRosterAndHInt
+    beq.opt  CollectItems_BuildRosterAndHInt
     addq.w  #0x2, collectItemsVariantOffset(a5)
     cmpi.w  #CollectItemsBoardSlot_Alternating, d0
-    beq.ps  CollectItems_BuildRosterAndHInt
+    beq.opt  CollectItems_BuildRosterAndHInt
     addq.w  #0x2, collectItemsVariantOffset(a5)
 CollectItems_BuildRosterAndHInt:
-    bsr.ps  CollectItems_SpawnPickupRoster
+    bsr.opt  CollectItems_SpawnPickupRoster
     bsr.w  CollectItems_BuildHIntVScrollWave
     rts
 CollectItems_UpdateHIntWave:
@@ -187,10 +187,10 @@ CollectItems_SpawnPickupRoster:
     move.w  #CollectItemsRoster_FirstX, d2
 CollectItems_SpawnPickupRecord:
     jsr  FindFreeRecord_C800.l
-    bne.ps  CollectItems_SpawnPickupRosterDone
+    bne.opt  CollectItems_SpawnPickupRosterDone
     move.w  (a2, d1.w), recType(a0)
     cmpi.w  #ObjectSelector_RecordHealthPickup, recType(a0)
-    bne.ps  CollectItems_InitializePickupRecord
+    bne.opt  CollectItems_InitializePickupRecord
     move.w  #CollectItemsHealth_RecoveryAmount, PlayerHealthPickup_RecoveryAmount(a0)
 CollectItems_InitializePickupRecord:
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY), recRenderState(a0)
@@ -222,7 +222,7 @@ CollectItems_RetirePickupRoster:
     move.w  #CollectItemsRoster_Count-1, d7
 CollectItems_RetirePickupRecord:
     cmpi.w  #ObjectSelector_EmptyRecord, recType(a0)
-    beq.ps  CollectItems_RetirePickupRosterNextRecord
+    beq.opt  CollectItems_RetirePickupRosterNextRecord
     move.w  #RecControl_Retire, recRenderState(a0)
 CollectItems_RetirePickupRosterNextRecord:
     lea.l  ObjectRecordSize(a0), a0
@@ -247,10 +247,10 @@ CollectItems_BuildHIntVScrollWave:
     move.w  #TrigWave_OffsetMask, d6
     move.w  #CollectItemsWave_SineWordCount-1, d7
     move.w  collectItemsVariantOffset(a5), d0
-    beq.ps  CollectItems_BuildSineWave
+    beq.opt  CollectItems_BuildSineWave
     cmpi.w  #CollectItemsVariant_Alternating, d0
-    beq.ps  CollectItems_BuildAlternatingWave
-    bra.ps  CollectItems_BuildIntegratedWave
+    beq.opt  CollectItems_BuildAlternatingWave
+    bra.opt  CollectItems_BuildIntegratedWave
 CollectItems_BuildSineWave:
     move.w  SceneFrameCounter.w, d0
     asl.w  #0x4, d0
@@ -332,17 +332,17 @@ CollectItems_IntegrateReverseSamples:
  */
 DicePalaceTimedRobotDemolition_Update:
     tst.b  ActivePlayerMask.w
-    beq.ps  TimedRobotDemolition_ContinueActiveEncounter
+    beq.opt  TimedRobotDemolition_ContinueActiveEncounter
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.ps  TimedRobotDemolition_CheckPlayer1ActiveMask
+    beq.opt  TimedRobotDemolition_CheckPlayer1ActiveMask
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.ps  TimedRobotDemolition_ReturnToBoardForInactivePlayer
+    bne.opt  TimedRobotDemolition_ReturnToBoardForInactivePlayer
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  TimedRobotDemolition_ContinueActiveEncounter
-    bra.ps  TimedRobotDemolition_ReturnToBoardForInactivePlayer
+    bne.opt  TimedRobotDemolition_ContinueActiveEncounter
+    bra.opt  TimedRobotDemolition_ReturnToBoardForInactivePlayer
 TimedRobotDemolition_CheckPlayer1ActiveMask:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  TimedRobotDemolition_ContinueActiveEncounter
+    bne.opt  TimedRobotDemolition_ContinueActiveEncounter
 TimedRobotDemolition_ReturnToBoardForInactivePlayer:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
@@ -401,7 +401,7 @@ TimedRobotDemolition_RemoveFirstSections:
     bsr.w  TimedRobotDemolition_CheckEncounterAbort
     bne.w  TimedRobotDemolition_CheckEncounterAbortReturn
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.ps  TimedRobotDemolition_RemoveFirstSectionsDone
+    beq.opt  TimedRobotDemolition_RemoveFirstSectionsDone
     addq.w  #DemolitionPhaseStep, demolitionState(a5)
     move.w  #GameVram_PlaneA+0x618, d1
     move.l  #DemolitionMap_FirstUpper, d0
@@ -413,9 +413,9 @@ TimedRobotDemolition_RemoveFirstSections:
     move.l  #DemolitionMap_FirstLower, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
     tst.w  DemolitionLeftSectionRecord
-    beq.ps  TimedRobotDemolition_RemoveFirstSectionsDone
+    beq.opt  TimedRobotDemolition_RemoveFirstSectionsDone
     move.w  DemolitionLeftSectionRecord+recVitality, d0
-    bmi.ps  TimedRobotDemolition_RemoveFirstSectionsDone
+    bmi.opt  TimedRobotDemolition_RemoveFirstSectionsDone
     move.w  #GameVram_PlaneA+0xA18, d1
     move.l  #DemolitionMap_LeftSupport, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -450,9 +450,9 @@ TimedRobotDemolition_RemoveSecondSections:
     move.l  #DemolitionMap_SecondLower, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
     tst.w  DemolitionRightSectionRecord
-    beq.ps  TimedRobotDemolition_QueueBlankRightSection
+    beq.opt  TimedRobotDemolition_QueueBlankRightSection
     move.w  DemolitionRightSectionRecord+recVitality, d0
-    bmi.ps  TimedRobotDemolition_QueueBlankRightSection
+    bmi.opt  TimedRobotDemolition_QueueBlankRightSection
     move.w  #GameVram_PlaneA+0xA38, d1
     move.l  #DemolitionMap_RightSupport, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -474,7 +474,7 @@ TimedRobotDemolition_RemoveThirdSection:
     bsr.w  TimedRobotDemolition_CheckEncounterAbort
     bne.w  TimedRobotDemolition_CheckEncounterAbortReturn
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.ps  TimedRobotDemolition_RemoveThirdSectionDone
+    beq.opt  TimedRobotDemolition_RemoveThirdSectionDone
     addq.w  #DemolitionPhaseStep, demolitionState(a5)
     move.w  #GameVram_PlaneA+0x828, d1
     move.l  #DemolitionMap_ThirdMiddle, d0
@@ -538,13 +538,13 @@ TimedRobotDemolition_RemoveFinalSectionsDone:
 TimedRobotDemolition_WaitForTimerBonus:
     bsr.w  TimedRobotDemolition_SpawnExitParticle
     tst.w  BannerMode.w
-    bne.ps  TimedRobotDemolition_WaitForTimerBonusReturn
+    bne.opt  TimedRobotDemolition_WaitForTimerBonusReturn
     jsr  DicePalaceEncounter_ReturnToBoard.l
 TimedRobotDemolition_WaitForTimerBonusReturn:
     rts
 TimedRobotDemolition_WaitAfterTimeout:
     subq.w  #0x1, demolitionTimeoutReturnTimer(a5)
-    bpl.ps  TimedRobotDemolition_WaitAfterTimeoutReturn
+    bpl.opt  TimedRobotDemolition_WaitAfterTimeoutReturn
     jsr  DicePalaceEncounter_ReturnToBoard.l
 TimedRobotDemolition_WaitAfterTimeoutReturn:
     rts
@@ -566,7 +566,7 @@ TimedRobotDemolition_WaitAfterTimeoutReturn:
  */
 TimedRobotDemolition_CheckEncounterAbort:
     tst.w  DemolitionCountdownExpired.w
-    beq.ps  TimedRobotDemolition_CheckEncounterAbortReturn
+    beq.opt  TimedRobotDemolition_CheckEncounterAbortReturn
     move.w  #BannerMode_ShowUntilTimeout, BannerMode.w
     move.w  #BannerTiming_Blink, BannerTimingMask.w
     move.w  #0x100, BannerTimer.w
@@ -583,23 +583,23 @@ TimedRobotDemolition_CheckEncounterAbortReturn:
     rts
 TimedRobotDemolition_UpdateDamageEffects:
     move.w  demolitionDamageFragmentCooldown(a5), d0
-    bmi.ps  TimedRobotDemolition_CheckDamageFlashFlag
+    bmi.opt  TimedRobotDemolition_CheckDamageFlashFlag
     subq.w  #DemolitionDamageFragmentCooldownSeed, demolitionDamageFragmentCooldown(a5)
 TimedRobotDemolition_CheckDamageFlashFlag:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  TimedRobotDemolition_UpdateDamageFlash
+    beq.opt  TimedRobotDemolition_UpdateDamageFlash
     bsr.w  TimedRobotDemolition_SpawnDamageFragment
     move.w  #DemolitionDamageFlashSeed, demolitionDamageFlashTimer(a5)
     move.w  #0x6, ScreenShakeXCountdown.w
     move.w  #0x6, ScreenShakeYCountdown.w
 TimedRobotDemolition_UpdateDamageFlash:
     move.w  demolitionDamageFlashTimer(a5), d0
-    beq.ps  TimedRobotDemolition_QueueBaseDamageFlashTiles
-    bmi.ps  TimedRobotDemolition_QueueBaseDamageFlashTiles
+    beq.opt  TimedRobotDemolition_QueueBaseDamageFlashTiles
+    bmi.opt  TimedRobotDemolition_QueueBaseDamageFlashTiles
     bsr.w  TimedRobotDemolition_SpawnDamageFlashTileParticleEvery64Frames
     subq.w  #0x1, demolitionDamageFlashTimer(a5)
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  TimedRobotDemolition_QueueAlternateDamageFlashTiles
+    bne.opt  TimedRobotDemolition_QueueAlternateDamageFlashTiles
     move.w  #GameVram_PlaneA+0x620, d1
     move.l  #DemolitionMap_FlashUpperA, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -636,7 +636,7 @@ TimedRobotDemolition_SpawnExplosionEmitter:
     move.w  #0x10, ScreenShakeYCountdown.w
     addq.w  #DemolitionPhaseStep, demolitionState(a5)
     jsr  FindFreeRecord_D400.l
-    bne.ps  TimedRobotDemolition_SpawnExplosionEmitterDone
+    bne.opt  TimedRobotDemolition_SpawnExplosionEmitterDone
     movea.l  #TimedRobotDemolition_ExplosionCycleByteIndices, a1
     movea.l  #TimedRobotDemolition_ExplosionEmitterX, a2
     movea.l  #TimedRobotDemolition_ExplosionEmitterY, a3
@@ -702,7 +702,7 @@ TimedRobotDemolition_SpawnDamageFragment:
     move.l  d1, recMotionY(a0)
     move.l  d2, recMotionX(a0)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  TimedRobotDemolition_ApplyAlternateDamageFragmentAppearance
+    bne.opt  TimedRobotDemolition_ApplyAlternateDamageFragmentAppearance
     move.w  #DemolitionDamageFragmentTile, recTileAttributes(a0)
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a0)
     move.w  #SingleSprite_Center16x16, recSingleSpriteOffsets(a0)
@@ -724,9 +724,9 @@ TimedRobotDemolition_SpawnDamageFragmentDone:
  */
 TimedRobotDemolition_SpawnExitParticle:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  TimedRobotDemolition_SpawnExitParticleDone
+    bne.opt  TimedRobotDemolition_SpawnExitParticleDone
     jsr  FindFreeRecord_D400.l
-    bne.ps  TimedRobotDemolition_SpawnExitParticleDone
+    bne.opt  TimedRobotDemolition_SpawnExitParticleDone
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Short, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState.w, d0
@@ -765,7 +765,7 @@ TimedRobotDemolition_ClearCollisionAttributeBufferLoop:
 TimedRobotDemolition_InitializePassiveBodyPair:
     movea.w  #DemolitionLeftPassiveBodyRecord, a0
     move.w  #0xc0, recScreenX(a0)
-    bsr.ps  TimedRobotDemolition_InitializePassiveBodyRecord
+    bsr.opt  TimedRobotDemolition_InitializePassiveBodyRecord
     movea.w  #DemolitionRightPassiveBodyRecord, a0
     move.w  #0x180, recScreenX(a0)
     bra.w  TimedRobotDemolition_InitializePassiveBodyRecord
@@ -784,7 +784,7 @@ TimedRobotDemolition_InitializePassiveBodyRecord:
 TimedRobotDemolition_InitializeTwoRobotSections:
     movea.w  #DemolitionLeftSectionRecord, a0
     move.w  #0xd0, recScreenX(a0)
-    bsr.ps  TimedRobotDemolition_InitializeRobotSection
+    bsr.opt  TimedRobotDemolition_InitializeRobotSection
     movea.w  #DemolitionRightSectionRecord, a0
     move.w  #0x190, recScreenX(a0)
     bra.w  TimedRobotDemolition_InitializeRobotSection
@@ -838,9 +838,9 @@ TimedRobotDemolition_InitializeCountdownTimer:
 TimedRobotDemolition_SpawnDamageFlashTileParticleEvery64Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.ps  TimedRobotDemolition_SpawnDamageFlashTileParticleDone
+    bne.opt  TimedRobotDemolition_SpawnDamageFlashTileParticleDone
     jsr  FindFreeRecord_D400.l
-    bne.ps  TimedRobotDemolition_SpawnDamageFlashTileParticleDone
+    bne.opt  TimedRobotDemolition_SpawnDamageFlashTileParticleDone
     move.w  #ObjectSelector_LifetimeEffect, recType(a0)
     move.w  #0x7B4|VDP_TilePriority, recTileAttributes(a0)
     move.l  #TimedRobotDemolition_DamageFlashParticleFrame, recMappingFrame(a0)
@@ -862,14 +862,14 @@ TimedRobotDemolition_SpawnDamageFlashTileParticleDone:
  */
 DicePalaceDemolitionRobotSection_Update:
     tst.w  demolitionRobotSectionState(a5)
-    bne.ps  DicePalaceDemolitionRobotSection_AnimateCollapse
+    bne.opt  DicePalaceDemolitionRobotSection_AnimateCollapse
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  DicePalaceDemolitionRobotSection_CheckVitality
+    beq.opt  DicePalaceDemolitionRobotSection_CheckVitality
     move.w  #0x3, ScreenShakeXCountdown.w
     move.w  #0x3, ScreenShakeYCountdown.w
 DicePalaceDemolitionRobotSection_CheckVitality:
     move.w  recVitality(a5), d0
-    bpl.ps  DicePalaceDemolitionRobotSection_IntactReturn
+    bpl.opt  DicePalaceDemolitionRobotSection_IntactReturn
     addq.w  #0x4, demolitionRobotSectionState(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #0x10, ScreenShakeXCountdown.w
@@ -883,32 +883,32 @@ DicePalaceDemolitionRobotSection_AnimateCollapse:
     addi.w  #0x10, recScreenY(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.ps  DicePalaceDemolitionRobotSection_QueueRightSideBlankTiles
+    bpl.opt  DicePalaceDemolitionRobotSection_QueueRightSideBlankTiles
     move.w  #GameVram_PlaneA+0x808, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0x810, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0xA08, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0xA10, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0xA18, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0xA20, d1
     move.l  #DemolitionMap_FirstLower, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
     rts
 DicePalaceDemolitionRobotSection_QueueRightSideBlankTiles:
     move.w  #GameVram_PlaneA+0x840, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0x848, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0xA40, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     move.w  #GameVram_PlaneA+0xA48, d1
-    bsr.ps  DemolitionRobotSection_QueueBlank4x4Block
+    bsr.opt  DemolitionRobotSection_QueueBlank4x4Block
     cmpi.w  #DemolitionPhase_RemoveSecond, DemolitionRootPhase.w
-    bpl.ps  DicePalaceDemolitionRobotSection_QueueFinalBlankTile
+    bpl.opt  DicePalaceDemolitionRobotSection_QueueFinalBlankTile
     move.w  #GameVram_PlaneA+0xA38, d1
     move.l  #DemolitionMap_RightEarlyCollapse, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -943,7 +943,7 @@ DicePalaceDemolitionRewardContainer_Update:
     beq.w  DicePalaceDemolitionRewardContainer_CheckVitality
 DicePalaceDemolitionRewardContainer_CheckVitality:
     move.w  recVitality(a5), d0
-    bpl.ps  DicePalaceDemolitionRewardContainer_UpdateDone
+    bpl.opt  DicePalaceDemolitionRewardContainer_UpdateDone
     move.w  #ObjectSelector_ScriptedRandomBurstEmitter, recType(a5)
     move.w  #0x0, demolitionRewardContainerState(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)

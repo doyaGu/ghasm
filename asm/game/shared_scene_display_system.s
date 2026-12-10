@@ -133,7 +133,7 @@
 SharedScriptedPlayerDisplay_UpdateA:
     move.w  scriptedDisplayRole(a5), d0
     cmp.w  scriptedDisplayRoleCache(a5), d0
-    beq.ps  ScriptedDisplay_A_DispatchActiveVariant
+    beq.opt  ScriptedDisplay_A_DispatchActiveVariant
     move.w  d0, scriptedDisplayRoleCache(a5)
     clr.w  recState(a5)
 ScriptedDisplay_A_DispatchActiveVariant:
@@ -154,7 +154,7 @@ ScriptedDisplay_A_VariantDispatchTable:
 SharedScriptedPlayerDisplay_UpdateB:
     move.w  scriptedDisplayRole(a5), d0
     cmp.w  scriptedDisplayRoleCache(a5), d0
-    beq.ps  ScriptedDisplay_B_DispatchActiveVariant
+    beq.opt  ScriptedDisplay_B_DispatchActiveVariant
     move.w  d0, scriptedDisplayRoleCache(a5)
     clr.w  recState(a5)
 ScriptedDisplay_B_DispatchActiveVariant:
@@ -166,7 +166,7 @@ ScriptedDisplay_B_VariantDispatchTable:
 
 ScriptedDisplay_A_OscillatingHover:
     move.w  recState(a5), d0
-    bne.ps  ScriptedDisplay_A_OscillatingHover_UpdateDrift
+    bne.opt  ScriptedDisplay_A_OscillatingHover_UpdateDrift
     move.w  #RecState_Active, recState(a5)
     bsr.w  ScriptedDisplay_InitializeDefaultCache
     move.b  #0x88, recRenderPriorityBucket(a5)
@@ -180,14 +180,14 @@ ScriptedDisplay_A_OscillatingHover:
     move.w  #0x80, scriptedDisplayTimer(a5)
 ScriptedDisplay_A_OscillatingHover_UpdateDrift:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bne.ps  ScriptedDisplay_A_OscillatingHover_FinishFrame
+    bne.opt  ScriptedDisplay_A_OscillatingHover_FinishFrame
     move.w  #0x80, scriptedDisplayTimer(a5)
     neg.l  recMotionX(a5)
 ScriptedDisplay_A_OscillatingHover_FinishFrame:
     rts
 ScriptedDisplay_B_OscillatingHover:
     move.w  recState(a5), d0
-    bne.ps  ScriptedDisplay_B_OscillatingHover_UpdateDrift
+    bne.opt  ScriptedDisplay_B_OscillatingHover_UpdateDrift
     move.w  #RecState_Active, recState(a5)
     bsr.w  SharedScriptedPlayerDisplay_InitializeAlternateCache
     move.b  #0x80, recRenderPriorityBucket(a5)
@@ -201,7 +201,7 @@ ScriptedDisplay_B_OscillatingHover:
     move.w  #0x60, scriptedDisplayTimer(a5)
 ScriptedDisplay_B_OscillatingHover_UpdateDrift:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bne.ps  ScriptedDisplay_B_OscillatingHover_FinishFrame
+    bne.opt  ScriptedDisplay_B_OscillatingHover_FinishFrame
     move.w  #0x60, scriptedDisplayTimer(a5)
     neg.l  recMotionX(a5)
 ScriptedDisplay_B_OscillatingHover_FinishFrame:
@@ -233,7 +233,7 @@ ScriptedDisplay_A04_InitializePhase:
     clr.l  recMotionY(a5)
 ScriptedDisplay_A04_WaitForAttractDescent:
     cmpi.w  #AttractDescent_DialoguePhase, GameStateAuxiliaryState.w
-    bge.ps  ScriptedDisplay_A04_BeginPoseHoldPhase
+    bge.opt  ScriptedDisplay_A04_BeginPoseHoldPhase
     rts
 ScriptedDisplay_A04_BeginPoseHoldPhase:
     move.w  #DisplayA04Phase_PoseHold, recState(a5)
@@ -243,7 +243,7 @@ ScriptedDisplay_A04_BeginPoseHoldPhase:
     move.w  #0x20, scriptedDisplayTimer(a5)
 ScriptedDisplay_A04_PoseHoldPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_A04_BeginFinalPosePhase
+    bmi.opt  ScriptedDisplay_A04_BeginFinalPosePhase
     rts
 ScriptedDisplay_A04_BeginFinalPosePhase:
     move.w  #DisplayA04Phase_FinalPose, recState(a5)
@@ -278,7 +278,7 @@ ScriptedDisplay_B04_InitializePhase:
     clr.l  recMotionY(a5)
 ScriptedDisplay_B04_WaitForAttractDescent:
     cmpi.w  #AttractDescent_DialoguePhase, GameStateAuxiliaryState.w
-    bge.ps  ScriptedDisplay_B04_BeginPoseHoldPhase
+    bge.opt  ScriptedDisplay_B04_BeginPoseHoldPhase
     rts
 ScriptedDisplay_B04_BeginPoseHoldPhase:
     move.w  #DisplayB04Phase_PoseHold, recState(a5)
@@ -288,7 +288,7 @@ ScriptedDisplay_B04_BeginPoseHoldPhase:
     move.w  #0x20, scriptedDisplayTimer(a5)
 ScriptedDisplay_B04_PoseHoldPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_B04_BeginFinalPosePhase
+    bmi.opt  ScriptedDisplay_B04_BeginFinalPosePhase
     rts
 ScriptedDisplay_B04_BeginFinalPosePhase:
     move.w  #DisplayB04Phase_FinalPose, recState(a5)
@@ -326,7 +326,7 @@ ScriptedDisplay_A08_InitializePhase:
     move.w  #0x80, scriptedDisplayTimer(a5)
 ScriptedDisplay_A08_WaitFirstPosePhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_A08_BeginSecondPosePhase
+    bmi.opt  ScriptedDisplay_A08_BeginSecondPosePhase
     addq.b  #0x1, recByteMappingTimer(a5)
     rts
 ScriptedDisplay_A08_BeginSecondPosePhase:
@@ -336,7 +336,7 @@ ScriptedDisplay_A08_BeginSecondPosePhase:
     move.w  #0x80, scriptedDisplayTimer(a5)
 ScriptedDisplay_A08_WaitSecondPosePhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_A08_BeginFinalPosePhase
+    bmi.opt  ScriptedDisplay_A08_BeginFinalPosePhase
     addq.b  #0x1, recByteMappingTimer(a5)
     rts
 ScriptedDisplay_A08_BeginFinalPosePhase:
@@ -349,8 +349,8 @@ ScriptedDisplay_A08_AnimateFinalPosePhase:
 ScriptedDisplay_B_PoseTransition:
     move.w  recState(a5), d0
     subq.w  #0x4, d0
-    beq.ps  ScriptedDisplay_B_WaitForInitialPose
-    bpl.ps  ScriptedDisplay_B_AnimateFinalPose
+    beq.opt  ScriptedDisplay_B_WaitForInitialPose
+    bpl.opt  ScriptedDisplay_B_AnimateFinalPose
     move.w  #RecState_Active, recState(a5)
     bsr.w  SharedScriptedPlayerDisplay_InitializeAlternateCache
     move.b  #0x80, recRenderPriorityBucket(a5)
@@ -364,7 +364,7 @@ ScriptedDisplay_B_PoseTransition:
     move.w  #0xb0, scriptedDisplayTimer(a5)
 ScriptedDisplay_B_WaitForInitialPose:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_B_BeginFinalPose
+    bmi.opt  ScriptedDisplay_B_BeginFinalPose
     addq.b  #0x1, recByteMappingTimer(a5)
     rts
 ScriptedDisplay_B_BeginFinalPose:
@@ -376,7 +376,7 @@ ScriptedDisplay_B_AnimateFinalPose:
     rts
 ScriptedDisplay_A0C_PhaseDispatch:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  ScriptedDisplay_A0C_DispatchActivePhase
+    bpl.opt  ScriptedDisplay_A0C_DispatchActivePhase
     rts
 ScriptedDisplay_A0C_DispatchActivePhase:
     move.w  recState(a5), d0
@@ -406,7 +406,7 @@ ScriptedDisplay_A0C_InitializePhase:
     move.w  #0x60, scriptedDisplayTimer(a5)
 ScriptedDisplay_A0C_ApproachPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_A0C_BeginEventWaitPhase
+    bmi.opt  ScriptedDisplay_A0C_BeginEventWaitPhase
     rts
 ScriptedDisplay_A0C_BeginEventWaitPhase:
     clr.b  SceneTransitionFlags.w
@@ -415,7 +415,7 @@ ScriptedDisplay_A0C_BeginEventWaitPhase:
     clr.l  recMotionX(a5)
 ScriptedDisplay_A0C_WaitForEventPhase:
     tst.b  SceneTransitionFlags.w
-    bne.ps  ScriptedDisplay_A0C_BeginExitPhase
+    bne.opt  ScriptedDisplay_A0C_BeginExitPhase
     rts
 ScriptedDisplay_A0C_BeginExitPhase:
     move.w  #ScriptedDisplay_A0C_Phase_Exit, recState(a5)
@@ -424,13 +424,13 @@ ScriptedDisplay_A0C_BeginExitPhase:
     move.w  #0x100, scriptedDisplayTimer(a5)
 ScriptedDisplay_A0C_ExitPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bpl.ps  ScriptedDisplay_A0C_ExitPhaseReturn
+    bpl.opt  ScriptedDisplay_A0C_ExitPhaseReturn
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
 ScriptedDisplay_A0C_ExitPhaseReturn:
     rts
 ScriptedDisplay_B0C_PhaseDispatch:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  ScriptedDisplay_B0C_DispatchActivePhase
+    bpl.opt  ScriptedDisplay_B0C_DispatchActivePhase
     rts
 ScriptedDisplay_B0C_DispatchActivePhase:
     move.w  recState(a5), d0
@@ -460,7 +460,7 @@ ScriptedDisplay_B0C_InitializePhase:
     move.w  #0x60, scriptedDisplayTimer(a5)
 ScriptedDisplay_B0C_ApproachPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_B0C_BeginEventWaitPhase
+    bmi.opt  ScriptedDisplay_B0C_BeginEventWaitPhase
     rts
 ScriptedDisplay_B0C_BeginEventWaitPhase:
     clr.b  SceneTransitionFlags.w
@@ -469,7 +469,7 @@ ScriptedDisplay_B0C_BeginEventWaitPhase:
     clr.l  recMotionX(a5)
 ScriptedDisplay_B0C_WaitForEventPhase:
     tst.b  SceneTransitionFlags.w
-    bne.ps  ScriptedDisplay_B0C_BeginExitPhase
+    bne.opt  ScriptedDisplay_B0C_BeginExitPhase
     rts
 ScriptedDisplay_B0C_BeginExitPhase:
     move.w  #ScriptedDisplay_B0C_Phase_Exit, recState(a5)
@@ -478,7 +478,7 @@ ScriptedDisplay_B0C_BeginExitPhase:
     move.w  #0x100, scriptedDisplayTimer(a5)
 ScriptedDisplay_B0C_ExitPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bpl.ps  ScriptedDisplay_B0C_ExitPhaseReturn
+    bpl.opt  ScriptedDisplay_B0C_ExitPhaseReturn
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
 ScriptedDisplay_B0C_ExitPhaseReturn:
     rts
@@ -488,8 +488,8 @@ ScriptedDisplay_B0C_ExitPhaseReturn:
 ScriptedDisplay_A_GravityDrop:
     move.w  recState(a5), d0
     subq.w  #0x4, d0
-    beq.ps  ScriptedDisplay_A_GravityDrop_UpdateVerticalMotion
-    bpl.ps  ScriptedDisplay_A_GravityDrop_FinishFrame
+    beq.opt  ScriptedDisplay_A_GravityDrop_UpdateVerticalMotion
+    bpl.opt  ScriptedDisplay_A_GravityDrop_FinishFrame
     move.w  #RecState_Active, recState(a5)
     bsr.w  ScriptedDisplay_InitializeDefaultCache
     move.b  #0x80, recRenderPriorityBucket(a5)
@@ -502,8 +502,8 @@ ScriptedDisplay_A_GravityDrop:
     move.l  #-0x80000, recMotionY(a5)
 ScriptedDisplay_A_GravityDrop_UpdateVerticalMotion:
     addi.l  #0x5000, recMotionY(a5)
-    bmi.ps  ScriptedDisplay_A_GravityDrop_ContinueRising
-    bne.ps  ScriptedDisplay_A_GravityDrop_CheckLandingHeight
+    bmi.opt  ScriptedDisplay_A_GravityDrop_ContinueRising
+    bne.opt  ScriptedDisplay_A_GravityDrop_CheckLandingHeight
     move.l  #ScriptedDisplay_A_GravityDropApexMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
 ScriptedDisplay_A_GravityDrop_ContinueRising:
@@ -521,8 +521,8 @@ ScriptedDisplay_A_GravityDrop_FinishFrame:
 ScriptedDisplay_B_GravityDrop:
     move.w  recState(a5), d0
     subq.w  #0x4, d0
-    beq.ps  ScriptedDisplay_B_GravityDrop_UpdateVerticalMotion
-    bpl.ps  ScriptedDisplay_B_GravityDrop_FinishFrame
+    beq.opt  ScriptedDisplay_B_GravityDrop_UpdateVerticalMotion
+    bpl.opt  ScriptedDisplay_B_GravityDrop_FinishFrame
     move.w  #RecState_Active, recState(a5)
     bsr.w  SharedScriptedPlayerDisplay_InitializeAlternateCache
     move.b  #0x80, recRenderPriorityBucket(a5)
@@ -535,8 +535,8 @@ ScriptedDisplay_B_GravityDrop:
     move.l  #-0x80000, recMotionY(a5)
 ScriptedDisplay_B_GravityDrop_UpdateVerticalMotion:
     addi.l  #0x5000, recMotionY(a5)
-    bmi.ps  ScriptedDisplay_B_GravityDrop_ContinueRising
-    bne.ps  ScriptedDisplay_B_GravityDrop_CheckLandingHeight
+    bmi.opt  ScriptedDisplay_B_GravityDrop_ContinueRising
+    bne.opt  ScriptedDisplay_B_GravityDrop_CheckLandingHeight
     move.l  #ScriptedDisplay_B_GravityDropApexMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
 ScriptedDisplay_B_GravityDrop_ContinueRising:
@@ -555,7 +555,7 @@ ScriptedDisplay_B_GravityDrop_FinishFrame:
  * a fixed target whose integer origin is cleared after the action beat. */
 ScriptedDisplay_A14_PhaseDispatch:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  ScriptedDisplay_A14_DispatchActivePhase
+    bpl.opt  ScriptedDisplay_A14_DispatchActivePhase
     rts
 ScriptedDisplay_A14_DispatchActivePhase:
     bsr.w  ScriptedDisplay_SelectTrackedRecord
@@ -577,9 +577,9 @@ ScriptedDisplay_A14_MoveTowardTrackedRecordPhase:
     move.w  recScreenX(a4), d0
     subi.w  #0x1c, d0
     sub.w  recScreenX(a5), d0
-    bmi.ps  ScriptedDisplay_A14_MoveLeftPhase
+    bmi.opt  ScriptedDisplay_A14_MoveLeftPhase
     cmpi.w  #0x2, d0
-    bcs.ps  ScriptedDisplay_A14_ReachTrackedRecordPhase
+    bcs.opt  ScriptedDisplay_A14_ReachTrackedRecordPhase
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #0x1c000, recMotionX(a5)
     rts
@@ -597,9 +597,9 @@ ScriptedDisplay_A14_ReachTrackedRecordPhase:
     jsr  SoundCommandQueue_Enqueue.l
 ScriptedDisplay_A14_WaitForActionAnimationPhase:
     subq.w  #0x1, scriptedDisplayTimer(a5)
-    bmi.ps  ScriptedDisplay_A14_BeginCompletionPhase
+    bmi.opt  ScriptedDisplay_A14_BeginCompletionPhase
     cmpi.b  #0x8, recByteMappingCursor(a5)
-    blt.ps  ScriptedDisplay_A14_PhaseReturn
+    blt.opt  ScriptedDisplay_A14_PhaseReturn
     clr.w  recScreenX(a4)
     clr.w  recScreenY(a4)
     rts
@@ -622,7 +622,7 @@ ScriptedDisplay_TrackedRecordTable:
 
 ScriptedDisplay_A18_PhaseDispatch:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  ScriptedDisplay_A18_DispatchActivePhase
+    bpl.opt  ScriptedDisplay_A18_DispatchActivePhase
     rts
 ScriptedDisplay_A18_DispatchActivePhase:
     move.w  recState(a5), d0
@@ -640,7 +640,7 @@ ScriptedDisplay_A18_InitializePhase:
     clr.l  recMotionY(a5)
 ScriptedDisplay_A18_WaitForCompletionSignalPhase:
     tst.w  SceneTransitionPhase.w
-    bne.ps  ScriptedDisplay_A18_BeginCompletionPosePhase
+    bne.opt  ScriptedDisplay_A18_BeginCompletionPosePhase
     rts
 ScriptedDisplay_A18_BeginCompletionPosePhase:
     addq.w  #0x4, recState(a5)
@@ -649,7 +649,7 @@ ScriptedDisplay_A18_CompletedPhase:
     rts
 ScriptedDisplay_A1C_PhaseDispatch:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  ScriptedDisplay_A1C_DispatchActivePhase
+    bpl.opt  ScriptedDisplay_A1C_DispatchActivePhase
     rts
 ScriptedDisplay_A1C_DispatchActivePhase:
     move.w  recState(a5), d0
@@ -666,10 +666,10 @@ ScriptedDisplay_A1C_InitializePhase:
     move.w  #RecControl_RenderMovingTimedPackedCamera, recRenderState(a5)
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
-    bsr.ps  ScriptedDisplay_SelectIdleMapping
+    bsr.opt  ScriptedDisplay_SelectIdleMapping
 ScriptedDisplay_A1C_WaitForEventBitPhase:
     btst  #SceneTransition_SecondaryEventCompleteBit, SceneTransitionFlags.w
-    bne.ps  ScriptedDisplay_A1C_BeginAnimationWaitPhase
+    bne.opt  ScriptedDisplay_A1C_BeginAnimationWaitPhase
     rts
 ScriptedDisplay_A1C_BeginAnimationWaitPhase:
     addq.w  #0x4, recState(a5)
@@ -678,18 +678,18 @@ ScriptedDisplay_A1C_WaitForAnimationEndPhase:
     /* Default ends on FFFF, alternate on 00FF. Both hold in the player's
      * signed byte timer; the next handler call returns to the idle resource. */
     tst.b  recByteMappingTimer(a5)
-    bmi.ps  ScriptedDisplay_A1C_BeginTerminalPhase
+    bmi.opt  ScriptedDisplay_A1C_BeginTerminalPhase
     rts
 ScriptedDisplay_A1C_BeginTerminalPhase:
     addq.w  #0x4, recState(a5)
-    bsr.ps  ScriptedDisplay_SelectIdleMapping
+    bsr.opt  ScriptedDisplay_SelectIdleMapping
 ScriptedDisplay_A1C_CompletedPhase:
     rts
 ScriptedDisplay_SelectApproachMapping:
     /* Each resource pair uses shot variant zero/nonzero, regardless of which
      * public A/B display entry reaches these shared terminal states. */
     tst.w  playerShotVariant(a5)
-    bne.ps  ScriptedDisplay_UseAlternateApproachMapping
+    bne.opt  ScriptedDisplay_UseAlternateApproachMapping
     move.l  #ScriptedDisplay_DefaultApproachMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
     rts
@@ -699,7 +699,7 @@ ScriptedDisplay_UseAlternateApproachMapping:
     rts
 ScriptedDisplay_SelectIdleMapping:
     tst.w  playerShotVariant(a5)
-    bne.ps  ScriptedDisplay_UseAlternateIdleMapping
+    bne.opt  ScriptedDisplay_UseAlternateIdleMapping
     move.l  #ScriptedDisplay_DefaultIdleMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
     rts
@@ -709,7 +709,7 @@ ScriptedDisplay_UseAlternateIdleMapping:
     rts
 ScriptedDisplay_SelectActionMapping:
     tst.w  playerShotVariant(a5)
-    bne.ps  ScriptedDisplay_UseAlternateActionMapping
+    bne.opt  ScriptedDisplay_UseAlternateActionMapping
     move.l  #ScriptedDisplay_DefaultActionMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
     rts
@@ -719,7 +719,7 @@ ScriptedDisplay_UseAlternateActionMapping:
     rts
 ScriptedDisplay_SelectSettledMapping:
     tst.w  playerShotVariant(a5)
-    bne.ps  ScriptedDisplay_UseAlternateSettledMapping
+    bne.opt  ScriptedDisplay_UseAlternateSettledMapping
     move.l  #ScriptedDisplay_DefaultSettledMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
     rts
@@ -729,7 +729,7 @@ ScriptedDisplay_UseAlternateSettledMapping:
     rts
 ScriptedDisplay_SelectDepartureMapping:
     tst.w  playerShotVariant(a5)
-    bne.ps  ScriptedDisplay_UseAlternateDepartureMapping
+    bne.opt  ScriptedDisplay_UseAlternateDepartureMapping
     move.l  #ScriptedDisplay_DefaultDepartureMappingAnimation, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
     rts
@@ -739,7 +739,7 @@ ScriptedDisplay_UseAlternateDepartureMapping:
     rts
 ScriptedDisplay_PlayVariantSound:
     tst.w  playerShotVariant(a5)
-    bne.ps  ScriptedDisplay_PlayAlternateVariantSound
+    bne.opt  ScriptedDisplay_PlayAlternateVariantSound
     move.b  #0xa1, d0
     jmp  SoundCommandQueue_Enqueue.l
 ScriptedDisplay_PlayAlternateVariantSound:
@@ -788,7 +788,7 @@ SharedScriptedPlayerDisplay_InitializeAlternateCache:
 SharedSceneAnchor_Update:
     move.w  sceneAnchorRole(a5), d0
     cmp.w  sceneAnchorRoleCache(a5), d0
-    beq.ps  SharedSceneAnchor_Update.selector_unchanged
+    beq.opt  SharedSceneAnchor_Update.selector_unchanged
     move.w  d0, sceneAnchorRoleCache(a5)
     clr.w  recState(a5)
 SharedSceneAnchor_Update.selector_unchanged:
@@ -803,7 +803,7 @@ SceneAnchor_RoleTable:
 
 SceneAnchor_AttractHover:
     move.w  recState(a5), d0
-    bne.ps  SceneAnchor_AttractHover.update
+    bne.opt  SceneAnchor_AttractHover.update
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x500|VDP_TilePriority, recTileAttributes(a5)
@@ -824,11 +824,11 @@ SceneAnchor_AttractHover:
     move.w  #0x10, AngleFollowScene_PhaseBias.w
 SceneAnchor_AttractHover.update:
     subq.w  #0x1, sceneAnchorTurnTimer(a5)
-    bne.ps  SceneAnchor_AttractHover.update_oscillation
+    bne.opt  SceneAnchor_AttractHover.update_oscillation
     move.w  #0xE0, sceneAnchorTurnTimer(a5)
     neg.l  recMotionX(a5)
 SceneAnchor_AttractHover.update_oscillation:
-    bsr.ps  SceneAnchor_UpdateVerticalOscillation
+    bsr.opt  SceneAnchor_UpdateVerticalOscillation
 /* Integer mirror preserves the C980 coordinate fractions; Y adds 30 with
  * wrapping word arithmetic. No Plane A/B camera field is written.
  * @input A5 anchor record
@@ -855,7 +855,7 @@ SceneAnchor_UpdateVerticalOscillation:
     addq.w  #0x1, d0
     move.w  d0, sceneAnchorBobCounter(a5)
     btst  #0x5, d0
-    bne.ps  SceneAnchor_UpdateVerticalOscillation.negative
+    bne.opt  SceneAnchor_UpdateVerticalOscillation.negative
     move.l  d1, recMotionY(a5)
     rts
 SceneAnchor_UpdateVerticalOscillation.negative:
@@ -866,8 +866,8 @@ SceneAnchor_UpdateVerticalOscillation.negative:
 SceneAnchor_AttractDescent:
     move.w  recState(a5), d0
     subq.w  #0x4, d0
-    beq.ps  SceneAnchor_AttractDescent.wait_for_dialogue
-    bpl.ps  SceneAnchor_AttractDescent.stationary
+    beq.opt  SceneAnchor_AttractDescent.wait_for_dialogue
+    bpl.opt  SceneAnchor_AttractDescent.stationary
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPackedCamera, recRenderState(a5)
     move.w  #0x500|VDP_TilePriority, recTileAttributes(a5)
@@ -887,7 +887,7 @@ SceneAnchor_AttractDescent:
 SceneAnchor_AttractDescent.wait_for_dialogue:
     /* Attract's second-scene descent supplies the auxiliary phase here. */
     cmpi.w  #AttractDescent_DialoguePhase, GameStateAuxiliaryState.w
-    bge.ps  SceneAnchor_AttractDescent.stop_motion
+    bge.opt  SceneAnchor_AttractDescent.stop_motion
     bsr.w  SceneAnchor_UpdateVerticalOscillation
     bra.w  SceneAnchor_MirrorFormationOriginWithYOffset
 SceneAnchor_AttractDescent.stop_motion:
@@ -899,7 +899,7 @@ SceneAnchor_AttractDescent.stationary:
 
 SceneAnchor_AttractStatic:
     move.w  recState(a5), d0
-    bne.ps  SceneAnchor_AttractStatic.return
+    bne.opt  SceneAnchor_AttractStatic.return
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x500|VDP_TilePriority, recTileAttributes(a5)
@@ -944,7 +944,7 @@ SceneAnchor_EndingInitialize:
 
 SceneAnchor_EndingWaitForPhase20:
     cmpi.w  #EndingDialoguePhase_GreenAmends, GameStateAuxiliaryState.w
-    bge.ps  SceneAnchor_EndingWaitForPhase20.begin_motion
+    bge.opt  SceneAnchor_EndingWaitForPhase20.begin_motion
     rts
 SceneAnchor_EndingWaitForPhase20.begin_motion:
     addq.w  #0x4, recState(a5)
@@ -952,9 +952,9 @@ SceneAnchor_EndingWaitForPhase20.begin_motion:
 
 SceneAnchor_EndingMoveUntilPhase24:
     cmpi.w  #EndingDialoguePhase_GreenFarewellLeadIn, GameStateAuxiliaryState.w
-    bge.ps  SceneAnchor_EndingMoveUntilPhase24.next_phase
+    bge.opt  SceneAnchor_EndingMoveUntilPhase24.next_phase
     cmpi.w  #0x180, recScreenX(a5)
-    bgt.ps  SceneAnchor_EndingMoveUntilPhase24.mirror
+    bgt.opt  SceneAnchor_EndingMoveUntilPhase24.mirror
     clr.l  recMotionX(a5)
 SceneAnchor_EndingMoveUntilPhase24.mirror:
     move.w  recScreenX(a5), (FixedRecordC980+recScreenX).w
@@ -965,10 +965,10 @@ SceneAnchor_EndingMoveUntilPhase24.next_phase:
 
 SceneAnchor_EndingRotateUntilPhase28:
     cmpi.w  #EndingDialoguePhase_GreenFarewell, GameStateAuxiliaryState.w
-    bge.ps  SceneAnchor_EndingRotateUntilPhase28.next_phase
+    bge.opt  SceneAnchor_EndingRotateUntilPhase28.next_phase
     move.w  AngleFollowScene_PhaseBias.w, d0
     cmpi.w  #0x60, d0
-    bge.ps  SceneAnchor_EndingRotateUntilPhase28.return
+    bge.opt  SceneAnchor_EndingRotateUntilPhase28.return
     addi.w  #0x1, d0
     move.w  d0, AngleFollowScene_PhaseBias.w
 SceneAnchor_EndingRotateUntilPhase28.return:
@@ -978,7 +978,7 @@ SceneAnchor_EndingRotateUntilPhase28.next_phase:
 
 SceneAnchor_EndingAccelerateReturn:
     cmpi.w  #0xD0, recScreenX(a5)
-    ble.ps  SceneAnchor_EndingAccelerateReturn.spawn_follower
+    ble.opt  SceneAnchor_EndingAccelerateReturn.spawn_follower
     subi.l  #0x600, recMotionX(a5)
     move.w  recScreenX(a5), (FixedRecordC980+recScreenX).w
     move.w  recScreenY(a5), (FixedRecordC980+recScreenY).w
@@ -994,7 +994,7 @@ SceneAnchor_EndingBeginOrb:
 SceneAnchor_EndingMaintainOrb:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  SceneAnchor_EndingBeginOrb.mirror
+    bne.opt  SceneAnchor_EndingBeginOrb.mirror
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a5)

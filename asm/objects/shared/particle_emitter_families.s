@@ -143,7 +143,7 @@
  */
 ScriptedRandomBurstEmitter_Update:
     move.w  ScriptedRandomBurstEmitter_LifecyclePhase(a5), d0
-    bne.ps  ScriptedRandomBurstEmitter_AdvanceBurst
+    bne.opt  ScriptedRandomBurstEmitter_AdvanceBurst
 ScriptedRandomBurstEmitter_InitializeBurst:
     addq.w  #0x1, ScriptedRandomBurstEmitter_LifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY|RecControl_CullOutsideExtendedBounds|RecControl_CameraLinked, recRenderState(a5)
@@ -157,29 +157,29 @@ ScriptedRandomBurstEmitter_InitializeBurst:
     jsr  SoundCommandQueue_Enqueue.l
 ScriptedRandomBurstEmitter_AdvanceBurst:
     move.w  ScriptedRandomBurstEmitter_AppearanceTimer(a5), d0
-    bmi.ps  ScriptedRandomBurstEmitter_CheckSpawnTimer
+    bmi.opt  ScriptedRandomBurstEmitter_CheckSpawnTimer
     bsr.w  AppearanceScript_Step
 ScriptedRandomBurstEmitter_CheckSpawnTimer:
     subq.w  #0x1, ScriptedRandomBurstEmitter_SpawnTimer(a5)
-    bpl.ps  ScriptedRandomBurstEmitter_Return
+    bpl.opt  ScriptedRandomBurstEmitter_Return
     subq.w  #0x1, ScriptedRandomBurstEmitter_SpawnCount(a5)
-    bpl.ps  ScriptedRandomBurstEmitter_SpawnRandomChild
+    bpl.opt  ScriptedRandomBurstEmitter_SpawnRandomChild
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 ScriptedRandomBurstEmitter_SpawnRandomChild:
     move.w  #0x3, ScriptedRandomBurstEmitter_SpawnTimer(a5)
     bsr.w  FindFreeRecord_D400
-    bne.ps  ScriptedRandomBurstEmitter_Return
+    bne.opt  ScriptedRandomBurstEmitter_Return
     move.b  RandomState.w, d0
     move.b  RandomState_Byte1.w, d1
     andi.w  #0x1c, d0
     andi.w  #0x1c, d1
     move.b  RandomState_Byte2.w, d2
-    bpl.ps  ScriptedRandomBurstEmitter_CheckYSign
+    bpl.opt  ScriptedRandomBurstEmitter_CheckYSign
     eori.w  #0xffff, d0
 ScriptedRandomBurstEmitter_CheckYSign:
     move.b  RandomState_Byte3.w, d2
-    bmi.ps  ScriptedRandomBurstEmitter_InstallChild
+    bmi.opt  ScriptedRandomBurstEmitter_InstallChild
     eori.w  #0xffff, d1
 ScriptedRandomBurstEmitter_InstallChild:
     add.w  recScreenX(a5), d0
@@ -208,7 +208,7 @@ ScriptedRandomBurstEmitter_Return:
  */
 OrbitingChildEmitter_Update:
     move.w  OrbitingChildEmitter_LifecyclePhase(a5), d0
-    bne.ps  OrbitingChildEmitter_AdvanceEmitter
+    bne.opt  OrbitingChildEmitter_AdvanceEmitter
 OrbitingChildEmitter_InitializeEmitter:
     addq.w  #0x1, OrbitingChildEmitter_LifecyclePhase(a5)
     move.w  #0xc, OrbitingChildEmitter_EmissionCountdown(a5)
@@ -216,9 +216,9 @@ OrbitingChildEmitter_InitializeEmitter:
     move.w  RandomState.w, OrbitingChildEmitter_AnglePhase(a5)
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x1, d1
-    bne.ps  OrbitingChildEmitter_SelectNegativeStep
+    bne.opt  OrbitingChildEmitter_SelectNegativeStep
     move.w  #0xc, d1
-    bra.ps  OrbitingChildEmitter_StoreAngleStep
+    bra.opt  OrbitingChildEmitter_StoreAngleStep
 OrbitingChildEmitter_SelectNegativeStep:
     move.w  #0xfff4, d1
 OrbitingChildEmitter_StoreAngleStep:
@@ -229,9 +229,9 @@ OrbitingChildEmitter_StoreAngleStep:
     jmp  SoundCommandQueue_Enqueue.l
 OrbitingChildEmitter_AdvanceEmitter:
     subq.w  #0x1, OrbitingChildEmitter_SpawnTimer(a5)
-    bpl.ps  OrbitingChildEmitter_Return
+    bpl.opt  OrbitingChildEmitter_Return
     subq.w  #0x1, OrbitingChildEmitter_EmissionCountdown(a5)
-    bpl.ps  OrbitingChildEmitter_EmitOrbitalChild
+    bpl.opt  OrbitingChildEmitter_EmitOrbitalChild
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 OrbitingChildEmitter_EmitOrbitalChild:
@@ -240,7 +240,7 @@ OrbitingChildEmitter_EmitOrbitalChild:
     add.w  d0, OrbitingChildEmitter_AnglePhase(a5)
     andi.w  #LongwordCycleIndexMask, OrbitingChildEmitter_AnglePhase(a5)
     bsr.w  FindFreeRecord_D400
-    bne.ps  OrbitingChildEmitter_Return
+    bne.opt  OrbitingChildEmitter_Return
     move.w  OrbitingChildEmitter_AnglePhase(a5), d0
     movea.l  #SineCycleLong, a1
     move.l  (a1, d0.w), d1
@@ -268,7 +268,7 @@ OrbitingChildEmitter_Return:
  */
 RadialBurstEmitterVariant_Update:
     move.w  #ObjectSelector_RadialBurstEmitter, recType(a5)
-    bra.ps  RadialBurstEmitter_InitializeEmitter
+    bra.opt  RadialBurstEmitter_InitializeEmitter
 /*
  * Six-attempt radial release (dispatch row $0074). Phase $00 seeds +$4C from
  * RandomState before installing; the variant entry above skips that seed.
@@ -282,7 +282,7 @@ RadialBurstEmitterVariant_Update:
  */
 RadialBurstEmitter_Update:
     move.w  RadialBurstEmitter_LifecyclePhase(a5), d0
-    bne.ps  RadialBurstEmitter_AdvanceEmitter
+    bne.opt  RadialBurstEmitter_AdvanceEmitter
     move.w  RandomState.w, RadialBurstEmitter_AnglePhase(a5)
 RadialBurstEmitter_InitializeEmitter:
     addq.w  #0x1, RadialBurstEmitter_LifecyclePhase(a5)
@@ -294,9 +294,9 @@ RadialBurstEmitter_InitializeEmitter:
     jmp  SoundCommandQueue_Enqueue.l
 RadialBurstEmitter_AdvanceEmitter:
     subq.w  #0x1, RadialBurstEmitter_SpawnTimer(a5)
-    bpl.ps  RadialBurstEmitter_Return
+    bpl.opt  RadialBurstEmitter_Return
     subq.w  #0x1, RadialBurstEmitter_EmissionCountdown(a5)
-    bpl.ps  RadialBurstEmitter_EmitRadialChild
+    bpl.opt  RadialBurstEmitter_EmitRadialChild
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 RadialBurstEmitter_EmitRadialChild:
@@ -304,7 +304,7 @@ RadialBurstEmitter_EmitRadialChild:
     addi.w  #0x8, RadialBurstEmitter_AnglePhase(a5)
     andi.w  #LongwordCycleIndexMask, RadialBurstEmitter_AnglePhase(a5)
     bsr.w  FindFreeRecord_D400
-    bne.ps  RadialBurstEmitter_Return
+    bne.opt  RadialBurstEmitter_Return
     move.w  RadialBurstEmitter_AnglePhase(a5), d0
     movea.l  #SineCycleLong, a1
     move.l  (a1, d0.w), recMotionY(a0)
@@ -330,7 +330,7 @@ RadialBurstEmitter_Return:
  */
 ConfiguredRandomEmitter_Update:
     move.w  RandomEmitter_LifecyclePhase(a5), d0
-    bne.ps  RandomEmitter_AdvanceLifetime
+    bne.opt  RandomEmitter_AdvanceLifetime
 RandomEmitter_Initialize:
     addq.w  #0x1, RandomEmitter_LifecyclePhase(a5)
     move.w  d0, RandomEmitter_SpawnCooldown(a5)
@@ -339,7 +339,7 @@ RandomEmitter_Initialize:
     rts
 RandomEmitter_AdvanceLifetime:
     subq.w  #0x1, RandomEmitter_Lifetime(a5)
-    bpl.ps  RandomEmitter_SpawnConfiguredRecord
+    bpl.opt  RandomEmitter_SpawnConfiguredRecord
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 /*
@@ -355,10 +355,10 @@ RandomEmitter_AdvanceLifetime:
  */
 RandomEmitter_SpawnConfiguredRecord:
     subq.w  #0x1, RandomEmitter_SpawnCooldown(a5)
-    bpl.ps  RandomEmitter_Return
+    bpl.opt  RandomEmitter_Return
     move.w  RandomEmitter_SpawnInterval(a5), RandomEmitter_SpawnCooldown(a5)
     bsr.w  FindFreeRecord_D400
-    bne.ps  RandomEmitter_Return
+    bne.opt  RandomEmitter_Return
     move.b  RandomState.w, d0
     move.b  RandomState_Byte1.w, d1
     move.w  RandomEmitter_OffsetMaskX(a5), d2
@@ -366,11 +366,11 @@ RandomEmitter_SpawnConfiguredRecord:
     move.w  RandomEmitter_OffsetMaskY(a5), d2
     and.w  d2, d1
     move.b  RandomState_Byte2.w, d2
-    bpl.ps  RandomEmitter_CheckYSign
+    bpl.opt  RandomEmitter_CheckYSign
     eori.w  #0xffff, d0
 RandomEmitter_CheckYSign:
     move.b  RandomState_Byte3.w, d2
-    bmi.ps  RandomEmitter_InstallChild
+    bmi.opt  RandomEmitter_InstallChild
     eori.w  #0xffff, d1
 RandomEmitter_InstallChild:
     add.w  recScreenX(a5), d0
@@ -402,17 +402,17 @@ RandomEmitter_Return:
  */
 RandomOffsetRecord_Spawn:
     bsr.w  FindFreeRecord_D400
-    bne.ps  RandomOffsetRecord_Return
+    bne.opt  RandomOffsetRecord_Return
     move.b  RandomState.w, d0
     move.b  RandomState_Byte1.w, d1
     and.w  d2, d0
     and.w  d3, d1
     move.b  RandomState_Byte2.w, d2
-    bpl.ps  RandomOffsetRecord_CheckYSign
+    bpl.opt  RandomOffsetRecord_CheckYSign
     eori.w  #0xffff, d0
 RandomOffsetRecord_CheckYSign:
     move.b  RandomState_Byte3.w, d2
-    bmi.ps  RandomOffsetRecord_InstallChild
+    bmi.opt  RandomOffsetRecord_InstallChild
     eori.w  #0xffff, d1
 RandomOffsetRecord_InstallChild:
     add.w  d6, d0
@@ -439,20 +439,20 @@ RandomOffsetRecord_Return:
  */
 BouncingChildBurstEmitter_Update:
     move.w  BouncingChildBurstEmitter_LifecyclePhase(a5), d0
-    bne.ps  BouncingChildBurstEmitter_AdvanceBounce
+    bne.opt  BouncingChildBurstEmitter_AdvanceBounce
 BouncingChildBurstEmitter_InitializeBounce:
     addq.w  #0x1, BouncingChildBurstEmitter_LifecyclePhase(a5)
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CullOutsideExtendedBounds|RecControl_CameraLinked, recRenderState(a5)
     move.b  d0, recCollisionMembership(a5)
     move.l  recMotionX(a5), d0
-    bne.ps  BouncingChildBurstEmitter_QueueLaunchSound
+    bne.opt  BouncingChildBurstEmitter_QueueLaunchSound
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
-    beq.ps  BouncingChildBurstEmitter_QueueLaunchSound
+    beq.opt  BouncingChildBurstEmitter_QueueLaunchSound
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.ps  BouncingChildBurstEmitter_SetRightwardVelocity
+    bmi.opt  BouncingChildBurstEmitter_SetRightwardVelocity
     move.l  #-0x28000, recMotionX(a5)
-    bra.ps  BouncingChildBurstEmitter_QueueLaunchSound
+    bra.opt  BouncingChildBurstEmitter_QueueLaunchSound
 BouncingChildBurstEmitter_SetRightwardVelocity:
     move.l  #0x28000, recMotionX(a5)
 BouncingChildBurstEmitter_QueueLaunchSound:
@@ -460,19 +460,19 @@ BouncingChildBurstEmitter_QueueLaunchSound:
     jmp  SoundCommandQueue_Enqueue.l
 BouncingChildBurstEmitter_AdvanceBounce:
     move.w  recMotionY(a5), d0
-    bmi.ps  BouncingChildBurstEmitter_ApplyGravity
+    bmi.opt  BouncingChildBurstEmitter_ApplyGravity
     cmpi.w  #0x6, d0
-    bpl.ps  BouncingChildBurstEmitter_CheckGround
+    bpl.opt  BouncingChildBurstEmitter_CheckGround
 BouncingChildBurstEmitter_ApplyGravity:
     addi.l  #0x3800, recMotionY(a5)
 BouncingChildBurstEmitter_CheckGround:
     move.w  d0, d0
-    bmi.ps  BouncingChildBurstEmitter_EmitFallbackChild
+    bmi.opt  BouncingChildBurstEmitter_EmitFallbackChild
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addi.w  #0x8, d1
     jsr  MapCollision_QueryPoint.l
-    beq.ps  BouncingChildBurstEmitter_EmitFallbackChild
+    beq.opt  BouncingChildBurstEmitter_EmitFallbackChild
     move.b  #0xc5, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x10, ScreenShakeXCountdown.w
@@ -498,7 +498,7 @@ BouncingChildBurstEmitter_SpawnFourGravityScriptAppearanceChildren:
     move.w  recScreenY(a5), d7
 BouncingChildBurstEmitter_EmitGravityScriptAppearanceChild:
     bsr.w  FindFreeRecord_D400
-    bne.ps  BouncingChildBurstEmitter_Return
+    bne.opt  BouncingChildBurstEmitter_Return
     move.w  d2, recMotionX(a0)
     subq.w  #0x2, d2
     move.w  d3, recMotionY(a0)
@@ -511,9 +511,9 @@ BouncingChildBurstEmitter_EmitGravityScriptAppearanceChild:
 BouncingChildBurstEmitter_EmitFallbackChild:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  BouncingChildBurstEmitter_Return
+    bne.opt  BouncingChildBurstEmitter_Return
     bsr.w  FindFreeRecord_D400
-    bne.ps  BouncingChildBurstEmitter_Return
+    bne.opt  BouncingChildBurstEmitter_Return
     move.w  #0x0, recMotionX(a0)
     move.w  #0xfffe, recMotionY(a0)
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
@@ -543,7 +543,7 @@ PairedRadialEmitter_Update:
     move.w  d6, d5
 PairedRadialEmitter_EmitPrimaryChild:
     bsr.w  FindFreeRecord_D400
-    bne.ps  PairedRadialEmitter_Retire
+    bne.opt  PairedRadialEmitter_Retire
     movea.l  #SineCycleLong, a1
     move.l  (a1, d6.w), d1
     movea.l  #CosineCycleLong, a1
@@ -563,7 +563,7 @@ PairedRadialEmitter_Retire:
     rts
 PairedRadialEmitter_EmitSecondaryChild:
     bsr.w  FindFreeRecord_D400
-    bne.ps  PairedRadialEmitter_Retire
+    bne.opt  PairedRadialEmitter_Retire
     add.w  d4, d5
     andi.w  #LongwordCycleIndexMask, d5
     movea.l  #SineCycleLong, a1
@@ -622,7 +622,7 @@ FourChildOrbitEmitter_Update:
     move.w  RandomState.w, d0
     andi.w  #0xe, d0
     btst  #0x0, SceneFrameCounter.w
-    beq.ps  FourChildOrbitEmitter_StoreAngleStep
+    beq.opt  FourChildOrbitEmitter_StoreAngleStep
     eori.w  #0xffff, d0
 FourChildOrbitEmitter_StoreAngleStep:
     move.w  d0, FourChildOrbitEmitter_AngleStep(a5)
@@ -633,7 +633,7 @@ FourChildOrbitEmitter_StoreAngleStep:
     move.w  #0x3, d7
 FourChildOrbitEmitter_AllocateOrbitChild:
     bsr.w  FindFreeRecord_D400
-    bne.ps  FourChildOrbitEmitter_ReturnAfterAllocationFailure
+    bne.opt  FourChildOrbitEmitter_ReturnAfterAllocationFailure
     move.w  a0, (a1)+
     move.w  #ObjectSelector_OrbitChildAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, OrbitChild_AppearanceScript(a0)
@@ -664,7 +664,7 @@ FourChildOrbitEmitter_AdvanceOrbit:
     move.w  d2, d4
     move.w  d3, d5
     move.w  FourChildOrbitEmitter_Child0Record(a5), d7
-    beq.ps  FourChildOrbitEmitter_CheckChild1
+    beq.opt  FourChildOrbitEmitter_CheckChild1
     movea.w  d7, a0
     move.w  recScreenY(a5), d0
     move.w  recScreenX(a5), d1
@@ -674,7 +674,7 @@ FourChildOrbitEmitter_AdvanceOrbit:
     move.w  d1, recScreenX(a0)
 FourChildOrbitEmitter_CheckChild1:
     move.w  FourChildOrbitEmitter_Child1Record(a5), d7
-    beq.ps  FourChildOrbitEmitter_CheckChild2
+    beq.opt  FourChildOrbitEmitter_CheckChild2
     movea.w  d7, a0
     asl.w  #0x1, d2
     asl.w  #0x1, d3
@@ -684,7 +684,7 @@ FourChildOrbitEmitter_CheckChild1:
     move.w  d1, recScreenX(a0)
 FourChildOrbitEmitter_CheckChild2:
     move.w  FourChildOrbitEmitter_Child2Record(a5), d7
-    beq.ps  FourChildOrbitEmitter_CheckChild3
+    beq.opt  FourChildOrbitEmitter_CheckChild3
     movea.w  d7, a0
     move.w  recScreenY(a5), d0
     move.w  recScreenX(a5), d1
@@ -694,7 +694,7 @@ FourChildOrbitEmitter_CheckChild2:
     move.w  d1, recScreenX(a0)
 FourChildOrbitEmitter_CheckChild3:
     move.w  FourChildOrbitEmitter_Child3Record(a5), d7
-    beq.ps  FourChildOrbitEmitter_ReturnAfterOrbitUpdate
+    beq.opt  FourChildOrbitEmitter_ReturnAfterOrbitUpdate
     movea.w  d7, a0
     asl.w  #0x1, d4
     asl.w  #0x1, d5
@@ -721,7 +721,7 @@ FourChildOrbitEmitter_RetireAfterLifetime:
  */
 FallingConfiguredEmitter_Update:
     move.w  FallingConfiguredEmitter_LifecyclePhase(a5), d0
-    bne.ps  FallingConfiguredEmitter_AdvanceEmitter
+    bne.opt  FallingConfiguredEmitter_AdvanceEmitter
     addq.w  #0x1, FallingConfiguredEmitter_LifecyclePhase(a5)
     move.w  d0, RandomEmitter_SpawnCooldown(a5)
     move.b  d0, recCollisionMembership(a5)
@@ -729,7 +729,7 @@ FallingConfiguredEmitter_Update:
     rts
 FallingConfiguredEmitter_AdvanceEmitter:
     subq.w  #0x1, FallingConfiguredEmitter_Lifetime(a5)
-    bpl.ps  RandomFallingEmitter_SpawnConfiguredRecord
+    bpl.opt  RandomFallingEmitter_SpawnConfiguredRecord
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 /*
@@ -745,10 +745,10 @@ FallingConfiguredEmitter_AdvanceEmitter:
  */
 RandomFallingEmitter_SpawnConfiguredRecord:
     subq.w  #0x1, RandomEmitter_SpawnCooldown(a5)
-    bpl.ps  RandomFallingEmitter_Return
+    bpl.opt  RandomFallingEmitter_Return
     move.w  RandomEmitter_SpawnInterval(a5), RandomEmitter_SpawnCooldown(a5)
     bsr.w  FindFreeRecord_D400
-    bne.ps  RandomFallingEmitter_Return
+    bne.opt  RandomFallingEmitter_Return
     move.b  RandomState.w, d0
     move.b  RandomState_Byte1.w, d1
     move.w  RandomEmitter_OffsetMaskX(a5), d2
@@ -757,12 +757,12 @@ RandomFallingEmitter_SpawnConfiguredRecord:
     and.w  d2, d1
     move.l  #0x18000, d3
     move.b  RandomState_Byte2.w, d2
-    bpl.ps  RandomFallingEmitter_CheckVerticalSign
+    bpl.opt  RandomFallingEmitter_CheckVerticalSign
     eori.w  #0xffff, d0
     eori.l  #0xffffffff, d3
 RandomFallingEmitter_CheckVerticalSign:
     move.b  RandomState_Byte3.w, d2
-    bmi.ps  RandomFallingEmitter_InstallChild
+    bmi.opt  RandomFallingEmitter_InstallChild
     eori.w  #0xffff, d1
 RandomFallingEmitter_InstallChild:
     add.w  recScreenX(a5), d0
@@ -775,7 +775,7 @@ RandomFallingEmitter_InstallChild:
     move.w  #0xfffc, recMotionY(a0)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  RandomFallingEmitter_Return
+    bne.opt  RandomFallingEmitter_Return
     move.b  #0xce, d0
     jmp  SoundCommandQueue_Enqueue.l
 RandomFallingEmitter_Return:
@@ -794,7 +794,7 @@ RandomFallingEmitter_Return:
  */
 RadialParticleEmitter_Update:
     move.w  RadialParticleEmitter_LifecyclePhase(a5), d0
-    bne.ps  RadialParticleEmitter_AdvanceEmitter
+    bne.opt  RadialParticleEmitter_AdvanceEmitter
     addq.w  #0x1, RadialParticleEmitter_LifecyclePhase(a5)
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CullOutsideExtendedBounds|RecControl_CameraLinked, recRenderState(a5)
     move.b  d0, recCollisionMembership(a5)
@@ -802,11 +802,11 @@ RadialParticleEmitter_Update:
     rts
 RadialParticleEmitter_AdvanceEmitter:
     subq.w  #0x1, RadialParticleEmitter_Lifetime(a5)
-    bpl.ps  RadialParticleEmitter_EmitRadialChild
+    bpl.opt  RadialParticleEmitter_EmitRadialChild
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
     subq.w  #0x1, RadialParticleEmitter_SpawnCooldown(a5)
-    bpl.ps  RadialParticleEmitter_Return
+    bpl.opt  RadialParticleEmitter_Return
     move.w  RadialParticleEmitter_SpawnInterval(a5), RadialParticleEmitter_SpawnCooldown(a5)
 /*
  * Spawn one LifetimeRetirement child at the source position. It travels
@@ -827,7 +827,7 @@ RadialParticleEmitter_AdvanceEmitter:
 RadialParticleEmitter_SpawnChild:
 RadialParticleEmitter_EmitRadialChild:
     bsr.w  FindFreeRecord_D400
-    bne.ps  RadialParticleEmitter_Return
+    bne.opt  RadialParticleEmitter_Return
     move.w  RandomState.w, d0
     andi.w  #LongwordCycleIndexMask, d0
     movea.l  #SineCycleLong, a1
@@ -864,7 +864,7 @@ RandomRadialSpreadEmitter_Update:
 RandomRadialSpreadEmitter_EmitNextChild:
     jsr  Random_Next.l
     bsr.w  FindFreeRecord_D400
-    bne.ps  RandomRadialSpreadEmitter_RetireEmitter
+    bne.opt  RandomRadialSpreadEmitter_RetireEmitter
     move.b  RandomState_Byte1.w, d0
     andi.w  #0x1, d0
     addq.w  #0x4, d0
@@ -880,9 +880,9 @@ RandomRadialSpreadEmitter_EmitNextChild:
     move.l  d1, recMotionY(a0)
     move.w  #ObjectSelector_MaskedScriptAppearance, recType(a0)
     btst  #0x2, RandomState_Byte1.w
-    bne.ps  RandomRadialSpreadEmitter_SelectAlternateAppearance
+    bne.opt  RandomRadialSpreadEmitter_SelectAlternateAppearance
     move.l  #AppearanceScript_BurstPal0, AlternateBurstChild_AppearanceScript(a0)
-    bra.ps  RandomRadialSpreadEmitter_InstallChild
+    bra.opt  RandomRadialSpreadEmitter_InstallChild
 RandomRadialSpreadEmitter_SelectAlternateAppearance:
     move.l  #AppearanceScript_BurstPal0Flicker, AlternateBurstChild_AppearanceScript(a0)
 RandomRadialSpreadEmitter_InstallChild:
@@ -942,10 +942,10 @@ SevenChildBurstEmitter_Update:
     andi.w  #LongwordCycleIndexMask, d6
     moveq  #0, d5
     movea.w  a5, a0
-    bra.ps  SevenChildBurstEmitter_InstallBurstChild
+    bra.opt  SevenChildBurstEmitter_InstallBurstChild
 SevenChildBurstEmitter_AllocateBurstChild:
     jsr  FindFreeRecord_D400(pc)
-    bne.ps  SevenChildBurstEmitter_Return
+    bne.opt  SevenChildBurstEmitter_Return
 SevenChildBurstEmitter_InstallBurstChild:
     move.l  (a2, d6.w), d1
     move.l  (a3, d6.w), d2
@@ -997,7 +997,7 @@ ConfiguredRadialChildEmitter_Update:
     move.w  #0x1fe, d6
     move.w  ConfiguredRadialChildEmitter_AdditionalChildCount(a5), d7
     movea.w  a5, a0
-    bra.ps  ConfiguredRadialChildEmitter_InstallChild
+    bra.opt  ConfiguredRadialChildEmitter_InstallChild
 /*
  * Emit D7+1 configured radial children from A5, advancing D1 by D2 after
  * each child. An exhausted D400 pool stops the remaining burst, without
@@ -1020,7 +1020,7 @@ ConfiguredRadialChildEmitter_Update:
 ConfiguredRadialChildEmitter_EmitChildren:
     /* On reclaim, A1 becomes the cleared-record end and D1 becomes zero. */
     jsr  FindFreeRecordAndClearOne_D400(pc)
-    bne.ps  ConfiguredRadialChildEmitter_Return
+    bne.opt  ConfiguredRadialChildEmitter_Return
 ConfiguredRadialChildEmitter_InstallChild:
     move.w  #ObjectSelector_OrbitChildAppearance, recType(a0)
     move.l  d5, OrbitChild_AppearanceScript(a0)
@@ -1057,7 +1057,7 @@ CardinalChildBurstEmitter_Update:
     move.w  #0xffff, recMotionY(a5)
     move.w  #0x1, recMotionX(a5)
     bsr.w  FindFreeRecord_D400
-    bne.ps  CardinalChildBurstEmitter_ReturnAfterChildBurst
+    bne.opt  CardinalChildBurstEmitter_ReturnAfterChildBurst
     move.w  d2, recType(a0)
     move.l  d1, GenericEffect_AppearanceScript(a0)
     move.w  #0xffff, recMotionY(a0)
@@ -1065,7 +1065,7 @@ CardinalChildBurstEmitter_Update:
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     bsr.w  FindFreeRecord_D400
-    bne.ps  CardinalChildBurstEmitter_ReturnAfterChildBurst
+    bne.opt  CardinalChildBurstEmitter_ReturnAfterChildBurst
     move.w  d2, recType(a0)
     move.l  d1, GenericEffect_AppearanceScript(a0)
     move.w  #0x1, recMotionY(a0)
@@ -1073,7 +1073,7 @@ CardinalChildBurstEmitter_Update:
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     bsr.w  FindFreeRecord_D400
-    bne.ps  CardinalChildBurstEmitter_ReturnAfterChildBurst
+    bne.opt  CardinalChildBurstEmitter_ReturnAfterChildBurst
     move.w  d2, recType(a0)
     move.l  d1, GenericEffect_AppearanceScript(a0)
     move.w  #0x1, recMotionY(a0)
@@ -1097,26 +1097,26 @@ AirborneSmokeEmitter_Update:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    beq.ps  AirborneSmokeEmitter_ApplyAirborneMotion
+    beq.opt  AirborneSmokeEmitter_ApplyAirborneMotion
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 AirborneSmokeEmitter_ApplyAirborneMotion:
     cmpi.w  #0x4, recMotionY(a5)
-    bpl.ps  AirborneSmokeEmitter_ApplyVerticalGravity
+    bpl.opt  AirborneSmokeEmitter_ApplyVerticalGravity
     addi.l  #0x4000, recMotionY(a5)
 AirborneSmokeEmitter_ApplyVerticalGravity:
     btst  #0x7, recMotionX(a5)
-    bne.ps  AirborneSmokeEmitter_AccelerateRight
+    bne.opt  AirborneSmokeEmitter_AccelerateRight
     subi.l  #0x400, recMotionX(a5)
-    bra.ps  AirborneSmokeEmitter_EmitSmoke
+    bra.opt  AirborneSmokeEmitter_EmitSmoke
 AirborneSmokeEmitter_AccelerateRight:
     addi.l  #0x400, recMotionX(a5)
 AirborneSmokeEmitter_EmitSmoke:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  AirborneSmokeEmitter_Return
+    bne.opt  AirborneSmokeEmitter_Return
     jsr  FindFreeRecord_D400(pc)
-    bne.ps  AirborneSmokeEmitter_Return
+    bne.opt  AirborneSmokeEmitter_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Fast, AirborneSmokeEmitter_AppearanceScript(a0)
     move.w  recScreenX(a5), recScreenX(a0)

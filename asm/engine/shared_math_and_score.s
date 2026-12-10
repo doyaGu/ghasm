@@ -38,7 +38,7 @@
  */
 Angle_FromDeltaXY_PreserveInputs:
     movem.l  d0-d1/a0, -(a7)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bsr.s  Angle_FromDeltaXY
     .else
     jsr  Angle_FromDeltaXY(pc)
@@ -73,16 +73,16 @@ Angle_FromDeltaXY_PreserveInputs:
  * @note No uniform public CCR result; D0/D1 high words are path-dependent.
  */
 Angle_FromDeltaXY:
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     lea.l  ArctangentSlopeTable(pc), a0
     nop
     .endif
     tst.w  d0
-    bmi.ps  Angle_FromDeltaXY_LeftHalf
-    bne.ps  Angle_FromDeltaXY_RightHalf
+    bmi.opt  Angle_FromDeltaXY_LeftHalf
+    bne.opt  Angle_FromDeltaXY_RightHalf
     tst.w  d1
-    bmi.ps  Angle_FromDeltaXY_Up
-    bne.ps  Angle_FromDeltaXY_Down
+    bmi.opt  Angle_FromDeltaXY_Up
+    bne.opt  Angle_FromDeltaXY_Down
 Angle_FromDeltaXY_Right:
     clr.w  d2
     rts
@@ -98,15 +98,15 @@ Angle_FromDeltaXY_Left:
 Angle_FromDeltaXY_RightHalf:
     tst.w  d1
     beq.s  Angle_FromDeltaXY_Right
-    bmi.ps  Angle_FromDeltaXY_UpperRight
+    bmi.opt  Angle_FromDeltaXY_UpperRight
     cmp.w  d0, d1
-    bcs.ps  Angle_FromDeltaXY_LowerRight_Shallow
-    bne.ps  Angle_FromDeltaXY_LowerRight_Steep
+    bcs.opt  Angle_FromDeltaXY_LowerRight_Shallow
+    bne.opt  Angle_FromDeltaXY_LowerRight_Steep
     move.w  #0x2000, d2
     rts
 Angle_FromDeltaXY_LowerRight_Shallow:
     clr.w  d2
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bra.s  Angle_FromDeltaXY_ComputeSlope
 Angle_FromDeltaXY_LowerRight_Steep:
     move.w  #0x4001, d2
@@ -200,7 +200,7 @@ Angle_FromDeltaXY_SlowDivu:
     divu.w  d0, d1
     lsr.w  #0x8, d1
     add.w  d1, d1
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  d1, d0
 Angle_FromDeltaXY_Combine:
     lea.l  ArctangentSlopeTable(pc), a0
@@ -211,7 +211,7 @@ Angle_FromDeltaXY_Combine:
     add.w  (a0, d1.w), d2
     .endif
     rts
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Angle_FromDeltaXY_CombineSub:
     subq.w  #0x1, d2
     .else
@@ -225,7 +225,7 @@ Angle_FromDeltaXY_LowerRight_Steep:
     .endif
     sub.w  (a0, d0.w), d2
     rts
-    .if GH_PERF
+    .if GH_OPTIMIZE
 
 /*
  * 330-word exact reciprocal multipliers for den = 0..329:
@@ -512,13 +512,13 @@ IntegerSquareRoot_LongBitPair16Done:
  */
 AwardScore:
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.ps  AwardScore_CheckPlayer2
+    beq.opt  AwardScore_CheckPlayer2
     bset  #HudRefresh_ScoreBit, Player1HudUpdateFlags.w
     lea.l  Player1ScoreBcdEnd.w, a0
-    bsr.ps  AwardScore_AddToBcdDigits
+    bsr.opt  AwardScore_AddToBcdDigits
 AwardScore_CheckPlayer2:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.ps  AwardScore_Return
+    beq.opt  AwardScore_Return
     bset  #HudRefresh_ScoreBit, Player2HudUpdateFlags.w
     lea.l  Player2ScoreBcdEnd.w, a0
 AwardScore_AddToBcdDigits:
@@ -537,7 +537,7 @@ AwardScore_AddToBcdDigits:
     abcd  -(a1), -(a0)
     abcd  -(a1), -(a0)
     cmpi.b  #0x10, (a0)
-    bcs.ps  AwardScore_Return
+    bcs.opt  AwardScore_Return
     move.l  #0x9999999, (a0)
     move.b  #0x99, PackedBcdCounter_LeastSignificantByteOffset(a0)
 AwardScore_Return:

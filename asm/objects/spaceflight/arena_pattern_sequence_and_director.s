@@ -83,15 +83,15 @@
  */
 ArenaPatternSequenceEmitter_Update:
     cmpi.w  #0x14, ScenePrimarySequenceStep.w
-    bmi.ps  ArenaPatternSequenceEmitter_TickSpawnSchedule
+    bmi.opt  ArenaPatternSequenceEmitter_TickSpawnSchedule
     move.w  #RecControl_Retire, recRenderState(a5)
 ArenaPatternSequenceEmitter_ReturnAfterSequenceStop:
     rts
 ArenaPatternSequenceEmitter_TickSpawnSchedule:
     cmpi.w  #ArenaPatternSequenceEmitter_StopDelay, ArenaPatternSequenceEmitter_SpawnTimer(a5)
-    beq.ps  ArenaPatternSequenceEmitter_ReturnAfterSequenceStop
+    beq.opt  ArenaPatternSequenceEmitter_ReturnAfterSequenceStop
     subq.w  #0x1, ArenaPatternSequenceEmitter_SpawnTimer(a5)
-    bpl.ps  ArenaPatternSequenceEmitter_ReturnAfterSequenceStop
+    bpl.opt  ArenaPatternSequenceEmitter_ReturnAfterSequenceStop
     movea.l  #ArenaPatternSequenceEmitter_DelayByStep, a0
     move.w  ArenaPatternSequenceEmitter_SequenceOffset(a5), d0
     move.w  (a0, d0.w), ArenaPatternSequenceEmitter_SpawnTimer(a5)
@@ -135,7 +135,7 @@ ArenaPatternSequenceEmitter_SpawnRecords:
  *       survive failure. No direct hardware write/RNG advance or CCR result.
  */
 ArenaPatternDirector_Update:
-    bsr.ps  ArenaPatternDirector_DispatchArenaPhase
+    bsr.opt  ArenaPatternDirector_DispatchArenaPhase
     tst.w  recVitality(a5)
     bpl.w  ArenaBounds_RetireOutside
     move.l  #0x5000, d0 /* 5,000 pts (BCD) */
@@ -210,7 +210,7 @@ ArenaPatternDirector_DescendForFanSpawn:
     rts
 ArenaPatternDirector_MoveUpAndSpawnBodyPair:
     cmpi.w  #0x140, recScreenX(a5)
-    bmi.ps  ArenaPatternDirector_MoveUpAndSpawn
+    bmi.opt  ArenaPatternDirector_MoveUpAndSpawn
     subi.l  #0x4000, recScreenX(a5)
     bra.w  ArenaPatternDirector_SpawnPairedAcceleratingBurstBodies
 ArenaPatternDirector_MoveUpAndSpawn:
@@ -225,7 +225,7 @@ ArenaPatternDirector_AdvanceIntoCenterLane:
     rts
 ArenaPatternDirector_MoveToCenterline:
     cmpi.w  #0x9c, recScreenX(a5)
-    bmi.ps  ArenaPatternDirector_ReturnWhileEnteringCenter
+    bmi.opt  ArenaPatternDirector_ReturnWhileEnteringCenter
     addq.w  #0x4, ArenaPatternDirector_ArenaPhase(a5)
     clr.l  recMotionX(a5)
     /* Integer-half writes deliberately retain the fractional Y velocity. */
@@ -235,7 +235,7 @@ ArenaPatternDirector_ReturnWhileEnteringCenter:
     rts
 ArenaPatternDirector_SweepVerticallyAndSpawnBodies:
     subq.w  #0x1, ArenaPatternDirector_MovementTimer(a5)
-    bpl.ps  ArenaPatternDirector_UpdateTimedBodySpawns
+    bpl.opt  ArenaPatternDirector_UpdateTimedBodySpawns
     addq.w  #0x4, ArenaPatternDirector_ArenaPhase(a5)
     move.l  #-0xc000, recMotionX(a5)
     clr.l  recMotionY(a5)
@@ -244,14 +244,14 @@ ArenaPatternDirector_ExitLeftOnEngineMotion:
 ArenaPatternDirector_UpdateTimedBodySpawns:
     bsr.w  ArenaPatternDirector_SpawnBodyWhenTimerExpires
     btst  #0x7, recMotionY(a5)
-    bne.ps  ArenaPatternDirector_CheckUpperVerticalLimit
+    bne.opt  ArenaPatternDirector_CheckUpperVerticalLimit
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  ArenaPatternDirector_ReturnAfterVerticalLimitCheck
+    bmi.opt  ArenaPatternDirector_ReturnAfterVerticalLimitCheck
     move.w  #0xffff, recMotionY(a5)
     rts
 ArenaPatternDirector_CheckUpperVerticalLimit:
     cmpi.w  #0xb0, recScreenY(a5)
-    bpl.ps  ArenaPatternDirector_ReturnAfterVerticalLimitCheck
+    bpl.opt  ArenaPatternDirector_ReturnAfterVerticalLimitCheck
     move.w  #0x1, recMotionY(a5)
 ArenaPatternDirector_ReturnAfterVerticalLimitCheck:
     rts
@@ -273,7 +273,7 @@ ArenaPatternDirector_ReturnAfterPathMotion:
 ArenaPatternDirector_MoveRightAndRise:
     move.w  #(VDP_TilePriority|(1<<VDP_TileHFlipBit)), recTileAttributes(a5)
     cmpi.w  #0x100, recScreenX(a5)
-    bpl.ps  ArenaPatternDirector_MoveUpAfterRightBoundary
+    bpl.opt  ArenaPatternDirector_MoveUpAfterRightBoundary
     addi.l  #0xa000, recScreenX(a5)
     bra.w  ArenaPatternDirector_TickAimedChildSpawnTimer
 ArenaPatternDirector_MoveUpAfterRightBoundary:
@@ -301,13 +301,13 @@ ArenaPatternDirector_ExitLeftward:
 ArenaPatternDirector_DescendPatternSegment:
     addi.l  #0xc800, recScreenY(a5)
     cmpi.w  #0xec, recScreenY(a5)
-    bmi.ps  ArenaPatternDirector_TickAimedChildSpawnTimer
+    bmi.opt  ArenaPatternDirector_TickAimedChildSpawnTimer
     addq.w  #0x4, ArenaPatternDirector_ArenaPhase(a5)
     move.w  #0xc0, ArenaPatternDirector_MovementTimer(a5)
     rts
 ArenaPatternDirector_MoveRightPatternSegment:
     addi.l  #0x8000, recScreenX(a5)
-    bra.ps  ArenaPatternDirector_TickAimedChildSpawnTimer
+    bra.opt  ArenaPatternDirector_TickAimedChildSpawnTimer
 ArenaPatternDirector_MoveLeftThenDescendRadial:
     move.w  #(VDP_TilePriority|ArenaPatternDirector_PaletteXor), recTileAttributes(a5)
     subi.l  #0xf200, recScreenX(a5)
@@ -325,7 +325,7 @@ ArenaPatternDirector_MoveRightThenWaitRadial:
     move.w  #(VDP_TilePriority|ArenaPatternDirector_PaletteXor), recTileAttributes(a5)
     addi.l  #0x8000, recScreenX(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.ps  ArenaPatternDirector_CheckRankBeforeRadialSpawn
+    bmi.opt  ArenaPatternDirector_CheckRankBeforeRadialSpawn
     addq.w  #0x4, ArenaPatternDirector_ArenaPhase(a5)
     move.w  #0xb0, ArenaPatternDirector_MovementTimer(a5)
     rts
@@ -334,9 +334,9 @@ ArenaPatternDirector_WaitThenExitLeftRadial:
      * No phase advance or timer saturation; normal arena cull ends this path.
      */
     subq.w  #0x1, ArenaPatternDirector_MovementTimer(a5)
-    bpl.ps  ArenaPatternDirector_TickRadialSpawnTimer
+    bpl.opt  ArenaPatternDirector_TickRadialSpawnTimer
     subi.l  #0xc000, recScreenX(a5)
-    bra.ps  ArenaPatternDirector_TickRadialSpawnTimer
+    bra.opt  ArenaPatternDirector_TickRadialSpawnTimer
 ArenaPatternDirector_TickAimedChildSpawnTimer:
     subq.w  #0x1, ArenaPatternDirector_SpawnTimer(a5)
     bpl.w  ArenaPatternDirector_ReturnAfterLifecyclePhase

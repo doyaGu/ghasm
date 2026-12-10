@@ -36,7 +36,7 @@
  */
 SceneCamera_GetActivePlayerCenter:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.ps  SceneCamera_GetSinglePlayerCenter
+    bne.opt  SceneCamera_GetSinglePlayerCenter
     move.l  Player1ScreenX.w, d0
     add.l  Player1MotionX.w, d0
     add.l  Player2ScreenX.w, d0
@@ -52,7 +52,7 @@ SceneCamera_GetActivePlayerCenter:
     rts
 SceneCamera_GetSinglePlayerCenter:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  SceneCamera_GetPlayer2Center
+    beq.opt  SceneCamera_GetPlayer2Center
     move.l  Player1ScreenX.w, d0
     add.l  Player1MotionX.w, d0
     swap  d0
@@ -62,7 +62,7 @@ SceneCamera_GetSinglePlayerCenter:
     rts
 SceneCamera_GetPlayer2Center:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  SceneCamera_GetCenterDone
+    beq.opt  SceneCamera_GetCenterDone
     move.l  Player2ScreenX.w, d0
     add.l  Player2MotionX.w, d0
     swap  d0
@@ -85,7 +85,7 @@ SceneCamera_GetCenterDone:
  */
 ActivePlayerRecords_SetIntegerPosition:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.ps  ActivePlayerRecords_SetSinglePosition
+    bne.opt  ActivePlayerRecords_SetSinglePosition
     addi.w  #0x10, d0
     move.w  d0, Player1ScreenX.w
     subi.w  #0x20, d0
@@ -95,13 +95,13 @@ ActivePlayerRecords_SetIntegerPosition:
     rts
 ActivePlayerRecords_SetSinglePosition:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  ActivePlayerRecords_SetPlayer2Position
+    beq.opt  ActivePlayerRecords_SetPlayer2Position
     move.w  d0, Player1ScreenX.w
     move.w  d1, Player1ScreenY.w
     rts
 ActivePlayerRecords_SetPlayer2Position:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  ActivePlayerRecords_PositionDone
+    beq.opt  ActivePlayerRecords_PositionDone
     move.w  d0, Player2ScreenX.w
     move.w  d1, Player2ScreenY.w
 ActivePlayerRecords_PositionDone:
@@ -118,21 +118,21 @@ ActivePlayerRecords_PositionDone:
  */
 SceneCamera_ClampStepToFour:
     tst.b  RuntimeControlFlags.w
-    bmi.ps  SceneCamera_ClampStepDone
+    bmi.opt  SceneCamera_ClampStepDone
     cmpi.w  #0x4, d0
-    ble.ps  SceneCamera_ClampStepD0Minimum
+    ble.opt  SceneCamera_ClampStepD0Minimum
     move.w  #0x4, d0
 SceneCamera_ClampStepD0Minimum:
     cmpi.w  #0xFFFC, d0
-    bge.ps  SceneCamera_ClampStepD1Maximum
+    bge.opt  SceneCamera_ClampStepD1Maximum
     move.w  #0xFFFC, d0
 SceneCamera_ClampStepD1Maximum:
     cmpi.w  #0x4, d1
-    ble.ps  SceneCamera_ClampStepD1Minimum
+    ble.opt  SceneCamera_ClampStepD1Minimum
     move.w  #0x4, d1
 SceneCamera_ClampStepD1Minimum:
     cmpi.w  #0xFFFC, d1
-    bge.ps  SceneCamera_ClampStepDone
+    bge.opt  SceneCamera_ClampStepDone
     move.w  #0xFFFC, d1
 SceneCamera_ClampStepDone:
     rts

@@ -97,17 +97,17 @@
  */
 AbarenbouGel_Update:
     tst.b  ActivePlayerMask.w
-    beq.ps  AbarenbouGel_RunActiveEncounterFrame
+    beq.opt  AbarenbouGel_RunActiveEncounterFrame
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.ps  AbarenbouGel_CheckPlayerOneMask
+    beq.opt  AbarenbouGel_CheckPlayerOneMask
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.ps  AbarenbouGel_AbortWhenEncounterPlayerGone
+    bne.opt  AbarenbouGel_AbortWhenEncounterPlayerGone
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  AbarenbouGel_RunActiveEncounterFrame
-    bra.ps  AbarenbouGel_AbortWhenEncounterPlayerGone
+    bne.opt  AbarenbouGel_RunActiveEncounterFrame
+    bra.opt  AbarenbouGel_AbortWhenEncounterPlayerGone
 AbarenbouGel_CheckPlayerOneMask:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  AbarenbouGel_RunActiveEncounterFrame
+    bne.opt  AbarenbouGel_RunActiveEncounterFrame
 AbarenbouGel_AbortWhenEncounterPlayerGone:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
@@ -115,22 +115,22 @@ AbarenbouGel_RunActiveEncounterFrame:
     addq.w  #0x1, abarenbouGelPrivateFrameCounter(a5)
     bsr.w  AbarenbouGel_PulsePaletteFromFrame
     cmpi.w  #0xb0, recScreenX(a5)
-    bpl.ps  AbarenbouGel_ClampScreenXRight
+    bpl.opt  AbarenbouGel_ClampScreenXRight
     move.w  #0xb2, recScreenX(a5)
 AbarenbouGel_ClampScreenXRight:
     cmpi.w  #0x190, recScreenX(a5)
-    bmi.ps  AbarenbouGel_UpdatePaletteFlashPhase
+    bmi.opt  AbarenbouGel_UpdatePaletteFlashPhase
     move.w  #0x18e, recScreenX(a5)
 AbarenbouGel_UpdatePaletteFlashPhase:
     /* A hit arms flash only while the signed timer is negative. Active timers
      * decrement and copy NORMAL colours even when collision bit 5 is set. */
     tst.w  abarenbouGelPaletteFlashTimer(a5)
-    bpl.ps  AbarenbouGel_LoadNormalPalette
+    bpl.opt  AbarenbouGel_LoadNormalPalette
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  AbarenbouGel_CheckDefeat
+    beq.opt  AbarenbouGel_CheckDefeat
     move.w  #0x2, abarenbouGelPaletteFlashTimer(a5)
     movea.l  #AbarenbouGel_PaletteFlash, a0
-    bra.ps  AbarenbouGel_CopyPaletteFrame
+    bra.opt  AbarenbouGel_CopyPaletteFrame
 AbarenbouGel_LoadNormalPalette:
     subq.w  #0x1, abarenbouGelPaletteFlashTimer(a5)
     movea.l  #AbarenbouGel_PaletteNormal, a0
@@ -144,7 +144,7 @@ AbarenbouGel_CopyPaletteWordLoop:
     dbra  d7, AbarenbouGel_CopyPaletteWordLoop
 AbarenbouGel_CheckDefeat:
     move.w  recVitality(a5), d0
-    bpl.ps  AbarenbouGel_DispatchPhase
+    bpl.opt  AbarenbouGel_DispatchPhase
     move.l  #0x8888, d0 /* 8,888 pts (BCD) */
     jsr  AwardScore.l
     move.w  #AbarenbouGel_Phase_DefeatTailAndReturn, AbarenbouGel_LifecyclePhase(a5)
@@ -173,7 +173,7 @@ AbarenbouGel_EncounterPhaseDispatchTable:
 
 AbarenbouGel_InitializeEncounter:
     tst.w  BannerMode.w
-    bne.ps  AbarenbouGel_WaitForBannerRelease
+    bne.opt  AbarenbouGel_WaitForBannerRelease
     addq.w  #0x4, AbarenbouGel_LifecyclePhase(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  a5, BannerBossRecord.w
@@ -200,7 +200,7 @@ AbarenbouGel_StartBodyAndScroll:
     /* Check the motion phase before advancing it; wrap builds NEXT call. */
     move.w  #0x2, ScreenShakeXCountdown.w
     tst.w  AbarenbouGel_MotionPhase(a5)
-    bne.ps  AbarenbouGel_UpdateBodyAndScroll
+    bne.opt  AbarenbouGel_UpdateBodyAndScroll
     addq.w  #0x4, AbarenbouGel_LifecyclePhase(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList5Bit), recCollisionMembership(a5)
     movea.w  #AbarenbouGelBodyRecordPool, a0
@@ -216,7 +216,7 @@ AbarenbouGel_UpdateBodyAndScroll:
     bra.w  AbarenbouGel_PlaceBodySegments
 AbarenbouGel_WaitForPhaseCycle:
     tst.w  abarenbouGelPhaseCycleCounter(a5)
-    bpl.ps  AbarenbouGel_WaitForPhaseCycleUpdate
+    bpl.opt  AbarenbouGel_WaitForPhaseCycleUpdate
     addq.w  #0x4, AbarenbouGel_LifecyclePhase(a5)
     move.w  #AbarenbouGel_MotionPhase_AcceleratePhaseToUpperLimit, AbarenbouGel_MotionPhase(a5)
 AbarenbouGel_WaitForPhaseCycleUpdate:
@@ -234,7 +234,7 @@ AbarenbouGel_LaunchSpawnedBody:
     move.w  #AbarenbouGel_PhaseDirection_Right, abarenbouGelPhaseDirection(a5)
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.ps  AbarenbouGel_ApplyLaunchDirection
+    bpl.opt  AbarenbouGel_ApplyLaunchDirection
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
     move.l  #0xfffe6000, d1
@@ -247,16 +247,16 @@ AbarenbouGel_ApplyLaunchDirection:
 AbarenbouGel_StoreLaunchVelocity:
     move.l  d1, recMotionX(a5)
     tst.w  DifficultySetting.w
-    beq.ps  AbarenbouGel_SelectLaunchVerticalVelocity
+    beq.opt  AbarenbouGel_SelectLaunchVerticalVelocity
     btst  #0x3, RandomState_Byte1.w
-    bne.ps  AbarenbouGel_SelectLaunchVerticalVelocity
+    bne.opt  AbarenbouGel_SelectLaunchVerticalVelocity
     move.l  #-0x58000, recMotionY(a5)
-    bra.ps  AbarenbouGel_TrySpawnLaunchedBody
+    bra.opt  AbarenbouGel_TrySpawnLaunchedBody
 AbarenbouGel_SelectLaunchVerticalVelocity:
     move.l  #-0x38000, recMotionY(a5)
 AbarenbouGel_TrySpawnLaunchedBody:
     tst.w  AbarenbouGelSpawnedBodyRecord
-    bne.ps  AbarenbouGel_UpdateScrollAfterLaunch
+    bne.opt  AbarenbouGel_UpdateScrollAfterLaunch
     movea.w  #AbarenbouGelSpawnedBodyRecord, a0
     move.w  #ObjectSelector_AbarenbouGelSpawnedBody, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -270,24 +270,24 @@ AbarenbouGel_UpdateScrollAfterLaunch:
 AbarenbouGel_DescendAndSettle:
     addi.l  #0x4000, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.ps  AbarenbouGel_UpdateScrollDuringDescent
+    bne.opt  AbarenbouGel_UpdateScrollDuringDescent
     cmpi.w  #0x150, recScreenY(a5)
-    bmi.ps  AbarenbouGel_UpdateScrollDuringDescent
+    bmi.opt  AbarenbouGel_UpdateScrollDuringDescent
     move.w  #0x150, recScreenY(a5)
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
     subq.w  #0x8, AbarenbouGel_LifecyclePhase(a5)
-    bsr.ps  AbarenbouGel_RollPhaseCycleCounter
+    bsr.opt  AbarenbouGel_RollPhaseCycleCounter
 AbarenbouGel_UpdateScrollDuringDescent:
     bsr.w  AbarenbouGel_UpdateScroll
-    bra.ps  AbarenbouGel_PlaceBodySegments
+    bra.opt  AbarenbouGel_PlaceBodySegments
 AbarenbouGel_DefeatTailAndReturn:
     subq.w  #0x2, AbarenbouGelBodyRecordPool_ScreenY
     subq.w  #0x2, AbarenbouGelBodyRecord1_ScreenY
     subq.w  #0x2, AbarenbouGelBodyRecord2_ScreenY
     move.w  #0xa, ScreenShakeXCountdown.w
     subq.w  #0x1, abarenbouGelReturnTimer(a5)
-    bpl.ps  AbarenbouGel_AnimateDefeatTail
+    bpl.opt  AbarenbouGel_AnimateDefeatTail
     jsr  DicePalaceEncounter_ReturnToBoard.l
     rts
 AbarenbouGel_AnimateDefeatTail:
@@ -335,7 +335,7 @@ AbarenbouGel_PlaceBodySegments:
     move.b  d0, recPrimaryBoundsLocalTop(a5)
 AbarenbouGel_SetTailAnimation:
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  AbarenbouGel_SetTailAnimationAlternateFrame
+    bne.opt  AbarenbouGel_SetTailAnimationAlternateFrame
     move.w  #0x302|VDP_TilePriority, AbarenbouGelBodyRecord2_TileAttributes
     rts
 AbarenbouGel_SetTailAnimationAlternateFrame:
@@ -345,12 +345,12 @@ AbarenbouGel_UpdateScroll:
     /* First reset 64 V-scroll words, then overwrite backwards. D3 is the
      * doubled row countdown for Plane B; a negative result retains all
      * horizontal rows and body X. Each H-scroll value occupies two lines. */
-    bsr.ps  AbarenbouGel_WriteScrollBuffer9400
+    bsr.opt  AbarenbouGel_WriteScrollBuffer9400
     bsr.w  AbarenbouGel_WriteScrollBufferE402
     rts
 AbarenbouGel_WriteScrollBuffer9400:
-    bsr.ps  AbarenbouGel_ResetScrollBuffer9400
-    bsr.ps  AbarenbouGel_AdvancePhase
+    bsr.opt  AbarenbouGel_ResetScrollBuffer9400
+    bsr.opt  AbarenbouGel_AdvancePhase
     move.w  recScreenY(a5), d0
     subi.w  #0x80, d0
     asr.w  #0x1, d0
@@ -360,15 +360,15 @@ AbarenbouGel_WriteScrollBuffer9400:
     addi.w  #AbarenbouGel_VScrollWorkBuffer, d0
     movea.w  d0, a0
     move.w  abarenbouGelPhasePosition(a5), d0
-    bmi.ps  AbarenbouGel_BuildScrollBuffer9400
-    bne.ps  AbarenbouGel_ApplyPhasePositionToScrollRows
+    bmi.opt  AbarenbouGel_BuildScrollBuffer9400
+    bne.opt  AbarenbouGel_ApplyPhasePositionToScrollRows
     move.w  #0x1f, d5
 AbarenbouGel_ApplyPhasePositionToScrollRows:
     mulu.w  #0x20, d0
     sub.w  d0, d5
-    bpl.ps  AbarenbouGel_BuildScrollBuffer9400
+    bpl.opt  AbarenbouGel_BuildScrollBuffer9400
     move.w  #0xffff, d3
-    bra.ps  AbarenbouGel_CompleteScrollBuffer9400
+    bra.opt  AbarenbouGel_CompleteScrollBuffer9400
 AbarenbouGel_BuildScrollBuffer9400:
     move.w  d5, d3
     asl.w  #0x1, d3
@@ -395,12 +395,12 @@ AbarenbouGel_ResetScrollBuffer9400Row:
     dbra  d7, AbarenbouGel_ResetScrollBuffer9400Row
     rts
 AbarenbouGel_AdvancePhase:
-    bsr.ps  AbarenbouGel_DispatchMotionPhase
+    bsr.opt  AbarenbouGel_DispatchMotionPhase
     move.l  #0x8000, d0
     sub.l  abarenbouGelPhasePosition(a5), d0
     asr.l  #0x4, d0
     btst  #AbarenbouGel_PhaseDirection_LeftBit, abarenbouGelPhaseDirectionByte(a5)
-    bne.ps  AbarenbouGel_StoreSignedScrollDelta
+    bne.opt  AbarenbouGel_StoreSignedScrollDelta
     eori.l  #0xffffffff, d0
     addq.l  #0x1, d0
 AbarenbouGel_StoreSignedScrollDelta:
@@ -425,15 +425,15 @@ AbarenbouGel_AcceleratePhaseToBoundary:
     move.l  abarenbouGelPhaseVelocity(a5), d0
     add.l  d0, abarenbouGelPhasePosition(a5)
     btst  #0x7, abarenbouGelPhaseVelocity(a5)
-    bne.ps  AbarenbouGel_ReturnFromAcceleratingPhase
+    bne.opt  AbarenbouGel_ReturnFromAcceleratingPhase
     btst  #SolidContact_TargetTopBit, recSolidContactFlags(a5)
-    beq.ps  AbarenbouGel_CheckContactPhaseLimit
+    beq.opt  AbarenbouGel_CheckContactPhaseLimit
     cmpi.l  #0x18000, abarenbouGelPhasePosition(a5)
-    bra.ps  AbarenbouGel_CheckPhaseLimit
+    bra.opt  AbarenbouGel_CheckPhaseLimit
 AbarenbouGel_CheckContactPhaseLimit:
     cmpi.l  #0x8000, abarenbouGelPhasePosition(a5)
 AbarenbouGel_CheckPhaseLimit:
-    bmi.ps  AbarenbouGel_ReturnFromAcceleratingPhase
+    bmi.opt  AbarenbouGel_ReturnFromAcceleratingPhase
     move.l  #0xffffe800, abarenbouGelPhaseVelocity(a5)
     eori.w  #AbarenbouGel_PhaseDirection_Left, abarenbouGelPhaseDirection(a5)
     subq.w  #0x1, abarenbouGelPhaseCycleCounter(a5)
@@ -444,9 +444,9 @@ AbarenbouGel_AcceleratePhaseToUpperLimit:
     move.l  abarenbouGelPhaseVelocity(a5), d0
     add.l  d0, abarenbouGelPhasePosition(a5)
     btst  #0x7, abarenbouGelPhaseVelocity(a5)
-    bne.ps  AbarenbouGel_ReturnFromUpperLimitPhase
+    bne.opt  AbarenbouGel_ReturnFromUpperLimitPhase
     cmpi.l  #0x14000, abarenbouGelPhasePosition(a5)
-    bmi.ps  AbarenbouGel_ReturnFromUpperLimitPhase
+    bmi.opt  AbarenbouGel_ReturnFromUpperLimitPhase
     addq.w  #0x4, AbarenbouGel_MotionPhase(a5)
     move.l  #0x14000, abarenbouGelPhasePosition(a5)
 AbarenbouGel_ReturnFromUpperLimitPhase:
@@ -455,11 +455,11 @@ AbarenbouGel_RewindPhaseUntilApex:
     /* Rewind by 1/8 while airborne; only exact zero holds position. Apex is
      * the sign of full VY, not an integer-Y or contact test. */
     cmpi.l  #0x0, abarenbouGelPhasePosition(a5)
-    beq.ps  AbarenbouGel_CheckApexTransition
+    beq.opt  AbarenbouGel_CheckApexTransition
     subi.l  #0x2000, abarenbouGelPhasePosition(a5)
 AbarenbouGel_CheckApexTransition:
     btst  #0x7, recMotionY(a5)
-    bne.ps  AbarenbouGel_KeepPhaseUntilApex
+    bne.opt  AbarenbouGel_KeepPhaseUntilApex
     addq.w  #0x4, AbarenbouGel_MotionPhase(a5)
 AbarenbouGel_KeepPhaseUntilApex:
     rts
@@ -467,7 +467,7 @@ AbarenbouGel_AdvancePhaseUntilLanding:
     /* Landing clears full VY in the outer state before reaching this helper. */
     addi.l  #0x800, abarenbouGelPhasePosition(a5)
     tst.l  recMotionY(a5)
-    bne.ps  AbarenbouGel_KeepPhaseUntilLanding
+    bne.opt  AbarenbouGel_KeepPhaseUntilLanding
     move.w  #AbarenbouGel_MotionPhase_AcceleratePhaseToBoundary, AbarenbouGel_MotionPhase(a5)
     move.l  #0x14000, abarenbouGelPhasePosition(a5)
     move.l  #0xffffdc00, abarenbouGelPhaseVelocity(a5)
@@ -477,13 +477,13 @@ AbarenbouGel_KeepPhaseUntilLanding:
 AbarenbouGel_AdvancePhaseUntilWrap:
     /* Intro adds 1/64 from -1.0: exact zero ends it after 64 calls. */
     addi.l  #0x400, abarenbouGelPhasePosition(a5)
-    bne.ps  AbarenbouGel_ResetPhaseAfterWrap
+    bne.opt  AbarenbouGel_ResetPhaseAfterWrap
     move.w  #AbarenbouGel_MotionPhase_AcceleratePhaseToBoundary, AbarenbouGel_MotionPhase(a5)
 AbarenbouGel_ResetPhaseAfterWrap:
     rts
 AbarenbouGel_WriteScrollBufferE402:
     move.w  d3, d3
-    bmi.ps  AbarenbouGel_CompleteScrollBufferE402
+    bmi.opt  AbarenbouGel_CompleteScrollBufferE402
     move.w  recScreenY(a5), d0
     subi.w  #0x7e, d0
     asl.w  #0x2, d0
@@ -522,7 +522,7 @@ AbarenbouGel_SpawnDefeatDebris:
      * XY fractions, VX and other record fields; only VY is replaced. */
     jsr  RequestSoundCAEveryEighthFrame.l
     jsr  FindFreeRecord_D400.l
-    bne.ps  AbarenbouGel_SpawnDefeatDebris_ReturnAfterAllocationFailure
+    bne.opt  AbarenbouGel_SpawnDefeatDebris_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a0)
     move.l  #-0x4000, recMotionY(a0)
@@ -543,7 +543,7 @@ AbarenbouGel_SpawnDefeatDebris_ReturnAfterAllocationFailure:
 AbarenbouGel_PulsePaletteFromFrame:
     movea.l  #AbarenbouGel_PalettePulseA, a0
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  AbarenbouGel_PulsePalette_CopySelectedFrame
+    bne.opt  AbarenbouGel_PulsePalette_CopySelectedFrame
     adda.l  #0x8, a0
 AbarenbouGel_PulsePalette_CopySelectedFrame:
     movea.w  #AbarenbouGel_CurrentPulseColors, a1
@@ -611,9 +611,9 @@ AbarenbouGelSpawnedBody_InitializeSegments:
 AbarenbouGelSpawnedBody_FallAndStartCountdown:
     addi.l  #0x4000, recMotionY(a5)
     btst  #0x7, recMotionY(a5)
-    bne.ps  AbarenbouGelSpawnedBody_PlaceSegments
+    bne.opt  AbarenbouGelSpawnedBody_PlaceSegments
     cmpi.w  #0x142, recScreenY(a5)
-    bmi.ps  AbarenbouGelSpawnedBody_PlaceSegments
+    bmi.opt  AbarenbouGelSpawnedBody_PlaceSegments
     addq.w  #0x4, AbarenbouGelSpawnedBody_LifecyclePhase(a5)
     movea.l  #AbarenbouGelSpawnedBody_TimerByRunningRank, a0
     move.w  RunningRank.w, d0
@@ -660,7 +660,7 @@ AbarenbouGelSpawnedBody_TimerByRunningRank:
 
 AbarenbouGelSpawnedBody_CountdownAndRelease:
     subq.w  #0x1, abarenbouGelSpawnedBodyCountdown(a5)
-    bpl.ps  AbarenbouGelSpawnedBody_CountdownActive
+    bpl.opt  AbarenbouGelSpawnedBody_CountdownActive
     move.w  #AbarenbouGelSpawnedBodyReleaseSelector, recType(a5)
     move.w  #AbarenbouGelSpawnedBody_Phase_InitializeSegments, AbarenbouGelSpawnedBody_LifecyclePhase(a5)
     move.w  abarenbouGelSpawnedBodySavedX(a5), recScreenX(a5)
@@ -674,9 +674,9 @@ AbarenbouGelSpawnedBody_CountdownAndRelease:
     rts
 AbarenbouGelSpawnedBody_CountdownActive:
     cmpi.w  #0x18, abarenbouGelSpawnedBodyCountdown(a5)
-    bpl.ps  AbarenbouGelSpawnedBody_PlaceAfterBlinkUpdate
+    bpl.opt  AbarenbouGelSpawnedBody_PlaceAfterBlinkUpdate
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  AbarenbouGelSpawnedBody_RestoreSavedXDuringBlink
+    bne.opt  AbarenbouGelSpawnedBody_RestoreSavedXDuringBlink
     move.w  #0x200, recScreenX(a5)
     bra.w  AbarenbouGelSpawnedBody_PlaceSegments
 AbarenbouGelSpawnedBody_RestoreSavedXDuringBlink:

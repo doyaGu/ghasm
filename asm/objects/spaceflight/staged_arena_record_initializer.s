@@ -90,14 +90,14 @@ OrbitingInitializer_Apply:
     move.w  (a0)+, recSingleSpriteOffsets(a5)
     move.b  (a0)+, recRenderPriorityBucket(a5)
     subq.w  #0x1, d7
-    bpl.ps  OrbitingInitializer_ApplyAppearanceAndVitality
+    bpl.opt  OrbitingInitializer_ApplyAppearanceAndVitality
     rts
 OrbitingInitializer_ApplyAppearanceAndVitality:
     move.b  (a0)+, recCollisionMembership(a5)
     move.l  (a0)+, recPrimaryBoundsLocalTop(a5)
     move.w  (a0)+, recVitality(a5)
     subq.w  #0x1, d7
-    bpl.ps  OrbitingInitializer_ApplyCollisionAndDamage
+    bpl.opt  OrbitingInitializer_ApplyCollisionAndDamage
     rts
 OrbitingInitializer_ApplyCollisionAndDamage:
     move.l  (a0)+, recSecondaryBoundsLocalTop(a5)

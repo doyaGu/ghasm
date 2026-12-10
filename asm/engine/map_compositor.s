@@ -94,7 +94,7 @@ MapCompositor_CopyMetatile:
     move.l  (a4)+, 3*SceneMap_TileRowBytes-SceneMap_MetatileRowBytes(a5)
     move.l  (a4)+, 3*SceneMap_TileRowBytes-SceneMap_MetatileRowBytes+SceneMap_TilePairBytes(a5)
     dbra  d2, MapCompositor_NextMetatileColumn
-    bra.ps  MapCompositor_NextMetatileRow
+    bra.opt  MapCompositor_NextMetatileRow
 MapCompositor_NextMetatileColumn:
     addi.w  #MapCompositor_MetatilePixels, d0
     addq.w  #0x1, d5

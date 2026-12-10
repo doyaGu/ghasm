@@ -174,14 +174,14 @@ FlyingBattleship_Load:
     move.w  d0, StageEntryOption.w
     bne.w  FlyingBattleship_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FlyingBattleship_DefaultResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -231,21 +231,21 @@ FlyingBattleship_Load:
     move.l  #FlyingBattleshipObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.ps  FlyingBattleship_LoadDone
+    beq.opt  FlyingBattleship_LoadDone
     move.b  #Song_FlyingBattleship, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 FlyingBattleship_LoadDone:
     rts
 FlyingBattleship_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FlyingBattleship_AlternateResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -283,7 +283,7 @@ FlyingBattleship_LoadAlternateEntry:
     move.l  #FlyingBattleshipObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.ps  FlyingBattleship_LoadAlternateDone
+    beq.opt  FlyingBattleship_LoadAlternateDone
     move.b  #Song_FlyingBattleship, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 FlyingBattleship_LoadAlternateDone:
@@ -301,7 +301,7 @@ FlyingBattleship_LoadAlternateDone:
  *       valid map/metatile/HScroll/DMA arenas are required for scene updates.
  */
 FlyingBattleship_Update:
-    bsr.ps  FlyingBattleship_DispatchPrimaryPhase
+    bsr.opt  FlyingBattleship_DispatchPrimaryPhase
     bra.w  FlyingBattleship_DispatchSecondaryPhase
 FlyingBattleship_DispatchPrimaryPhase:
     move.w  ScenePrimarySequenceStep.w, d0
@@ -335,12 +335,12 @@ FlyingBattleship_PrimaryScenePhaseTable:
 
 FlyingBattleship_PrimaryPhase_InitialAscent:
     cmpi.l  #0x5800000, MapCamera_PlaneA_Y.w
-    bge.ps  FlyingBattleship_CompleteInitialAscent
+    bge.opt  FlyingBattleship_CompleteInitialAscent
     bsr.w  FlyingBattleship_WriteColumnScrollBuffer
     bsr.w  FlyingBattleship_DecayScreenShake
     addi.l  #0x100, FlyingBattleship_OpeningInnerVelocityY.w
     cmpi.l  #0xC000, FlyingBattleship_OpeningInnerVelocityY.w
-    blt.ps  FlyingBattleship_ApplyInitialAscentVelocity
+    blt.opt  FlyingBattleship_ApplyInitialAscentVelocity
     move.l  #0xC000, FlyingBattleship_InnerVelocityCenterY.w
     bsr.w  FlyingBattleship_OscillateInnerScrollVelocity
 FlyingBattleship_ApplyInitialAscentVelocity:
@@ -360,14 +360,14 @@ FlyingBattleship_CompleteInitialAscent:
     move.l  #0x18, FlyingBattleship_OuterDecelerationY.w
 FlyingBattleship_PrimaryPhase_InitialDescent:
     cmpi.l  #0x3000000, MapCamera_PlaneA_Y.w
-    ble.ps  FlyingBattleship_CompleteInitialDescent
+    ble.opt  FlyingBattleship_CompleteInitialDescent
     bsr.w  FlyingBattleship_QueueScrollingBackgroundRowPair
     bsr.w  FlyingBattleship_WriteColumnScrollBuffer
     bsr.w  FlyingBattleship_QueueCameraYAnimatedFourBlockStrip
     bsr.w  FlyingBattleship_DecelerateOuterScrollVelocity
     subi.l  #0x40, FlyingBattleship_InnerVelocityCenterY.w
     cmpi.l  #-0x4000, FlyingBattleship_InnerVelocityCenterY.w
-    bgt.ps  FlyingBattleship_UpdateInitialDescentMotion
+    bgt.opt  FlyingBattleship_UpdateInitialDescentMotion
     move.l  #-0x4000, FlyingBattleship_InnerVelocityCenterY.w
 FlyingBattleship_UpdateInitialDescentMotion:
     bsr.w  FlyingBattleship_OscillateInnerScrollVelocity
@@ -385,13 +385,13 @@ FlyingBattleship_CompleteInitialDescent:
     move.w  #0x410, FlyingBattleship_PhaseCountdown.w
 FlyingBattleship_PrimaryPhase_TimedDescent:
     subq.w  #0x1, FlyingBattleship_PhaseCountdown.w
-    beq.ps  FlyingBattleship_CompleteTimedDescent
+    beq.opt  FlyingBattleship_CompleteTimedDescent
     bsr.w  FlyingBattleship_QueueScrollingBackgroundRowPair
     bsr.w  FlyingBattleship_WriteColumnScrollBuffer
     bsr.w  FlyingBattleship_QueueCameraYAnimatedFourBlockStrip
     addi.l  #0x1, FlyingBattleship_OuterDecelerationY.w
     cmpi.l  #0x400, FlyingBattleship_OuterDecelerationY.w
-    blt.ps  FlyingBattleship_UpdateTimedDescentMotion
+    blt.opt  FlyingBattleship_UpdateTimedDescentMotion
     move.l  #0x400, FlyingBattleship_OuterDecelerationY.w
 FlyingBattleship_UpdateTimedDescentMotion:
     bsr.w  FlyingBattleship_DecelerateOuterScrollVelocity
@@ -411,7 +411,7 @@ FlyingBattleship_CompleteTimedDescent:
 FlyingBattleship_PrimaryPhase_StaticBackgroundDescent:
     move.w  FlyingBattleship_OpeningOuterScrollY.w, d0
     cmp.w  FlyingBattleship_OpeningScrollStopY.w, d0
-    ble.ps  FlyingBattleship_CompleteStaticBackgroundDescent
+    ble.opt  FlyingBattleship_CompleteStaticBackgroundDescent
     bsr.w  FlyingBattleship_QueueStaticBackgroundRowPair
     bsr.w  FlyingBattleship_WriteColumnScrollBuffer
     bsr.w  FlyingBattleship_QueueCameraYAnimatedFourBlockStrip
@@ -434,7 +434,7 @@ FlyingBattleship_CompleteStaticBackgroundDescent:
     move.w  #0x400, FlyingBattleship_PhaseCountdown.w
 FlyingBattleship_PrimaryPhase_ShakeHold:
     subq.w  #0x1, FlyingBattleship_PhaseCountdown.w
-    beq.ps  FlyingBattleship_CompleteShakeHold
+    beq.opt  FlyingBattleship_CompleteShakeHold
     bsr.w  FlyingBattleship_QueueCameraYAnimatedFourBlockStrip
     bsr.w  FlyingBattleship_OscillateInnerScrollVelocity
     move.l  FlyingBattleship_OpeningInnerVelocityY.w, MapCamera_PlaneA_VelocityY.w
@@ -450,14 +450,14 @@ FlyingBattleship_CompleteShakeHold:
     jsr  SoundCommandQueue_Enqueue.l
 FlyingBattleship_PrimaryPhase_LowerAreaDescent:
     cmpi.l  #0x7000000, MapCamera_PlaneA_Y.w
-    bge.ps  FlyingBattleship_EnterLowerArea
+    bge.opt  FlyingBattleship_EnterLowerArea
     bsr.w  FlyingBattleship_ApplyLowerAreaPlayerConstraint
     bsr.w  FlyingBattleship_QueueCameraYAnimatedFourBlockStrip
     move.l  #0x400, d0
     add.l  d0, SceneCamera_PlaneA_VelocityY.w
     add.l  d0, MapCamera_PlaneA_VelocityY.w
     cmpi.l  #0x70000, SceneCamera_PlaneA_VelocityY.w
-    blt.ps  FlyingBattleship_LowerAreaDescentReturn
+    blt.opt  FlyingBattleship_LowerAreaDescentReturn
     move.l  #0x70000, SceneCamera_PlaneA_VelocityY.w
     move.l  #0x70000, MapCamera_PlaneA_VelocityY.w
 FlyingBattleship_LowerAreaDescentReturn:
@@ -466,7 +466,7 @@ FlyingBattleship_EnterLowerArea:
     addq.w  #0x4, ScenePrimarySequenceStep.w
     move.l  #0x7000000, MapCamera_PlaneA_Y.w
     lea.l  FlyingBattleship_LowerAreaEntryResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     move.w  #0x1000, MapCamera_PlaneA_X.w
     move.w  #0x600, MapCamera_PlaneA_Y.w
@@ -484,7 +484,7 @@ FlyingBattleship_PrimaryPhase_LowerAreaCommandWait:
     jsr  SoundCommandQueue_Enqueue.l
 FlyingBattleship_PrimaryPhase_LowerAreaVerticalDescent:
     cmpi.l  #0x2200000, MapCamera_PlaneA_Y.w
-    ble.ps  FlyingBattleship_ReachLowerAreaY0220
+    ble.opt  FlyingBattleship_ReachLowerAreaY0220
     bsr.w  FlyingBattleship_ApplyLowerAreaPlayerConstraint
     bsr.w  FlyingBattleship_QueueVisibleVerticalTileColumn
     addi.l  #0x400, SceneCamera_PlaneA_VelocityY.w
@@ -498,21 +498,21 @@ FlyingBattleship_ReachLowerAreaY0220:
     move.l  #0x2200000, MapCamera_PlaneA_Y.w
     move.l  #0x2200000, SceneCamera_PlaneA_Y.w
     lea.l  FlyingBattleship_LowerAreaTransitionResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     bsr.w  FlyingBattleship_SetActivePlayerField86Bit0
     bsr.w  ActivePlayerRecords_EnableCameraLink
 FlyingBattleship_PrimaryPhase_LowerAreaEventWait:
     tst.w  CommandInterpreterControl.w
-    bne.ps  FlyingBattleship_ContinueVerticalTileColumn
+    bne.opt  FlyingBattleship_ContinueVerticalTileColumn
     tst.b  SceneEventFlags.w
-    bpl.ps  FlyingBattleship_BeginSecondLowerAreaCommand
+    bpl.opt  FlyingBattleship_BeginSecondLowerAreaCommand
 FlyingBattleship_ContinueVerticalTileColumn:
     bra.w  FlyingBattleship_QueueVisibleVerticalTileColumn
 FlyingBattleship_BeginSecondLowerAreaCommand:
     addq.w  #0x4, ScenePrimarySequenceStep.w
     lea.l  FlyingBattleship_LowerAreaFollowupResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     bsr.w  SceneCamera_ClearPlaneAVelocities
 FlyingBattleship_PrimaryPhase_LowerAreaSecondCommandWait:
@@ -526,7 +526,7 @@ FlyingBattleship_PrimaryPhase_LowerAreaSecondCommandWait:
     subi.l  #0x400000, MapCamera_PlaneA_X.w
 FlyingBattleship_PrimaryPhase_HorizontalApproach:
     cmpi.l  #0x13400000, SceneCamera_PlaneA_X.w
-    bge.ps  FlyingBattleship_ReachHorizontalCameraX1340
+    bge.opt  FlyingBattleship_ReachHorizontalCameraX1340
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FlyingBattleship_QueueVisibleVerticalTileColumn
 FlyingBattleship_ReachHorizontalCameraX1340:
@@ -537,20 +537,20 @@ FlyingBattleship_ReachHorizontalCameraX1340:
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
     lea.l  FlyingBattleship_HorizontalTransitionResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
 FlyingBattleship_PrimaryPhase_HorizontalEventWait:
     tst.b  SceneEventFlags.w
-    bmi.ps  FlyingBattleship_WaitForHorizontalEventReturn
+    bmi.opt  FlyingBattleship_WaitForHorizontalEventReturn
     tst.w  CommandInterpreterControl.w
-    beq.ps  FlyingBattleship_CompleteHorizontalEventWait
+    beq.opt  FlyingBattleship_CompleteHorizontalEventWait
 FlyingBattleship_WaitForHorizontalEventReturn:
     rts
 FlyingBattleship_CompleteHorizontalEventWait:
     addq.w  #0x4, ScenePrimarySequenceStep.w
 FlyingBattleship_PrimaryPhase_HorizontalAdvance:
     cmpi.l  #0x15400000, SceneCamera_PlaneA_X.w
-    bge.ps  FlyingBattleship_ReachHorizontalCameraX1540
+    bge.opt  FlyingBattleship_ReachHorizontalCameraX1540
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FlyingBattleship_QueueVisibleHorizontalTileRow
 FlyingBattleship_ReachHorizontalCameraX1540:
@@ -574,7 +574,7 @@ FlyingBattleship_PrimaryPhase_FinaleApproach:
     clr.w  FlyingBattleship_OrangeDefeatReady.w
 FlyingBattleship_PrimaryPhase_PlayerAttachment:
     tst.w  FlyingBattleship_OrangeDefeatReady.w
-    bne.ps  FlyingBattleship_BeginVerticalReturnSection
+    bne.opt  FlyingBattleship_BeginVerticalReturnSection
     bsr.w  FlyingBattleship_ArmActivePlayerInputProvider
     bsr.w  FlyingBattleship_ClampActivePlayerXDuringFallRespawnDelay
     bra.w  FlyingBattleship_UpdatePlayerAttachmentFlags
@@ -604,13 +604,13 @@ FlyingBattleship_PrimaryPhase_PlayerDrivenVerticalReturn:
     clr.l  MapCamera_PlaneA_VelocityY.w
 FlyingBattleship_PrimaryPhase_PlaneBCrossing:
     cmpi.l  #0x8000000, MapCamera_PlaneB_Y.w
-    blt.ps  FlyingBattleship_ContinuePlayerDrivenPlaneAVelocity
+    blt.opt  FlyingBattleship_ContinuePlayerDrivenPlaneAVelocity
     move.l  SceneCamera_PlaneA_Y.w, d0
     move.l  d0, d1
     sub.l  SceneCamera_PlaneA_VelocityY.w, d0
     eor.l  d0, d1
     btst  #0x19, d1
-    bne.ps  FlyingBattleship_CompletePlaneBVerticalCrossing
+    bne.opt  FlyingBattleship_CompletePlaneBVerticalCrossing
 FlyingBattleship_ContinuePlayerDrivenPlaneAVelocity:
     bra.w  FlyingBattleship_UpdatePlaneAVerticalVelocityFromPlayers
 FlyingBattleship_CompletePlaneBVerticalCrossing:
@@ -629,7 +629,7 @@ FlyingBattleship_PrimaryPhase_VerticalReturnCompletion:
 FlyingBattleship_PrimaryPhase_StageClearDelay:
     /* Unlike the opening waits, zero remains live; a negative result expires. */
     subq.w  #0x1, FlyingBattleship_PhaseCountdown.w
-    bmi.ps  FlyingBattleship_CompleteStageClearDelay
+    bmi.opt  FlyingBattleship_CompleteStageClearDelay
     rts
 FlyingBattleship_CompleteStageClearDelay:
     addq.w  #0x4, ScenePrimarySequenceStep.w
@@ -639,15 +639,15 @@ FlyingBattleship_PrimaryPhase_StageComplete:
 FlyingBattleship_DecayScreenShake:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7F, d0
-    bne.ps  FlyingBattleship_DecayHorizontalShake
+    bne.opt  FlyingBattleship_DecayHorizontalShake
     tst.w  FlyingBattleship_ShakeLevelY.w
-    beq.ps  FlyingBattleship_DecayHorizontalShake
+    beq.opt  FlyingBattleship_DecayHorizontalShake
     subq.w  #0x1, FlyingBattleship_ShakeLevelY.w
 FlyingBattleship_DecayHorizontalShake:
     andi.w  #0x3F, d0
-    bne.ps  FlyingBattleship_ApplyScreenShake
+    bne.opt  FlyingBattleship_ApplyScreenShake
     tst.w  FlyingBattleship_ShakeLevelX.w
-    beq.ps  FlyingBattleship_ApplyScreenShake
+    beq.opt  FlyingBattleship_ApplyScreenShake
     subq.w  #0x1, FlyingBattleship_ShakeLevelX.w
 FlyingBattleship_ApplyScreenShake:
     move.w  FlyingBattleship_ShakeLevelX.w, ScreenShakeXCountdown.w
@@ -656,38 +656,38 @@ FlyingBattleship_ApplyScreenShake:
 FlyingBattleship_ArmActivePlayerInputProvider:
     move.w  Player1EncounterTransitionField.w, d0
     or.w  Player2EncounterTransitionField.w, d0
-    bpl.ps  FlyingBattleship_ArmActivePlayerInputProviderReturn
+    bpl.opt  FlyingBattleship_ArmActivePlayerInputProviderReturn
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ArmPlayer2InputProvider
+    beq.opt  FlyingBattleship_ArmPlayer2InputProvider
     move.w  #PlayerInputProvider_EventControl, Player1InputProviderOffset.w
 FlyingBattleship_ArmPlayer2InputProvider:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ArmActivePlayerInputProviderReturn
+    beq.opt  FlyingBattleship_ArmActivePlayerInputProviderReturn
     move.w  #PlayerInputProvider_EventControl, Player2InputProviderOffset.w
 FlyingBattleship_ArmActivePlayerInputProviderReturn:
     rts
 FlyingBattleship_ClampActivePlayerXDuringFallRespawnDelay:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ClampPlayer2XDuringFallRespawnDelay
+    beq.opt  FlyingBattleship_ClampPlayer2XDuringFallRespawnDelay
     cmpi.w  #PlayerState_FallRespawnDelay, Player1State.w
-    bne.ps  FlyingBattleship_ClampPlayer2XDuringFallRespawnDelay
+    bne.opt  FlyingBattleship_ClampPlayer2XDuringFallRespawnDelay
     move.w  #0x120, Player1ScreenX.w
 FlyingBattleship_ClampPlayer2XDuringFallRespawnDelay:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ClampActivePlayerXReturn
+    beq.opt  FlyingBattleship_ClampActivePlayerXReturn
     cmpi.w  #PlayerState_FallRespawnDelay, Player2State.w
-    bne.ps  FlyingBattleship_ClampActivePlayerXReturn
+    bne.opt  FlyingBattleship_ClampActivePlayerXReturn
     move.w  #0x120, Player2ScreenX.w
 FlyingBattleship_ClampActivePlayerXReturn:
     rts
 FlyingBattleship_UpdatePlayerAttachmentFlags:
-    bsr.ps  FlyingBattleship_UpdatePlayer2AttachmentFlag
+    bsr.opt  FlyingBattleship_UpdatePlayer2AttachmentFlag
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_UpdatePlayerAttachmentFlagsReturn
+    beq.opt  FlyingBattleship_UpdatePlayerAttachmentFlagsReturn
     tst.w  Player1SurfaceContact.w
-    beq.ps  FlyingBattleship_ClearPlayer1AttachmentFlag
+    beq.opt  FlyingBattleship_ClearPlayer1AttachmentFlag
     btst  #CollisionStatus_SolidSubjectBit, (Player1Record+recCollisionStatus).w
-    bne.ps  FlyingBattleship_ClearPlayer1AttachmentFlag
+    bne.opt  FlyingBattleship_ClearPlayer1AttachmentFlag
     ori.w  #0x100, (Player1Record+recRenderState).w
     rts
 FlyingBattleship_ClearPlayer1AttachmentFlag:
@@ -696,11 +696,11 @@ FlyingBattleship_UpdatePlayerAttachmentFlagsReturn:
     rts
 FlyingBattleship_UpdatePlayer2AttachmentFlag:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_UpdatePlayer2AttachmentFlagReturn
+    beq.opt  FlyingBattleship_UpdatePlayer2AttachmentFlagReturn
     tst.w  Player2SurfaceContact.w
-    beq.ps  FlyingBattleship_ClearPlayer2AttachmentFlag
+    beq.opt  FlyingBattleship_ClearPlayer2AttachmentFlag
     btst  #CollisionStatus_SolidSubjectBit, (Player2Record+recCollisionStatus).w
-    bne.ps  FlyingBattleship_ClearPlayer2AttachmentFlag
+    bne.opt  FlyingBattleship_ClearPlayer2AttachmentFlag
     ori.w  #0x100, (Player2Record+recRenderState).w
     rts
 FlyingBattleship_ClearPlayer2AttachmentFlag:
@@ -709,9 +709,9 @@ FlyingBattleship_UpdatePlayer2AttachmentFlagReturn:
     rts
 FlyingBattleship_UpdatePlaneAAndMapVerticalVelocityFromPlayers:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    pcrel_pad
+    vanilla_nop
     subi.w  #0x120, d1
-    bgt.ps  FlyingBattleship_StorePlaneAAndMapVerticalVelocity
+    bgt.opt  FlyingBattleship_StorePlaneAAndMapVerticalVelocity
     moveq  #0, d1
 FlyingBattleship_StorePlaneAAndMapVerticalVelocity:
     move.w  d1, SceneCamera_PlaneA_VelocityY.w
@@ -719,9 +719,9 @@ FlyingBattleship_StorePlaneAAndMapVerticalVelocity:
     rts
 FlyingBattleship_UpdatePlaneAVerticalVelocityFromPlayers:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    pcrel_pad
+    vanilla_nop
     subi.w  #0x120, d1
-    bgt.ps  FlyingBattleship_StorePlaneAVerticalVelocity
+    bgt.opt  FlyingBattleship_StorePlaneAVerticalVelocity
     moveq  #0, d1
 FlyingBattleship_StorePlaneAVerticalVelocity:
     move.w  d1, SceneCamera_PlaneA_VelocityY.w
@@ -730,11 +730,11 @@ FlyingBattleship_OscillateInnerScrollVelocity:
     /* Ping-pong at center +/- $4000, stepping $100; direction stores 0 or 4. */
     move.l  FlyingBattleship_InnerVelocityCenterY.w, d0
     tst.w  FlyingBattleship_InnerVelocityDirection.w
-    bne.ps  FlyingBattleship_OscillateTowardUpperBound
+    bne.opt  FlyingBattleship_OscillateTowardUpperBound
     subi.l  #0x4000, d0
     subi.l  #0x100, FlyingBattleship_OpeningInnerVelocityY.w
     cmp.l  FlyingBattleship_OpeningInnerVelocityY.w, d0
-    blt.ps  FlyingBattleship_OscillateVerticalVelocityReturn
+    blt.opt  FlyingBattleship_OscillateVerticalVelocityReturn
     move.l  d0, FlyingBattleship_OpeningInnerVelocityY.w
     move.w  #0x4, FlyingBattleship_InnerVelocityDirection.w
 FlyingBattleship_OscillateVerticalVelocityReturn:
@@ -752,7 +752,7 @@ FlyingBattleship_DecelerateOuterScrollVelocity:
     move.l  FlyingBattleship_OpeningOuterVelocityY.w, d0
     sub.l  FlyingBattleship_OuterDecelerationY.w, d0
     cmpi.l  #-0x100000, d0
-    bgt.ps  FlyingBattleship_StoreClampedBackgroundVelocity
+    bgt.opt  FlyingBattleship_StoreClampedBackgroundVelocity
     move.l  #-0x100000, d0
 FlyingBattleship_StoreClampedBackgroundVelocity:
     move.l  d0, FlyingBattleship_OpeningOuterVelocityY.w
@@ -761,7 +761,7 @@ FlyingBattleship_QueueScrollingBackgroundRowPair:
     move.w  FlyingBattleship_OpeningOuterScrollY.w, d2
     andi.w  #0x1E0, d2
     cmp.w  FlyingBattleship_LastOpeningTileRow.w, d2
-    beq.ps  FlyingBattleship_QueueScrollingBackgroundRowPairReturn
+    beq.opt  FlyingBattleship_QueueScrollingBackgroundRowPairReturn
     move.w  d2, FlyingBattleship_LastOpeningTileRow.w
     lsr.w  #0x4, d2
     move.w  d2, d3
@@ -791,7 +791,7 @@ FlyingBattleship_QueueStaticBackgroundRowPair:
     move.w  FlyingBattleship_OpeningOuterScrollY.w, d2
     andi.w  #0x1E0, d2
     cmp.w  FlyingBattleship_LastOpeningTileRow.w, d2
-    beq.ps  FlyingBattleship_QueueStaticBackgroundRowPairReturn
+    beq.opt  FlyingBattleship_QueueStaticBackgroundRowPairReturn
     move.w  d2, FlyingBattleship_LastOpeningTileRow.w
     lsr.w  #0x4, d2
     move.l  #SceneMap_ForegroundMetatileDefinitions, d0
@@ -804,15 +804,15 @@ FlyingBattleship_QueueStaticBackgroundRowPairReturn:
 FlyingBattleship_QueueCameraYAnimatedFourBlockStrip:
     move.w  SceneCamera_PlaneA_Y.w, d0
     cmpi.w  #0x3A0, d0
-    bge.ps  FlyingBattleship_QueueAnimatedStripReturn
+    bge.opt  FlyingBattleship_QueueAnimatedStripReturn
     cmpi.w  #0x2C0, d0
-    bge.ps  FlyingBattleship_SelectAnimatedStripFrame
+    bge.opt  FlyingBattleship_SelectAnimatedStripFrame
 FlyingBattleship_QueueAnimatedStripReturn:
     rts
 FlyingBattleship_SelectAnimatedStripFrame:
     move.w  SceneFrameCounter.w, d2
     btst  #0x0, d2
-    bne.ps  FlyingBattleship_QueueAlternateAnimatedStripFrame
+    bne.opt  FlyingBattleship_QueueAlternateAnimatedStripFrame
     andi.w  #0x2, d2
     moveq  #-1, d0
     move.w  #GameVram_PlaneA+0x810, d1
@@ -852,7 +852,7 @@ FlyingBattleship_AnimatedStripSourcePair_ForVramCA10:
 FlyingBattleship_QueueVisibleVerticalTileColumn:
     move.w  SceneCamera_PlaneA_X.w, d0
     cmpi.w  #0x1080, d0
-    blt.ps  FlyingBattleship_QueueVerticalTileBands
+    blt.opt  FlyingBattleship_QueueVerticalTileBands
     rts
 FlyingBattleship_QueueVerticalTileBands:
     moveq  #-1, d0
@@ -864,16 +864,16 @@ FlyingBattleship_QueueVerticalTileBands:
     addi.w  #0x200, d1
     bsr.w  FlyingBattleship_QueueVerticalBandY260To340
     addi.w  #0x200, d1
-    bsr.ps  FlyingBattleship_QueueVerticalBandY280To360
+    bsr.opt  FlyingBattleship_QueueVerticalBandY280To360
     addi.w  #0x200, d1
-    bsr.ps  FlyingBattleship_QueueVerticalBandY2A0To380
+    bsr.opt  FlyingBattleship_QueueVerticalBandY2A0To380
     addi.w  #0x200, d1
-    bsr.ps  FlyingBattleship_QueueVerticalBandY2C0To3A0
+    bsr.opt  FlyingBattleship_QueueVerticalBandY2C0To3A0
     addi.w  #0x200, d1
     cmpi.w  #0x2E0, d3
-    blt.ps  FlyingBattleship_QueueVisibleVerticalTileColumnReturn
+    blt.opt  FlyingBattleship_QueueVisibleVerticalTileColumnReturn
     cmpi.w  #0x3C0, d3
-    bge.ps  FlyingBattleship_QueueVisibleVerticalTileColumnReturn
+    bge.opt  FlyingBattleship_QueueVisibleVerticalTileColumnReturn
     move.w  FlyingBattleship_VerticalBandTileSourcePair_Y2E0To3C0(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVisibleVerticalTileColumnReturn:
@@ -884,9 +884,9 @@ FlyingBattleship_VerticalBandTileSourcePair_Y2E0To3C0:
 
 FlyingBattleship_QueueVerticalBandY2C0To3A0:
     cmpi.w  #0x2C0, d3
-    blt.ps  FlyingBattleship_QueueVerticalBandY2C0To3A0Return
+    blt.opt  FlyingBattleship_QueueVerticalBandY2C0To3A0Return
     cmpi.w  #0x3A0, d3
-    bge.ps  FlyingBattleship_QueueVerticalBandY2C0To3A0Return
+    bge.opt  FlyingBattleship_QueueVerticalBandY2C0To3A0Return
     move.w  FlyingBattleship_VerticalBandTileSourcePair_Y2C0To3A0(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVerticalBandY2C0To3A0Return:
@@ -897,9 +897,9 @@ FlyingBattleship_VerticalBandTileSourcePair_Y2C0To3A0:
 
 FlyingBattleship_QueueVerticalBandY2A0To380:
     cmpi.w  #0x2A0, d3
-    blt.ps  FlyingBattleship_QueueVerticalBandY2A0To380Return
+    blt.opt  FlyingBattleship_QueueVerticalBandY2A0To380Return
     cmpi.w  #0x380, d3
-    bge.ps  FlyingBattleship_QueueVerticalBandY2A0To380Return
+    bge.opt  FlyingBattleship_QueueVerticalBandY2A0To380Return
     move.w  FlyingBattleship_VerticalBandTileSourcePair_Y2A0To380(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVerticalBandY2A0To380Return:
@@ -910,9 +910,9 @@ FlyingBattleship_VerticalBandTileSourcePair_Y2A0To380:
 
 FlyingBattleship_QueueVerticalBandY280To360:
     cmpi.w  #0x280, d3
-    blt.ps  FlyingBattleship_QueueVerticalBandY280To360Return
+    blt.opt  FlyingBattleship_QueueVerticalBandY280To360Return
     cmpi.w  #0x360, d3
-    bge.ps  FlyingBattleship_QueueVerticalBandY280To360Return
+    bge.opt  FlyingBattleship_QueueVerticalBandY280To360Return
     move.w  FlyingBattleship_VerticalBandTileSourcePair_Y280To360(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVerticalBandY280To360Return:
@@ -923,9 +923,9 @@ FlyingBattleship_VerticalBandTileSourcePair_Y280To360:
 
 FlyingBattleship_QueueVerticalBandY260To340:
     cmpi.w  #0x260, d3
-    blt.ps  FlyingBattleship_QueueVerticalBandY260To340Return
+    blt.opt  FlyingBattleship_QueueVerticalBandY260To340Return
     cmpi.w  #0x340, d3
-    bge.ps  FlyingBattleship_QueueVerticalBandY260To340Return
+    bge.opt  FlyingBattleship_QueueVerticalBandY260To340Return
     move.w  FlyingBattleship_VerticalBandTileSourcePair_Y260To340(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVerticalBandY260To340Return:
@@ -936,9 +936,9 @@ FlyingBattleship_VerticalBandTileSourcePair_Y260To340:
 
 FlyingBattleship_QueueVerticalBandY240To320:
     cmpi.w  #0x240, d3
-    blt.ps  FlyingBattleship_QueueVerticalBandY240To320Return
+    blt.opt  FlyingBattleship_QueueVerticalBandY240To320Return
     cmpi.w  #0x320, d3
-    bge.ps  FlyingBattleship_QueueVerticalBandY240To320Return
+    bge.opt  FlyingBattleship_QueueVerticalBandY240To320Return
     move.w  FlyingBattleship_VerticalBandTileSourcePair_Y240To320(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVerticalBandY240To320Return:
@@ -952,7 +952,7 @@ FlyingBattleship_QueueVisibleHorizontalTileRow:
     move.w  SceneFrameCounter.w, d2
     move.w  #0xC430, d1
     btst  #0x0, d2
-    beq.ps  FlyingBattleship_QueueHorizontalTileBands
+    beq.opt  FlyingBattleship_QueueHorizontalTileBands
     move.w  #0xC830, d1
 FlyingBattleship_QueueHorizontalTileBands:
     andi.w  #0x2, d2
@@ -967,18 +967,18 @@ FlyingBattleship_QueueHorizontalTileBands:
     addq.w  #0x8, d1
     bsr.w  FlyingBattleship_QueueHorizontalBandX1400To1560
     addq.w  #0x8, d1
-    bsr.ps  FlyingBattleship_QueueHorizontalBandX1420To1580
+    bsr.opt  FlyingBattleship_QueueHorizontalBandX1420To1580
     addq.w  #0x8, d1
-    bsr.ps  FlyingBattleship_QueueHorizontalBandX1440To15A0
+    bsr.opt  FlyingBattleship_QueueHorizontalBandX1440To15A0
     addq.w  #0x8, d1
-    bsr.ps  FlyingBattleship_QueueHorizontalBandX1460To15C0
+    bsr.opt  FlyingBattleship_QueueHorizontalBandX1460To15C0
     addq.w  #0x8, d1
-    bsr.ps  FlyingBattleship_QueueHorizontalBandX1480To15E0
+    bsr.opt  FlyingBattleship_QueueHorizontalBandX1480To15E0
     addq.w  #0x8, d1
     cmpi.w  #0x14A0, d3
-    blt.ps  FlyingBattleship_QueueVisibleHorizontalTileRowReturn
+    blt.opt  FlyingBattleship_QueueVisibleHorizontalTileRowReturn
     cmpi.w  #0x1600, d3
-    bge.ps  FlyingBattleship_QueueVisibleHorizontalTileRowReturn
+    bge.opt  FlyingBattleship_QueueVisibleHorizontalTileRowReturn
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X14A0To1600(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueVisibleHorizontalTileRowReturn:
@@ -989,9 +989,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X14A0To1600:
 
 FlyingBattleship_QueueHorizontalBandX1480To15E0:
     cmpi.w  #0x1480, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX1480To15E0Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX1480To15E0Return
     cmpi.w  #0x15E0, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX1480To15E0Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX1480To15E0Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X1480To15E0(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX1480To15E0Return:
@@ -1002,9 +1002,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X1480To15E0:
 
 FlyingBattleship_QueueHorizontalBandX1460To15C0:
     cmpi.w  #0x1460, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX1460To15C0Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX1460To15C0Return
     cmpi.w  #0x15C0, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX1460To15C0Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX1460To15C0Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X1460To15C0(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX1460To15C0Return:
@@ -1015,9 +1015,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X1460To15C0:
 
 FlyingBattleship_QueueHorizontalBandX1440To15A0:
     cmpi.w  #0x1440, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX1440To15A0Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX1440To15A0Return
     cmpi.w  #0x15A0, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX1440To15A0Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX1440To15A0Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X1440To15A0(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX1440To15A0Return:
@@ -1028,9 +1028,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X1440To15A0:
 
 FlyingBattleship_QueueHorizontalBandX1420To1580:
     cmpi.w  #0x1420, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX1420To1580Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX1420To1580Return
     cmpi.w  #0x1580, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX1420To1580Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX1420To1580Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X1420To1580(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX1420To1580Return:
@@ -1041,9 +1041,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X1420To1580:
 
 FlyingBattleship_QueueHorizontalBandX1400To1560:
     cmpi.w  #0x1400, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX1400To1560Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX1400To1560Return
     cmpi.w  #0x1560, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX1400To1560Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX1400To1560Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X1400To1560(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX1400To1560Return:
@@ -1054,9 +1054,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X1400To1560:
 
 FlyingBattleship_QueueHorizontalBandX13E0To1540:
     cmpi.w  #0x13E0, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX13E0To1540Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX13E0To1540Return
     cmpi.w  #0x1540, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX13E0To1540Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX13E0To1540Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X13E0To1540(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX13E0To1540Return:
@@ -1067,9 +1067,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X13E0To1540:
 
 FlyingBattleship_QueueHorizontalBandX13C0To1520:
     cmpi.w  #0x13C0, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX13C0To1520Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX13C0To1520Return
     cmpi.w  #0x1520, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX13C0To1520Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX13C0To1520Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X13C0To1520(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX13C0To1520Return:
@@ -1080,9 +1080,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X13C0To1520:
 
 FlyingBattleship_QueueHorizontalBandX13A0To1500:
     cmpi.w  #0x13A0, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX13A0To1500Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX13A0To1500Return
     cmpi.w  #0x1500, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX13A0To1500Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX13A0To1500Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X13A0To1500(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX13A0To1500Return:
@@ -1093,9 +1093,9 @@ FlyingBattleship_HorizontalRowTileSourcePair_X13A0To1500:
 
 FlyingBattleship_QueueHorizontalBandX1380To14E0:
     cmpi.w  #0x1380, d3
-    blt.ps  FlyingBattleship_QueueHorizontalBandX1380To14E0Return
+    blt.opt  FlyingBattleship_QueueHorizontalBandX1380To14E0Return
     cmpi.w  #0x14E0, d3
-    bge.ps  FlyingBattleship_QueueHorizontalBandX1380To14E0Return
+    bge.opt  FlyingBattleship_QueueHorizontalBandX1380To14E0Return
     move.w  FlyingBattleship_HorizontalRowTileSourcePair_X1380To14E0(pc, d2.w), d0
     jmp  VdpDmaQueue_Append4x4Block.l
 FlyingBattleship_QueueHorizontalBandX1380To14E0Return:
@@ -1109,7 +1109,7 @@ FlyingBattleship_WriteColumnScrollBuffer:
      * Both subtract the shared shake sample before writing Plane-A VScroll. */
     move.w  FlyingBattleship_OpeningOuterScrollY.w, d0
     tst.w  FlyingBattleship_OpeningOuterScrollYFraction.w
-    beq.ps  FlyingBattleship_WriteColumnScrollValues
+    beq.opt  FlyingBattleship_WriteColumnScrollValues
     addq.w  #0x1, d0
 FlyingBattleship_WriteColumnScrollValues:
     sub.w  ScreenShakeXOffset.w, d0
@@ -1142,16 +1142,16 @@ FlyingBattleship_WriteColumnScrollValues:
  */
 FlyingBattleship_ApplyLowerAreaPlayerConstraint:
     cmpi.w  #0x2C0, MapCamera_PlaneA_Y.w
-    ble.ps  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
-    bsr.ps  FlyingBattleship_ApplyPlayer2LowerAreaConstraint
+    ble.opt  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
+    bsr.opt  FlyingBattleship_ApplyPlayer2LowerAreaConstraint
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
+    beq.opt  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
     tst.b  FlyingBattleship_Player1LowerAreaLatched.w
-    bne.ps  FlyingBattleship_ApplyPlayer1LowerAreaConstraint
+    bne.opt  FlyingBattleship_ApplyPlayer1LowerAreaConstraint
     tst.w  Player1ScreenY.w
-    bmi.ps  FlyingBattleship_LatchPlayer1LowerAreaConstraint
+    bmi.opt  FlyingBattleship_LatchPlayer1LowerAreaConstraint
     cmpi.w  #PlayerState_FallRespawnDelay, Player1State.w
-    bne.ps  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
+    bne.opt  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
 FlyingBattleship_LatchPlayer1LowerAreaConstraint:
     move.b  #0x1, FlyingBattleship_Player1LowerAreaLatched.w
 FlyingBattleship_ApplyPlayer1LowerAreaConstraint:
@@ -1159,13 +1159,13 @@ FlyingBattleship_ApplyPlayer1LowerAreaConstraint:
     rts
 FlyingBattleship_ApplyPlayer2LowerAreaConstraint:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
+    beq.opt  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
     tst.b  FlyingBattleship_Player2LowerAreaLatched.w
-    bne.ps  FlyingBattleship_ApplyPlayer2ConstraintValue
+    bne.opt  FlyingBattleship_ApplyPlayer2ConstraintValue
     tst.w  Player2ScreenY.w
-    bmi.ps  FlyingBattleship_LatchPlayer2LowerAreaConstraint
+    bmi.opt  FlyingBattleship_LatchPlayer2LowerAreaConstraint
     cmpi.w  #PlayerState_FallRespawnDelay, Player2State.w
-    bne.ps  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
+    bne.opt  FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn
 FlyingBattleship_LatchPlayer2LowerAreaConstraint:
     move.b  #0x1, FlyingBattleship_Player2LowerAreaLatched.w
 FlyingBattleship_ApplyPlayer2ConstraintValue:
@@ -1174,21 +1174,21 @@ FlyingBattleship_ApplyLowerAreaPlayerConstraintReturn:
     rts
 FlyingBattleship_ClearActivePlayerField86Bit0:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ClearPlayer2Field86Bit0
+    beq.opt  FlyingBattleship_ClearPlayer2Field86Bit0
     bclr  #0x0, (Player1Record+playerBoundarySurfaceFlags).w
 FlyingBattleship_ClearPlayer2Field86Bit0:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_ClearActivePlayerField86Bit0Return
+    beq.opt  FlyingBattleship_ClearActivePlayerField86Bit0Return
     bclr  #0x0, (Player2Record+playerBoundarySurfaceFlags).w
 FlyingBattleship_ClearActivePlayerField86Bit0Return:
     rts
 FlyingBattleship_SetActivePlayerField86Bit0:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_SetPlayer2Field86Bit0
+    beq.opt  FlyingBattleship_SetPlayer2Field86Bit0
     bset  #0x0, (Player1Record+playerBoundarySurfaceFlags).w
 FlyingBattleship_SetPlayer2Field86Bit0:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.ps  FlyingBattleship_SetActivePlayerField86Bit0Return
+    beq.opt  FlyingBattleship_SetActivePlayerField86Bit0Return
     bset  #0x0, (Player2Record+playerBoundarySurfaceFlags).w
 FlyingBattleship_SetActivePlayerField86Bit0Return:
     rts
@@ -1244,7 +1244,7 @@ FlyingBattleshipScrollingCollisionPanel_InitializePanelScrollCollision:
     move.w  #ScrollPanelPhase_Active, ScrollPanel_Phase(a5)
 FlyingBattleshipScrollingCollisionPanel_AdvancePanelScrollCollision:
     cmpi.w  #0x180, recScreenY(a5)
-    blt.ps  FlyingBattleshipScrollingCollisionPanel_UpdateVisibility
+    blt.opt  FlyingBattleshipScrollingCollisionPanel_UpdateVisibility
     cmpi.w  #0xC, ScenePrimarySequenceStep.w
     bge.w  FlyingBattleshipScrollingCollisionPanel_EnterLowerAreaDisabledPanel
     move.w  ScrollPanel_BaseY(a5), d0
@@ -1252,17 +1252,17 @@ FlyingBattleshipScrollingCollisionPanel_AdvancePanelScrollCollision:
     addi.w  #0x30, d0
     move.w  d0, recScreenY(a5)
     tst.b  recSolidSideMask(a5)
-    bpl.ps  FlyingBattleshipScrollingCollisionPanel_UpdateVisibility
+    bpl.opt  FlyingBattleshipScrollingCollisionPanel_UpdateVisibility
     move.w  ScrollPanel_Variant(a5), d0
     andi.w  #ScrollPanel_RightMask, d0
-    bne.ps  FlyingBattleshipScrollingCollisionPanel_ConfigureRightVariant
+    bne.opt  FlyingBattleshipScrollingCollisionPanel_ConfigureRightVariant
     move.l  #RecBounds(-8, 8, -32, 32), recSecondaryBoundsLocalTop(a5)
     move.w  #0xA0, recScreenX(a5)
     move.b  #1<<SolidFace_TopBit, recSolidSideMask(a5)
     move.w  #RecControl_Hidden, recRenderState(a5)
     move.w  #0x68C, recTileAttributes(a5)
     move.l  #0x500F8F8, recMappingFrame(a5)
-    bra.ps  FlyingBattleshipScrollingCollisionPanel_UpdateVisibility
+    bra.opt  FlyingBattleshipScrollingCollisionPanel_UpdateVisibility
 FlyingBattleshipScrollingCollisionPanel_ConfigureRightVariant:
     move.l  #RecBounds(0, 16, -80, 16), recSecondaryBoundsLocalTop(a5)
     move.w  #0x110, recScreenX(a5)
@@ -1272,9 +1272,9 @@ FlyingBattleshipScrollingCollisionPanel_ConfigureRightVariant:
     move.l  #FlyingBattleshipScrollingCollisionPanel_MappingFrame_3Pieces, recMappingFrame(a5)
 FlyingBattleshipScrollingCollisionPanel_UpdateVisibility:
     cmpi.w  #0x90, recScreenY(a5)
-    ble.ps  FlyingBattleshipScrollingCollisionPanel_HideAboveScreen
+    ble.opt  FlyingBattleshipScrollingCollisionPanel_HideAboveScreen
     move.b  #(1<<CollisionList5Bit), recCollisionMembership(a5)
-    bra.ps  FlyingBattleshipScrollingCollisionPanel_ApplyVerticalMotion
+    bra.opt  FlyingBattleshipScrollingCollisionPanel_ApplyVerticalMotion
 FlyingBattleshipScrollingCollisionPanel_HideAboveScreen:
     clr.b  recCollisionMembership(a5)
 FlyingBattleshipScrollingCollisionPanel_ApplyVerticalMotion:
@@ -1398,7 +1398,7 @@ FlyingBattleship_SecondaryScenePhaseTable:
 
 FlyingBattleship_SecondaryPhase_AwaitInitialDescentTrigger:
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_BeginPlaneBInitialDescent
+    bne.opt  FlyingBattleship_BeginPlaneBInitialDescent
     rts
 FlyingBattleship_BeginPlaneBInitialDescent:
     addq.w  #0x4, SceneSecondarySequenceStep.w
@@ -1409,18 +1409,18 @@ FlyingBattleship_SecondaryPhase_ApproachInitialDescentGate:
     addq.w  #0x4, SceneSecondarySequenceStep.w
     move.l  #0x6800000, MapCamera_PlaneB_Y.w
     lea.l  FlyingBattleship_InitialDescentResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     clr.l  MapCamera_PlaneB_VelocityY.w
     clr.w  FlyingBattleship_PlaneBTransitionLatch.w
 FlyingBattleship_SecondaryPhase_AwaitInitialDescentCommand:
     cmpi.l  #0x4800000, SceneCamera_PlaneB_Y.w
-    bgt.ps  FlyingBattleship_ContinuePlaneBInitialDescent
+    bgt.opt  FlyingBattleship_ContinuePlaneBInitialDescent
     addi.w  #0x200, SceneCamera_PlaneB_Y.w
     tst.w  CommandInterpreterControl.w
-    bne.ps  FlyingBattleship_ContinuePlaneBInitialDescent
+    bne.opt  FlyingBattleship_ContinuePlaneBInitialDescent
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_CompletePlaneBInitialDescent
+    bne.opt  FlyingBattleship_CompletePlaneBInitialDescent
 FlyingBattleship_ContinuePlaneBInitialDescent:
     bra.w  FlyingBattleship_ApplyHalfStageVelocityToScenePlaneB
 FlyingBattleship_CompletePlaneBInitialDescent:
@@ -1435,10 +1435,10 @@ FlyingBattleship_SecondaryPhase_ApproachSecondDescentGate:
     clr.w  FlyingBattleship_PlaneBTransitionLatch.w
 FlyingBattleship_SecondaryPhase_AwaitSecondDescentCompletion:
     cmpi.l  #0x1800000, SceneCamera_PlaneB_Y.w
-    bgt.ps  FlyingBattleship_ContinuePlaneBSecondDescent
+    bgt.opt  FlyingBattleship_ContinuePlaneBSecondDescent
     addi.w  #0x200, SceneCamera_PlaneB_Y.w
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_CompletePlaneBSecondDescent
+    bne.opt  FlyingBattleship_CompletePlaneBSecondDescent
 FlyingBattleship_ContinuePlaneBSecondDescent:
     bra.w  FlyingBattleship_ApplyHalfStageVelocityToScenePlaneB
 FlyingBattleship_CompletePlaneBSecondDescent:
@@ -1446,16 +1446,16 @@ FlyingBattleship_CompletePlaneBSecondDescent:
     clr.l  MapCamera_PlaneB_VelocityY.w
 FlyingBattleship_SecondaryPhase_RampPlaneBTransition:
     cmpi.l  #0x1800000, SceneCamera_PlaneB_Y.w
-    bgt.ps  FlyingBattleship_RampPlaneBTransitionVelocity
+    bgt.opt  FlyingBattleship_RampPlaneBTransitionVelocity
     addi.w  #0x200, SceneCamera_PlaneB_Y.w
     cmpi.l  #-0x10000, SceneCamera_PlaneB_VelocityY.w
-    beq.ps  FlyingBattleship_CompletePlaneBTransitionRamp
+    beq.opt  FlyingBattleship_CompletePlaneBTransitionRamp
 FlyingBattleship_RampPlaneBTransitionVelocity:
     move.l  #0x40000, d1
     move.l  SceneCamera_PlaneB_VelocityX.w, d0
     addi.l  #0x400, d0
     cmp.l  d1, d0
-    blt.ps  FlyingBattleship_StorePlaneBHorizontalVelocity
+    blt.opt  FlyingBattleship_StorePlaneBHorizontalVelocity
     move.l  d1, d0
 FlyingBattleship_StorePlaneBHorizontalVelocity:
     move.l  d0, SceneCamera_PlaneB_VelocityX.w
@@ -1463,7 +1463,7 @@ FlyingBattleship_StorePlaneBHorizontalVelocity:
     move.l  SceneCamera_PlaneB_VelocityY.w, d0
     addi.l  #0x400, d0
     cmp.l  d1, d0
-    blt.ps  FlyingBattleship_StorePlaneBVerticalVelocity
+    blt.opt  FlyingBattleship_StorePlaneBVerticalVelocity
     move.l  d1, d0
 FlyingBattleship_StorePlaneBVerticalVelocity:
     move.l  d0, SceneCamera_PlaneB_VelocityY.w
@@ -1489,7 +1489,7 @@ FlyingBattleship_SecondaryPhase_AdvanceScrollBands:
     bsr.w  SceneCamera_ClearPlaneBVelocities
 FlyingBattleship_SecondaryPhase_AwaitHorizontalSection:
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_BeginPlaneBHorizontalSection
+    bne.opt  FlyingBattleship_BeginPlaneBHorizontalSection
     bsr.w  FlyingBattleship_UpdateScrollBands
     move.l  FlyingBattleship_FinalePlaneBMotionX.w, SceneCamera_PlaneB_VelocityX.w
     move.l  FlyingBattleship_FinalePlaneBMotionY.w, SceneCamera_PlaneB_VelocityY.w
@@ -1506,7 +1506,7 @@ FlyingBattleship_BeginPlaneBHorizontalSection:
     clr.w  FlyingBattleship_PlaneBTransitionLatch.w
 FlyingBattleship_SecondaryPhase_AwaitVerticalSection:
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_BeginPlaneBVerticalSection
+    bne.opt  FlyingBattleship_BeginPlaneBVerticalSection
     move.l  FlyingBattleship_FinalePlaneBMotionX.w, SceneCamera_PlaneB_VelocityX.w
     move.l  FlyingBattleship_FinalePlaneBMotionX.w, MapCamera_PlaneB_VelocityX.w
     move.l  FlyingBattleship_FinalePlaneBMotionY.w, SceneCamera_PlaneB_VelocityY.w
@@ -1522,7 +1522,7 @@ FlyingBattleship_BeginPlaneBVerticalSection:
     clr.w  FlyingBattleship_PlaneBTransitionLatch.w
 FlyingBattleship_SecondaryPhase_AwaitFinalAscent:
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_BeginPlaneBFinalAscent
+    bne.opt  FlyingBattleship_BeginPlaneBFinalAscent
     move.l  FlyingBattleship_FinalePlaneBMotionX.w, SceneCamera_PlaneB_VelocityX.w
     move.l  FlyingBattleship_FinalePlaneBMotionY.w, SceneCamera_PlaneB_VelocityY.w
     move.l  FlyingBattleship_FinalePlaneBMotionY.w, MapCamera_PlaneB_VelocityY.w
@@ -1532,7 +1532,7 @@ FlyingBattleship_BeginPlaneBFinalAscent:
     bsr.w  SceneCamera_ClearPlaneBVelocities
 FlyingBattleship_SecondaryPhase_FinalAscent:
     cmpi.l  #0x6000000, SceneCamera_PlaneB_Y.w
-    bge.ps  FlyingBattleship_ReachPlaneBFinalAscentHeight
+    bge.opt  FlyingBattleship_ReachPlaneBFinalAscentHeight
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     asr.l  #0x1, d0
     move.l  d0, SceneCamera_PlaneB_VelocityY.w
@@ -1541,7 +1541,7 @@ FlyingBattleship_SecondaryPhase_FinalAscent:
 FlyingBattleship_ReachPlaneBFinalAscentHeight:
     addq.w  #0x4, SceneSecondarySequenceStep.w
     lea.l  FlyingBattleship_FinalAscentResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     /* Two foreground tile IDs acquire raw collision attribute $40. */
     move.b  #0x40, (SceneMap_CollisionAttributes+0x14D).l
@@ -1550,7 +1550,7 @@ FlyingBattleship_ReachPlaneBFinalAscentHeight:
 FlyingBattleship_SecondaryPhase_AwaitFinalAscentLatch:
     /* Wait for the primary/finale latch, NOT command-control completion. */
     tst.w  FlyingBattleship_PlaneBTransitionLatch.w
-    bne.ps  FlyingBattleship_CompletePlaneBFinalAscentLatch
+    bne.opt  FlyingBattleship_CompletePlaneBFinalAscentLatch
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     asr.l  #0x1, d0
     move.l  d0, SceneCamera_PlaneB_VelocityY.w
@@ -1591,19 +1591,19 @@ FlyingBattleship_UpdateScrollBands:
     move.w  #0x240, d0
     move.w  #0x280, d1
     move.w  FlyingBattleship_Band0ScrollX.w, d2
-    bsr.ps  FlyingBattleship_WriteScrollBand
+    bsr.opt  FlyingBattleship_WriteScrollBand
     move.w  #0x280, d0
     move.w  #0x2A0, d1
     move.w  FlyingBattleship_Band1ScrollX.w, d2
-    bsr.ps  FlyingBattleship_WriteScrollBand
+    bsr.opt  FlyingBattleship_WriteScrollBand
     move.w  #0x2A0, d0
     move.w  #0x2C8, d1
     move.w  FlyingBattleship_Band2ScrollX.w, d2
-    bsr.ps  FlyingBattleship_WriteScrollBand
+    bsr.opt  FlyingBattleship_WriteScrollBand
     move.w  #0x2C8, d0
     move.w  #0x500, d1
     move.w  FlyingBattleship_Band3ScrollX.w, d2
-    bsr.ps  FlyingBattleship_WriteScrollBand
+    bsr.opt  FlyingBattleship_WriteScrollBand
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     asr.l  #0x1, d0
     add.l  d0, FlyingBattleship_Band1ScrollX.w
@@ -1619,15 +1619,15 @@ FlyingBattleship_WriteScrollBand:
      * bypasses end clipping: preserve writes beyond the nominal visible window
      * when one band spans both edges; this is not a general safe clipper. */
     btst  #VDP_HScroll_ModeBit0, VdpRegisterCache_ScrollModeValue.w
-    beq.ps  FlyingBattleship_WritePerTileScrollBand
+    beq.opt  FlyingBattleship_WritePerTileScrollBand
     cmp.w  d4, d0
-    bge.ps  FlyingBattleship_WriteScrollBandReturn
+    bge.opt  FlyingBattleship_WriteScrollBandReturn
     cmp.w  d3, d1
-    ble.ps  FlyingBattleship_WriteScrollBandReturn
+    ble.opt  FlyingBattleship_WriteScrollBandReturn
     cmp.w  d3, d0
-    blt.ps  FlyingBattleship_ClipPerLineBandStart
+    blt.opt  FlyingBattleship_ClipPerLineBandStart
     cmp.w  d4, d1
-    bgt.ps  FlyingBattleship_ClipPerLineBandEnd
+    bgt.opt  FlyingBattleship_ClipPerLineBandEnd
     sub.w  d0, d1
     sub.w  d3, d0
     asl.w  #0x2, d0
@@ -1657,13 +1657,13 @@ FlyingBattleship_WritePerTileScrollBand:
     andi.w  #0xFFF8, d3
     andi.w  #0xFFF8, d4
     cmp.w  d4, d0
-    bge.ps  FlyingBattleship_WritePerTileScrollBandReturn
+    bge.opt  FlyingBattleship_WritePerTileScrollBandReturn
     cmp.w  d3, d1
-    ble.ps  FlyingBattleship_WritePerTileScrollBandReturn
+    ble.opt  FlyingBattleship_WritePerTileScrollBandReturn
     cmp.w  d3, d0
-    blt.ps  FlyingBattleship_ClipPerTileBandStart
+    blt.opt  FlyingBattleship_ClipPerTileBandStart
     cmp.w  d4, d1
-    bgt.ps  FlyingBattleship_ClipPerTileBandEnd
+    bgt.opt  FlyingBattleship_ClipPerTileBandEnd
     sub.w  d0, d1
     sub.w  d3, d0
     asl.w  #0x2, d0

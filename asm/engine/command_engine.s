@@ -77,7 +77,7 @@
  */
 ImmediateCommandInterpreter_Run:
     move.w  (a0)+, d0
-    bmi.ps  ImmediateCommandInterpreter_Return
+    bmi.opt  ImmediateCommandInterpreter_Return
     lsl.w  #0x2, d0
     movea.l  ImmediateCommandDispatchTable(pc, d0.w), a1
     jsr  (a1)
@@ -121,7 +121,7 @@ ImmediateCommand_CopyVdpNextChunk:
     /* Original raw backend restarts every chunk at the same A3 destination. */
     move.w  #CommandDma_MaxChunkBytes, d1
     cmp.w  d1, d0
-    bge.ps  ImmediateCommand_CopyVdpChunkSizeReady
+    bge.opt  ImmediateCommand_CopyVdpChunkSizeReady
     move.w  d0, d1
 ImmediateCommand_CopyVdpChunkSizeReady:
     sub.w  d1, d0
@@ -155,7 +155,7 @@ ImmediateCommand_DecodeBitstreamToRam:
     move.w  (a1)+, d3
     moveq  #8, d2
     ror.w  d2, d3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bsr.w  CommandBuffer_Clear
     lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
 ImmediateCommand_DecodeRamBlockLoop:
@@ -164,7 +164,7 @@ ImmediateCommand_DecodeRamBlockLoop:
     .endif
     move.w  d2, CommandBitCount.w
     move.w  d3, CommandBitReservoir.w
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     bsr.w  CommandBuffer_Clear
 ImmediateCommand_DecodeRamBlockLoop:
     bsr.w  CommandBitstream_Decode
@@ -182,7 +182,7 @@ ImmediateCommand_DecodeBitstreamToVdp:
     move.w  (a1)+, d3
     moveq  #8, d2
     ror.w  d2, d3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bsr.w  CommandBuffer_Clear
     lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
 ImmediateCommand_DecodeVdpBlockLoop:
@@ -192,7 +192,7 @@ ImmediateCommand_DecodeVdpBlockLoop:
     .endif
     move.w  d2, CommandBitCount.w
     move.w  d3, CommandBitReservoir.w
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     bsr.w  CommandBuffer_Clear
 ImmediateCommand_DecodeVdpBlockLoop:
     bsr.w  CommandBitstream_Decode
@@ -227,7 +227,7 @@ ImmediateCommand_DecodeTokensVdpBlock:
     lea.l  CommandDecodeWorkBuffer.w, a2
     bsr.w  CommandByteTokens_FillBuffer
     cmpa.l  a4, a1
-    bcc.ps  ImmediateCommand_WriteFinalTokenBlock
+    bcc.opt  ImmediateCommand_WriteFinalTokenBlock
     move.w  #0xFF, d1
     lea.l  CommandDecodeWorkBuffer.w, a2
     lea.l  VDP_Control.l, a5
@@ -286,20 +286,20 @@ ImmediateCommand_WriteFinalTokenLoop:
  */
 CommandStream_Setup:
     move.w  (a0)+, d0
-    bmi.ps  CommandStream_SetupReturn
+    bmi.opt  CommandStream_SetupReturn
     bset  #CommandControl_ActiveBit, d0
     move.w  d0, CommandInterpreterControl.w
     movea.l  (a0)+, a1
     btst  #CommandOpcode_VramBit, d0
-    bne.ps  CommandStream_ReadWordDestination
+    bne.opt  CommandStream_ReadWordDestination
     moveq  #-1, d1
     move.w  (a0)+, d1
     move.l  d1, CommandDestination.w
     move.l  a0, CommandDescriptorCursor.w
     btst  #CommandOpcode_CompressedBit, d0
-    beq.ps  CommandStream_SetupRawCount
+    beq.opt  CommandStream_SetupRawCount
     btst  #CommandOpcode_ByteTokensBit, d0
-    bne.ps  CommandStream_SetupTokenEnd
+    bne.opt  CommandStream_SetupTokenEnd
 CommandStream_SetupBitstream:
     moveq  #0, d1
     move.b  (a1), d1
@@ -318,10 +318,10 @@ CommandStream_ReadWordDestination:
     move.l  d1, CommandDestination.w
     move.l  a0, CommandDescriptorCursor.w
     btst  #CommandOpcode_CompressedBit, d0
-    beq.ps  CommandStream_SetupRawCount
+    beq.opt  CommandStream_SetupRawCount
     btst  #CommandOpcode_ByteTokensBit, d0
     beq.s  CommandStream_SetupBitstream
-    bra.ps  CommandStream_SetupTokenEnd
+    bra.opt  CommandStream_SetupTokenEnd
 CommandStream_SetupRawCount:
     move.w  (a1)+, CommandRawByteCount.w
     move.l  a1, CommandSourceCursor.w
@@ -349,7 +349,7 @@ CommandStream_SetupReturn:
  */
 CommandInterpreter_Run:
     move.w  CommandInterpreterControl.w, d0
-    beq.ps  CommandInterpreter_Return
+    beq.opt  CommandInterpreter_Return
     movea.l  CommandDescriptorCursor.w, a0
 CommandInterpreter_DispatchLoop:
     add.w  d0, d0
@@ -392,17 +392,17 @@ CommandHandler_CopyToVdp:
     movea.l  CommandSourceCursor.w, a2
     movea.w  CommandDestination.w, a3
     move.w  CommandRawByteCount.w, d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     btst  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     beq.s  CommandHandler_CopyVdpDisplayOffLoop
     .endif
 CommandHandler_CopyVdpNextChunk:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #0, d1
     .endif
     move.w  #CommandDma_MaxChunkBytes, d1
     cmp.w  d1, d0
-    bge.ps  CommandHandler_CopyVdpQueueChunk
+    bge.opt  CommandHandler_CopyVdpQueueChunk
     move.w  d0, d1
 CommandHandler_CopyVdpQueueChunk:
     bsr.w  CommandDmaQueue_EnqueueChunk
@@ -412,7 +412,7 @@ CommandHandler_CopyVdpWait:
     sub.w  d1, d0
     bne.s  CommandHandler_CopyVdpNextChunk
     rts
-    .if GH_PERF
+    .if GH_OPTIMIZE
 CommandHandler_CopyVdpDisplayOffLoop:
     /* Display is off: lift the 512 B/frame cap to 16 KiB/frame while clamping
        against the 128 KiB VDP DMA source wrap boundary. */
@@ -443,20 +443,20 @@ CommandHandler_DecodeBitstreamToRam:
     movea.l  CommandDestination.w, a2
     move.w  CommandTileCount.w, d0
     subq.w  #0x1, d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  CommandBitCount.w, d2
     move.w  CommandBitReservoir.w, d3
     lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
     .endif
 CommandHandler_DecodeBitstreamRamLoop:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bsr.w  CommandBitstream_DecodeAndPack
     .else
     bsr.w  CommandBitstream_Decode
     bsr.w  CommandNibbles_Pack
     .endif
     dbra  d0, CommandHandler_DecodeBitstreamRamLoop
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  d2, CommandBitCount.w
     move.w  d3, CommandBitReservoir.w
     .endif
@@ -465,14 +465,14 @@ CommandHandler_DecodeBitstreamToVdp:
     movea.l  CommandSourceCursor.w, a1
     movea.l  CommandDestination.w, a3
     move.w  CommandTileCount.w, d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  CommandBitCount.w, d2
     move.w  CommandBitReservoir.w, d3
     lea.l  (CommandDecodeWorkBuffer+CommandBitstream_OutputBoundaryOffset).w, a4
     .endif
 CommandHandler_DecodeBitstreamVdpNextChunk:
     lea.l  CommandBitstreamDmaBuffer.w, a2
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #0, d1
     move.w  #CommandDma_MaxTileChunk, d1
     cmp.w  d1, d0
@@ -485,7 +485,7 @@ CommandHandler_DecodeBitstreamVdpNextChunk:
     move.w  d0, d2
     .endif
 CommandHandler_DecodeBitstreamVdpChunkSizeReady:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     sub.w  d1, d0
     swap  d0
     move.w  d1, d0
@@ -494,12 +494,12 @@ CommandHandler_DecodeBitstreamVdpChunkSizeReady:
     move.w  d2, d1
     .endif
     asl.w  #0x5, d1
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     sub.w  d2, d0
     subq.w  #0x1, d2
     .endif
 CommandHandler_DecodeBitstreamVdpChunkLoop:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bsr.w  CommandBitstream_DecodeAndPack
     dbra  d0, CommandHandler_DecodeBitstreamVdpChunkLoop
     swap  d0
@@ -509,7 +509,7 @@ CommandHandler_DecodeBitstreamVdpChunkLoop:
     dbra  d2, CommandHandler_DecodeBitstreamVdpChunkLoop
     .endif
     tst.w  d0
-    beq.ps  CommandHandler_DecodeBitstreamVdpFinalChunk
+    beq.opt  CommandHandler_DecodeBitstreamVdpFinalChunk
     lea.l  CommandBitstreamDmaBuffer.w, a2
     bsr.w  CommandDmaQueue_EnqueueChunk
 CommandHandler_DecodeBitstreamVdpWaitChunk:
@@ -522,7 +522,7 @@ CommandHandler_DecodeBitstreamVdpFinalChunk:
 CommandHandler_DecodeBitstreamVdpWaitFinal:
     tst.b  CommandDmaTransferPending.w
     bne.s  CommandHandler_DecodeBitstreamVdpWaitFinal
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  d2, CommandBitCount.w
     move.w  d3, CommandBitReservoir.w
     .endif
@@ -532,7 +532,7 @@ CommandHandler_DecodeByteTokensToRam:
     movea.l  CommandDestination.w, a2
     movea.l  CommandSourceEnd.w, a4
 CommandHandler_DecodeTokensRamLoop:
-    bsr.ps  CommandByteTokens_FillBuffer
+    bsr.opt  CommandByteTokens_FillBuffer
     cmpa.l  a4, a1
     bcs.s  CommandHandler_DecodeTokensRamLoop
     clr.w  CommandInterpreterControl.w
@@ -543,10 +543,10 @@ CommandHandler_DecodeByteTokensToVdp:
     movea.l  CommandSourceEnd.w, a4
 CommandHandler_DecodeTokensVdpNextChunk:
     lea.l  CommandDecodeWorkBuffer.w, a2
-    bsr.ps  CommandByteTokens_FillBuffer
+    bsr.opt  CommandByteTokens_FillBuffer
     cmpa.l  a1, a4
     /* Strict end < cursor only; equality still queues a full block. */
-    bcs.ps  CommandHandler_DecodeTokensVdpFinalChunk
+    bcs.opt  CommandHandler_DecodeTokensVdpFinalChunk
     move.w  #CommandByteTokens_BlockSizeBytes, d1
     lea.l  CommandDecodeWorkBuffer.w, a2
     bsr.w  CommandDmaQueue_EnqueueChunk
@@ -574,7 +574,7 @@ CommandByteTokens_FillBuffer:
     move.w  a2, d4
     addi.w  #CommandByteTokens_BlockSizeBytes, d4
 CommandByteTokens_FillBufferLoop:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  (a1)+, d5
     bmi.s  CommandByteTokens_CopyBackReference
     cmpi.b  #0x40, d5
@@ -590,12 +590,12 @@ CommandByteTokens_CopyLiteralsLoop:
     bsr.w  CommandByteTokens_DecodeToken
     .endif
     cmpa.l  a4, a1
-    bcc.ps  CommandByteTokens_FillBufferReturn
+    bcc.opt  CommandByteTokens_FillBufferReturn
     cmp.w  a2, d4
     bhi.s  CommandByteTokens_FillBufferLoop
 CommandByteTokens_FillBufferReturn:
     movem.l  (a7)+, d4-d7/a5
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     rts
 CommandByteTokens_DecodeToken:
     move.b  (a1)+, d5
@@ -649,7 +649,7 @@ CommandByteTokens_CopyBackReference:
 CommandByteTokens_CopyBackReferenceLoop:
     move.b  (a5)+, (a2)+
     dbra  d5, CommandByteTokens_CopyBackReferenceLoop
-    .if GH_PERF
+    .if GH_OPTIMIZE
 CommandByteTokens_CheckContinue:
     cmpa.l  a4, a1
     bcc.s  CommandByteTokens_FillBufferReturn
@@ -658,13 +658,13 @@ CommandByteTokens_CheckContinue:
     movem.l  (a7)+, d4-d7/a5
     .endif
     rts
-    .if GH_PERF
+    .if GH_OPTIMIZE
 CommandByteTokens_RepeatByte:
     .else
 CommandByteTokens_CopyLiterals:
     .endif
     andi.w  #0x1F, d5
-    .if GH_PERF
+    .if GH_OPTIMIZE
     addq.w  #0x1, d5
     move.b  (a1)+, d6
 CommandByteTokens_RepeatByteLoop:
@@ -693,7 +693,7 @@ CommandByteTokens_RepeatByteAndLiteralLoop:
 CommandByteTokens_CopyLiteralsLoop:
     .endif
     move.b  (a1)+, (a2)+
-    .if GH_PERF
+    .if GH_OPTIMIZE
     dbra  d5, CommandByteTokens_RepeatByteAndLiteralLoop
     bra.s  CommandByteTokens_CheckContinue
     .else
@@ -710,7 +710,7 @@ CommandBuffer_ClearLoop:
     dbra  d7, CommandBuffer_ClearLoop
     rts
 
-    .if GH_PERF
+    .if GH_OPTIMIZE
 CommandBitstream_DecodeAndPack:
     bsr.s  CommandBitstream_DecodeCore
     .else
@@ -723,7 +723,7 @@ CommandBitstream_Decode:
     move.w  CommandBitReservoir.w, d3
     .endif
     lea.l  CommandDecodeWorkBuffer.w, a5
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #3, d6
 CommandNibbles_PackLoop:
     move.w  (a5)+, d7
@@ -749,7 +749,7 @@ CommandBitstream_DecodeNextGroup:
     move.l  d3, d7
     .endif
     swap  d7
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  (a5)+, d7
     lsl.w  #0x4, d7
     add.w  (a5)+, d7
@@ -931,7 +931,7 @@ CommandNibbles_PackLoop:
     dbra  d6, CommandNibbles_PackLoop
     rts
 
-    .if GH_PERF
+    .if GH_OPTIMIZE
 CommandBitstream_DecodeCore:
     /* Callers keep D2=BitCount, D3=BitReservoir, A4=CommandDecodeWorkBuffer+$80
      * live across tiles, eliminating per-tile 8-reg MOVEM and RAM reloads.
@@ -1097,7 +1097,7 @@ CommandBitstream_CheckOutputComplete:
 
     .endif
 CommandNibbles_WriteVdp:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     /* Uses A2 for VDP_Control/VDP_Data so A4 ($FFFFB480) stays live across tiles. */
     lea.l  VDP_Control.l, a2
     .else
@@ -1105,7 +1105,7 @@ CommandNibbles_WriteVdp:
     .endif
     move.w  sr, -(a7)
     move.w  #0x2700, sr
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  #VDP_AutoIncrement_2, (a2)
     .else
     move.w  #VDP_AutoIncrement_2, (a4)
@@ -1117,19 +1117,19 @@ CommandNibbles_WriteVdp:
     lsr.w  #0x2, d7
     ori.w  #VDP_CommandFirstWord_Write, d7
     swap  d7
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  d7, (a2)
     .else
     move.l  d7, (a4)
     .endif
     lea.l  CommandNibbles_VdpTileByteStride(a3), a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  VDP_Data.l, a2
     .else
     lea.l  VDP_Data.l, a4
     .endif
     lea.l  CommandDecodeWorkBuffer.w, a5
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #3, d6
     .else
     moveq  #7, d6
@@ -1150,7 +1150,7 @@ CommandNibbles_WriteVdpLoop:
     add.w  (a5)+, d7
     lsl.w  #0x4, d7
     add.w  (a5)+, d7
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  d7, (a2)
     move.w  (a5)+, d7
     lsl.w  #0x4, d7

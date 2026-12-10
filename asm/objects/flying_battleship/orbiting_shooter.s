@@ -103,7 +103,7 @@ FlyingBattleshipOrbitingShooter_Update:
     cmpi.w  #0x70, recScreenX(a5)
     bmi.w  FlyingBattleshipOrbitingShooter_DisableChildRecords
     move.w  FlyingBattleshipOrbitingShooter_FiringRecord(a5), d0
-    beq.ps  FlyingBattleshipOrbitingShooter_DispatchLifecyclePhase
+    beq.opt  FlyingBattleshipOrbitingShooter_DispatchLifecyclePhase
     movea.w  d0, a0
     move.w  recVitality(a0), d0
     bmi.w  FlyingBattleshipOrbitingShooter_RetireAndConvertChildren
@@ -138,7 +138,7 @@ FlyingBattleshipOrbitingShooter_SpawnChildRecordsLoop:
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     subq.w  #0x4, d1
     move.b  d1, recRenderPriorityBucket(a0)
-    bsr.ps  FlyingBattleshipOrbitingShooter_ConfigureChildRecord
+    bsr.opt  FlyingBattleshipOrbitingShooter_ConfigureChildRecord
     move.w  a0, (a1)+
     dbra  d7, FlyingBattleshipOrbitingShooter_SpawnChildRecordsLoop
     move.w  #RecControl_RenderEnabled|RecControl_CameraLinked, recRenderState(a5)
@@ -172,7 +172,7 @@ FlyingBattleshipOrbitingShooter_SceneYOffsetByOption:
 FlyingBattleshipOrbitingShooter_OrbitAndReload:
     bsr.w  FlyingBattleshipOrbitingShooter_ApplyChildMotion
     subq.w  #0x1, FbOrbShoot_FireTimer(a5)
-    bpl.ps  FlyingBattleshipOrbitingShooter_OrbitAndReload_UpdateChildren
+    bpl.opt  FlyingBattleshipOrbitingShooter_OrbitAndReload_UpdateChildren
     addq.w  #0x4, FbOrbShoot_Phase(a5)
     bsr.w  FlyingBattleshipOrbitingShooter_ReloadTimer
 FlyingBattleshipOrbitingShooter_OrbitAndReload_UpdateChildren:
@@ -180,7 +180,7 @@ FlyingBattleshipOrbitingShooter_OrbitAndReload_UpdateChildren:
 FlyingBattleshipOrbitingShooter_AimAndOscillate:
     bsr.w  FlyingBattleshipOrbitingShooter_ApplyChildMotion
     subq.w  #0x1, FbOrbShoot_FireTimer(a5)
-    bpl.ps  FlyingBattleshipOrbitingShooter_AimAndOscillate_UpdateChildren
+    bpl.opt  FlyingBattleshipOrbitingShooter_AimAndOscillate_UpdateChildren
     addq.w  #0x4, FbOrbShoot_Phase(a5)
     move.w  #0x20, FbOrbShoot_FirePrepTimer(a5)
     bsr.w  FlyingBattleshipOrbitingShooter_UpdateTargetAngle
@@ -188,30 +188,30 @@ FlyingBattleshipOrbitingShooter_AimAndOscillate:
 FlyingBattleshipOrbitingShooter_AimAndOscillate_UpdateChildren:
     bsr.w  FlyingBattleshipOrbitingShooter_SetFiringRecordTileAttributesByFrameBit
     bsr.w  FlyingBattleshipOrbitingShooter_UpdateOscillation
-    bra.ps  FlyingBattleshipOrbitingShooter_UpdateChildPositions
+    bra.opt  FlyingBattleshipOrbitingShooter_UpdateChildPositions
 FlyingBattleshipOrbitingShooter_FirePreparation:
     bsr.w  FlyingBattleshipOrbitingShooter_ApplyChildMotion
     subq.w  #0x1, FbOrbShoot_FirePrepTimer(a5)
-    bpl.ps  FlyingBattleshipOrbitingShooter_FirePreparation_UpdateChildren
+    bpl.opt  FlyingBattleshipOrbitingShooter_FirePreparation_UpdateChildren
     addq.w  #0x4, FbOrbShoot_Phase(a5)
     move.w  #0x20, FbOrbShoot_FirePrepTimer(a5)
 FlyingBattleshipOrbitingShooter_FirePreparation_UpdateChildren:
     bsr.w  FlyingBattleshipOrbitingShooter_UpdateOscillation
-    bra.ps  FlyingBattleshipOrbitingShooter_UpdateChildPositions
+    bra.opt  FlyingBattleshipOrbitingShooter_UpdateChildPositions
 FlyingBattleshipOrbitingShooter_FireRegVulcan:
     bsr.w  FlyingBattleshipOrbitingShooter_ApplyChildMotion
     bsr.w  FlyingBattleshipOrbitingShooter_UpdateOscillation
     subq.w  #0x1, FbOrbShoot_FirePrepTimer(a5)
-    bpl.ps  FlyingBattleshipOrbitingShooter_FireRegVulcan_CheckSpawnCadence
+    bpl.opt  FlyingBattleshipOrbitingShooter_FireRegVulcan_CheckSpawnCadence
     move.w  #FlyingBattleshipOrbitingShooter_PhaseAim, FbOrbShoot_Phase(a5)
 FlyingBattleshipOrbitingShooter_FireRegVulcan_UpdateChildren:
-    bra.ps  FlyingBattleshipOrbitingShooter_UpdateChildPositions
+    bra.opt  FlyingBattleshipOrbitingShooter_UpdateChildPositions
 FlyingBattleshipOrbitingShooter_FireRegVulcan_CheckSpawnCadence:
     move.w  FbOrbShoot_FirePrepTimer(a5), d0
     andi.w  #0x7, d0
-    bne.ps  FlyingBattleshipOrbitingShooter_FireRegVulcan_UpdateChildren
+    bne.opt  FlyingBattleshipOrbitingShooter_FireRegVulcan_UpdateChildren
     bsr.w  FlyingBattleshipOrbitingShooter_SpawnProjectile
-    bra.ps  FlyingBattleshipOrbitingShooter_UpdateChildPositions
+    bra.opt  FlyingBattleshipOrbitingShooter_UpdateChildPositions
 /* Retreat also retires the display. Initialization failure enters the tail
  * below and walks all four retained handles, including unstamped ones. */
 FlyingBattleshipOrbitingShooter_DisableChildRecords:
@@ -225,7 +225,7 @@ FlyingBattleshipOrbitingShooter_DisableSelfAndChildren:
 FlyingBattleshipOrbitingShooter_DisableChildRecordsLoop:
     movea.w  (a0)+, a1
     move.w  recRenderState(a1), d0
-    beq.ps  FlyingBattleshipOrbitingShooter_DisableChildRecordsAdvance
+    beq.opt  FlyingBattleshipOrbitingShooter_DisableChildRecordsAdvance
     move.w  #RecControl_Retire, recRenderState(a1)
 FlyingBattleshipOrbitingShooter_DisableChildRecordsAdvance:
     dbra  d7, FlyingBattleshipOrbitingShooter_DisableChildRecordsLoop
@@ -289,7 +289,7 @@ FlyingBattleshipOrbitingShooter_SpawnProjectile:
     movea.w  FlyingBattleshipOrbitingShooter_FiringRecord(a5), a1
     move.w  FlyingBattleshipOrbitingShooter_TargetAngle(a5), d2
     jsr  FindFreeRecord_CE00.l
-    bne.ps  FlyingBattleshipOrbitingShooter_SpawnProjectileReturn
+    bne.opt  FlyingBattleshipOrbitingShooter_SpawnProjectileReturn
     move.w  #ObjectSelector_RegVulcanProjectile, recType(a0)
     move.w  recScreenX(a1), recScreenX(a0)
     move.w  recScreenY(a1), recScreenY(a0)
@@ -310,9 +310,9 @@ FlyingBattleshipOrbitingShooter_SpawnProjectileReturn:
     rts
 FlyingBattleshipOrbitingShooter_UpdateOscillation:
     move.w  FbOrbShoot_OscDir(a5), d0
-    bne.ps  FlyingBattleshipOrbitingShooter_IncreaseOscillationPhase
+    bne.opt  FlyingBattleshipOrbitingShooter_IncreaseOscillationPhase
     cmpi.w  #0x160, FlyingBattleshipOrbitingShooter_OrbitAngle(a5)
-    bpl.ps  FlyingBattleshipOrbitingShooter_DecreaseOscillationAngle
+    bpl.opt  FlyingBattleshipOrbitingShooter_DecreaseOscillationAngle
     move.w  #0x2, FbOrbShoot_OscDir(a5)
 FlyingBattleshipOrbitingShooter_ChooseOscillationStep:
     move.w  RandomState.w, d0
@@ -327,9 +327,9 @@ FlyingBattleshipOrbitingShooter_DecreaseOscillationAngle:
     rts
 FlyingBattleshipOrbitingShooter_IncreaseOscillationPhase:
     cmpi.w  #0x1A0, FlyingBattleshipOrbitingShooter_OrbitAngle(a5)
-    bmi.ps  FlyingBattleshipOrbitingShooter_IncreaseOscillationAngle
+    bmi.opt  FlyingBattleshipOrbitingShooter_IncreaseOscillationAngle
     move.w  #0x0, FbOrbShoot_OscDir(a5)
-    bra.ps  FlyingBattleshipOrbitingShooter_ChooseOscillationStep
+    bra.opt  FlyingBattleshipOrbitingShooter_ChooseOscillationStep
 FlyingBattleshipOrbitingShooter_IncreaseOscillationAngle:
     move.w  FbOrbShoot_OscStep(a5), d0
     add.w  d0, FlyingBattleshipOrbitingShooter_OrbitAngle(a5)
@@ -380,7 +380,7 @@ FlyingBattleshipOrbitingShooter_ChildTileAttributesByFrame:
  */
 FlyingBattleshipOrbitingShooter_SetSelfTileAttributesByFrameBit:
     movea.w  a5, a0
-    bra.ps  FlyingBattleshipOrbitingShooter_SetRecordTileAttributesByFrameBit
+    bra.opt  FlyingBattleshipOrbitingShooter_SetRecordTileAttributesByFrameBit
 /*
  * Swapping Reg's fixed body calls this; C9E0 is the source record as well.
  * @trash D0 A0 A1
@@ -389,7 +389,7 @@ FlyingBattleshipOrbitingShooter_SetSelfTileAttributesByFrameBit:
  */
 FlyingBattleshipOrbitingShooter_CopyTileAttributesToRegBodyRecords:
     movea.w  #FixedRecordC9E0, a0
-    bsr.ps  FlyingBattleshipOrbitingShooter_SetRecordTileAttributesByFrameBit
+    bsr.opt  FlyingBattleshipOrbitingShooter_SetRecordTileAttributesByFrameBit
     move.w  recTileAttributes(a0), d0
     move.w  d0, (FixedRecordC9E0+0x6E).w
     move.w  d0, (FixedRecordC9E0+0x2AE).w
@@ -415,7 +415,7 @@ FlyingBattleshipOrbitingShooter_SelfTileAttributesByFrame:
 
 FlyingBattleshipOrbitingShooter_ApplyChildMotion:
     move.w  FlyingBattleshipOrbitingShooter_SceneYOffset(a5), d1
-    bsr.ps  FlyingBattleshipOrbitingShooter_AddSceneCameraOffset
+    bsr.opt  FlyingBattleshipOrbitingShooter_AddSceneCameraOffset
     move.w  d1, recScreenY(a5)
     rts
 /*
@@ -428,7 +428,7 @@ FlyingBattleshipOrbitingShooter_ApplyChildMotion:
  */
 FlyingBattleshipOrbitingShooter_ApplyVerticalOffset:
     move.w  #0x100, d1
-    bsr.ps  FlyingBattleshipOrbitingShooter_AddSceneCameraOffset
+    bsr.opt  FlyingBattleshipOrbitingShooter_AddSceneCameraOffset
     move.w  d1, recScreenY(a5)
     rts
 /*

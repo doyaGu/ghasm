@@ -50,15 +50,15 @@
  */
 GameState_RegionMismatchWarning:
     move.b  ConsoleVersion.w, d0
-    bpl.ps  RegionWarning_ShowOrWait
+    bpl.opt  RegionWarning_ShowOrWait
     btst  #IO_Version_PalBit, d0
-    bne.ps  RegionWarning_ShowOrWait
+    bne.opt  RegionWarning_ShowOrWait
     move.w  #GameState_SegaLogo, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
     rts
 RegionWarning_ShowOrWait:
     move.w  GameStateSubstate.w, d0
-    bne.ps  RegionWarning_Return
+    bne.opt  RegionWarning_Return
     clr.w  PaletteFadeColor.w
     jsr  SceneRuntime_Reset.l
     move.b  #Sound_StopAll, d0
@@ -68,7 +68,7 @@ RegionWarning_ShowOrWait:
     lea  PalettePointerTable_Startup.l, a0
     jsr  PaletteLoader_LoadFourLines.l
     lea  RegionWarning_TilemapStream(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendAttributedStream.l
     addq.w  #0x4, GameStateSubstate.w
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w

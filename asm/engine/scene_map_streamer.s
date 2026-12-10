@@ -75,7 +75,7 @@ SceneMap_UploadForegroundPlane_WaitForZ80Bus:
     move.w  MapCamera_PlaneA_Y.w, d4
     lsl.w  #0x4, d4
     andi.w  #0x1F80, d4
-    bsr.ps  SceneMap_UploadForegroundFirstSegment
+    bsr.opt  SceneMap_UploadForegroundFirstSegment
     bsr.w  SceneMap_UploadForegroundSecondSegment
     move.w  VdpRegisterCache_Mode2Command.w, d0
     bclr  #VDP_Mode2_DmaEnabledBit, d0
@@ -91,14 +91,14 @@ SceneMap_UploadForegroundPlane_WaitForZ80Release:
 SceneMap_UploadForegroundFirstSegment:
     move.w  d4, d0
     subi.w  #SceneMap_ForegroundHalfBytes, d0
-    beq.ps  SceneMap_ForegroundFirstSegment_Return
-    bcc.ps  SceneMap_ForegroundFirstSegment_UseUpperSegment
+    beq.opt  SceneMap_ForegroundFirstSegment_Return
+    bcc.opt  SceneMap_ForegroundFirstSegment_UseUpperSegment
     move.l  #SceneMap_ForegroundExpandedTileMap, d1
     add.w  d4, d1
     move.w  #GameVram_PlaneA, d2
     add.w  d4, d2
     neg.w  d0
-    bra.ps  SceneMap_ForegroundFirstSegment_ProgramTransfer
+    bra.opt  SceneMap_ForegroundFirstSegment_ProgramTransfer
 SceneMap_ForegroundFirstSegment_UseUpperSegment:
     move.l  #SceneMap_ForegroundExpandedTileMap, d1
     move.w  #GameVram_PlaneA, d2
@@ -131,13 +131,13 @@ SceneMap_ForegroundFirstSegment_Return:
     rts
 SceneMap_UploadForegroundSecondSegment:
     move.w  d4, d0
-    beq.ps  SceneMap_ForegroundSecondSegment_Return
+    beq.opt  SceneMap_ForegroundSecondSegment_Return
     subi.w  #SceneMap_ForegroundHalfBytes, d0
-    bcc.ps  SceneMap_ForegroundSecondSegment_UseUpperSegment
+    bcc.opt  SceneMap_ForegroundSecondSegment_UseUpperSegment
     move.l  #SceneMap_ForegroundExpandedTileMap+SceneMap_ForegroundHalfBytes, d1
     move.w  #GameVram_PlaneA, d2
     move.w  d4, d0
-    bra.ps  SceneMap_ForegroundSecondSegment_ProgramTransfer
+    bra.opt  SceneMap_ForegroundSecondSegment_ProgramTransfer
 SceneMap_ForegroundSecondSegment_UseUpperSegment:
     move.l  #SceneMap_ForegroundExpandedTileMap, d1
     add.w  d4, d1
@@ -234,7 +234,7 @@ SceneMap_BackgroundVisibleRows_CopyQuad:
     move.l  (a4)+, 3*SceneMap_TileRowBytes-SceneMap_MetatileRowBytes(a5)
     move.l  (a4)+, 3*SceneMap_TileRowBytes-SceneMap_MetatileRowBytes+SceneMap_TilePairBytes(a5)
     dbra  d2, SceneMap_BackgroundVisibleRows_NextColumn
-    bra.ps  SceneMap_BackgroundVisibleRows_NextRow
+    bra.opt  SceneMap_BackgroundVisibleRows_NextRow
 SceneMap_BackgroundVisibleRows_NextColumn:
     addi.w  #0x20, d0
     addq.w  #0x1, d5
@@ -436,7 +436,7 @@ SceneMap_ForegroundShort_NextColumn:
  */
 SceneMap_QueueForegroundRowUpload:
     btst  #SceneScroll_ForegroundRowPairBit, PlaneA_ScrollControlFlags.w
-    bne.ps  SceneMap_QueueForegroundRowPairUpload
+    bne.opt  SceneMap_QueueForegroundRowPairUpload
     movea.w  VdpDmaQueue_Cursor.w, a0
     lsl.w  #0x4, d1
     move.w  d1, d2
@@ -457,11 +457,11 @@ SceneMap_QueueForegroundRowPairUpload:
     move.w  d1, d2
     andi.w  #0xF00, d2
     addi.w  #GameVram_PlaneA, d2
-    bsr.ps  SceneVdp_QueueControlWord
+    bsr.opt  SceneVdp_QueueControlWord
     andi.w  #0x1F00, d1
     move.l  #SceneMap_ForegroundExpandedTileMap, d2
     add.w  d1, d2
-    bsr.ps  SceneVdp_QueueDmaSource
+    bsr.opt  SceneVdp_QueueDmaSource
     move.w  #VDP_AutoIncrement_2, -(a0)
     move.l  #VDP_DmaLengthCommands_HighLow(0x0080), -(a0)
     move.w  a0, VdpDmaQueue_Cursor.w
@@ -478,11 +478,11 @@ SceneMap_QueueForegroundRowSegmentUpload:
     move.w  d1, d2
     andi.w  #0xF80, d2
     addi.w  #GameVram_PlaneA+0x10, d2
-    bsr.ps  SceneVdp_QueueControlWord
+    bsr.opt  SceneVdp_QueueControlWord
     andi.w  #0x1F80, d1
     move.l  #SceneMap_ForegroundExpandedTileMap+0x10, d2
     add.w  d1, d2
-    bsr.ps  SceneVdp_QueueDmaSource
+    bsr.opt  SceneVdp_QueueDmaSource
     move.w  #VDP_AutoIncrement_2, -(a0)
     move.l  #VDP_DmaLengthCommands_HighLow(0x0020), -(a0)
     move.w  a0, VdpDmaQueue_Cursor.w
@@ -570,7 +570,7 @@ SceneMap_ForegroundColumn_CopyQuad:
     move.b  (a1, d5.w), d7
     lsl.w  #0x5, d7
     lea.l  (a2, d7.w), a4
-    .if GH_PERF
+    .if GH_OPTIMIZE
     /* Both A4 and A5 are 4-byte aligned; copy each adjacent word pair via move.l. */
     move.l  (a4), (a5)
     move.l  SceneMap_MetatileRowBytes(a4), SceneMap_TileRowBytes(a5)
@@ -598,7 +598,7 @@ SceneMap_ForegroundColumn_NextRow:
     addi.w  #0x20, d4
     move.w  d4, d7
     andi.w  #0x3E0, d7
-    bne.ps  SceneMap_ForegroundColumn_ResolveBlock
+    bne.opt  SceneMap_ForegroundColumn_ResolveBlock
     bra.w  SceneMap_ForegroundColumn_RowLoop
 /* Gather the 32 ring rows currently mapped to the 32-row VRAM table, in VRAM
  * row order (not camera-relative order). Bit 4 chooses one column / even pair.
@@ -613,7 +613,7 @@ SceneMap_ForegroundColumn_NextRow:
  */
 SceneMap_QueueForegroundColumnUpload:
     btst  #SceneScroll_ForegroundColumnPairBit, PlaneA_ScrollControlFlags.w
-    bne.ps  SceneMap_QueueForegroundColumnPair
+    bne.opt  SceneMap_QueueForegroundColumnPair
     movea.w  VdpDmaQueue_Cursor.w, a0
     movea.w  VdpDmaStaging_Cursor.w, a1
     lsr.w  #0x2, d0
@@ -623,7 +623,7 @@ SceneMap_QueueForegroundColumnUpload:
     bsr.w  SceneVdp_QueueControlWord
     move.l  a1, d2
     bsr.w  SceneVdp_QueueDmaSource
-    bsr.ps  SceneMap_GatherForegroundColumn
+    bsr.opt  SceneMap_GatherForegroundColumn
     move.w  #VDP_AutoIncrement_128, -(a0)
     move.l  #VDP_DmaLengthCommands_HighLow(0x0020), -(a0)
     move.w  a0, VdpDmaQueue_Cursor.w
@@ -662,9 +662,9 @@ SceneMap_GatherForegroundColumn:
     move.w  d1, d2
     lsl.w  #0x4, d1
     andi.w  #0x1E00, d1
-    beq.ps  SceneMap_GatherForegroundColumn_LowerHalf
+    beq.opt  SceneMap_GatherForegroundColumn_LowerHalf
     cmpi.w  #SceneMap_ForegroundHalfBytes, d1
-    bhi.ps  SceneMap_GatherForegroundColumn_LowerHalf
+    bhi.opt  SceneMap_GatherForegroundColumn_LowerHalf
     add.w  d0, d1
     lea.l  SceneMap_ForegroundExpandedTileMap+SceneMap_ForegroundHalfBytes.l, a2
     lea.l  (a2, d0.w), a3
@@ -676,13 +676,13 @@ SceneMap_GatherForegroundColumn_UpperLoop:
     move.w  2*SceneMap_TileRowBytes(a3), (a1)+
     move.w  3*SceneMap_TileRowBytes(a3), (a1)+
     lea.l  SceneMap_MetatileRows*SceneMap_TileRowBytes(a3), a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     dbra  d2, SceneMap_GatherForegroundColumn_CheckUpperWrap
     rts
 SceneMap_GatherForegroundColumn_CheckUpperWrap:
     .endif
     cmpa.l  a2, a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bne.s  SceneMap_GatherForegroundColumn_UpperLoop
     .else
     dbeq  d2, SceneMap_GatherForegroundColumn_UpperLoop
@@ -697,7 +697,7 @@ SceneMap_GatherForegroundColumn_UpperWrapLoop:
     move.w  3*SceneMap_TileRowBytes(a3), (a1)+
     lea.l  SceneMap_MetatileRows*SceneMap_TileRowBytes(a3), a3
     dbra  d2, SceneMap_GatherForegroundColumn_UpperWrapLoop
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
 SceneMap_GatherForegroundColumn_Return:
     .endif
     rts
@@ -714,13 +714,13 @@ SceneMap_GatherForegroundColumn_LowerLoop:
     move.w  2*SceneMap_TileRowBytes(a3), (a1)+
     move.w  3*SceneMap_TileRowBytes(a3), (a1)+
     lea.l  SceneMap_MetatileRows*SceneMap_TileRowBytes(a3), a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     dbra  d2, SceneMap_GatherForegroundColumn_CheckLowerWrap
     rts
 SceneMap_GatherForegroundColumn_CheckLowerWrap:
     .endif
     cmpa.l  a2, a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bne.s  SceneMap_GatherForegroundColumn_LowerLoop
     .else
     dbeq  d2, SceneMap_GatherForegroundColumn_LowerLoop
@@ -741,9 +741,9 @@ SceneMap_GatherForegroundColumnPair:
     move.w  d1, d2
     lsl.w  #0x4, d1
     andi.w  #0x1E00, d1
-    beq.ps  SceneMap_GatherForegroundColumnPair_LowerHalf
+    beq.opt  SceneMap_GatherForegroundColumnPair_LowerHalf
     cmpi.w  #SceneMap_ForegroundHalfBytes, d1
-    bhi.ps  SceneMap_GatherForegroundColumnPair_LowerHalf
+    bhi.opt  SceneMap_GatherForegroundColumnPair_LowerHalf
     add.w  d0, d1
     lea.l  SceneMap_ForegroundExpandedTileMap+SceneMap_ForegroundHalfBytes.l, a2
     lea.l  (a2, d0.w), a3
@@ -1014,7 +1014,7 @@ SceneScroll_UpdateAndUpload:
     bsr.w  SceneScroll_WriteVerticalBuffer
     bsr.w  SceneScroll_StreamBackgroundEdges
     tst.l  MapCamera_PlaneA_VelocityX.w
-    bne.ps  SceneScroll_UpdateAndUpload_ForegroundColumn
+    bne.opt  SceneScroll_UpdateAndUpload_ForegroundColumn
     rts
 SceneScroll_UpdateAndUpload_ForegroundColumn:
     jsr  SceneMap_ExpandForegroundColumnByHorizontalDirection(pc)

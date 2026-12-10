@@ -96,11 +96,11 @@
  *       The two indirect dispatches are bounded by the four named table rows.
  */
 PlayerHud_UpdatePlayers:
-    bsr.ps  PlayerHud_UpdatePlayer1
+    bsr.opt  PlayerHud_UpdatePlayer1
     lea.l  Player2Record.w, a5
     lea.l  HudWindow_Player2Row1.w, a4
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  PlayerHud_DispatchPlayer2LifecyclePhase
+    bne.opt  PlayerHud_DispatchPlayer2LifecyclePhase
 /*
  * Mirror controller 2 held/pressed/released samples into the inactive record.
  */
@@ -126,7 +126,7 @@ PlayerHud_UpdatePlayer1:
     lea.l  Player1Record.w, a5
     lea.l  HudWindow_Player1Row1.w, a4
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  PlayerHud_DispatchPlayer1LifecyclePhase
+    bne.opt  PlayerHud_DispatchPlayer1LifecyclePhase
 /*
  * Mirror controller 1 held/pressed/released samples into the inactive record.
  */
@@ -170,7 +170,7 @@ PlayerHud_ResetLifecyclePhase:
  */
 PlayerHud_InactivePromptPhase:
     tst.w  playerHudEntryMarker(a5)
-    bne.ps  PlayerHud_InactivePromptPhase_Update
+    bne.opt  PlayerHud_InactivePromptPhase_Update
     move.w  #PlayerHud_EntryInitialized, playerHudEntryMarker(a5)
     move.b  #HudRefresh_Dirty, playerHudUpdateFlags(a5)
     bsr.w  PlayerHud_ClearHalf
@@ -178,28 +178,28 @@ PlayerHud_InactivePromptPhase:
     bsr.w  PlayerHud_QueueTiles
 PlayerHud_InactivePromptPhase_Update:
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.ps  PlayerHud_InactivePromptPhase_Done
-    bsr.ps  PlayerHud_CanEnterSelection
+    beq.opt  PlayerHud_InactivePromptPhase_Done
+    bsr.opt  PlayerHud_CanEnterSelection
     tst.w  d0
-    bne.ps  PlayerHud_InactivePromptPhase_CheckJoinInput
+    bne.opt  PlayerHud_InactivePromptPhase_CheckJoinInput
     bset  #HudRefresh_PromptBit, playerHudUpdateFlags(a5)
     bra.w  PlayerHud_ClearHalf
 PlayerHud_InactivePromptPhase_CheckJoinInput:
     btst  #PadButton_StartBit, playerPressedInput(a5)
-    beq.ps  PlayerHud_InactivePromptPhase_CheckAttractPrompt
+    beq.opt  PlayerHud_InactivePromptPhase_CheckAttractPrompt
     jsr  PlayerSelect_ResetCurrentPlayerSelection.l
     tst.b  playerEncounterTransitionFieldLowByte(a5)
     bne.w  PlayerHud_EnterActiveStatusPhase
     bra.w  PlayerHud_EnterPlayerSelectionPhase
 PlayerHud_InactivePromptPhase_CheckAttractPrompt:
     move.b  RuntimeControlFlags.w, d0
-    bpl.ps  PlayerHud_InactivePromptPhase_Blink
+    bpl.opt  PlayerHud_InactivePromptPhase_Blink
     btst  #VBlankControl_EnabledBit, d0
-    beq.ps  PlayerHud_InactivePromptPhase_Blink
+    beq.opt  PlayerHud_InactivePromptPhase_Blink
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     andi.b  #PadButton_AMask, d0
-    beq.ps  PlayerHud_InactivePromptPhase_Blink
+    beq.opt  PlayerHud_InactivePromptPhase_Blink
     bset  #HudRefresh_PromptBit, playerHudUpdateFlags(a5)
     tst.w  playerEncounterTransitionField(a5)
     bmi.w  PlayerHud_ClearHalf
@@ -207,7 +207,7 @@ PlayerHud_InactivePromptPhase_CheckAttractPrompt:
 PlayerHud_InactivePromptPhase_Blink:
     move.w  GameStateFrameCounter.w, d0
     andi.w  #0x001F, d0
-    beq.ps  PlayerHud_InactivePromptPhase_RefreshPrompt
+    beq.opt  PlayerHud_InactivePromptPhase_RefreshPrompt
 PlayerHud_InactivePromptPhase_Done:
     rts
 PlayerHud_InactivePromptPhase_RefreshPrompt:
@@ -230,35 +230,35 @@ PlayerHud_InactivePromptPhase_RefreshPrompt:
 PlayerHud_CanEnterSelection:
     clr.w  d0
     cmpa.w  #Player1Record, a5
-    bne.ps  PlayerHud_CanEnterSelection_Player2
+    bne.opt  PlayerHud_CanEnterSelection_Player2
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  PlayerHud_CanEnterSelection_No
+    bne.opt  PlayerHud_CanEnterSelection_No
     tst.w  playerEncounterTransitionField(a5)
-    bmi.ps  PlayerHud_CanEnterSelection_No
+    bmi.opt  PlayerHud_CanEnterSelection_No
     cmpi.w  #GameState_PlayerSelect, GameStateTableOffset.w
-    beq.ps  PlayerHud_CanEnterSelection_No
+    beq.opt  PlayerHud_CanEnterSelection_No
     cmpi.w  #GameState_Gameplay, GameStateTableOffset.w
-    bne.ps  PlayerHud_CanEnterSelection_Yes
+    bne.opt  PlayerHud_CanEnterSelection_Yes
     move.w  Player2Vitality.w, d1
     asr.w  #0x1, d1
-    beq.ps  PlayerHud_CanEnterSelection_No
-    bmi.ps  PlayerHud_CanEnterSelection_No
+    beq.opt  PlayerHud_CanEnterSelection_No
+    bmi.opt  PlayerHud_CanEnterSelection_No
 PlayerHud_CanEnterSelection_Yes:
     moveq  #1, d0
     rts
 PlayerHud_CanEnterSelection_Player2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  PlayerHud_CanEnterSelection_No
+    bne.opt  PlayerHud_CanEnterSelection_No
     tst.w  playerEncounterTransitionField(a5)
-    bmi.ps  PlayerHud_CanEnterSelection_No
+    bmi.opt  PlayerHud_CanEnterSelection_No
     cmpi.w  #GameState_PlayerSelect, GameStateTableOffset.w
-    beq.ps  PlayerHud_CanEnterSelection_No
+    beq.opt  PlayerHud_CanEnterSelection_No
     cmpi.w  #GameState_Gameplay, GameStateTableOffset.w
     bne.s  PlayerHud_CanEnterSelection_Yes
     move.w  Player1Vitality.w, d1
     asr.w  #0x1, d1
-    beq.ps  PlayerHud_CanEnterSelection_No
-    bmi.ps  PlayerHud_CanEnterSelection_No
+    beq.opt  PlayerHud_CanEnterSelection_No
+    bmi.opt  PlayerHud_CanEnterSelection_No
     bra.s  PlayerHud_CanEnterSelection_Yes
 PlayerHud_CanEnterSelection_No:
     rts
@@ -282,7 +282,7 @@ PlayerHud_EnterPlayerSelectionPhase:
  */
 PlayerHud_PlayerSelectionPhase:
     tst.w  playerHudEntryMarker(a5)
-    bne.ps  PlayerHud_PlayerSelectionPhase_Update
+    bne.opt  PlayerHud_PlayerSelectionPhase_Update
     move.w  #PlayerHud_EntryInitialized, playerHudEntryMarker(a5)
     move.b  #HudRefresh_DirtyPortrait, playerHudUpdateFlags(a5)
     clr.w  playerHudPortraitCacheState(a5)
@@ -295,8 +295,8 @@ PlayerHud_PlayerSelectionPhase_Update:
     beq.w  PlayerHud_ResetLifecyclePhase
     move.b  playerPressedInput(a5), d0
     andi.b  #PadButton_ActionByteMask, d0
-    bne.ps  PlayerHud_EnterWeaponSelectionPhase
-    bsr.ps  PlayerHud_UpdatePlayerChoice
+    bne.opt  PlayerHud_EnterWeaponSelectionPhase
+    bsr.opt  PlayerHud_UpdatePlayerChoice
     bsr.w  PlayerHud_DrawPortrait
     bsr.w  PlayerHud_QueuePortraitTiles
     bra.w  PlayerHud_UpdateSelectionSat
@@ -311,7 +311,7 @@ PlayerHud_PlayerSelectionPhase_Update:
 PlayerHud_UpdatePlayerChoice:
     move.b  playerPressedInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
-    beq.ps  PlayerHud_UpdatePlayerChoice_Done
+    beq.opt  PlayerHud_UpdatePlayerChoice_Done
     eori.w  #PlayerShotVariant_ToggleMask, playerShotVariant(a5)
     bset  #HudRefresh_PortraitBit, playerHudUpdateFlags(a5)
     clr.w  playerHudPortraitCacheState(a5)
@@ -335,7 +335,7 @@ PlayerHud_EnterWeaponSelectionPhase:
  */
 PlayerHud_WeaponSelectionPhase:
     tst.w  playerHudEntryMarker(a5)
-    bne.ps  PlayerHud_WeaponSelectionPhase_Update
+    bne.opt  PlayerHud_WeaponSelectionPhase_Update
     move.w  #PlayerHud_EntryInitialized, playerHudEntryMarker(a5)
     move.b  #HudRefresh_DirtyPortrait, playerHudUpdateFlags(a5)
     clr.w  playerHudPortraitCacheState(a5)
@@ -348,8 +348,8 @@ PlayerHud_WeaponSelectionPhase_Update:
     beq.w  PlayerHud_ResetLifecyclePhase
     move.b  playerPressedInput(a5), d0
     andi.b  #PadButton_ActionByteMask, d0
-    bne.ps  PlayerHud_EnterActiveStatusPhase
-    bsr.ps  PlayerHud_UpdateWeaponChoice
+    bne.opt  PlayerHud_EnterActiveStatusPhase
+    bsr.opt  PlayerHud_UpdateWeaponChoice
     bsr.w  PlayerHud_DrawPortrait
     bsr.w  PlayerHud_QueuePortraitTiles
     bra.w  PlayerHud_UpdateSelectionSat
@@ -367,25 +367,25 @@ PlayerHud_WeaponSelectionPhase_Update:
 PlayerHud_UpdateWeaponChoice:
     move.b  playerPressedInput(a5), d0
     btst  #PadButton_UpBit, d0
-    bne.ps  PlayerHud_UpdateWeaponChoice_Next
+    bne.opt  PlayerHud_UpdateWeaponChoice_Next
     btst  #PadButton_RightBit, d0
-    bne.ps  PlayerHud_UpdateWeaponChoice_Next
+    bne.opt  PlayerHud_UpdateWeaponChoice_Next
     btst  #PadButton_DownBit, d0
-    bne.ps  PlayerHud_UpdateWeaponChoice_Previous
+    bne.opt  PlayerHud_UpdateWeaponChoice_Previous
     btst  #PadButton_LeftBit, d0
-    bne.ps  PlayerHud_UpdateWeaponChoice_Previous
+    bne.opt  PlayerHud_UpdateWeaponChoice_Previous
     rts
 PlayerHud_UpdateWeaponChoice_Next:
     move.w  playerPrimaryWeapon(a5), d0
     addq.w  #0x4, d0
     cmpi.w  #0x0010, d0
-    ble.ps  PlayerHud_UpdateWeaponChoice_Store
+    ble.opt  PlayerHud_UpdateWeaponChoice_Store
     move.w  #0x0004, d0
-    bra.ps  PlayerHud_UpdateWeaponChoice_Store
+    bra.opt  PlayerHud_UpdateWeaponChoice_Store
 PlayerHud_UpdateWeaponChoice_Previous:
     move.w  playerPrimaryWeapon(a5), d0
     subq.w  #0x4, d0
-    bgt.ps  PlayerHud_UpdateWeaponChoice_Store
+    bgt.opt  PlayerHud_UpdateWeaponChoice_Store
     move.w  #0x0010, d0
 PlayerHud_UpdateWeaponChoice_Store:
     move.w  d0, playerPrimaryWeapon(a5)
@@ -417,13 +417,13 @@ PlayerHud_EnterActiveStatusPhase:
  */
 PlayerHud_ActiveStatusPhase:
     tst.w  playerHudEntryMarker(a5)
-    bne.ps  PlayerHud_ActiveStatusPhase_Update
+    bne.opt  PlayerHud_ActiveStatusPhase_Update
     move.w  #PlayerHud_EntryInitialized, playerHudEntryMarker(a5)
     move.b  #HudRefresh_All, playerHudUpdateFlags(a5)
-    bsr.ps  PlayerHud_DrawSelectionFrame
+    bsr.opt  PlayerHud_DrawSelectionFrame
 PlayerHud_ActiveStatusPhase_Update:
-    bsr.ps  PlayerHud_IsPlayerMarkedActive
-    bne.ps  PlayerHud_ActiveStatusPhase_Render
+    bsr.opt  PlayerHud_IsPlayerMarkedActive
+    bne.opt  PlayerHud_ActiveStatusPhase_Render
     tst.b  ActivePlayerMask.w
     bne.w  PlayerHud_ResetLifecyclePhase
 PlayerHud_ActiveStatusPhase_Render:
@@ -438,7 +438,7 @@ PlayerHud_ActiveStatusPhase_Render:
  * GP retained; other NZVC from CMPA, X/upper SR retained; no writes. */
 PlayerHud_IsPlayerMarkedActive:
     cmpa.w  #Player1Record, a5
-    bne.ps  PlayerHud_IsPlayerMarkedActive_Player2
+    bne.opt  PlayerHud_IsPlayerMarkedActive_Player2
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
     rts
 PlayerHud_IsPlayerMarkedActive_Player2:
@@ -481,19 +481,19 @@ PlayerHud_DrawSelectionFrame:
  */
 PlayerHud_DrawSelectPlayerText:
     move.b  RuntimeControlFlags.w, d0
-    bpl.ps  PlayerHud_DrawSelectPlayerText_Blink
+    bpl.opt  PlayerHud_DrawSelectPlayerText_Blink
     btst  #VBlankControl_EnabledBit, d0
-    beq.ps  PlayerHud_DrawSelectPlayerText_Blink
+    beq.opt  PlayerHud_DrawSelectPlayerText_Blink
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     andi.b  #PadButton_AMask, d0
-    bne.ps  PlayerHud_DrawSelectPlayerText_Copy
+    bne.opt  PlayerHud_DrawSelectPlayerText_Copy
 PlayerHud_DrawSelectPlayerText_Blink:
     move.w  GameStateFrameCounter.w, d0
     andi.w  #0x000F, d0
-    beq.ps  PlayerHud_DrawSelectPlayerText_Refresh
+    beq.opt  PlayerHud_DrawSelectPlayerText_Refresh
     tst.b  playerHudUpdateFlags(a5)
-    beq.ps  PlayerHud_DrawSelectPlayerText_Done
+    beq.opt  PlayerHud_DrawSelectPlayerText_Done
 PlayerHud_DrawSelectPlayerText_Refresh:
     btst  #GameStateFrame_16FrameToggleBit, GameStateFrameCounter_LowByte.w
     beq.s  PlayerHud_DrawSelectionFrame
@@ -502,11 +502,11 @@ PlayerHud_DrawSelectPlayerText_Copy:
     lea.l  PlayerHud_Row1Caption(a4), a0
     lea.l  PlayerHud_Row2Caption(a4), a1
     cmpa.w  #Player1Record, a5
-    bne.ps  PlayerHud_DrawSelectPlayerText_Player2
+    bne.opt  PlayerHud_DrawSelectPlayerText_Player2
     lea.l  PlayerHud_P1SelectPlayerRow1(pc), a2
-    pcrel_pad
+    vanilla_nop
     lea.l  PlayerHud_P1SelectPlayerRow2(pc), a3
-    pcrel_pad
+    vanilla_nop
     move.w  #0x0007, d0
 PlayerHud_DrawSelectPlayerText_CopyP1:
     move.w  (a2)+, (a0)+
@@ -516,9 +516,9 @@ PlayerHud_DrawSelectPlayerText_Done:
     rts
 PlayerHud_DrawSelectPlayerText_Player2:
     lea.l  PlayerHud_P2SelectPlayerRow1(pc), a2
-    pcrel_pad
+    vanilla_nop
     lea.l  PlayerHud_P2SelectPlayerRow2(pc), a3
-    pcrel_pad
+    vanilla_nop
     move.w  #0x0007, d0
 PlayerHud_DrawSelectPlayerText_CopyP2:
     move.w  (a2)+, (a0)+
@@ -544,19 +544,19 @@ PlayerHud_P2SelectPlayerRow2:
  */
 PlayerHud_DrawSelectWeaponText:
     move.b  RuntimeControlFlags.w, d0
-    bpl.ps  PlayerHud_DrawSelectWeaponText_Blink
+    bpl.opt  PlayerHud_DrawSelectWeaponText_Blink
     btst  #VBlankControl_EnabledBit, d0
-    beq.ps  PlayerHud_DrawSelectWeaponText_Blink
+    beq.opt  PlayerHud_DrawSelectWeaponText_Blink
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     andi.b  #PadButton_AMask, d0
-    bne.ps  PlayerHud_DrawSelectWeaponText_Copy
+    bne.opt  PlayerHud_DrawSelectWeaponText_Copy
 PlayerHud_DrawSelectWeaponText_Blink:
     move.w  GameStateFrameCounter.w, d0
     andi.w  #0x000F, d0
-    beq.ps  PlayerHud_DrawSelectWeaponText_Refresh
+    beq.opt  PlayerHud_DrawSelectWeaponText_Refresh
     tst.b  playerHudUpdateFlags(a5)
-    beq.ps  PlayerHud_DrawSelectWeaponText_Done
+    beq.opt  PlayerHud_DrawSelectWeaponText_Done
 PlayerHud_DrawSelectWeaponText_Refresh:
     btst  #GameStateFrame_16FrameToggleBit, GameStateFrameCounter_LowByte.w
     beq.w  PlayerHud_DrawSelectionFrame
@@ -565,11 +565,11 @@ PlayerHud_DrawSelectWeaponText_Copy:
     lea.l  PlayerHud_Row1Caption(a4), a0
     lea.l  PlayerHud_Row2Caption(a4), a1
     cmpa.w  #Player1Record, a5
-    bne.ps  PlayerHud_DrawSelectWeaponText_Player2
+    bne.opt  PlayerHud_DrawSelectWeaponText_Player2
     lea.l  PlayerHud_P1SelectWeaponRow1(pc), a2
-    pcrel_pad
+    vanilla_nop
     lea.l  PlayerHud_P1SelectWeaponRow2(pc), a3
-    pcrel_pad
+    vanilla_nop
     move.w  #0x0007, d0
 PlayerHud_DrawSelectWeaponText_CopyP1:
     move.w  (a2)+, (a0)+
@@ -579,9 +579,9 @@ PlayerHud_DrawSelectWeaponText_Done:
     rts
 PlayerHud_DrawSelectWeaponText_Player2:
     lea.l  PlayerHud_P2SelectWeaponRow1(pc), a2
-    pcrel_pad
+    vanilla_nop
     lea.l  PlayerHud_P2SelectWeaponRow2(pc), a3
-    pcrel_pad
+    vanilla_nop
     move.w  #0x0007, d0
 PlayerHud_DrawSelectWeaponText_CopyP2:
     move.w  (a2)+, (a0)+
@@ -611,19 +611,19 @@ PlayerHud_P2SelectWeaponRow2:
  */
 PlayerHud_DrawPortrait:
     btst  #HudRefresh_PortraitBit, playerHudUpdateFlags(a5)
-    beq.ps  PlayerHud_DrawPortrait_Done
+    beq.opt  PlayerHud_DrawPortrait_Done
     move.w  #0x4000, d1
     cmpa.w  #Player1Record, a5
-    beq.ps  PlayerHud_DrawPortrait_HavePalette
+    beq.opt  PlayerHud_DrawPortrait_HavePalette
     move.w  #0x6000, d1
 PlayerHud_DrawPortrait_HavePalette:
     lea.l  PlayerHud_Row1Portrait(a4), a0
     lea.l  PlayerHud_P1PortraitAttributes(pc), a1
-    pcrel_pad
+    vanilla_nop
     cmpa.w  #Player1Record, a5
-    beq.ps  PlayerHud_DrawPortrait_Copy
+    beq.opt  PlayerHud_DrawPortrait_Copy
     lea.l  PlayerHud_P2PortraitAttributes(pc), a1
-    pcrel_pad
+    vanilla_nop
 PlayerHud_DrawPortrait_Copy:
     moveq  #2, d2
 PlayerHud_DrawPortrait_Top:
@@ -661,29 +661,29 @@ PlayerHud_P2PortraitAttributes:
  */
 PlayerHud_DrawScore:
     btst  #HudRefresh_ScoreBit, playerHudUpdateFlags(a5)
-    beq.ps  PlayerHud_DrawScore_Done
+    beq.opt  PlayerHud_DrawScore_Done
     lea.l  PlayerHud_Row1Caption(a4), a0
     lea.l  playerScoreBcd(a5), a1
     clr.w  d3
     clr.w  d1
     move.b  (a1)+, d1
-    bsr.ps  PlayerHud_DrawScoreDigit
+    bsr.opt  PlayerHud_DrawScoreDigit
     move.w  #0x0003, d0
 PlayerHud_DrawScore_ByteLoop:
     clr.w  d1
     move.b  (a1)+, d1
     move.w  d1, d2
     lsr.w  #0x4, d1
-    bsr.ps  PlayerHud_DrawScoreDigit
+    bsr.opt  PlayerHud_DrawScoreDigit
     move.w  d2, d1
-    bsr.ps  PlayerHud_DrawScoreDigit
+    bsr.opt  PlayerHud_DrawScoreDigit
     dbra  d0, PlayerHud_DrawScore_ByteLoop
     tst.w  d3
-    bne.ps  PlayerHud_DrawScore_Done
+    bne.opt  PlayerHud_DrawScore_Done
     lea.l  PlayerHud_PreviousWord(a0), a0
     moveq  #1, d3
     clr.w  d1
-    bsr.ps  PlayerHud_DrawScoreDigit
+    bsr.opt  PlayerHud_DrawScoreDigit
 PlayerHud_DrawScore_Done:
     rts
 /* Private digit append: D3 zero suppresses leading zero; no digit validation.
@@ -697,12 +697,12 @@ PlayerHud_DrawScore_Done:
  */
 PlayerHud_DrawScoreDigit:
     andi.w  #0x000F, d1
-    beq.ps  PlayerHud_DrawScoreDigit_CheckLeading
+    beq.opt  PlayerHud_DrawScoreDigit_CheckLeading
     moveq  #1, d3
 PlayerHud_DrawScoreDigit_CheckLeading:
     addi.w  #0xE7ED, d1
     tst.w  d3
-    bne.ps  PlayerHud_DrawScoreDigit_Store
+    bne.opt  PlayerHud_DrawScoreDigit_Store
     move.w  #0xE7EB, d1
 PlayerHud_DrawScoreDigit_Store:
     move.w  d1, (a0)+
@@ -723,21 +723,21 @@ PlayerHud_DrawScoreDigit_Store:
  */
 PlayerHud_DrawVitality:
     btst  #HudRefresh_VitalityBit, playerHudUpdateFlags(a5)
-    beq.ps  PlayerHud_DrawVitality_Done
+    beq.opt  PlayerHud_DrawVitality_Done
     lea.l  PlayerHud_Row2Caption(a4), a0
     lea.l  PlayerHud_VitalityPrefix(pc), a1
-    pcrel_pad
+    vanilla_nop
     move.w  #0x0008, d1
 PlayerHud_DrawVitality_CopyPrefix:
     move.w  (a1)+, (a0)+
     dbra  d1, PlayerHud_DrawVitality_CopyPrefix
     move.w  recVitality(a5), d0
-    bmi.ps  PlayerHud_DrawVitality_Done
+    bmi.opt  PlayerHud_DrawVitality_Done
     move.w  #0x0003, d1
 PlayerHud_DrawVitality_DigitLoop:
     ext.l  d0
     divu.w  #0x000A, d0
-    beq.ps  PlayerHud_DrawVitality_LastDigit
+    beq.opt  PlayerHud_DrawVitality_LastDigit
     swap  d0
     addi.w  #0xE7ED, d0
     move.w  d0, -(a0)
@@ -770,38 +770,38 @@ PlayerHud_VitalityPrefix:
  */
 PlayerHud_QueuePortraitTiles:
     btst  #HudRefresh_VitalityBit, playerHudUpdateFlags(a5)
-    bne.ps  PlayerHud_QueuePortraitTiles_Select
+    bne.opt  PlayerHud_QueuePortraitTiles_Select
     btst  #HudRefresh_PortraitBit, playerHudUpdateFlags(a5)
-    beq.ps  PlayerHud_QueuePortraitTiles_Done
+    beq.opt  PlayerHud_QueuePortraitTiles_Done
 PlayerHud_QueuePortraitTiles_Select:
     cmpa.w  #Player1Record, a5
-    bne.ps  PlayerHud_QueuePortraitTiles_Player2
+    bne.opt  PlayerHud_QueuePortraitTiles_Player2
     move.w  #HudPortrait_Player1Vram, d0
     cmpi.w  #0x0032, recVitality(a5)
-    blt.ps  PlayerHud_QueuePortraitTiles_Damaged
+    blt.opt  PlayerHud_QueuePortraitTiles_Damaged
 PlayerHud_QueuePortraitTiles_Normal:
     cmpi.w  #HudPortrait_CacheNormal, playerHudPortraitCacheState(a5)
-    beq.ps  PlayerHud_QueuePortraitTiles_Done
+    beq.opt  PlayerHud_QueuePortraitTiles_Done
     move.w  #HudPortrait_CacheNormal, playerHudPortraitCacheState(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  PlayerHud_QueuePortraitTiles_NormalChoice1
+    bne.opt  PlayerHud_QueuePortraitTiles_NormalChoice1
     lea.l  PlayerHud_PortraitChoice0Normal.l, a1
-    bra.ps  PlayerHud_QueuePortraitTiles_Enqueue
+    bra.opt  PlayerHud_QueuePortraitTiles_Enqueue
 PlayerHud_QueuePortraitTiles_NormalChoice1:
     lea.l  PlayerHud_PortraitChoice1Normal.l, a1
-    bra.ps  PlayerHud_QueuePortraitTiles_Enqueue
+    bra.opt  PlayerHud_QueuePortraitTiles_Enqueue
 PlayerHud_QueuePortraitTiles_Player2:
     move.w  #HudPortrait_Player2Vram, d0
     cmpi.w  #0x0032, recVitality(a5)
     bge.s  PlayerHud_QueuePortraitTiles_Normal
 PlayerHud_QueuePortraitTiles_Damaged:
     cmpi.w  #HudPortrait_CacheDamaged, playerHudPortraitCacheState(a5)
-    beq.ps  PlayerHud_QueuePortraitTiles_Done
+    beq.opt  PlayerHud_QueuePortraitTiles_Done
     move.w  #HudPortrait_CacheDamaged, playerHudPortraitCacheState(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  PlayerHud_QueuePortraitTiles_DamagedChoice1
+    bne.opt  PlayerHud_QueuePortraitTiles_DamagedChoice1
     lea.l  PlayerHud_PortraitChoice0Damaged.l, a1
-    bra.ps  PlayerHud_QueuePortraitTiles_Enqueue
+    bra.opt  PlayerHud_QueuePortraitTiles_Enqueue
 PlayerHud_QueuePortraitTiles_DamagedChoice1:
     lea.l  PlayerHud_PortraitChoice1Damaged.l, a1
 PlayerHud_QueuePortraitTiles_Enqueue:
@@ -826,27 +826,27 @@ PlayerHud_QueuePortraitTiles_Done:
 PlayerHud_UpdateSelectionSat:
     lea.l  (SpriteAttributeBuffer+SpriteSat_TileAttributes).w, a0
     cmpa.w  #Player1Record, a5
-    beq.ps  PlayerHud_UpdateSelectionSat_First
+    beq.opt  PlayerHud_UpdateSelectionSat_First
     lea.l  (SpriteAttributeBuffer+2*SpriteSat_EntryBytes+SpriteSat_TileAttributes).w, a0
 PlayerHud_UpdateSelectionSat_First:
     move.w  playerPrimaryWeapon(a5), d0
     btst  #PlayerWeaponMode_PrimaryBit, playerWeaponSelectionMode(a5)
-    bne.ps  PlayerHud_UpdateSelectionSat_FirstLookup
+    bne.opt  PlayerHud_UpdateSelectionSat_FirstLookup
     btst  #GameStateFrame_ParityBit, GameStateFrameCounter_LowByte.w
-    beq.ps  PlayerHud_UpdateSelectionSat_FirstLookup
+    beq.opt  PlayerHud_UpdateSelectionSat_FirstLookup
     clr.w  d0
 PlayerHud_UpdateSelectionSat_FirstLookup:
-    bsr.ps  PlayerHud_WriteSelectionSatTile
+    bsr.opt  PlayerHud_WriteSelectionSatTile
     lea.l  (SpriteAttributeBuffer+SpriteSat_EntryBytes+SpriteSat_TileAttributes).w, a0
     cmpa.w  #Player1Record, a5
-    beq.ps  PlayerHud_UpdateSelectionSat_Second
+    beq.opt  PlayerHud_UpdateSelectionSat_Second
     lea.l  (SpriteAttributeBuffer+3*SpriteSat_EntryBytes+SpriteSat_TileAttributes).w, a0
 PlayerHud_UpdateSelectionSat_Second:
     move.w  playerSecondaryWeapon(a5), d0
     btst  #PlayerWeaponMode_SecondaryBit, playerWeaponSelectionMode(a5)
-    bne.ps  PlayerHud_WriteSelectionSatTile
+    bne.opt  PlayerHud_WriteSelectionSatTile
     btst  #GameStateFrame_ParityBit, GameStateFrameCounter_LowByte.w
-    beq.ps  PlayerHud_WriteSelectionSatTile
+    beq.opt  PlayerHud_WriteSelectionSatTile
     clr.w  d0
 /* Private word lookup; D0 is a weapon value 0/4/8/C/10, not a tile index.
  * @input D0.w weapon value

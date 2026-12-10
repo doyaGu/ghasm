@@ -103,17 +103,17 @@
  */
 SuperGondola_Update:
     tst.b  ActivePlayerMask.w
-    beq.ps  SuperGondola_DispatchLifecyclePhase
+    beq.opt  SuperGondola_DispatchLifecyclePhase
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.ps  SuperGondola_CheckPlayer1Active
+    beq.opt  SuperGondola_CheckPlayer1Active
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.ps  SuperGondola_ReturnIfActivePlayerInvalid
+    bne.opt  SuperGondola_ReturnIfActivePlayerInvalid
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  SuperGondola_DispatchLifecyclePhase
-    bra.ps  SuperGondola_ReturnIfActivePlayerInvalid
+    bne.opt  SuperGondola_DispatchLifecyclePhase
+    bra.opt  SuperGondola_ReturnIfActivePlayerInvalid
 SuperGondola_CheckPlayer1Active:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  SuperGondola_DispatchLifecyclePhase
+    bne.opt  SuperGondola_DispatchLifecyclePhase
 SuperGondola_ReturnIfActivePlayerInvalid:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard.l
@@ -149,7 +149,7 @@ SuperGondola_Initialize:
     bra.w  SuperGondola_BuildRingFollowers
 SuperGondola_WaitForRingSelection:
     subq.w  #0x1, superGondolaMoveInterval(a5)
-    bpl.ps  SuperGondola_AdvanceScrollWhileWaiting
+    bpl.opt  SuperGondola_AdvanceScrollWhileWaiting
     bsr.w  SuperGondola_PickRingSlotAndSetTarget
 SuperGondola_AdvanceScrollWhileWaiting:
     bsr.w  SuperGondola_AdvanceScroll
@@ -164,7 +164,7 @@ SuperGondola_ScrollToTarget:
     bsr.w  SuperGondola_AdvanceScroll
     move.w  SuperGondolaRingScrollPosition.w, d0
     cmp.w  superGondolaScrollTarget(a5), d0
-    bne.ps  SuperGondola_ContinueTargetScroll
+    bne.opt  SuperGondola_ContinueTargetScroll
     move.w  #SuperGondolaPhase_WaitForSelection, superGondolaState(a5)
     move.w  #0x0, SuperGondolaRingScrollRate.w
     movea.l  #SuperGondola_MoveIntervalByRunningRank, a0
@@ -191,14 +191,14 @@ SuperGondola_ExitScroll:
     bsr.w  SuperGondola_SpawnExitParticle
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  SuperGondola_ContinueExitScroll
+    bne.opt  SuperGondola_ContinueExitScroll
     addi.w  #0x1, SuperGondolaRingScrollRate.w
 SuperGondola_ContinueExitScroll:
     bsr.w  SuperGondola_AdvanceScroll
     btst  #0x7, SuperGondolaRingScrollRate.w
-    bne.ps  SuperGondola_ExitScrollDone
+    bne.opt  SuperGondola_ExitScrollDone
     cmpi.w  #0x28, SuperGondolaRingScrollRate.w
-    bmi.ps  SuperGondola_ExitScrollDone
+    bmi.opt  SuperGondola_ExitScrollDone
     jsr  DicePalaceEncounter_ReturnToBoard.l
 SuperGondola_ExitScrollDone:
     rts
@@ -212,22 +212,22 @@ SuperGondola_ExitScrollDone:
  */
 SuperGondola_CheckBlockingFollowerSet:
     tst.w  superGondolaState(a5)
-    beq.ps  SuperGondola_BlockingFollowerPresent
+    beq.opt  SuperGondola_BlockingFollowerPresent
     cmpi.w  #SuperGondolaPhase_ExitScroll, superGondolaState(a5)
-    beq.ps  SuperGondola_BlockingFollowerPresent
+    beq.opt  SuperGondola_BlockingFollowerPresent
     movea.w  #SuperGondolaRingRecordPool, a2
     move.w  #SuperGondola_RingMemberCount-1, d7
 SuperGondola_BlockingFollowerScan:
     cmpi.w  #ObjectSelector_SuperGondolaScrollControlFollower, recType(a2)
-    beq.ps  SuperGondola_NextRingSlot
+    beq.opt  SuperGondola_NextRingSlot
     cmpi.w  #ObjectSelector_SuperGondolaSpreadShotFollower, recType(a2)
-    beq.ps  SuperGondola_BlockingFollowerPresent
+    beq.opt  SuperGondola_BlockingFollowerPresent
     cmpi.w  #ObjectSelector_SuperGondolaShooterFollower, recType(a2)
-    beq.ps  SuperGondola_BlockingFollowerPresent
+    beq.opt  SuperGondola_BlockingFollowerPresent
     cmpi.w  #ObjectSelector_SuperGondolaMapImpactDropper, recType(a2)
-    beq.ps  SuperGondola_BlockingFollowerPresent
+    beq.opt  SuperGondola_BlockingFollowerPresent
     cmpi.w  #ObjectSelector_SuperGondolaFallingHazardSpawner, recType(a2)
-    beq.ps  SuperGondola_BlockingFollowerPresent
+    beq.opt  SuperGondola_BlockingFollowerPresent
 SuperGondola_NextRingSlot:
     lea.l  ObjectRecordSize(a2), a2
     dbra  d7, SuperGondola_BlockingFollowerScan
@@ -251,41 +251,41 @@ SuperGondola_FindBlockingSlotLoop:
     andi.w  #0xe, d0
     movea.w  (a0, d0.w), a2
     cmpi.w  #ObjectSelector_SuperGondolaScrollControlFollower, recType(a2)
-    beq.ps  SuperGondola_SkipNonblockingRingSlot
+    beq.opt  SuperGondola_SkipNonblockingRingSlot
     cmpi.w  #ObjectSelector_SuperGondolaSpreadShotFollower, recType(a2)
-    beq.ps  SuperGondola_ComputeTargetPhase
+    beq.opt  SuperGondola_ComputeTargetPhase
     cmpi.w  #ObjectSelector_SuperGondolaShooterFollower, recType(a2)
-    beq.ps  SuperGondola_ComputeTargetPhase
+    beq.opt  SuperGondola_ComputeTargetPhase
     cmpi.w  #ObjectSelector_SuperGondolaMapImpactDropper, recType(a2)
-    beq.ps  SuperGondola_ComputeTargetPhase
+    beq.opt  SuperGondola_ComputeTargetPhase
     cmpi.w  #ObjectSelector_SuperGondolaFallingHazardSpawner, recType(a2)
-    beq.ps  SuperGondola_ComputeTargetPhase
+    beq.opt  SuperGondola_ComputeTargetPhase
 SuperGondola_SkipNonblockingRingSlot:
     addq.w  #0x2, d0
-    bra.ps  SuperGondola_FindBlockingSlotLoop
+    bra.opt  SuperGondola_FindBlockingSlotLoop
 SuperGondola_ComputeTargetPhase:
     move.w  superGondolaRingMemberPhaseOffset(a2), d0
     addi.w  #SuperGondola_MemberPhaseStep, d0
     move.w  #SuperGondola_TargetPhaseOrigin, d1
     sub.w  d0, d1
     cmpi.w  #SuperGondola_RingPeriod, d1
-    bmi.ps  SuperGondola_SetScrollTarget
+    bmi.opt  SuperGondola_SetScrollTarget
     subi.w  #SuperGondola_RingPeriod, d1
 SuperGondola_SetScrollTarget:
     move.w  d1, superGondolaScrollTarget(a5)
     sub.w  SuperGondolaRingScrollPosition.w, d1
-    beq.ps  SuperGondola_TargetAlreadyReached
-    bmi.ps  SuperGondola_SetNegativeScrollRate
+    beq.opt  SuperGondola_TargetAlreadyReached
+    bmi.opt  SuperGondola_SetNegativeScrollRate
     addq.w  #DicePalace_PhaseStep, superGondolaState(a5)
     cmpi.w  #SuperGondola_RingHalfTurn, d1
-    bpl.ps  SuperGondola_UseNegativeScrollRate
+    bpl.opt  SuperGondola_UseNegativeScrollRate
 SuperGondola_SetPositiveScrollRate:
     move.w  #0x2, SuperGondolaRingScrollRate.w
     rts
 SuperGondola_SetNegativeScrollRate:
     addq.w  #DicePalace_PhaseStep, superGondolaState(a5)
     cmpi.w  #-SuperGondola_RingHalfTurn, d1
-    bmi.ps  SuperGondola_SetPositiveScrollRate
+    bmi.opt  SuperGondola_SetPositiveScrollRate
 SuperGondola_UseNegativeScrollRate:
     move.w  #0xfffe, SuperGondolaRingScrollRate.w
     rts
@@ -309,10 +309,10 @@ SuperGondola_RingMemberRecordPointers:
  * @evidence Confirmed
  */
 SuperGondola_AdvanceScroll:
-    bsr.ps  SuperGondola_StepScrollByRate
-    bsr.ps  SuperGondola_QueueRingScrollTileTransfers
+    bsr.opt  SuperGondola_StepScrollByRate
+    bsr.opt  SuperGondola_QueueRingScrollTileTransfers
     bsr.w  SuperGondola_ApplyScrollVelocityAndUpdateSeam
-    bsr.ps  SuperGondola_WriteHScrollColumn
+    bsr.opt  SuperGondola_WriteHScrollColumn
     rts
 SuperGondola_StepScrollByRate:
     move.w  SuperGondolaRingScrollRate.w, d0
@@ -365,21 +365,21 @@ SuperGondola_QueueRingScrollTileTransfers:
     sub.w  d2, d1
     asr.w  #0x2, d1
     btst  #0x7, SuperGondolaRingScrollRate.w
-    bne.ps  SuperGondola_RingTileDmaOffset_NegativeRate
+    bne.opt  SuperGondola_RingTileDmaOffset_NegativeRate
     addi.w  #0x80, d1
-    bra.ps  SuperGondola_RingTileDmaOffsetReady
+    bra.opt  SuperGondola_RingTileDmaOffsetReady
 SuperGondola_RingTileDmaOffset_NegativeRate:
     addi.w  #0x58, d1
 SuperGondola_RingTileDmaOffsetReady:
     andi.w  #0x78, d1
     addi.w  #0xc000, d1
     move.w  SuperGondolaRingScrollPosition.w, d2
-    bpl.ps  SuperGondola_NormalizeRingScrollPosition
+    bpl.opt  SuperGondola_NormalizeRingScrollPosition
     addi.w  #SuperGondola_RingPeriod, d2
-    bra.ps  SuperGondola_RingScrollPositionNormalized
+    bra.opt  SuperGondola_RingScrollPositionNormalized
 SuperGondola_NormalizeRingScrollPosition:
     cmpi.w  #SuperGondola_RingPeriod, d2
-    bmi.ps  SuperGondola_RingScrollPositionNormalized
+    bmi.opt  SuperGondola_RingScrollPositionNormalized
     subi.w  #SuperGondola_RingPeriod, d2
 SuperGondola_RingScrollPositionNormalized:
     move.w  d2, SuperGondolaRingScrollPosition.w
@@ -387,13 +387,13 @@ SuperGondola_RingScrollPositionNormalized:
     sub.w  d2, d0
     asr.w  #0x2, d0
     btst  #0x7, SuperGondolaRingScrollRate.w
-    bne.ps  SuperGondola_SeamTileDmaOffset_NegativeRate
+    bne.opt  SuperGondola_SeamTileDmaOffset_NegativeRate
     addi.w  #0x78, d0
-    bra.ps  SuperGondola_SeamTileDmaOffsetReady
+    bra.opt  SuperGondola_SeamTileDmaOffsetReady
 SuperGondola_SeamTileDmaOffset_NegativeRate:
     addi.w  #0x58, d0
 SuperGondola_SeamTileDmaOffsetReady:
-    bsr.ps  SuperGondola_SelectRingTileSources
+    bsr.opt  SuperGondola_SelectRingTileSources
     move.l  d5, d0
     jsr  VdpDmaQueue_Append4x4Block.l
     move.l  d6, d0
@@ -410,9 +410,9 @@ SuperGondola_SelectRingTileSources:
     divu.w  #0x18, d0
     swap  d0
     cmpi.w  #0x10, d0
-    beq.ps  SuperGondola_SelectRingTileSources_TripletLast
+    beq.opt  SuperGondola_SelectRingTileSources_TripletLast
     cmpi.w  #0x8, d0
-    beq.ps  SuperGondola_SelectRingTileSources_TripletMiddle
+    beq.opt  SuperGondola_SelectRingTileSources_TripletMiddle
     move.l  #SuperGondola_RingTop0, d5
     move.l  #SuperGondola_RingMiddle0, d6
     move.l  #SuperGondola_RingBottom0, d7
@@ -434,19 +434,19 @@ SuperGondola_SelectRingTileSources_TripletLast:
  */
 SuperGondola_ApplyScrollVelocityAndUpdateSeam:
     btst  #SuperGondola_ScrollRequest_PendingBit, SuperGondolaPlaneAScrollRequestLowByte.w
-    beq.ps  SuperGondola_StopPlaneAScroll
+    beq.opt  SuperGondola_StopPlaneAScroll
     move.w  SuperGondolaPlaneASeamPhase.w, d0
     move.w  d0, d1
     andi.w  #0x1e, d0
-    bne.ps  SuperGondola_ApplyPlaneAScrollRequest
+    bne.opt  SuperGondola_ApplyPlaneAScrollRequest
     andi.w  #0x1fe, d1
     move.w  #0x200, d0
     sub.w  d1, d0
     asr.w  #0x2, d0
     btst  #SuperGondola_ScrollRequest_NegativeBit, SuperGondolaPlaneAScrollRequest.w
-    bne.ps  SuperGondola_SeamDmaOffset_NegativeRate
+    bne.opt  SuperGondola_SeamDmaOffset_NegativeRate
     addi.w  #0x58, d0
-    bra.ps  SuperGondola_SeamDmaSourceAddressReady
+    bra.opt  SuperGondola_SeamDmaSourceAddressReady
 SuperGondola_SeamDmaOffset_NegativeRate:
     addi.w  #0x78, d0
 SuperGondola_SeamDmaSourceAddressReady:
@@ -463,7 +463,7 @@ SuperGondola_ApplyPlaneAScrollRequest:
     andi.w  #0x1fe, SuperGondolaPlaneASeamPhase.w
     move.w  SuperGondolaPlaneASeamPhase.w, d1
     andi.w  #0x1e, d1
-    bne.ps  SuperGondola_KeepScrollRequestPending
+    bne.opt  SuperGondola_KeepScrollRequestPending
     bclr  #SuperGondola_ScrollRequest_PendingBit, SuperGondolaPlaneAScrollRequestLowByte.w
 SuperGondola_KeepScrollRequestPending:
     rts
@@ -501,7 +501,7 @@ SuperGondola_RingMemberSelectors:
 
 SuperGondola_SpawnExitParticle:
     jsr  FindFreeRecord_D400.l
-    bne.ps  SuperGondola_SpawnExitParticle_NoFreeRecord
+    bne.opt  SuperGondola_SpawnExitParticle_NoFreeRecord
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a0)
     move.w  RandomState.w, d0
@@ -529,7 +529,7 @@ SuperGondola_SpawnExitParticle_NoFreeRecord:
  */
 SuperGondolaSpreadShotFollower_Update:
     bsr.w  SuperGondolaRingMember_ConvertIfDefeated
-    bne.ps  SuperGondola_Return
+    bne.opt  SuperGondola_Return
     bsr.w  SuperGondolaRingMember_ReportCollisionToBanner
     movea.w  superGondolaRingMemberState(a5), a0
     movea.l  SuperGondolaSpreadShotFollower_LifecyclePhaseTable(pc, a0.w), a0
@@ -546,9 +546,9 @@ SuperGondolaSpreadShotFollower_Initialize:
     bra.w  SuperGondolaRingMember_RollAttackTimerByRunningRank
 SuperGondolaSpreadShotFollower_AnimateAndWait:
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
-    bne.ps  SuperGondolaSpreadShotFollower_SelectIdleTile
+    bne.opt  SuperGondolaSpreadShotFollower_SelectIdleTile
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaSpreadShotFollower_SelectIdleTile
+    bpl.opt  SuperGondolaSpreadShotFollower_SelectIdleTile
     addq.w  #DicePalace_PhaseStep, superGondolaRingMemberState(a5)
     move.w  #0x40, superGondolaSpreadShotPhaseTimer(a5)
 SuperGondolaSpreadShotFollower_SetStandardIdleTile:
@@ -556,28 +556,28 @@ SuperGondolaSpreadShotFollower_SetStandardIdleTile:
     rts
 SuperGondolaSpreadShotFollower_SelectIdleTile:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  SuperGondolaSpreadShotFollower_SetStandardIdleTile
+    bne.opt  SuperGondolaSpreadShotFollower_SetStandardIdleTile
     move.w  #0x322, recTileAttributes(a5)
 SuperGondola_Return:
     rts
 SuperGondolaSpreadShotFollower_SpawnSpreadAttackRecords:
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
-    bne.ps  SuperGondolaSpreadShotFollower_ResetAttackCycle
+    bne.opt  SuperGondolaSpreadShotFollower_ResetAttackCycle
     subq.w  #0x1, superGondolaSpreadShotPhaseTimer(a5)
-    bpl.ps  SuperGondolaSpreadShotFollower_CheckAttackSpawnWindow
+    bpl.opt  SuperGondolaSpreadShotFollower_CheckAttackSpawnWindow
 SuperGondolaSpreadShotFollower_ResetAttackCycle:
     subq.w  #DicePalace_PhaseStep, superGondolaRingMemberState(a5)
     bra.w  SuperGondolaRingMember_RollAttackTimerByRunningRank
 SuperGondolaSpreadShotFollower_CheckAttackSpawnWindow:
     cmpi.w  #0x20, superGondolaSpreadShotPhaseTimer(a5)
-    bne.ps  SuperGondolaSpreadShotFollower_FinishAttackSpawnStep
+    bne.opt  SuperGondolaSpreadShotFollower_FinishAttackSpawnStep
     move.w  #ObjectSelector_BouncingOrbAttackClearShadow, d4
     move.w  #0x20, d7
     move.w  #0xc, d5
     moveq  #1, d6
     jsr  SpawnRecordFromD400AtOffset.l
     tst.w  DifficultySetting.w
-    beq.ps  SuperGondolaSpreadShotFollower_FinishAttackSpawnStep
+    beq.opt  SuperGondolaSpreadShotFollower_FinishAttackSpawnStep
     move.w  #0x10, d7
     move.w  #0xa, d5
     move.w  #0x9, d6
@@ -603,7 +603,7 @@ SuperGondolaSpreadShotFollower_FinishAttackSpawnStep:
  */
 SuperGondolaFallingHazardSpawner_Update:
     bsr.w  SuperGondolaRingMember_ConvertIfDefeated
-    bne.ps  SuperGondola_Return
+    bne.opt  SuperGondola_Return
     bsr.w  SuperGondolaRingMember_ReportCollisionToBanner
     movea.w  superGondolaRingMemberState(a5), a0
     movea.l  SuperGondolaFallingHazardSpawner_LifecyclePhaseTable(pc, a0.w), a0
@@ -619,7 +619,7 @@ SuperGondolaFallingHazardSpawner_Initialize:
     bra.w  SuperGondolaRingMember_RollAttackTimerByRunningRank
 SuperGondolaFallingHazardSpawner_WaitAndSpawn:
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaFallingHazardSpawner_ClipWhileSpawnTimerActive
+    bpl.opt  SuperGondolaFallingHazardSpawner_ClipWhileSpawnTimerActive
     bsr.w  SuperGondolaRingMember_RollAttackTimerByRunningRank
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
     bne.w  SuperGondola_Return
@@ -668,24 +668,24 @@ SuperGondolaShooterFollower_Initialize:
 SuperGondolaShooterFollower_AimAndWait:
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaShooterFollower_UpdateFacingForPlayer
+    bpl.opt  SuperGondolaShooterFollower_UpdateFacingForPlayer
     addq.w  #DicePalace_PhaseStep, superGondolaRingMemberState(a5)
     move.w  #0x30, superGondolaRingMemberTimer(a5)
 SuperGondolaShooterFollower_UpdateFacingForPlayer:
     bra.w  SuperGondolaShooterFollower_UpdateFacingByPlayerDistance
 SuperGondolaShooterFollower_PlaceMuzzleMarker:
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
-    bne.ps  SuperGondolaShooterFollower_RestartAimAfterHidden
+    bne.opt  SuperGondolaShooterFollower_RestartAimAfterHidden
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaShooterFollower_TryPlaceMuzzleMarker
+    bpl.opt  SuperGondolaShooterFollower_TryPlaceMuzzleMarker
     addq.w  #DicePalace_PhaseStep, superGondolaRingMemberState(a5)
     move.w  #0x20, superGondolaRingMemberTimer(a5)
     rts
 SuperGondolaShooterFollower_TryPlaceMuzzleMarker:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SuperGondolaShooterFollower_FinishMuzzleMarkerStep
+    bne.opt  SuperGondolaShooterFollower_FinishMuzzleMarkerStep
     jsr  FindFreeRecord_D400.l
-    bne.ps  SuperGondolaShooterFollower_FinishMuzzleMarkerStep
+    bne.opt  SuperGondolaShooterFollower_FinishMuzzleMarkerStep
     move.w  #ObjectSelector_DicePalacePlacementMarker, recType(a0)
     movea.l  #SuperGondolaShooterFollower_MuzzleOffsetX, a2
     movea.l  #SuperGondolaShooterFollower_MuzzleOffsetY, a3
@@ -712,9 +712,9 @@ SuperGondolaShooterFollower_MuzzleOffsetY:
 SuperGondolaShooterFollower_Fire:
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
     btst  #RecControl_RenderEnabledBit, recRenderState(a5)
-    beq.ps  SuperGondolaShooterFollower_RestartAimAfterHidden
+    beq.opt  SuperGondolaShooterFollower_RestartAimAfterHidden
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaShooterFollower_CheckLaunchWindow
+    bpl.opt  SuperGondolaShooterFollower_CheckLaunchWindow
 SuperGondolaShooterFollower_RestartAimAfterHidden:
     move.w  #SuperGondolaMemberPhase_Wait, superGondolaRingMemberState(a5)
     bra.w  SuperGondolaRingMember_RollAttackTimerByRunningRank
@@ -725,26 +725,26 @@ SuperGondolaShooterFollower_RestartAimAfterHidden:
 SuperGondolaShooterFollower_CheckLaunchWindow:
     cmpi.w  #0x10, superGondolaRingMemberTimer(a5)
     bmi.w  SuperGondolaShooterFollower_SpawnAngledBody
-    bne.ps  SuperGondolaShooterFollower_WaitBeforeLaunchCue
+    bne.opt  SuperGondolaShooterFollower_WaitBeforeLaunchCue
     move.b  #0xb9, d0
     jmp  SoundCommandQueue_Enqueue.l
 SuperGondolaShooterFollower_WaitBeforeLaunchCue:
     rts
 SuperGondolaShooterFollower_UpdateFacingByPlayerDistance:
     tst.w  DifficultySetting.w
-    beq.ps  SuperGondolaShooterFollower_FaceNeutral
+    beq.opt  SuperGondolaShooterFollower_FaceNeutral
     movea.w  DicePalaceActivePlayerRecord.w, a0
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bmi.ps  SuperGondolaShooterFollower_FaceLeftTowardPlayer
+    bmi.opt  SuperGondolaShooterFollower_FaceLeftTowardPlayer
     cmpi.w  #0x30, d0
-    bmi.ps  SuperGondolaShooterFollower_FaceNeutral
+    bmi.opt  SuperGondolaShooterFollower_FaceNeutral
     move.w  #0x342|VDP_TileHFlip, recTileAttributes(a5)
     move.w  #0x2, superGondolaShooterFacingOffset(a5)
     rts
 SuperGondolaShooterFollower_FaceLeftTowardPlayer:
     cmpi.w  #0xffd0, d0
-    bpl.ps  SuperGondolaShooterFollower_FaceNeutral
+    bpl.opt  SuperGondolaShooterFollower_FaceNeutral
     move.w  #0x342, recTileAttributes(a5)
     move.w  #0x4, superGondolaShooterFacingOffset(a5)
     rts
@@ -771,7 +771,7 @@ SuperGondolaScrollControlFollower_Update:
     btst  #RecControl_RenderEnabledBit, recRenderState(a5)
     beq.w  SuperGondola_Return
     cmpi.w  #SuperGondolaPhase_ExitScroll, SuperGondola_RingRootPhase.w
-    bmi.ps  SuperGondolaScrollControlFollower_DispatchLifecycle
+    bmi.opt  SuperGondolaScrollControlFollower_DispatchLifecycle
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 SuperGondolaScrollControlFollower_DispatchLifecycle:
@@ -791,14 +791,14 @@ SuperGondolaScrollControlFollower_InitializeSeamFollower:
     rts
 SuperGondolaScrollControlFollower_UpdatePendingSeamRequest:
     btst  #SuperGondola_ScrollRequest_PendingBit, SuperGondolaPlaneAScrollRequestLowByte.w
-    bne.ps  SuperGondolaScrollControlFollower_ShowPendingTile
+    bne.opt  SuperGondolaScrollControlFollower_ShowPendingTile
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  SuperGondolaScrollControlFollower_ShowIdleTile
+    beq.opt  SuperGondolaScrollControlFollower_ShowIdleTile
     movea.w  DicePalaceActivePlayerRecord.w, a0
     cmpi.w  #0x120, recScreenX(a0)
-    bpl.ps  SuperGondolaScrollControlFollower_RequestRightSeamStep
+    bpl.opt  SuperGondolaScrollControlFollower_RequestRightSeamStep
     move.w  #SuperGondola_ScrollRequest_Left, SuperGondolaPlaneAScrollRequest.w
-    bra.ps  SuperGondolaScrollControlFollower_ShowPendingTile
+    bra.opt  SuperGondolaScrollControlFollower_ShowPendingTile
 SuperGondolaScrollControlFollower_RequestRightSeamStep:
     move.w  #SuperGondola_ScrollRequest_Right, SuperGondolaPlaneAScrollRequest.w
 SuperGondolaScrollControlFollower_ShowPendingTile:
@@ -843,17 +843,17 @@ SuperGondolaMapImpactDropper_LoadBaseTimer:
 SuperGondolaMapImpactDropper_Wait:
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaMapImpactDropper_WaitForAnimationExpiry
+    bpl.opt  SuperGondolaMapImpactDropper_WaitForAnimationExpiry
     addq.w  #DicePalace_PhaseStep, superGondolaRingMemberState(a5)
     move.w  #0x18, superGondolaRingMemberTimer(a5)
 SuperGondolaMapImpactDropper_WaitForAnimationExpiry:
     rts
 SuperGondolaMapImpactDropper_AnimateAndSpawn:
     subq.w  #0x1, superGondolaRingMemberTimer(a5)
-    bpl.ps  SuperGondolaMapImpactDropper_UpdateAnimationFrame
+    bpl.opt  SuperGondolaMapImpactDropper_UpdateAnimationFrame
     move.w  #SuperGondolaMemberPhase_Wait, superGondolaRingMemberState(a5)
     move.w  #0x372, recTileAttributes(a5)
-    bsr.ps  SuperGondolaMapImpactDropper_LoadBaseTimer
+    bsr.opt  SuperGondolaMapImpactDropper_LoadBaseTimer
     bra.w  SuperGondolaRingMember_ClipToScrolledWindow
 SuperGondolaMapImpactDropper_UpdateAnimationFrame:
     move.w  superGondolaRingMemberTimer(a5), d0
@@ -862,11 +862,11 @@ SuperGondolaMapImpactDropper_UpdateAnimationFrame:
     movea.l  #SuperGondolaMapImpactDropper_AnimationFrames, a0
     move.w  (a0, d0.w), recTileAttributes(a5)
     bsr.w  SuperGondolaRingMember_ClipToScrolledWindow
-    bne.ps  SuperGondolaMapImpactDropper_SkipSpawn
+    bne.opt  SuperGondolaMapImpactDropper_SkipSpawn
     cmpi.w  #0xc, superGondolaRingMemberTimer(a5)
-    bne.ps  SuperGondolaMapImpactDropper_SkipSpawn
+    bne.opt  SuperGondolaMapImpactDropper_SkipSpawn
     jsr  FindFreeRecord_D400.l
-    bne.ps  SuperGondolaMapImpactDropper_SkipSpawn
+    bne.opt  SuperGondolaMapImpactDropper_SkipSpawn
     move.w  #ObjectSelector_SuperGondolaFallingMapPiece, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -893,7 +893,7 @@ SuperGondolaMapImpactDropper_AnimationFrames:
  */
 SuperGondolaRingMember_ConvertIfDefeated:
     btst  #0x7, recVitality(a5)
-    beq.ps  SuperGondolaRingMember_ContinueAlive
+    beq.opt  SuperGondolaRingMember_ContinueAlive
     move.b  #0xbe, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #ObjectSelector_PairedRadialEmitter, recType(a5)
@@ -911,7 +911,7 @@ SuperGondolaRingMember_ContinueAlive:
     rts
 SuperGondolaRingMember_ReportCollisionToBanner:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  SuperGondolaRingMember_NoBannerCollision
+    beq.opt  SuperGondolaRingMember_NoBannerCollision
     move.w  #BannerMode_BossBarWaitForTarget, BannerMode.w
     move.w  a5, BannerBossRecord.w
 SuperGondolaRingMember_NoBannerCollision:
@@ -964,17 +964,17 @@ SuperGondolaRingMember_ClipToScrolledWindow:
     move.w  SuperGondolaRingScrollPosition.w, d0
     add.w  superGondolaRingMemberPhaseOffset(a5), d0
     cmpi.w  #SuperGondola_RingPeriod, d0
-    bmi.ps  SuperGondolaRingMember_ClipWindow_NormalizedPhase
+    bmi.opt  SuperGondolaRingMember_ClipWindow_NormalizedPhase
     subi.w  #SuperGondola_RingPeriod, d0
 SuperGondolaRingMember_ClipWindow_NormalizedPhase:
     cmpi.w  #SuperGondola_VisibleRight, d0
-    bpl.ps  SuperGondolaRingMember_ClipWindow_HideOutsideScrollBand
+    bpl.opt  SuperGondolaRingMember_ClipWindow_HideOutsideScrollBand
     cmpi.w  #SuperGondola_VisibleLeft, d0
-    bmi.ps  SuperGondolaRingMember_ClipWindow_HideOutsideScrollBand
+    bmi.opt  SuperGondolaRingMember_ClipWindow_HideOutsideScrollBand
     cmpi.w  #SuperGondola_AttackRight, d0
-    bpl.ps  SuperGondolaRingMember_ShowOutsideAttackBand
+    bpl.opt  SuperGondolaRingMember_ShowOutsideAttackBand
     cmpi.w  #SuperGondola_AttackLeft, d0
-    bmi.ps  SuperGondolaRingMember_ShowOutsideAttackBand
+    bmi.opt  SuperGondolaRingMember_ShowOutsideAttackBand
     move.w  d0, recScreenX(a5)
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -1001,7 +1001,7 @@ SuperGondolaRingMember_ShowOutsideAttackBand:
  */
 SuperGondolaFallingMapPiece_Update:
     move.w  superGondolaFallingMapPieceState(a5), d0
-    bne.ps  SuperGondolaFallingMapPiece_UpdateActive
+    bne.opt  SuperGondolaFallingMapPiece_UpdateActive
     addq.w  #DicePalace_PhaseStep, superGondolaFallingMapPieceState(a5)
     move.w  #0x8, recVitality(a5)
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionY, recRenderState(a5)
@@ -1013,16 +1013,16 @@ SuperGondolaFallingMapPiece_Update:
     rts
 SuperGondolaFallingMapPiece_UpdateActive:
     tst.w  recVitality(a5)
-    bmi.ps  SuperGondolaFallingMapPiece_ConvertToDeathEffect
+    bmi.opt  SuperGondolaFallingMapPiece_ConvertToDeathEffect
     addi.l  #0x2000, recMotionY(a5)
     cmpi.w  #0x158, recScreenY(a5)
-    bpl.ps  SuperGondolaFallingMapPiece_HideBelowScreen
+    bpl.opt  SuperGondolaFallingMapPiece_HideBelowScreen
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  SuperGondolaFallingMapPiece_ContinueFalling
+    bmi.opt  SuperGondolaFallingMapPiece_ContinueFalling
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    bne.ps  SuperGondolaFallingMapPiece_ResolveMapImpact
+    bne.opt  SuperGondolaFallingMapPiece_ResolveMapImpact
 SuperGondolaFallingMapPiece_ContinueFalling:
     rts
 SuperGondolaFallingMapPiece_HideBelowScreen:
@@ -1059,7 +1059,7 @@ SuperGondolaFallingMapPiece_ResolveMapImpact:
     subi.w  #0x20, d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    bne.ps  SuperGondolaFallingMapPiece_CheckRightImpactEdge
+    bne.opt  SuperGondolaFallingMapPiece_CheckRightImpactEdge
     bset  #0x1, d7
     move.w  recScreenX(a5), d0
     subi.w  #0x40, d0
@@ -1069,10 +1069,10 @@ SuperGondolaFallingMapPiece_ResolveMapImpact:
     subi.w  #0x8, d1
     andi.w  #0xcc78, d1
     move.w  d2, d2
-    beq.ps  SuperGondolaFallingMapPiece_QueueLeftDefaultTile
+    beq.opt  SuperGondolaFallingMapPiece_QueueLeftDefaultTile
     move.l  #SuperGondola_ImpactRightClearBlock, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
-    bra.ps  SuperGondolaFallingMapPiece_CheckRightImpactEdge
+    bra.opt  SuperGondolaFallingMapPiece_CheckRightImpactEdge
 SuperGondolaFallingMapPiece_QueueLeftDefaultTile:
     move.l  #SuperGondola_ImpactBothClearBlock, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -1081,7 +1081,7 @@ SuperGondolaFallingMapPiece_CheckRightImpactEdge:
     addi.w  #0x20, d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    bne.ps  SuperGondolaFallingMapPiece_SelectImpactTile
+    bne.opt  SuperGondolaFallingMapPiece_SelectImpactTile
     bset  #0x0, d7
     move.w  recScreenX(a5), d0
     addi.w  #0x40, d0
@@ -1091,10 +1091,10 @@ SuperGondolaFallingMapPiece_CheckRightImpactEdge:
     addi.w  #0x8, d1
     andi.w  #0xcc78, d1
     move.w  d2, d2
-    beq.ps  SuperGondolaFallingMapPiece_QueueRightDefaultTile
+    beq.opt  SuperGondolaFallingMapPiece_QueueRightDefaultTile
     move.l  #SuperGondola_ImpactLeftClearBlock, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
-    bra.ps  SuperGondolaFallingMapPiece_SelectImpactTile
+    bra.opt  SuperGondolaFallingMapPiece_SelectImpactTile
 SuperGondolaFallingMapPiece_QueueRightDefaultTile:
     move.l  #SuperGondola_ImpactBothClearBlock, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -1102,11 +1102,11 @@ SuperGondolaFallingMapPiece_SelectImpactTile:
     move.w  d6, d1
     andi.w  #0xcc78, d1
     cmpi.w  #0x3, d7
-    beq.ps  SuperGondolaFallingMapPiece_QueueImpactTile_BothClear
+    beq.opt  SuperGondolaFallingMapPiece_QueueImpactTile_BothClear
     cmpi.w  #0x2, d7
-    beq.ps  SuperGondolaFallingMapPiece_QueueImpactTile_LeftClear
+    beq.opt  SuperGondolaFallingMapPiece_QueueImpactTile_LeftClear
     cmpi.w  #0x1, d7
-    beq.ps  SuperGondolaFallingMapPiece_QueueImpactTile_RightClear
+    beq.opt  SuperGondolaFallingMapPiece_QueueImpactTile_RightClear
     move.l  #SuperGondola_ImpactMapBlock, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
     rts
@@ -1153,38 +1153,38 @@ SuperGondolaSpawnedHazard_Initialize:
     rts
 SuperGondolaSpawnedHazard_FallAndImpact:
     cmpi.w  #0xe8, recScreenY(a5)
-    bpl.ps  SuperGondolaSpawnedHazard_FallAfterThreshold
+    bpl.opt  SuperGondolaSpawnedHazard_FallAfterThreshold
     cmpi.w  #0xe7, recScreenY(a5)
-    bne.ps  SuperGondolaSpawnedHazard_FollowSourceX
+    bne.opt  SuperGondolaSpawnedHazard_FollowSourceX
     move.b  #0xc3, d0
     jsr  SoundCommandQueue_Enqueue.l
 SuperGondolaSpawnedHazard_FollowSourceX:
     movea.w  #SuperGondolaHazardSourceRingMemberRecord, a0
     move.w  recScreenX(a0), recScreenX(a5)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SuperGondolaSpawnedHazard_SelectAnimationFrame
+    bne.opt  SuperGondolaSpawnedHazard_SelectAnimationFrame
     addq.w  #0x1, recScreenY(a5)
-    bra.ps  SuperGondolaSpawnedHazard_SelectAnimationFrame
+    bra.opt  SuperGondolaSpawnedHazard_SelectAnimationFrame
 /*
  * Impact timer counts contacts, not elapsed frames; misses retain its seed.
  * Motion updates later in the shared scheduler, without a landing clamp.
  */
 SuperGondolaSpawnedHazard_FallAfterThreshold:
-    bsr.ps  SuperGondolaSpawnedHazard_SpawnRisingEffectEveryEightFrames
+    bsr.opt  SuperGondolaSpawnedHazard_SpawnRisingEffectEveryEightFrames
     addi.l  #0x2800, recMotionY(a5)
     cmpi.w  #0x158, recScreenY(a5)
-    bpl.ps  SuperGondolaSpawnedHazard_HideAfterImpact
+    bpl.opt  SuperGondolaSpawnedHazard_HideAfterImpact
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addi.w  #0xc, d1
     jsr  MapCollision_QueryPoint.l
-    beq.ps  SuperGondolaSpawnedHazard_SelectAnimationFrame
+    beq.opt  SuperGondolaSpawnedHazard_SelectAnimationFrame
     subq.w  #0x1, SuperGondolaSpawnedHazard_ImpactTimer(a5)
-    bmi.ps  SuperGondolaSpawnedHazard_HideAfterImpact
+    bmi.opt  SuperGondolaSpawnedHazard_HideAfterImpact
     move.l  #0x0, recMotionY(a5)
 SuperGondolaSpawnedHazard_SelectAnimationFrame:
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  SuperGondolaSpawnedHazard_UseAlternateFrame
+    bne.opt  SuperGondolaSpawnedHazard_UseAlternateFrame
     move.w  #0x572|VDP_TilePalette3, recTileAttributes(a5)
     rts
 SuperGondolaSpawnedHazard_UseAlternateFrame:
@@ -1199,9 +1199,9 @@ SuperGondolaSpawnedHazard_HideAfterImpact:
 SuperGondolaSpawnedHazard_SpawnRisingEffectEveryEightFrames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  SuperGondolaSpawnedHazard_SkipRisingEffectSpawn
+    bne.opt  SuperGondolaSpawnedHazard_SkipRisingEffectSpawn
     jsr  FindFreeRecord_D400.l
-    bne.ps  SuperGondolaSpawnedHazard_SkipRisingEffectSpawn
+    bne.opt  SuperGondolaSpawnedHazard_SkipRisingEffectSpawn
     move.w  #ObjectSelector_LifetimeScriptAppearance, recType(a0)
     move.l  #AppearanceScript_SuperGondolaRisingEffectLoop, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1213,7 +1213,7 @@ SuperGondolaSpawnedHazard_SkipRisingEffectSpawn:
     rts
 SuperGondolaShooterFollower_SpawnAngledBody:
     jsr  FindFreeRecord_D400.l
-    bne.ps  SuperGondolaShooterFollower_SpawnAngledBody_NoFreeRecord
+    bne.opt  SuperGondolaShooterFollower_SpawnAngledBody_NoFreeRecord
     move.w  #ObjectSelector_InactiveRecord, recType(a0)
     move.w  #RecControl_RenderEnabled+RecControl_ApplyMotionX+RecControl_ApplyMotionY+RecControl_CullOutsideExtendedBounds, recRenderState(a0)
     move.w  #0x4B9|VDP_TilePalette3, recTileAttributes(a0)

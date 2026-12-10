@@ -517,7 +517,7 @@ SpaceflightFormation_InitializeResources:
     bsr.w  SpaceflightLateSequence_ClearLineScrollBuffer
     clr.b  VdpRegisterCache_ScrollModeValue.w
     tst.w  CommandInterpreterControl.w
-    bne.ps  SpaceflightFormation_WaitForResourceInterpreter
+    bne.opt  SpaceflightFormation_WaitForResourceInterpreter
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x100, SpaceflightController_ResourceTimer(a5)
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
@@ -549,7 +549,7 @@ SpaceflightFormation_InitializePresentation:
     bsr.w  SpaceflightLateSequence_BuildFormationFollowerRecords
 SpaceflightFormation_WaitForBanner:
     tst.w  BannerMode.w
-    bne.ps  SpaceflightFormation_AnimateBannerFrame
+    bne.opt  SpaceflightFormation_AnimateBannerFrame
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x40, SpaceflightController_Countdown(a5)
 SpaceflightFormation_AnimateBannerFrame:
@@ -562,21 +562,21 @@ SpaceflightFormation_FadeAndAnimate:
      * director sprite, but still scrolls the planes and poses the members. */
     bsr.w  SpaceflightLateSequence_FadeAllLinesFromTimer
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightFormation_AnimateBannerFrame
+    bpl.opt  SpaceflightFormation_AnimateBannerFrame
     addq.w  #0x4, SpaceflightController_Phase(a5)
     clr.w  recRenderState(a5)
-    bra.ps  SpaceflightFormation_UpdateFormation
+    bra.opt  SpaceflightFormation_UpdateFormation
 SpaceflightFormation_AccelerateAndShake:
     cmpi.l  #0x3000, SpaceflightController_PlaneVelocity(a5)
-    bpl.ps  SpaceflightFormation_CheckShakeThreshold
+    bpl.opt  SpaceflightFormation_CheckShakeThreshold
     addi.l  #0x400, SpaceflightController_PlaneVelocity(a5)
 SpaceflightFormation_CheckShakeThreshold:
     cmpi.w  #0xc00, SpaceflightController_FormationAngle(a5)
-    bmi.ps  SpaceflightFormation_UpdateFormationAfterShake
+    bmi.opt  SpaceflightFormation_UpdateFormationAfterShake
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0xc00, SpaceflightController_FormationAngle(a5)
     bsr.w  SpaceflightLateSequence_StartPlaneShakeWithSoundD1
-    bra.ps  SpaceflightFormation_UpdateFormationAfterShake
+    bra.opt  SpaceflightFormation_UpdateFormationAfterShake
 SpaceflightFormation_CheckDefeatScore:
     bsr.w  SpaceflightLateSequence_AwardInitialFormationDefeat
 SpaceflightFormation_UpdateFormationAfterShake:
@@ -584,33 +584,33 @@ SpaceflightFormation_UpdateFormationAfterShake:
     bra.w  SpaceflightLateSequence_PlaceRecordsOnSpiral
 SpaceflightFormation_ResumeAfterShake:
     bsr.w  SpaceflightLateSequence_StepPlaneShake
-    bne.ps  SpaceflightFormation_UpdateFormationAfterShake
+    bne.opt  SpaceflightFormation_UpdateFormationAfterShake
     move.w  #SfCtrl_Phase_PauseRetarget, SpaceflightController_Phase(a5)
     move.w  #0x80, SpaceflightController_Countdown(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  #SpaceflightLeaderRecord, BannerBossRecord.w
     move.w  #0xa30, SpaceflightLeaderVitality.w
-    bra.ps  SpaceflightFormation_UpdateFormationAfterShake
+    bra.opt  SpaceflightFormation_UpdateFormationAfterShake
 SpaceflightFormation_SelectPath:
     movea.w  #SpaceflightLeaderRecord, a0
     cmpi.w  #0x76c, recVitality(a0)
-    bpl.ps  SpaceflightFormation_LeaderReadyForMovement
+    bpl.opt  SpaceflightFormation_LeaderReadyForMovement
     cmpi.w  #0x320, recVitality(a0)
-    bmi.ps  SpaceflightFormation_SelectPlayerTrackingPath
+    bmi.opt  SpaceflightFormation_SelectPlayerTrackingPath
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
-    beq.ps  SpaceflightFormation_LeaderReadyForMovement
+    beq.opt  SpaceflightFormation_LeaderReadyForMovement
 SpaceflightFormation_SelectPlayerTrackingPath:
     move.w  #SfCtrl_Phase_DriftPlayer, SpaceflightController_Phase(a5)
-    bra.ps  SpaceflightFormation_CheckDefeatScore
+    bra.opt  SpaceflightFormation_CheckDefeatScore
 SpaceflightFormation_LeaderReadyForMovement:
 SpaceflightFormation_SelectArcByLeaderScreenX:
     clr.l  SpaceflightController_ArcTravel(a5)
     cmpi.w  #0x120, recScreenX(a0)
-    bpl.ps  SpaceflightFormation_ChooseRightwardPath
+    bpl.opt  SpaceflightFormation_ChooseRightwardPath
     move.w  #SfCtrl_Phase_LowerLeft, SpaceflightController_Phase(a5)
     move.l  #0x400, SpaceflightController_PlaneVelocity(a5)
-    bra.ps  SpaceflightFormation_CheckDefeatScore
+    bra.opt  SpaceflightFormation_CheckDefeatScore
 SpaceflightFormation_ChooseRightwardPath:
 SpaceflightFormation_SelectRightwardArc:
     addq.w  #0x4, SpaceflightController_Phase(a5)
@@ -621,40 +621,40 @@ SpaceflightFormation_RaiseLeftArc:
      * random switches preserve all three. Accumulate travel BEFORE the common
      * scroll clamp; a triggered shake skips that frame's hazard/accumulation. */
     cmpi.w  #0x60, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_UpdateArcMotion
+    bpl.opt  SpaceflightFormation_UpdateArcMotion
     addq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
-    bra.ps  SpaceflightFormation_UpdateArcMotion
+    bra.opt  SpaceflightFormation_UpdateArcMotion
 SpaceflightFormation_RaiseRightArc:
     cmpi.w  #0x30, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_ReverseArcOffset
+    bpl.opt  SpaceflightFormation_ReverseArcOffset
     addq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
-    bra.ps  SpaceflightFormation_UpdateArcMotion
+    bra.opt  SpaceflightFormation_UpdateArcMotion
 SpaceflightFormation_ReverseArcOffset:
     subq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
 SpaceflightFormation_UpdateArcMotion:
     cmpi.l  #-0x2000, SpaceflightController_PlaneVelocity(a5)
-    bmi.ps  SpaceflightFormation_CheckArcRandomization
+    bmi.opt  SpaceflightFormation_CheckArcRandomization
     subi.l  #0x400, SpaceflightController_PlaneVelocity(a5)
 SpaceflightFormation_CheckArcRandomization:
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  SpaceflightFormation_CheckArcHazardSpawnTimer
+    bmi.opt  SpaceflightFormation_CheckArcHazardSpawnTimer
     cmpi.l  #-0x80000, SpaceflightController_ArcTravel(a5)
-    bmi.ps  SpaceflightFormation_CheckArcHazardSpawnTimer
+    bmi.opt  SpaceflightFormation_CheckArcHazardSpawnTimer
     tst.b  RandomState_Byte1.w
-    bpl.ps  SpaceflightFormation_CheckArcHazardSpawnTimer
+    bpl.opt  SpaceflightFormation_CheckArcHazardSpawnTimer
     cmpi.w  #SfCtrl_Phase_RaiseLeft, SpaceflightController_Phase(a5)
-    beq.ps  SpaceflightFormation_AdvanceRandomizedArcPhase
+    beq.opt  SpaceflightFormation_AdvanceRandomizedArcPhase
     subq.w  #0x8, SpaceflightController_Phase(a5)
 SpaceflightFormation_AdvanceRandomizedArcPhase:
     addq.w  #0x4, SpaceflightController_Phase(a5)
 SpaceflightFormation_CheckArcHazardSpawnTimer:
     cmpi.l  #-0x200000, SpaceflightController_ArcTravel(a5)
-    bpl.ps  SpaceflightFormation_SpawnArcHazard
+    bpl.opt  SpaceflightFormation_SpawnArcHazard
     clr.l  SpaceflightController_ArcTravel(a5)
     cmpi.l  #-0x5800, SpaceflightController_PlaneVelocity(a5)
-    bpl.ps  SpaceflightFormation_ContinueArcMotion
+    bpl.opt  SpaceflightFormation_ContinueArcMotion
     btst  #0x0, RandomState_Byte1.w
-    bne.ps  SpaceflightFormation_ContinueArcMotion
+    bne.opt  SpaceflightFormation_ContinueArcMotion
 SpaceflightFormation_TriggerArcShake:
     move.w  #SfCtrl_Phase_WaitShake, SpaceflightController_Phase(a5)
     bsr.w  SpaceflightLateSequence_StartPlaneShakeWithSoundD1
@@ -668,38 +668,38 @@ SpaceflightFormation_SpawnArcHazard:
     bra.w  SpaceflightFormation_CheckDefeatScore
 SpaceflightFormation_LowerLeftArc:
     cmpi.w  #0x60, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_UpdateLowerArcMotion
+    bpl.opt  SpaceflightFormation_UpdateLowerArcMotion
     addq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
-    bra.ps  SpaceflightFormation_UpdateLowerArcMotion
+    bra.opt  SpaceflightFormation_UpdateLowerArcMotion
 SpaceflightFormation_LowerRightArc:
     cmpi.w  #0x30, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_ReverseLowerArcOffset
+    bpl.opt  SpaceflightFormation_ReverseLowerArcOffset
     addq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
-    bra.ps  SpaceflightFormation_UpdateLowerArcMotion
+    bra.opt  SpaceflightFormation_UpdateLowerArcMotion
 SpaceflightFormation_ReverseLowerArcOffset:
     subq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
 SpaceflightFormation_UpdateLowerArcMotion:
     cmpi.l  #0x2000, SpaceflightController_PlaneVelocity(a5)
-    bpl.ps  SpaceflightFormation_CheckLowerArcRandomization
+    bpl.opt  SpaceflightFormation_CheckLowerArcRandomization
     addi.l  #0x400, SpaceflightController_PlaneVelocity(a5)
 SpaceflightFormation_CheckLowerArcRandomization:
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  SpaceflightFormation_CheckLowerArcHazardSpawnTimer
+    bmi.opt  SpaceflightFormation_CheckLowerArcHazardSpawnTimer
     cmpi.l  #0x80000, SpaceflightController_ArcTravel(a5)
-    bpl.ps  SpaceflightFormation_CheckLowerArcHazardSpawnTimer
+    bpl.opt  SpaceflightFormation_CheckLowerArcHazardSpawnTimer
     tst.b  RandomState_Byte1.w
-    bpl.ps  SpaceflightFormation_CheckLowerArcHazardSpawnTimer
+    bpl.opt  SpaceflightFormation_CheckLowerArcHazardSpawnTimer
     cmpi.w  #SfCtrl_Phase_LowerLeft, SpaceflightController_Phase(a5)
-    beq.ps  SpaceflightFormation_AdvanceRandomizedLowerArcPhase
+    beq.opt  SpaceflightFormation_AdvanceRandomizedLowerArcPhase
     subq.w  #0x8, SpaceflightController_Phase(a5)
 SpaceflightFormation_AdvanceRandomizedLowerArcPhase:
     addq.w  #0x4, SpaceflightController_Phase(a5)
 SpaceflightFormation_CheckLowerArcHazardSpawnTimer:
     cmpi.l  #0x200000, SpaceflightController_ArcTravel(a5)
-    bmi.ps  SpaceflightFormation_SpawnArcHazard
+    bmi.opt  SpaceflightFormation_SpawnArcHazard
     clr.l  SpaceflightController_ArcTravel(a5)
     cmpi.l  #0x5800, SpaceflightController_PlaneVelocity(a5)
-    bmi.ps  SpaceflightFormation_AdvanceLowerArcVelocity
+    bmi.opt  SpaceflightFormation_AdvanceLowerArcVelocity
     btst  #0x0, RandomState_Byte1.w
     beq.w  SpaceflightFormation_TriggerArcShake
 SpaceflightFormation_AdvanceLowerArcVelocity:
@@ -719,7 +719,7 @@ SpaceflightFormation_PauseBeforeRetarget:
     bra.w  SpaceflightFormation_CheckDefeatScore
 SpaceflightFormation_DriftTowardPlayer:
     bsr.w  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced
-    bsr.ps  SpaceflightLateSequence_DriftUpAndAdvanceWhenPlayerNear
+    bsr.opt  SpaceflightLateSequence_DriftUpAndAdvanceWhenPlayerNear
     bra.w  SpaceflightFormation_CheckDefeatScore
 
 /* Oscillate the 16.16 depth between the -$30/-$20 bands. Frame bit 5 chooses
@@ -727,36 +727,36 @@ SpaceflightFormation_DriftTowardPlayer:
  * returning half. Random low five bits zero bypass distance, not difficulty.
  * Distance is wrapped WORD subtraction/negation, not a widened ABS. */
 SpaceflightLateSequence_DriftUpAndAdvanceWhenPlayerNear:
-    bsr.ps  SpaceflightLateSequence_SteerTowardsTargetX
+    bsr.opt  SpaceflightLateSequence_SteerTowardsTargetX
     tst.w  SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_DriftFormationOffset
+    bpl.opt  SpaceflightFormation_DriftFormationOffset
     btst  #SceneFrame_32FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightFormation_ClampFormationOffset
+    bne.opt  SpaceflightFormation_ClampFormationOffset
     cmpi.w  #0xffd0, SpaceflightController_FormationOffsetInteger(a5)
-    bmi.ps  SpaceflightFormation_CheckPlayerProximity
+    bmi.opt  SpaceflightFormation_CheckPlayerProximity
 SpaceflightFormation_DriftFormationOffset:
     subi.l  #0x10000, SpaceflightController_FormationOffset(a5)
     rts
 SpaceflightFormation_ClampFormationOffset:
     cmpi.w  #0xffe0, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_CheckFormationOffsetLimit
+    bpl.opt  SpaceflightFormation_CheckFormationOffsetLimit
     addi.l  #0x10000, SpaceflightController_FormationOffset(a5)
     rts
 SpaceflightFormation_CheckFormationOffsetLimit:
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  SpaceflightFormation_DriftUpReturn
+    bmi.opt  SpaceflightFormation_DriftUpReturn
 SpaceflightFormation_CheckPlayerProximity:
     move.w  RandomState.w, d0
     andi.w  #0x1f, d0
-    beq.ps  SpaceflightFormation_AdvanceAfterPlayerCheck
+    beq.opt  SpaceflightFormation_AdvanceAfterPlayerCheck
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  SpaceflightLeaderScreenX.w, d0
-    bpl.ps  SpaceflightFormation_AbsolutePlayerDelta
+    bpl.opt  SpaceflightFormation_AbsolutePlayerDelta
     neg.w  d0
 SpaceflightFormation_AbsolutePlayerDelta:
     cmpi.w  #0x18, d0
-    bpl.ps  SpaceflightFormation_DriftUpReturn
+    bpl.opt  SpaceflightFormation_DriftUpReturn
 SpaceflightFormation_AdvanceAfterPlayerCheck:
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.l  #-0x24000, SpaceflightController_DescentVelocity(a5)
@@ -771,15 +771,15 @@ SpaceflightLateSequence_SteerTowardsTargetX:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  SpaceflightLeaderScreenX.w, d0
-    bpl.ps  SpaceflightFormation_TargetRightOfLeader
+    bpl.opt  SpaceflightFormation_TargetRightOfLeader
     tst.w  SpaceflightController_PlaneVelocity(a5)
-    bmi.ps  SpaceflightFormation_SteerReturn
+    bmi.opt  SpaceflightFormation_SteerReturn
     subi.l  #0x400, SpaceflightController_PlaneVelocity(a5)
     rts
 SpaceflightFormation_TargetRightOfLeader:
     tst.l  SpaceflightController_PlaneVelocity(a5)
-    beq.ps  SpaceflightFormation_AdvanceSteeringVelocity
-    bpl.ps  SpaceflightFormation_SteerReturn
+    beq.opt  SpaceflightFormation_AdvanceSteeringVelocity
+    bpl.opt  SpaceflightFormation_SteerReturn
 SpaceflightFormation_AdvanceSteeringVelocity:
     addi.l  #0x400, SpaceflightController_PlaneVelocity(a5)
 SpaceflightFormation_SteerReturn:
@@ -790,7 +790,7 @@ SpaceflightFormation_DescendToImpact:
     move.l  SpaceflightController_DescentVelocity(a5), d0
     add.l  d0, SpaceflightController_FormationOffset(a5)
     cmpi.w  #0x138, SpaceflightLeaderScreenY.w
-    bmi.ps  SpaceflightFormation_ContinueImpactDescentPhase
+    bmi.opt  SpaceflightFormation_ContinueImpactDescentPhase
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x138, recScreenY(a5)
     clr.l  SpaceflightController_PlaneVelocity(a5)
@@ -809,7 +809,7 @@ SpaceflightFormation_WaitAfterImpact:
     bra.w  SpaceflightFormation_CheckDefeatScore
 SpaceflightFormation_DriftToPlayer:
     subq.w  #0x6, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_UpdateDriftToPlayer
+    bpl.opt  SpaceflightFormation_UpdateDriftToPlayer
     move.w  #SfCtrl_Phase_SelectPath, SpaceflightController_Phase(a5)
 SpaceflightFormation_UpdateDriftToPlayer:
     bsr.w  SpaceflightLateSequence_SteerTowardsTargetX
@@ -817,14 +817,14 @@ SpaceflightFormation_UpdateDriftToPlayer:
 SpaceflightFormation_AimAtPlayer:
     bsr.w  SpaceflightLateSequence_SteerTowardsTargetX
     tst.w  SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_AimAndRetarget
+    bpl.opt  SpaceflightFormation_AimAndRetarget
     cmpi.w  #0xffe0, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_AimAndRetarget
+    bpl.opt  SpaceflightFormation_AimAndRetarget
     cmpi.w  #0x20, SpaceflightController_Countdown(a5)
-    bmi.ps  SpaceflightFormation_AimAndRetarget
+    bmi.opt  SpaceflightFormation_AimAndRetarget
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.ps  SpaceflightFormation_AimAndRetargetTimer
+    bne.opt  SpaceflightFormation_AimAndRetargetTimer
     jsr  PickTargetPlayerByVitality.l
     move.w  #0x438, d4
     moveq  #0, d6
@@ -832,7 +832,7 @@ SpaceflightFormation_AimAtPlayer:
     movea.w  #SpaceflightLeaderRecord, a5
     jsr  AimAtRecordInA0.l
     movea.w  #SpaceflightControllerRecord, a5
-    bra.ps  SpaceflightFormation_AimAndRetargetTimer
+    bra.opt  SpaceflightFormation_AimAndRetargetTimer
 SpaceflightFormation_AimAndRetarget:
 SpaceflightFormation_AdvanceAimOffset:
     subq.w  #0x2, SpaceflightController_FormationOffsetInteger(a5)
@@ -845,18 +845,18 @@ SpaceflightFormation_CountdownAimRetarget:
 SpaceflightFormation_DropAndSpawnDebris:
     clr.l  SpaceflightController_PlaneVelocity(a5)
     tst.w  SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_AdjustDebrisOffset
+    bpl.opt  SpaceflightFormation_AdjustDebrisOffset
     cmpi.w  #0xffd0, SpaceflightController_FormationOffsetInteger(a5)
-    bmi.ps  SpaceflightFormation_DropAndSpawnDebrisTick
+    bmi.opt  SpaceflightFormation_DropAndSpawnDebrisTick
 SpaceflightFormation_AdjustDebrisOffset:
 SpaceflightFormation_StepDebrisDropOffset:
     subq.w  #0x1, SpaceflightController_FormationOffsetInteger(a5)
 SpaceflightFormation_DropAndSpawnDebrisTick:
 SpaceflightFormation_CountdownDebrisDrop:
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightFormation_DropAndSpawnDebrisLoop
+    bpl.opt  SpaceflightFormation_DropAndSpawnDebrisLoop
     cmpi.w  #0xffd0, SpaceflightController_FormationOffsetInteger(a5)
-    bpl.ps  SpaceflightFormation_DropAndSpawnDebrisLoop
+    bpl.opt  SpaceflightFormation_DropAndSpawnDebrisLoop
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x80, SpaceflightController_Countdown(a5)
     bra.w  SpaceflightFormation_UpdateFormationAfterShake
@@ -865,9 +865,9 @@ SpaceflightFormation_RunDebrisSpawnLoop:
     jsr  RequestSoundCAEveryEighthFrame.l
     move.w  #0x8, ScreenShakeXCountdown.w
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightFormation_DropAndSpawnContinue
+    bne.opt  SpaceflightFormation_DropAndSpawnContinue
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightFormation_DropAndSpawnContinue
+    bne.opt  SpaceflightFormation_DropAndSpawnContinue
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, SfScriptApp_Script(a0)
     movea.w  #SpaceflightLeaderRecord, a1
@@ -884,10 +884,10 @@ SpaceflightFormation_ContinueDebrisDrop:
     bra.w  SpaceflightFormation_UpdateFormationAfterShake
 SpaceflightFormation_HoldAndSpawnDebris:
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightFormation_DropAndSpawnDebrisLoop
+    bpl.opt  SpaceflightFormation_DropAndSpawnDebrisLoop
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.l  #-0x20000, SpaceflightController_DescentVelocity(a5)
-    bra.ps  SpaceflightFormation_DropAndSpawnDebrisLoop
+    bra.opt  SpaceflightFormation_DropAndSpawnDebrisLoop
 SpaceflightFormation_DescendAndRetire:
     /* Retirement marks non-appearance records for scheduler clearing; this
      * call still runs the debris tail, poses eight slots and may replace the
@@ -897,7 +897,7 @@ SpaceflightFormation_DescendAndRetire:
     move.l  SpaceflightController_DescentVelocity(a5), d0
     add.l  d0, SpaceflightController_FormationOffset(a5)
     cmpi.w  #0x138, SpaceflightLeaderScreenY.w
-    bmi.ps  SpaceflightFormation_DescendAndRetireContinue
+    bmi.opt  SpaceflightFormation_DescendAndRetireContinue
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x10, ScreenShakeXCountdown.w
     move.b  #0xbd, d0
@@ -916,12 +916,12 @@ SpaceflightFormation_ContinueDescendDebris:
     bra.w  SpaceflightFormation_RunDebrisSpawnLoop
 SpaceflightFormation_FadePalette:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightFormation_FadePaletteContinue
+    bne.opt  SpaceflightFormation_FadePaletteContinue
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
     subq.w  #0x1, PaletteEffectLine3Value.w
-    bne.ps  SpaceflightFormation_FadePaletteContinue
+    bne.opt  SpaceflightFormation_FadePaletteContinue
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x80, SpaceflightController_Countdown(a5)
 SpaceflightFormation_FadePaletteContinue:
@@ -929,10 +929,10 @@ SpaceflightFormation_StepPaletteFade:
     jmp  PaletteFade_SetTargetAndStep.l
 SpaceflightFormation_WaitForNextPattern:
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightFormation_WaitForNextPatternContinue
+    bpl.opt  SpaceflightFormation_WaitForNextPatternContinue
     move.w  #SfCtrl_Phase_FadeRadial, SpaceflightController_Phase(a5)
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bpl.ps  SpaceflightFormation_StartNextPattern
+    bpl.opt  SpaceflightFormation_StartNextPattern
     move.w  #SfCtrl_Phase_FadeTrail, SpaceflightController_Phase(a5)
 SpaceflightFormation_StartNextPattern:
     move.l  #0x100, SpaceflightController_PlaneVelocity(a5)
@@ -952,7 +952,7 @@ SpaceflightFormation_StartRadialTargetEffectSpawnWindow:
     move.w  #0x200, SpaceflightController_Countdown(a5)
 SpaceflightFormation_SpawnRadialTargetEffectWave:
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightFormation_SpawnRadialTargetEffectWave_Continue
+    bpl.opt  SpaceflightFormation_SpawnRadialTargetEffectWave_Continue
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x80, SpaceflightController_Countdown(a5)
 SpaceflightFormation_SpawnRadialTargetEffectWave_Continue:
@@ -973,10 +973,10 @@ SpaceflightFormation_LoadBrightPalette:
     bra.w  SpaceflightLateSequence_BuildTrailLeaderAndFollowers
 SpaceflightFormation_WaitForTrailLeader:
     cmpi.w  #ObjectSelector_SpaceflightLateSequenceTrailLeader, SpaceflightLeaderRecord.w
-    beq.ps  SpaceflightFormation_UpdatePlaneScrollDuringTrailLeader
+    beq.opt  SpaceflightFormation_UpdatePlaneScrollDuringTrailLeader
     addq.w  #0x4, SpaceflightController_Phase(a5)
     tst.w  DifficultySetting.w
-    bne.ps  SpaceflightFormation_SelectPostTrailLeaderPattern
+    bne.opt  SpaceflightFormation_SelectPostTrailLeaderPattern
     move.w  #SfCtrl_Phase_FadeFinal, SpaceflightController_Phase(a5)
 SpaceflightFormation_SelectPostTrailLeaderPattern:
     move.w  #0x80, SpaceflightController_Countdown(a5)
@@ -989,7 +989,7 @@ SpaceflightFormation_ScrollDuringTrailLeader:
     bsr.w  SpaceflightLateSequence_ScrollPlanesByVelocity
     movea.w  #SpaceflightLeaderRecord, a0
     btst  #SfTrail_SwingRightBit, SpaceflightRecord_MotionXLowByte(a0)
-    beq.ps  SpaceflightFormation_ReverseTrailLeaderPlaneVelocity
+    beq.opt  SpaceflightFormation_ReverseTrailLeaderPlaneVelocity
     addi.l  #0x200, SpaceflightController_PlaneVelocity(a5)
     rts
 SpaceflightFormation_ReverseTrailLeaderPlaneVelocity:
@@ -1028,14 +1028,14 @@ SpaceflightFormation_ResetFinalFormation:
 SpaceflightFormation_AnimateFinalFormation:
     movea.w  #SpaceflightLeaderRecord, a0
     cmpi.w  #0x190, recScreenX(a0)
-    bpl.ps  SpaceflightFormation_ApplyFastFinalScroll
+    bpl.opt  SpaceflightFormation_ApplyFastFinalScroll
     subi.l  #0x20000, SpaceflightPlaneScroll.w
-    bra.ps  SpaceflightFormation_CheckFinalFormationExit
+    bra.opt  SpaceflightFormation_CheckFinalFormationExit
 SpaceflightFormation_ApplyFastFinalScroll:
     subi.l  #0x52000, SpaceflightPlaneScroll.w
 SpaceflightFormation_CheckFinalFormationExit:
     cmpi.w  #0x1e0, recScreenX(a0)
-    bmi.ps  SpaceflightFormation_UpdateFinalFormationEntry
+    bmi.opt  SpaceflightFormation_UpdateFinalFormationEntry
     move.w  #0x8, SpaceflightRecord_FormationAngle(a0)
     move.l  #0x1000000, SpaceflightLeaderPositionXField(a0)
     addq.w  #0x4, SpaceflightController_Phase(a5)
@@ -1052,7 +1052,7 @@ SpaceflightFormation_AccelerateFinalFormationScroll:
 SpaceflightFormation_AccelerateFinalFormation:
     move.w  #0x7fff, SpaceflightLeaderVitality.w
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
+    bpl.opt  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.l  #-0x14000, SpaceflightLeaderMotionX.w
     move.w  #0x40, SpaceflightLeaderFormationAngle.w
@@ -1068,69 +1068,69 @@ SpaceflightFormation_SettleLeader:
     movea.w  #SpaceflightLeaderRecord, a0
     move.w  #0x7fff, recVitality(a0)
     cmpi.w  #0x140, recScreenX(a5)
-    bpl.ps  SpaceflightFormation_CheckLeaderSettleCompletion
+    bpl.opt  SpaceflightFormation_CheckLeaderSettleCompletion
     cmpi.w  #0x8, SpaceflightRecord_FormationAngle(a0)
-    beq.ps  SpaceflightFormation_CheckLeaderSettleCompletion
+    beq.opt  SpaceflightFormation_CheckLeaderSettleCompletion
     subq.w  #0x1, SpaceflightRecord_FormationAngle(a0)
-    bra.ps  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
+    bra.opt  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
 SpaceflightFormation_CheckLeaderSettleCompletion:
     cmpi.w  #0x120, recScreenX(a0)
-    bpl.ps  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
+    bpl.opt  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x903, recVitality(a0)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  a0, BannerBossRecord.w
     move.w  #0x60, SpaceflightEffectTimer.w
     clr.w  SpaceflightFormationSpawnToggle.w
-    bra.ps  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
+    bra.opt  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
 SpaceflightFormation_WaitForMeshCycle:
     subq.w  #0x1, SpaceflightEffectTimer.w
-    bpl.ps  SpaceflightFormation_StepMeshAndCheckDefeat
+    bpl.opt  SpaceflightFormation_StepMeshAndCheckDefeat
     addq.w  #0x4, SpaceflightController_Phase(a5)
 SpaceflightFormation_StepMeshAndCheckDefeat:
     bsr.w  SpaceflightLateSequence_HoldLeaderXInWindow
-    bsr.ps  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
+    bsr.opt  SpaceflightLateSequence_StepFormationAnglePhaseAndLeader
     bra.w  SpaceflightLateSequence_AwardDefeatScore35008
 /* $A0..$AC change projection/target angles, not H-int RAM or VDP state.
  * BYTE flags at $901E address the high byte; $901F survives these writes. */
 SpaceflightFormation_RaiseMeshProjectionAngle:
     addq.w  #0x2, SpaceflightLeaderFormationAngle.w
     cmpi.w  #0x80, SpaceflightLeaderFormationAngle.w
-    bmi.ps  SpaceflightFormation_StepMeshAndCheckDefeat
+    bmi.opt  SpaceflightFormation_StepMeshAndCheckDefeat
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.b  #SfAngle_SweepAndSkipM8, SpaceflightFormationAnglePhaseFlags.w
     move.w  #0x80, SpaceflightFormationAngleSweepA.w
     move.w  #0x80, SpaceflightFormationAngleSweepB.w
     move.w  #0x2c, SpaceflightEffectTimer.w
-    bra.ps  SpaceflightFormation_StepMeshAndCheckDefeat
+    bra.opt  SpaceflightFormation_StepMeshAndCheckDefeat
 SpaceflightFormation_AdvanceMeshTargetSweep:
     subq.w  #0x1, SpaceflightEffectTimer.w
-    bpl.ps  SpaceflightFormation_UpdateFinalFormationSequence
+    bpl.opt  SpaceflightFormation_UpdateFinalFormationSequence
     addq.w  #0x4, SpaceflightController_Phase(a5)
 SpaceflightFormation_UpdateFinalFormationSequence:
     addi.w  #0x10, SpaceflightFormationAngleSweepA.w
     addi.w  #0x10, SpaceflightFormationAngleSweepB.w
     cmpi.w  #TrigWave_OffsetMask, SpaceflightFormationAngleSweepB.w
-    bmi.ps  SpaceflightFormation_StepMeshAndCheckDefeat
+    bmi.opt  SpaceflightFormation_StepMeshAndCheckDefeat
     andi.w  #TrigWave_OffsetMask, SpaceflightFormationAngleSweepB.w
     move.b  #0xdb, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bra.ps  SpaceflightFormation_StepMeshAndCheckDefeat
+    bra.opt  SpaceflightFormation_StepMeshAndCheckDefeat
 SpaceflightFormation_LowerMeshProjectionAngle:
     subq.w  #0x8, SpaceflightLeaderFormationAngle.w
     cmpi.w  #0x8, SpaceflightLeaderFormationAngle.w
-    bpl.ps  SpaceflightFormation_UpdateFinalFormationSequence
+    bpl.opt  SpaceflightFormation_UpdateFinalFormationSequence
     move.w  #0x8, SpaceflightLeaderFormationAngle.w
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x24, SpaceflightEffectTimer.w
     move.w  #0x10, ScreenShakeXCountdown.w
-    bra.ps  SpaceflightFormation_UpdateFinalFormationSequence
+    bra.opt  SpaceflightFormation_UpdateFinalFormationSequence
 SpaceflightFormation_SpawnRankDrivenDebrisSource:
     subq.w  #0x1, SpaceflightEffectTimer.w
-    bpl.ps  SpaceflightFormation_UpdateFinalFormationSequence
+    bpl.opt  SpaceflightFormation_UpdateFinalFormationSequence
     movea.w  #ObjectPoolDE80Start, a0
     eori.w  #SfSpawn_ToggleMask, SpaceflightFormationSpawnToggle.w
-    bne.ps  SpaceflightFormation_SelectRankDrivenDebrisSourceRecord
+    bne.opt  SpaceflightFormation_SelectRankDrivenDebrisSourceRecord
     movea.w  #ObjectPoolDE80Start+ObjectRecordSize, a0
 SpaceflightFormation_SelectRankDrivenDebrisSourceRecord:
     move.w  #ObjectSelector_SpaceflightRankDrivenDebrisSource, recType(a0)
@@ -1164,7 +1164,7 @@ SpaceflightLateSequence_MeshCycleDelayByDifficulty:
 SpaceflightFormation_SpawnGravityScriptAppearanceAlternate:
     clr.w  SpaceflightFormationAnglePhaseFlags.w
     subq.w  #0x1, SpaceflightController_Countdown(a5)
-    bpl.ps  SpaceflightFormation_ContinueGravityScriptAppearanceAlternateEmission
+    bpl.opt  SpaceflightFormation_ContinueGravityScriptAppearanceAlternateEmission
     addq.w  #0x4, SpaceflightController_Phase(a5)
 SpaceflightFormation_ContinueGravityScriptAppearanceAlternateEmission:
     bsr.w  SpaceflightLateSequence_SpawnGravityScriptAppearanceAlternateEveryOtherFrame
@@ -1191,12 +1191,12 @@ SpaceflightFormation_FadeAndRetireRecords:
     bra.w  SpaceflightLateSequence_AccelerateAndScrollPlanes
 SpaceflightFormation_DrainPaletteFade:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightFormation_ContinueFadeAndScroll
+    bne.opt  SpaceflightFormation_ContinueFadeAndScroll
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
     subq.w  #0x1, PaletteEffectLine3Value.w
-    bne.ps  SpaceflightFormation_ContinueFadeAndScroll
+    bne.opt  SpaceflightFormation_ContinueFadeAndScroll
     addq.w  #0x4, SpaceflightController_Phase(a5)
     move.w  #0x80, SpaceflightController_Countdown(a5)
     move.b  #Sound_FadeOut, d0
@@ -1233,7 +1233,7 @@ SpaceflightFormation_RepositionAndInstallStarfield:
     bra.w  SpaceflightLateSequence_BuildHIntLineWedge
 SpaceflightFormation_AnimateStarfield:
     clr.w  recRenderState(a5)
-    bsr.ps  SpaceflightLateSequence_ScrollPlanesByVelocity
+    bsr.opt  SpaceflightLateSequence_ScrollPlanesByVelocity
     addq.w  #0x8, SfCtrl_StarWedgePairsM1(a5)
     cmpi.w  #0x80, SfCtrl_StarWedgePairsM1(a5)
     bmi.w  SpaceflightLateSequence_BuildHIntLineWedge
@@ -1252,11 +1252,11 @@ SpaceflightFormation_AnimateStarfield:
  * delay, provided palette transition and runtime controls permit. */
 SpaceflightFormation_RequestStageClearAfterFade:
     subq.w  #0x1, SfCtrl_ClearFadeTimer(a5)
-    bpl.ps  SpaceflightFormation_StepStageClearFade
+    bpl.opt  SpaceflightFormation_StepStageClearFade
     move.w  #0xc, SfCtrl_ClearFadeTimer(a5)
     move.w  PaletteEffectLine0Value.w, d0
     subq.w  #0x1, d0
-    bpl.ps  SpaceflightFormation_StoreFadeCounters
+    bpl.opt  SpaceflightFormation_StoreFadeCounters
     addq.w  #0x4, SpaceflightController_Phase(a5)
     bset  #StageClear_RequestBit, StageClearRequestFlags.w
 SpaceflightFormation_StoreFadeCounters:
@@ -1277,15 +1277,15 @@ SpaceflightFormation_ContinuePlaneScroll:
  */
 SpaceflightLateSequence_ScrollPlanesByVelocity:
     btst  #0x7, SpaceflightController_PlaneVelocity(a5)
-    bne.ps  SpaceflightFormation_ClampNegativePlaneVelocity
+    bne.opt  SpaceflightFormation_ClampNegativePlaneVelocity
     cmpi.l  #0x6000, SpaceflightController_PlaneVelocity(a5)
-    bmi.ps  SpaceflightFormation_ApplyPlaneScroll
+    bmi.opt  SpaceflightFormation_ApplyPlaneScroll
     move.l  #0x6000, SpaceflightController_PlaneVelocity(a5)
-    bra.ps  SpaceflightFormation_ApplyPlaneScroll
+    bra.opt  SpaceflightFormation_ApplyPlaneScroll
 SpaceflightFormation_ClampNegativePlaneVelocity:
 SpaceflightFormation_CheckNegativeVelocityClamp:
     cmpi.l  #-0x6000, SpaceflightController_PlaneVelocity(a5)
-    bpl.ps  SpaceflightFormation_ApplyPlaneScroll
+    bpl.opt  SpaceflightFormation_ApplyPlaneScroll
     move.l  #-0x6000, SpaceflightController_PlaneVelocity(a5)
 SpaceflightFormation_ApplyPlaneScroll:
 SpaceflightFormation_ApplyCounterRotation:
@@ -1296,14 +1296,14 @@ SpaceflightFormation_ApplyCounterRotation:
     sub.l  SpaceflightController_PlaneVelocity(a5), d0
     move.l  d0, SpaceflightController_PlaneOffsetB(a5)
     bsr.w  SpaceflightLateSequence_BuildLineScrollRows
-    bsr.ps  SpaceflightLateSequence_UploadPlaneRows
+    bsr.opt  SpaceflightLateSequence_UploadPlaneRows
 SpaceflightFormation_RunPlaneScroll:
 SpaceflightFormation_FlickerPlanePalette:
-    bsr.ps  SpaceflightLateSequence_FlickerPaletteEntry12
-    bra.ps  SpaceflightLateSequence_FlickerPaletteEntry10
+    bsr.opt  SpaceflightLateSequence_FlickerPaletteEntry12
+    bra.opt  SpaceflightLateSequence_FlickerPaletteEntry10
 SpaceflightLateSequence_FlickerPaletteEntry12:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequence_SetFlickerPaletteEntry12Bright
+    bne.opt  SpaceflightLateSequence_SetFlickerPaletteEntry12Bright
     move.w  #0x6ce, (CurrentPaletteBuffer+0x24).w
     move.w  #0x6ce, (TargetPaletteBuffer+0x24).w
     rts
@@ -1313,7 +1313,7 @@ SpaceflightLateSequence_SetFlickerPaletteEntry12Bright:
     rts
 SpaceflightLateSequence_FlickerPaletteEntry10:
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequence_SetFlickerPaletteEntry10Bright
+    bne.opt  SpaceflightLateSequence_SetFlickerPaletteEntry10Bright
     move.w  #0xcee, (CurrentPaletteBuffer+0x22).w
     move.w  #0xcee, (TargetPaletteBuffer+0x22).w
     rts
@@ -1331,18 +1331,18 @@ SpaceflightLateSequence_UploadPlaneRows:
     move.l  #0xc220, d1
     move.w  #0x3, d7
 SpaceflightLateSequence_UploadPlaneRowPairs:
-    bsr.ps  SpaceflightLateSequence_UploadOneRow
+    bsr.opt  SpaceflightLateSequence_UploadOneRow
     addq.l  #0x8, d1
-    bsr.ps  SpaceflightLateSequence_UploadOneRow
+    bsr.opt  SpaceflightLateSequence_UploadOneRow
     addi.l  #0x1f8, d1
     dbra  d7, SpaceflightLateSequence_UploadPlaneRowPairs
     rts
 SpaceflightLateSequence_UploadOneRow:
     move.l  #0xffff4000, d0
     cmpi.w  #SfCtrl_Phase_ResetFinal, SpaceflightController_Phase(a5)
-    beq.ps  SpaceflightLateSequence_LoadPlaneRowSource
+    beq.opt  SpaceflightLateSequence_LoadPlaneRowSource
     cmpi.w  #SfCtrl_Phase_FadeClear, SpaceflightController_Phase(a5)
-    bpl.ps  SpaceflightLateSequence_QueuePlaneRowDma
+    bpl.opt  SpaceflightLateSequence_QueuePlaneRowDma
 SpaceflightLateSequence_LoadPlaneRowSource:
     move.l  (a0)+, d0
 SpaceflightLateSequence_QueuePlaneRowDma:
@@ -1393,18 +1393,18 @@ SpaceflightLateSequence_PlaneRows6:
  * All 152 WORD writes use a four-byte stride; other lanes remain intact. */
 SpaceflightLateSequence_BuildLineScrollRows:
     btst  #SfPlane_SignByteBit, SpaceflightController_PlaneOffsetA(a5)
-    bne.ps  SpaceflightFormation_WrapPositivePlaneOffset
+    bne.opt  SpaceflightFormation_WrapPositivePlaneOffset
 SpaceflightFormation_WrapNegativePlaneOffset:
 SpaceflightLateSequence_BuildLineScrollRows_WrapNegativeOffset:
     subi.l  #0x10000, SpaceflightController_PlaneOffsetA(a5)
-    bpl.ps  SpaceflightLateSequence_BuildLineScrollRows_WrapNegativeOffset
-    bra.ps  SpaceflightLateSequence_BuildLineScrollRows_EmitPrimaryRows
+    bpl.opt  SpaceflightLateSequence_BuildLineScrollRows_WrapNegativeOffset
+    bra.opt  SpaceflightLateSequence_BuildLineScrollRows_EmitPrimaryRows
 SpaceflightFormation_WrapPositivePlaneOffset:
 SpaceflightLateSequence_BuildLineScrollRows_WrapPositiveOffset:
     cmpi.l  #-0x10000, SpaceflightController_PlaneOffsetA(a5)
-    bpl.ps  SpaceflightLateSequence_BuildLineScrollRows_EmitPrimaryRows
+    bpl.opt  SpaceflightLateSequence_BuildLineScrollRows_EmitPrimaryRows
     addi.l  #0x10000, SpaceflightController_PlaneOffsetA(a5)
-    bra.ps  SpaceflightLateSequence_BuildLineScrollRows_WrapPositiveOffset
+    bra.opt  SpaceflightLateSequence_BuildLineScrollRows_WrapPositiveOffset
 SpaceflightLateSequence_BuildLineScrollRows_EmitPrimaryRows:
     movea.w  #HScrollDefaultBuffer+0x202, a0
     movea.w  #HScrollDefaultBuffer+0x102, a1
@@ -1462,7 +1462,7 @@ SpaceflightLateSequence_SetPriorityAndProject:
  */
 SpaceflightLateSequence_ProjectFromScreenCentre:
     cmpi.w  #0x100, SpaceflightRecord_FormationAngle(a5)
-    bpl.ps  SpaceflightLateSequence_ProjectFromScreenCentre_AfterTilePriority
+    bpl.opt  SpaceflightLateSequence_ProjectFromScreenCentre_AfterTilePriority
     bset  #VDP_TilePriorityHighByteBit, recTileAttributes(a5)
 SpaceflightLateSequence_ProjectFromScreenCentre_AfterTilePriority:
     movea.l  #SineQuarterWave, a0
@@ -1504,14 +1504,14 @@ SpaceflightLateSequence_LoadFrameFromA0:
 SpaceflightLateSequence_LoadFormationFollowerFrame:
     move.w  SpaceflightRecord_FormationAngle(a5), d0
     cmpi.w  #0x100, d0
-    bmi.ps  SpaceflightLateSequence_LoadFormationFollowerFrame_LowerHalf
+    bmi.opt  SpaceflightLateSequence_LoadFormationFollowerFrame_LowerHalf
     movea.l  #SpaceflightLateSequence_FrameRowsHigh, a0
-    bra.ps  SpaceflightLateSequence_LoadFrameFromA0
+    bra.opt  SpaceflightLateSequence_LoadFrameFromA0
 SpaceflightLateSequence_LoadFormationFollowerFrame_LowerHalf:
     asr.w  d5, d0
     andi.w  #0xf8, d0
     subi.w  #0x28, d0
-    bra.ps  SpaceflightLateSequence_LoadFrameFromCounter_Index
+    bra.opt  SpaceflightLateSequence_LoadFrameFromCounter_Index
 
 /*
  * Thirty-two eight-byte single-sprite rows: attributes, SAT size/link,
@@ -1558,9 +1558,9 @@ SpaceflightLateSequence_LoadSmallFrameFromCounter:
     movea.l  #SpaceflightLateSequence_SmallFrameRows, a0
     move.w  SpaceflightRecord_FormationAngle(a5), d0
     cmpi.w  #0x100, d0
-    bmi.ps  SpaceflightLateSequence_LoadSmallFrameFromCounter_LowerHalf
+    bmi.opt  SpaceflightLateSequence_LoadSmallFrameFromCounter_LowerHalf
     movea.l  #SpaceflightLateSequence_SmallFrameRowHigh, a0
-    bra.ps  SpaceflightLateSequence_LoadSmallFrameFromCounter_Indexed
+    bra.opt  SpaceflightLateSequence_LoadSmallFrameFromCounter_Indexed
 SpaceflightLateSequence_LoadSmallFrameFromCounter_LowerHalf:
     asr.w  #0x3, d0
     andi.w  #0x18, d0
@@ -1595,7 +1595,7 @@ SpaceflightLateSequence_BuildFormationFollowerRecords:
     move.l  #RecBounds(-16, 16, -14, 14), recSecondaryBoundsLocalTop(a0)
     move.l  #RecBounds(-16, 16, -16, 16), recPrimaryBoundsLocalTop(a0)
     move.w  #SpaceflightFormation_InitialRecords-1, d7
-    bra.ps  SpaceflightLateSequence_BuildFormationFollowerRecords_InitializeRecord
+    bra.opt  SpaceflightLateSequence_BuildFormationFollowerRecords_InitializeRecord
 SpaceflightLateSequence_BuildFormationFollowerRecords_ClearDirectorParameter:
     move.w  #0x0, recObjectParameter(a5)
 SpaceflightLateSequence_BuildFormationFollowerRecords_InitializeRecord:
@@ -1612,7 +1612,7 @@ SpaceflightLateSequence_BuildFifteenPriorityRecords:
     move.w  #SfRole_Leader, SfPrioMem_RoleFlags(a0)
     move.l  #RecBounds(-8, 40, -16, 16), recPrimaryBoundsLocalTop(a0)
     move.w  #SpaceflightFormation_PriorityRecords-1, d7
-    bra.ps  SpaceflightLateSequence_BuildFifteenPriorityRecords_InitializeRecord
+    bra.opt  SpaceflightLateSequence_BuildFifteenPriorityRecords_InitializeRecord
 SpaceflightLateSequence_BuildFifteenPriorityRecords_MarkFollower:
     move.w  #SfRole_Follower, SfPrioMem_RoleFlags(a0)
 SpaceflightLateSequence_BuildFifteenPriorityRecords_InitializeRecord:
@@ -1623,7 +1623,7 @@ SpaceflightLateSequence_BuildFifteenPriorityRecords_InitializeRecord:
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, SpaceflightLateSequence_BuildFifteenPriorityRecords_MarkFollower
     movea.w  #SpaceflightPriorityRecordTail, a0
-    bsr.ps  SpaceflightLateSequence_StampPriorityRecord
+    bsr.opt  SpaceflightLateSequence_StampPriorityRecord
     movea.w  #SpaceflightPriorityRecordLast, a0
 SpaceflightLateSequence_StampPriorityRecord:
     move.w  #SfRole_Aux, SfPrioMem_RoleFlags(a0)
@@ -1659,9 +1659,9 @@ SpaceflightLateSequence_BuildTrailLeaderAndFollowers_NextFollower:
 SpaceflightLateSequence_SpawnRadialTargetEffectEveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  SpaceflightLateSequence_SpawnRadialTargetEffectEveryEighthFrame_Return
+    bne.opt  SpaceflightLateSequence_SpawnRadialTargetEffectEveryEighthFrame_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequence_SpawnRadialTargetEffectEveryEighthFrame_Return
+    bne.opt  SpaceflightLateSequence_SpawnRadialTargetEffectEveryEighthFrame_Return
     move.w  #ObjectSelector_SpaceflightRadialTargetEffect, recType(a0)
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     move.w  #0x1e0, SpaceflightRecord_FormationAngle(a0)
@@ -1680,15 +1680,15 @@ SpaceflightLateSequence_SpawnRadialTargetEffectEveryEighthFrame_Return:
     rts
 SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced:
     cmpi.w  #0x1f4, SpaceflightLeaderVitality.w
-    bpl.ps  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
+    bpl.opt  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
 SpaceflightLateSequence_SpawnDescendingFormationMemberAboveEasy:
     tst.w  DifficultySetting.w
-    beq.ps  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
+    beq.opt  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.ps  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
+    bne.opt  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
+    bne.opt  SpaceflightLateSequence_SpawnDescendingFormationMemberWhenAdvanced_Return
     move.w  #ObjectSelector_SpaceflightDescendingFormationMember, recType(a0)
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     move.w  #0x1e0, SpaceflightRecord_FormationAngle(a0)
@@ -1723,7 +1723,7 @@ SpaceflightLateSequence_PlaceRecordsOnSpiral:
     move.w  #0x7, d7
 SpaceflightLateSequence_PlaceRecordsOnSpiral_Loop:
     move.w  SpaceflightController_FormationAngle(a5), d0
-    bsr.ps  SineFromAngle
+    bsr.opt  SineFromAngle
     muls.w  d6, d1
     asl.l  #0x2, d1
     swap  d1
@@ -1731,7 +1731,7 @@ SpaceflightLateSequence_PlaceRecordsOnSpiral_Loop:
     andi.w  #TrigWave_OffsetMask, d1
     move.w  d1, SfFollow_Angle(a2)
     move.w  SpaceflightController_FormationAngle(a5), d0
-    bsr.ps  CosineFromAngle
+    bsr.opt  CosineFromAngle
     muls.w  d4, d1
     asl.l  #0x3, d1
     move.l  d1, SfFollow_Radius(a2)
@@ -1751,18 +1751,18 @@ SineFromAngle:
     andi.w  #0xffe, d0
     andi.w  #0x3fe, d1
     cmpi.w  #0x400, d0
-    bpl.ps  SpaceflightLateSequence_SineFromAngle_ReflectAt0400
+    bpl.opt  SpaceflightLateSequence_SineFromAngle_ReflectAt0400
     move.w  (a0, d1.w), d1
     rts
 SpaceflightLateSequence_SineFromAngle_ReflectAt0400:
     cmpi.w  #0x800, d0
-    bpl.ps  SpaceflightLateSequence_SineFromAngle_NegateAt0800
+    bpl.opt  SpaceflightLateSequence_SineFromAngle_NegateAt0800
     eori.w  #0x3fe, d1
     move.w  (a0, d1.w), d1
     rts
 SpaceflightLateSequence_SineFromAngle_NegateAt0800:
     cmpi.w  #0xc00, d0
-    bpl.ps  SpaceflightLateSequence_SineFromAngle_ReflectNegateAt0C00
+    bpl.opt  SpaceflightLateSequence_SineFromAngle_ReflectNegateAt0C00
     move.w  (a0, d1.w), d1
     eori.w  #0xffff, d1
     addq.w  #0x1, d1
@@ -1782,20 +1782,20 @@ CosineFromAngle:
     andi.w  #0xffe, d0
     andi.w  #0x3fe, d1
     cmpi.w  #0x400, d0
-    bpl.ps  SpaceflightLateSequence_CosineFromAngle_ReflectAt0400
+    bpl.opt  SpaceflightLateSequence_CosineFromAngle_ReflectAt0400
     eori.w  #0x3fe, d1
     move.w  (a0, d1.w), d1
     rts
 SpaceflightLateSequence_CosineFromAngle_ReflectAt0400:
     cmpi.w  #0x800, d0
-    bpl.ps  SpaceflightLateSequence_CosineFromAngle_ReflectNegateAt0800
+    bpl.opt  SpaceflightLateSequence_CosineFromAngle_ReflectNegateAt0800
     move.w  (a0, d1.w), d1
     eori.w  #0xffff, d1
     addq.w  #0x1, d1
     rts
 SpaceflightLateSequence_CosineFromAngle_ReflectNegateAt0800:
     cmpi.w  #0xc00, d0
-    bpl.ps  SpaceflightLateSequence_CosineFromAngle_DirectAt0C00
+    bpl.opt  SpaceflightLateSequence_CosineFromAngle_DirectAt0C00
     eori.w  #0x3fe, d1
     move.w  (a0, d1.w), d0
     moveq  #0, d1
@@ -1806,7 +1806,7 @@ SpaceflightLateSequence_CosineFromAngle_DirectAt0C00:
     rts
 SpaceflightLateSequence_SetFacingFromFrameBit:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequence_SetFacingFromFrameBitSet
+    bne.opt  SpaceflightLateSequence_SetFacingFromFrameBitSet
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SpaceflightLateSequence_SetFacingFromFrameBitSet:
@@ -1819,7 +1819,7 @@ SpaceflightLateSequence_SpawnFourWithVelocityPairs:
     move.w  #0x3, d7
 SpaceflightLateSequence_SpawnFourWithVelocityPairs_Loop:
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequence_SpawnFourWithVelocityPairs_Return
+    bne.opt  SpaceflightLateSequence_SpawnFourWithVelocityPairs_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_ImpactFlashPal0, SfScriptApp_Script(a0)
     move.l  (a1, d6.w), recMotionX(a0)
@@ -1843,15 +1843,15 @@ SpaceflightLateSequence_SpawnVelocityY:
 
 SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf:
     cmpi.w  #0x60, SfCtrl_FormOffsetInt.w
-    bmi.ps  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
+    bmi.opt  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
+    bne.opt  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
     cmpi.w  #0x80, recScreenX(a5)
-    bmi.ps  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
+    bmi.opt  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
     cmpi.w  #0x1c0, recScreenX(a5)
-    bpl.ps  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
+    bpl.opt  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
+    bne.opt  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_ImpactFlashPal0, SfScriptApp_Script(a0)
     move.l  #-0x48000, recMotionY(a0)
@@ -1863,9 +1863,9 @@ SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf_Return:
 SpaceflightLateSequence_StepFlashOverride:
     movea.w  #SpaceflightLeaderRecord, a0
     tst.w  SpaceflightFlashTimer.w
-    bpl.ps  SpaceflightLateSequence_StepFlashOverride_StepActiveFlash
+    bpl.opt  SpaceflightLateSequence_StepFlashOverride_StepActiveFlash
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a0)
-    beq.ps  SpaceflightLateSequence_StepFlashOverride_ClearAttributes
+    beq.opt  SpaceflightLateSequence_StepFlashOverride_ClearAttributes
     move.w  #0x2, SpaceflightFlashTimer.w
 SpaceflightLateSequence_StepFlashOverride_ClearAttributes:
     clr.w  SpaceflightFlashAttributes.w
@@ -1877,28 +1877,28 @@ SpaceflightLateSequence_StepFlashOverride_StepActiveFlash:
 SpaceflightLateSequence_StepLeanOffset:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  SpaceflightLateSequence_StepLeanOffset_Return
+    bne.opt  SpaceflightLateSequence_StepLeanOffset_Return
     btst  #0x7, SpaceflightLeaderMotionX.w
-    bne.ps  SpaceflightLateSequence_StepLeanOffset_MotionXNegative
+    bne.opt  SpaceflightLateSequence_StepLeanOffset_MotionXNegative
     tst.l  SpaceflightLeaderMotionX.w
-    bne.ps  SpaceflightLateSequence_StepLeanOffset_MotionXNonzero
+    bne.opt  SpaceflightLateSequence_StepLeanOffset_MotionXNonzero
     cmpi.w  #0xa, SpaceflightLeanOffset.w
-    beq.ps  SpaceflightLateSequence_StepLeanOffset_Return
-    bpl.ps  SpaceflightLateSequence_StepLeanOffset_Decrement
-    bra.ps  SpaceflightLateSequence_StepLeanOffset_Increment
+    beq.opt  SpaceflightLateSequence_StepLeanOffset_Return
+    bpl.opt  SpaceflightLateSequence_StepLeanOffset_Decrement
+    bra.opt  SpaceflightLateSequence_StepLeanOffset_Increment
 SpaceflightLateSequence_StepLeanOffset_MotionXNonzero:
     tst.w  SpaceflightLeanOffset.w
-    bpl.ps  SpaceflightLateSequence_StepLeanOffset_Decrement
+    bpl.opt  SpaceflightLateSequence_StepLeanOffset_Decrement
     cmpi.w  #0xfffe, SpaceflightLeanOffset.w
-    bmi.ps  SpaceflightLateSequence_StepLeanOffset_Return
+    bmi.opt  SpaceflightLateSequence_StepLeanOffset_Return
 SpaceflightLateSequence_StepLeanOffset_Decrement:
     subq.w  #0x1, SpaceflightLeanOffset.w
     rts
 SpaceflightLateSequence_StepLeanOffset_MotionXNegative:
     tst.w  SpaceflightLeanOffset.w
-    bmi.ps  SpaceflightLateSequence_StepLeanOffset_Increment
+    bmi.opt  SpaceflightLateSequence_StepLeanOffset_Increment
     cmpi.w  #0xe, SpaceflightLeanOffset.w
-    bpl.ps  SpaceflightLateSequence_StepLeanOffset_Return
+    bpl.opt  SpaceflightLateSequence_StepLeanOffset_Return
 SpaceflightLateSequence_StepLeanOffset_Increment:
     addq.w  #0x1, SpaceflightLeanOffset.w
 SpaceflightLateSequence_StepLeanOffset_Return:
@@ -1916,7 +1916,7 @@ SpaceflightLateSequence_MoveLeaderRecord:
     add.l  d1, SpaceflightLeaderPositionYField(a0)
     bsr.w  SpaceflightLateSequence_StepFlashOverride
     bsr.w  SpaceflightLateSequence_FanAngleToFollowers
-    bsr.ps  SpaceflightLateSequence_StepLeanOffset
+    bsr.opt  SpaceflightLateSequence_StepLeanOffset
     movea.w  #SpaceflightLeaderRecord, a0
     move.w  SpaceflightLeanOffset.w, d0
     move.w  SpaceflightLeaderPositionXField(a0), SpaceflightLeaderDisplayX.w
@@ -1974,9 +1974,9 @@ SpaceflightLateSequence_MoveLeaderRecord:
     move.w  d1, SpaceflightFormationMember5_FormationDepth.w
     move.w  d2, SpaceflightFormationMember5_FormationRadius.w
     btst  #SfAngle_SweepActiveBit, SpaceflightFormationAnglePhaseFlags.w
-    beq.ps  SpaceflightLateSequence_MoveLeaderRecord_Member6UseBaseAngle
+    beq.opt  SpaceflightLateSequence_MoveLeaderRecord_Member6UseBaseAngle
     move.w  SpaceflightFormationAngleSweepA.w, d0
-    bra.ps  SpaceflightLateSequence_MoveLeaderRecord_Member6Project
+    bra.opt  SpaceflightLateSequence_MoveLeaderRecord_Member6Project
 SpaceflightLateSequence_MoveLeaderRecord_Member6UseBaseAngle:
     move.w  SpaceflightFormationAngleTarget2.w, d0
 SpaceflightLateSequence_MoveLeaderRecord_Member6Project:
@@ -1995,9 +1995,9 @@ SpaceflightLateSequence_MoveLeaderRecord_Member6Project:
     move.w  d1, SpaceflightFormationMember6_FormationDepth.w
     move.w  d2, SpaceflightFormationMember6_FormationRadius.w
     btst  #SfAngle_SweepActiveBit, SpaceflightFormationAnglePhaseFlags.w
-    beq.ps  SpaceflightLateSequence_MoveLeaderRecord_Member7UseBaseAngle
+    beq.opt  SpaceflightLateSequence_MoveLeaderRecord_Member7UseBaseAngle
     move.w  SpaceflightFormationAngleSweepB.w, d0
-    bra.ps  SpaceflightLateSequence_MoveLeaderRecord_Member7Project
+    bra.opt  SpaceflightLateSequence_MoveLeaderRecord_Member7Project
 SpaceflightLateSequence_MoveLeaderRecord_Member7UseBaseAngle:
     move.w  SpaceflightFormationAngleTarget6.w, d0
 SpaceflightLateSequence_MoveLeaderRecord_Member7Project:
@@ -2015,7 +2015,7 @@ SpaceflightLateSequence_MoveLeaderRecord_Member7Project:
     move.w  d1, SpaceflightFormationMember7_FormationDepth.w
     move.w  d2, SpaceflightFormationMember7_FormationRadius.w
     btst  #SfAngle_SkipM8OffsetBit, SpaceflightFormationAnglePhaseFlags.w
-    bne.ps  SpaceflightLateSequence_MoveLeaderRecord_Member8Project
+    bne.opt  SpaceflightLateSequence_MoveLeaderRecord_Member8Project
     addi.w  #0x70, d0
     andi.w  #TrigWave_OffsetMask, d0
 SpaceflightLateSequence_MoveLeaderRecord_Member8Project:
@@ -2110,7 +2110,7 @@ SpaceflightLateSequence_MoveLeaderRecord_Member8Project:
     /* Publish this call's anchors first, then overwrite the leader's full
      * Y POSITION for the next integration. MotionY is unchanged. */
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequence_SetLeaderVerticalPositionPositive
+    bne.opt  SpaceflightLateSequence_SetLeaderVerticalPositionPositive
     move.l  #-0x10000, SpaceflightLeaderPositionY.w
     rts
 SpaceflightLateSequence_SetLeaderVerticalPositionPositive:
@@ -2183,7 +2183,7 @@ SpaceflightLateSequence_InitializeFormationAngleTargets:
     move.w  #0x20, SpaceflightFormationAngleTarget1.w
     move.w  #0x1c0, SpaceflightFormationAngleTarget5.w
     bclr  #SfAngle_ResetSweepPairBit, SpaceflightFormationAnglePhaseFlags.w
-    beq.ps  SpaceflightLateSequence_InitializeFormationAngleTargets_KeepDefaultPair
+    beq.opt  SpaceflightLateSequence_InitializeFormationAngleTargets_KeepDefaultPair
     move.w  #0x1c0, SpaceflightFormationAngleSweepA.w
     move.w  #0x1e0, SpaceflightFormationAngleSweepB.w
 SpaceflightLateSequence_InitializeFormationAngleTargets_KeepDefaultPair:
@@ -2199,7 +2199,7 @@ SpaceflightLateSequence_AdvanceFormationAngleSweepA:
     addi.w  #0xc, SpaceflightFormationAngleTarget5.w
     bsr.w  SpaceflightLateSequence_WrapFormationAngleTargets
     cmpi.w  #0x60, SpaceflightFormationAngleTarget2.w
-    bne.ps  SpaceflightLateSequence_AdvanceFormationAngleSweepA_WaitForThreshold
+    bne.opt  SpaceflightLateSequence_AdvanceFormationAngleSweepA_WaitForThreshold
     addq.w  #0x4, SpaceflightFormationAnglePhase.w
 SpaceflightLateSequence_AdvanceFormationAngleSweepA_WaitForThreshold:
     rts
@@ -2214,7 +2214,7 @@ SpaceflightLateSequence_AdvanceFormationAngleSweepB:
     addi.w  #0x10, SpaceflightFormationAngleTarget5.w
     bsr.w  SpaceflightLateSequence_WrapFormationAngleTargets
     cmpi.w  #0xc0, SpaceflightFormationAngleTarget2.w
-    bne.ps  SpaceflightLateSequence_AdvanceFormationAngleSweepB_WaitForThreshold
+    bne.opt  SpaceflightLateSequence_AdvanceFormationAngleSweepB_WaitForThreshold
     addq.w  #0x4, SpaceflightFormationAnglePhase.w
     move.w  #0x1c0, SpaceflightFormationAngleTarget3.w
     move.w  #0x1e0, SpaceflightFormationAngleTarget7.w
@@ -2235,9 +2235,9 @@ SpaceflightLateSequence_AdvanceFormationAngleSweepC:
     addq.w  #0x4, SpaceflightFormationAngleTarget5.w
     addi.w  #0x1c, SpaceflightFormationAngleTarget0.w
     addi.w  #0xc, SpaceflightFormationAngleTarget4.w
-    bsr.ps  SpaceflightLateSequence_WrapFormationAngleTargets
+    bsr.opt  SpaceflightLateSequence_WrapFormationAngleTargets
     cmpi.w  #0x60, SpaceflightFormationAngleTarget3.w
-    bne.ps  SpaceflightLateSequence_AdvanceFormationAngleSweepC_WaitForThreshold
+    bne.opt  SpaceflightLateSequence_AdvanceFormationAngleSweepC_WaitForThreshold
     addq.w  #0x4, SpaceflightFormationAnglePhase.w
 SpaceflightLateSequence_AdvanceFormationAngleSweepC_WaitForThreshold:
     rts
@@ -2250,7 +2250,7 @@ SpaceflightLateSequence_AdvanceFormationAngleSweepD:
     subi.w  #0x14, SpaceflightFormationAngleTarget5.w
     subq.w  #0x8, SpaceflightFormationAngleTarget0.w
     addi.w  #0x10, SpaceflightFormationAngleTarget4.w
-    bsr.ps  SpaceflightLateSequence_WrapFormationAngleTargets
+    bsr.opt  SpaceflightLateSequence_WrapFormationAngleTargets
     cmpi.w  #0xc0, SpaceflightFormationAngleTarget3.w
     beq.w  SpaceflightLateSequence_InitializeFormationAngleTargets
     rts
@@ -2276,28 +2276,28 @@ SpaceflightLateSequence_HoldLeaderXInWindow:
     move.w  SpaceflightLeaderPositionXField(a0), d0
     addi.w  #0x200, d0
     cmpi.w  #0x280, d0
-    bpl.ps  SpaceflightLateSequence_HoldLeaderX_CorrectAboveWindow
+    bpl.opt  SpaceflightLateSequence_HoldLeaderX_CorrectAboveWindow
     cmpi.w  #0x200, d0
-    bmi.ps  SpaceflightLateSequence_HoldLeaderX_CorrectBelowWindow
+    bmi.opt  SpaceflightLateSequence_HoldLeaderX_CorrectBelowWindow
     tst.w  SpaceflightLeaderSteeringLatch.w
-    bmi.ps  SpaceflightLateSequence_HoldLeaderX_NegativeSteering
+    bmi.opt  SpaceflightLateSequence_HoldLeaderX_NegativeSteering
     btst  #0x7, recMotionX(a0)
-    bne.ps  SpaceflightLateSequence_HoldLeaderX_AcceleratePositive
+    bne.opt  SpaceflightLateSequence_HoldLeaderX_AcceleratePositive
     subq.w  #0x1, SpaceflightLeaderSteeringLatch.w
-    beq.ps  SpaceflightLateSequence_HoldLeaderX_RandomizeSteering
+    beq.opt  SpaceflightLateSequence_HoldLeaderX_RandomizeSteering
 SpaceflightLateSequence_HoldLeaderX_AcceleratePositive:
     cmpi.l  #0x20000, recMotionX(a0)
-    bpl.ps  SpaceflightLateSequence_HoldLeaderX_ReturnAtLimit
+    bpl.opt  SpaceflightLateSequence_HoldLeaderX_ReturnAtLimit
     addi.l  #0x800, recMotionX(a0)
     rts
 SpaceflightLateSequence_HoldLeaderX_NegativeSteering:
     btst  #0x7, recMotionX(a0)
-    beq.ps  SpaceflightLateSequence_HoldLeaderX_AccelerateNegative
+    beq.opt  SpaceflightLateSequence_HoldLeaderX_AccelerateNegative
     addq.w  #0x1, SpaceflightLeaderSteeringLatch.w
-    beq.ps  SpaceflightLateSequence_HoldLeaderX_RandomizeSteering
+    beq.opt  SpaceflightLateSequence_HoldLeaderX_RandomizeSteering
 SpaceflightLateSequence_HoldLeaderX_AccelerateNegative:
     cmpi.l  #-0x20000, recMotionX(a0)
-    bmi.ps  SpaceflightLateSequence_HoldLeaderX_ReturnAtLimit
+    bmi.opt  SpaceflightLateSequence_HoldLeaderX_ReturnAtLimit
     subi.l  #0x800, recMotionX(a0)
     rts
 SpaceflightLateSequence_HoldLeaderX_CorrectBelowWindow:
@@ -2310,7 +2310,7 @@ SpaceflightLateSequence_HoldLeaderX_CorrectAboveWindow:
     rts
 SpaceflightLateSequence_HoldLeaderX_RandomizeSteering:
     btst  #0x0, RandomState_Byte1.w
-    bne.ps  SpaceflightLateSequence_HoldLeaderX_SetNegativeSteering
+    bne.opt  SpaceflightLateSequence_HoldLeaderX_SetNegativeSteering
     move.w  #0x18, SpaceflightLeaderSteeringLatch.w
     rts
 SpaceflightLateSequence_HoldLeaderX_SetNegativeSteering:
@@ -2321,7 +2321,7 @@ SpaceflightLateSequence_AwardInitialFormationDefeat:
     /* D0 is packed BCD 12504, not binary points. Credit uses the leader's
      * collision-policy player bits; a negative vitality overrides movement. */
     tst.w  SpaceflightLeaderVitality.w
-    bpl.ps  SpaceflightLateSequence_AwardInitialFormationDefeat_NotDefeated
+    bpl.opt  SpaceflightLateSequence_AwardInitialFormationDefeat_NotDefeated
     move.b  SpaceflightLeaderCollisionPolicy.w, recCollisionPolicy(a5)
     move.l  #0x12504, d0 /* 12,504 pts (BCD) */
     jsr  AwardScore.l
@@ -2331,7 +2331,7 @@ SpaceflightLateSequence_AwardInitialFormationDefeat_NotDefeated:
     rts
 SpaceflightLateSequence_AwardDefeatScore35008:
     tst.w  SpaceflightLeaderVitality.w
-    bpl.ps  SpaceflightLateSequence_AwardDefeatScore35008_NotDefeated
+    bpl.opt  SpaceflightLateSequence_AwardDefeatScore35008_NotDefeated
     move.b  SpaceflightLeaderCollisionPolicy.w, recCollisionPolicy(a5)
     move.l  #0x35008, d0 /* 35,008 pts (BCD) */
     jsr  AwardScore.l
@@ -2342,14 +2342,14 @@ SpaceflightLateSequence_AwardDefeatScore35008_NotDefeated:
 SpaceflightLateSequence_SpawnGravityScriptAppearanceAlternateEveryOtherFrame:
     jsr  RequestSoundCAEveryEighthFrame.l
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequence_ReturnAfterGravityScriptAppearanceAlternateSpawn
+    bne.opt  SpaceflightLateSequence_ReturnAfterGravityScriptAppearanceAlternateSpawn
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequence_ReturnAfterGravityScriptAppearanceAlternateSpawn
+    bne.opt  SpaceflightLateSequence_ReturnAfterGravityScriptAppearanceAlternateSpawn
     movea.w  #SpaceflightLeaderRecord, a1
     move.w  #ObjectSelector_GravityScriptAppearanceAlternate, recType(a0)
     move.l  #AppearanceScript_BurstPal0, SfGravApp_Script(a0)
     cmpi.w  #0x80, SpaceflightLeaderFormationAngle.w
-    bmi.ps  SpaceflightLateSequence_InitializeGravityScriptAppearanceAlternateSpawn
+    bmi.opt  SpaceflightLateSequence_InitializeGravityScriptAppearanceAlternateSpawn
     move.l  #AppearanceScript_SparkPal0Fade, SfGravApp_Script(a0)
 SpaceflightLateSequence_InitializeGravityScriptAppearanceAlternateSpawn:
     move.w  recScreenX(a1), recScreenX(a0)
@@ -2391,7 +2391,7 @@ SpaceflightLateSequence_LoadFrameFromScriptSteps:
  */
 SpaceflightLateSequence_StepPlaneShake:
     subi.w  #0x400, SpaceflightController_ShakeAmplitude(a5)
-    bpl.ps  SpaceflightLateSequence_StepPlaneShake_ApplyPhase
+    bpl.opt  SpaceflightLateSequence_StepPlaneShake_ApplyPhase
     clr.l  SpaceflightController_PlaneVelocity(a5)
     rts
 SpaceflightLateSequence_StepPlaneShake_ApplyPhase:
@@ -2399,7 +2399,7 @@ SpaceflightLateSequence_StepPlaneShake_ApplyPhase:
     ext.l  d0
     moveq  #0, d1
     btst  #SfShake_SignToggleBit, SpaceflightController_ShakeAmplitude(a5)
-    bne.ps  SpaceflightLateSequence_StepPlaneShake_SetPositiveVelocity
+    bne.opt  SpaceflightLateSequence_StepPlaneShake_SetPositiveVelocity
     sub.l  d0, d1
     move.l  d1, SpaceflightController_PlaneVelocity(a5)
     rts
@@ -2463,7 +2463,7 @@ SpaceflightLateSequence_ClearHIntLineTable_Loop:
  */
 SpaceflightLateSequence_BuildHIntLineWedge:
     move.w  SfCtrl_StarWedgePairsM1(a5), d7
-    bmi.ps  SpaceflightLateSequence_BuildHIntLineWedge_NoRows
+    bmi.opt  SpaceflightLateSequence_BuildHIntLineWedge_NoRows
     move.w  #0x48, d0
     move.w  #0x47, d1
     movea.w  #SpaceflightLateSequence_HIntWedgeCenter, a0
@@ -2489,9 +2489,9 @@ SpaceflightLateSequenceFormationFollower_Update:
     clr.w  d5
     bsr.w  SpaceflightLateSequence_SetPriorityAndProject
     tst.w  SfFollow_RoleFlags(a5)
-    beq.ps  SpaceflightLateSequenceFormationFollower_Update_FinalizeTileAttributes
+    beq.opt  SpaceflightLateSequenceFormationFollower_Update_FinalizeTileAttributes
     cmpi.w  #0x20, SfFollow_Angle(a5)
-    bpl.ps  SpaceflightLateSequenceFormationFollower_Update_DisableCollision
+    bpl.opt  SpaceflightLateSequenceFormationFollower_Update_DisableCollision
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit), recCollisionMembership(a5)
     move.w  #0x420|VDP_TilePriority|VDP_TilePalette1, recTileAttributes(a5)
     move.w  #SingleSprite_Size32x32, recSingleSpriteSizeAndLink(a5)
@@ -2499,7 +2499,7 @@ SpaceflightLateSequenceFormationFollower_Update:
     move.w  SpaceflightFlashAttributes.w, d0
     or.w  d0, recTileAttributes(a5)
     cmpi.w  #SfCtrl_Phase_LowerRight, SpaceflightControllerPhaseWord.w
-    bpl.ps  SpaceflightLateSequenceFormationFollower_Update_AfterSpawnAttempt
+    bpl.opt  SpaceflightLateSequenceFormationFollower_Update_AfterSpawnAttempt
     bsr.w  SpaceflightLateSequence_SpawnScriptedAppearanceAtSelf
 SpaceflightLateSequenceFormationFollower_Update_AfterSpawnAttempt:
     rts
@@ -2519,9 +2519,9 @@ SpaceflightLateSequenceFormationFollower_Update_FinalizeTileAttributes:
  */
 SpaceflightLateSequenceRadialTargetEffect_Update:
     tst.w  SfRadial_Phase(a5)
-    bne.ps  SpaceflightLateSequenceRadialTargetEffect_Update_Retire
+    bne.opt  SpaceflightLateSequenceRadialTargetEffect_Update_Retire
     subq.w  #0x8, SfRadial_Angle(a5)
-    bpl.ps  SpaceflightLateSequenceRadialTargetEffect_Update_TrackTargetAndRadius
+    bpl.opt  SpaceflightLateSequenceRadialTargetEffect_Update_TrackTargetAndRadius
     addq.w  #0x4, SfRadial_Phase(a5)
     move.w  #0x20, SfRadial_RetireTimer(a5)
     rts
@@ -2529,9 +2529,9 @@ SpaceflightLateSequenceRadialTargetEffect_Update_TrackTargetAndRadius:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.ps  SpaceflightLateSequenceRadialTargetEffect_Update_ExpandRadiusForTarget
+    bpl.opt  SpaceflightLateSequenceRadialTargetEffect_Update_ExpandRadiusForTarget
     subi.l  #0x8000, SfRadial_Radius(a5)
-    bra.ps  SpaceflightLateSequenceRadialTargetEffect_Update_RenderActive
+    bra.opt  SpaceflightLateSequenceRadialTargetEffect_Update_RenderActive
 SpaceflightLateSequenceRadialTargetEffect_Update_ExpandRadiusForTarget:
     addi.l  #0x8000, SfRadial_Radius(a5)
 SpaceflightLateSequenceRadialTargetEffect_Update_RenderActive:
@@ -2540,7 +2540,7 @@ SpaceflightLateSequenceRadialTargetEffect_Update_RenderActive:
     bra.w  SpaceflightLateSequence_SetPriorityAndProject
 SpaceflightLateSequenceRadialTargetEffect_Update_Retire:
     subq.w  #0x1, SfRadial_RetireTimer(a5)
-    bpl.ps  SpaceflightLateSequenceRadialTargetEffect_Update_ArmRetireCollision
+    bpl.opt  SpaceflightLateSequenceRadialTargetEffect_Update_ArmRetireCollision
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_BurstPal0, SfScriptApp_Script(a5)
     move.w  #0x0, SfRadial_Phase(a5)
@@ -2548,7 +2548,7 @@ SpaceflightLateSequenceRadialTargetEffect_Update_Retire:
     move.b  #0xce, d0
     jmp  SoundCommandQueue_Enqueue.l
 SpaceflightLateSequenceRadialTargetEffect_Update_ArmRetireCollision:
-    bne.ps  SpaceflightLateSequenceRadialTargetEffect_Update_FlashOn
+    bne.opt  SpaceflightLateSequenceRadialTargetEffect_Update_FlashOn
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-12, 12, -12, 12), recSecondaryBoundsLocalTop(a5)
     move.w  #0xc, recDamage(a5)
@@ -2556,7 +2556,7 @@ SpaceflightLateSequenceRadialTargetEffect_Update_ArmRetireCollision:
     rts
 SpaceflightLateSequenceRadialTargetEffect_Update_FlashOn:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequenceRadialTargetEffect_Update_FlashOff
+    bne.opt  SpaceflightLateSequenceRadialTargetEffect_Update_FlashOff
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts
 SpaceflightLateSequenceRadialTargetEffect_Update_FlashOff:
@@ -2573,10 +2573,10 @@ SpaceflightLateSequenceRadialTargetEffect_Update_FlashOff:
 SpaceflightLateSequencePriorityFormationMember_Update:
     move.w  SfPrioMem_Angle(a5), d0
     cmpi.w  #0x100, d0
-    bmi.ps  SpaceflightLateSequencePriorityFormationMember_Update_LoadIndexedFrame
+    bmi.opt  SpaceflightLateSequencePriorityFormationMember_Update_LoadIndexedFrame
     movea.l  #SpaceflightLateSequence_FrameRowsTail, a0
     bsr.w  SpaceflightLateSequence_LoadFrameFromA0
-    bra.ps  SpaceflightLateSequencePriorityFormationMember_Update_Project
+    bra.opt  SpaceflightLateSequencePriorityFormationMember_Update_Project
 SpaceflightLateSequencePriorityFormationMember_Update_LoadIndexedFrame:
     moveq  #0, d5
     bsr.w  SpaceflightLateSequence_LoadFrameFromCounter
@@ -2586,26 +2586,26 @@ SpaceflightLateSequencePriorityFormationMember_Update_Project:
     move.w  SpaceflightFlashAttributes.w, d0
     or.w  d0, recTileAttributes(a5)
     cmpi.w  #0x118, recScreenY(a5)
-    bmi.ps  SpaceflightLateSequencePriorityFormationMember_Update_HandleRole
+    bmi.opt  SpaceflightLateSequencePriorityFormationMember_Update_HandleRole
     bclr  #VDP_TilePriorityHighByteBit, recTileAttributes(a5)
 SpaceflightLateSequencePriorityFormationMember_Update_HandleRole:
     tst.w  SfPrioMem_RoleFlags(a5)
     beq.w  SpaceflightLateSequencePriorityFormationMember_Update_Return
     btst  #SfRole_LeaderBit, SfPrioMem_RecordFlags(a5)
-    bne.ps  SpaceflightLateSequencePriorityFormationMember_Update_HandleSecondaryRole
+    bne.opt  SpaceflightLateSequencePriorityFormationMember_Update_HandleSecondaryRole
     cmpi.w  #0x8, SfPrioMem_Angle(a5)
-    bpl.ps  SpaceflightLateSequencePriorityFormationMember_Update_CheckAuxiliarySpawn
+    bpl.opt  SpaceflightLateSequencePriorityFormationMember_Update_CheckAuxiliarySpawn
     bset  #VDP_TilePriorityHighByteBit, recTileAttributes(a5)
 SpaceflightLateSequencePriorityFormationMember_Update_CheckAuxiliarySpawn:
     btst  #SfRole_AuxBit, SfPrioMem_RecordFlags(a5)
-    beq.ps  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
+    beq.opt  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
     btst  #SfAngle_SweepActiveBit, SpaceflightFormationAnglePhaseFlags.w
-    beq.ps  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
-    bsr.ps  SpaceflightLateSequencePriorityFormationMember_SpawnTimedFlashRecordCopy
+    beq.opt  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
+    bsr.opt  SpaceflightLateSequencePriorityFormationMember_SpawnTimedFlashRecordCopy
     cmpi.w  #0x8, SfPrioMem_Angle(a5)
-    bpl.ps  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
+    bpl.opt  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
     tst.w  recVitality(a5)
-    bmi.ps  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
+    bmi.opt  SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision
     bset  #CollisionList3Bit, recCollisionMembership(a5)
     rts
 SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision:
@@ -2613,9 +2613,9 @@ SpaceflightLateSequencePriorityFormationMember_Update_ClearPrimaryCollision:
     rts
 SpaceflightLateSequencePriorityFormationMember_Update_HandleSecondaryRole:
     tst.w  recVitality(a5)
-    bmi.ps  SpaceflightLateSequencePriorityFormationMember_Update_ClearSecondaryCollision
+    bmi.opt  SpaceflightLateSequencePriorityFormationMember_Update_ClearSecondaryCollision
     cmpi.w  #0xa, SfPrioMem_Angle(a5)
-    bpl.ps  SpaceflightLateSequencePriorityFormationMember_Update_ClearSecondaryCollision
+    bpl.opt  SpaceflightLateSequencePriorityFormationMember_Update_ClearSecondaryCollision
     bset  #CollisionList2Bit, recCollisionMembership(a5)
     rts
 SpaceflightLateSequencePriorityFormationMember_Update_ClearSecondaryCollision:
@@ -2623,11 +2623,11 @@ SpaceflightLateSequencePriorityFormationMember_Update_ClearSecondaryCollision:
     rts
 SpaceflightLateSequencePriorityFormationMember_SpawnTimedFlashRecordCopy:
     cmpa.w  #SpaceflightPriorityRecordLast, a5
-    bne.ps  SpaceflightLateSequencePriorityFormationMember_Update_Return
+    bne.opt  SpaceflightLateSequencePriorityFormationMember_Update_Return
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequencePriorityFormationMember_Update_Return
+    bne.opt  SpaceflightLateSequencePriorityFormationMember_Update_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequencePriorityFormationMember_Update_Return
+    bne.opt  SpaceflightLateSequencePriorityFormationMember_Update_Return
     move.w  #ObjectSelector_TimedFlashRecord, recType(a0)
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     move.b  recRenderPriorityBucket(a5), recRenderPriorityBucket(a0)
@@ -2652,7 +2652,7 @@ SpaceflightLateSequencePriorityFormationMember_Update_Return:
  */
 SpaceflightLateSequenceDescendingFormationMember_Update:
     tst.w  recVitality(a5)
-    bpl.ps  SpaceflightLateSequenceDescendingFormationMember_Update_AnimateAlive
+    bpl.opt  SpaceflightLateSequenceDescendingFormationMember_Update_AnimateAlive
     moveq  #80, d0 /* 50 pts (BCD: 0x50) */
     jsr  AwardScore.l
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
@@ -2663,9 +2663,9 @@ SpaceflightLateSequenceDescendingFormationMember_Update:
     jmp  SoundCommandQueue_Enqueue.l
 SpaceflightLateSequenceDescendingFormationMember_Update_AnimateAlive:
     tst.w  SfDescMem_Phase(a5)
-    bne.ps  SpaceflightLateSequenceDescendingFormationMember_Update_WaitAndLaunch
+    bne.opt  SpaceflightLateSequenceDescendingFormationMember_Update_WaitAndLaunch
     subq.w  #0x4, SfDescMem_Angle(a5)
-    bpl.ps  SpaceflightLateSequenceDescendingFormationMember_Update_RenderActive
+    bpl.opt  SpaceflightLateSequenceDescendingFormationMember_Update_RenderActive
     addq.w  #0x4, SfDescMem_Phase(a5)
     move.l  #RecBounds(-16, 16, -16, 16), recPrimaryBoundsLocalTop(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -2679,9 +2679,9 @@ SpaceflightLateSequenceDescendingFormationMember_Update_RenderActive:
     bra.w  SpaceflightLateSequence_SetPriorityAndProject
 SpaceflightLateSequenceDescendingFormationMember_Update_WaitAndLaunch:
     cmpi.w  #0x78, recScreenY(a5)
-    bmi.ps  SpaceflightLateSequenceDescendingFormationMember_Update_Return
+    bmi.opt  SpaceflightLateSequenceDescendingFormationMember_Update_Return
     subq.w  #0x1, SfDescMem_LaunchTimer(a5)
-    bpl.ps  SpaceflightLateSequenceDescendingFormationMember_Update_Return
+    bpl.opt  SpaceflightLateSequenceDescendingFormationMember_Update_Return
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY|RecControl_CullOutsideExtendedBounds|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
     move.w  #0xfff0, recMotionY(a5)
     move.w  #ObjectSelector_BouncingOrbAttackClearShadow, d4
@@ -2689,7 +2689,7 @@ SpaceflightLateSequenceDescendingFormationMember_Update_WaitAndLaunch:
     clr.w  d6
     move.w  #0x20, d7
     jsr  SpawnRecordFromD400AtOffset.l
-    bne.ps  SpaceflightLateSequenceDescendingFormationMember_Update_Return
+    bne.opt  SpaceflightLateSequenceDescendingFormationMember_Update_Return
     movem.l  a5, -(a7)
     movea.w  a0, a5
     jsr  BouncingOrbAttack_ClearCameraLink_Update.l
@@ -2708,9 +2708,9 @@ SpaceflightLateSequenceDescendingFormationMember_Update_Return:
 SpaceflightLateSequenceTrailLeader_Update:
     clr.w  SpaceflightFlashAttributes.w
     tst.w  recVitality(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_DispatchLifecyclePhase
+    bpl.opt  SpaceflightLateSequenceTrailLeader_DispatchLifecyclePhase
     cmpi.w  #SfTrailLead_Phase_Shake, SfTrailLead_Phase(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_DispatchLifecyclePhase
+    bpl.opt  SpaceflightLateSequenceTrailLeader_DispatchLifecyclePhase
     move.w  #SfTrailLead_Phase_Shake, SfTrailLead_Phase(a5)
     move.w  #0x90, SfTrailLead_PhaseTimer(a5)
     clr.w  recRenderState(a5)
@@ -2757,19 +2757,19 @@ SpaceflightLateSequenceTrailLeader_ClearTrailBuffersLoop:
 SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawns:
     bsr.w  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
     subq.w  #0x1, SfTrailLead_PhaseTimer(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsAfterTimer
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsAfterTimer
     addq.w  #0x4, SfTrailLead_Phase(a5)
     move.w  #0x40, SfTrailLead_FollowerCD(a5)
 SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsAfterTimer:
     btst  #SfTrail_SwingRightBit, SfTrailLead_MotionXLow(a5)
-    beq.ps  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReverse
+    beq.opt  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReverse
     cmpi.w  #0xe0, SfTrailLead_TrailAngle(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReturn
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReturn
     addq.w  #0x2, SfTrailLead_TrailAngle(a5)
     rts
 SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReverse:
     cmpi.w  #0x80, SfTrailLead_TrailAngle(a5)
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReturn
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReturn
     subq.w  #0x2, SfTrailLead_TrailAngle(a5)
 SpaceflightLateSequenceTrailLeader_SustainSwingAndSpawnsReturn:
     rts
@@ -2789,16 +2789,16 @@ SpaceflightLateSequenceTrailLeader_LowerTrailAngle:
     bra.w  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
 SpaceflightLateSequenceTrailLeader_WaitForMotionParity:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  SpaceflightLateSequenceTrailLeader_WaitForMotionParityAfterFlash
+    beq.opt  SpaceflightLateSequenceTrailLeader_WaitForMotionParityAfterFlash
     move.w  #VDP_TilePalette3, SpaceflightFlashAttributes.w
 SpaceflightLateSequenceTrailLeader_WaitForMotionParityAfterFlash:
     bsr.w  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
     move.w  SfTrailLead_MotionXFrac(a5), d0
     andi.w  #0x1, d0
     cmp.w  SfTrailLead_MotionParity(a5), d0
-    beq.ps  SpaceflightLateSequenceTrailLeader_WaitForMotionParityKeepPhase
+    beq.opt  SpaceflightLateSequenceTrailLeader_WaitForMotionParityKeepPhase
     subq.w  #0x1, SfTrailLead_PhaseTimer(a5)
-    bmi.ps  SpaceflightLateSequenceTrailLeader_WaitForMotionParityAdvance
+    bmi.opt  SpaceflightLateSequenceTrailLeader_WaitForMotionParityAdvance
 SpaceflightLateSequenceTrailLeader_WaitForMotionParityKeepPhase:
     move.w  d0, SfTrailLead_MotionParity(a5)
     rts
@@ -2808,18 +2808,18 @@ SpaceflightLateSequenceTrailLeader_WaitForMotionParityAdvance:
 SpaceflightLateSequenceTrailLeader_RaiseTrailAngle:
     addq.w  #0x4, SfTrailLead_TrailAngle(a5)
     cmpi.w  #0xd0, SfTrailLead_TrailAngle(a5)
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
     addq.w  #0x4, SfTrailLead_Phase(a5)
     move.w  SfTrailLead_MotionXFrac(a5), d0
     andi.w  #0x1, d0
     move.w  d0, SfTrailLead_MotionParity(a5)
-    bra.ps  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
+    bra.opt  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
 SpaceflightLateSequenceTrailLeader_WaitForMotionTurn:
-    bsr.ps  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
+    bsr.opt  SpaceflightLateSequenceTrailLeader_SwingAndPushTrail
     move.w  SfTrailLead_MotionXFrac(a5), d0
     andi.w  #0x1, d0
     cmp.w  SfTrailLead_MotionParity(a5), d0
-    bne.ps  SpaceflightLateSequenceTrailLeader_WaitForMotionTurnRestart
+    bne.opt  SpaceflightLateSequenceTrailLeader_WaitForMotionTurnRestart
     move.w  d0, SfTrailLead_MotionParity(a5)
     rts
 SpaceflightLateSequenceTrailLeader_WaitForMotionTurnRestart:
@@ -2828,13 +2828,13 @@ SpaceflightLateSequenceTrailLeader_WaitForMotionTurnRestart:
 SpaceflightLateSequenceTrailLeader_DefeatShake:
     move.w  #0x4, ScreenShakeXCountdown.w
     subq.w  #0x1, SfTrailLead_PhaseTimer(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_PushTrailAndDraw
+    bpl.opt  SpaceflightLateSequenceTrailLeader_PushTrailAndDraw
     addq.w  #0x4, SfTrailLead_Phase(a5)
     move.w  #0x20, SfTrailLead_PhaseTimer(a5)
     rts
 SpaceflightLateSequenceTrailLeader_DefeatFade:
     subq.w  #0x1, SfTrailLead_PhaseTimer(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_DefeatFadeWaiting
+    bpl.opt  SpaceflightLateSequenceTrailLeader_DefeatFadeWaiting
     move.w  #RecControl_Retire, recRenderState(a5)
 SpaceflightLateSequenceTrailLeader_DefeatFadeWaiting:
     rts
@@ -2882,22 +2882,22 @@ SpaceflightLateSequenceTrailLeader_ShiftTrailPriorityHistory:
     move.w  recScreenY(a5), SpaceflightFormation_TrailScreenYBuffer.w
     move.b  recRenderPriorityBucket(a5), SpaceflightFormation_TrailPriorityBuffer.w
     tst.w  recVitality(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_PublishLiveTrailSample
+    bpl.opt  SpaceflightLateSequenceTrailLeader_PublishLiveTrailSample
     bset  #SfTrailPrio_RetireBit, SpaceflightFormation_TrailPriorityBuffer.w
-    bra.ps  SpaceflightLateSequenceTrailLeader_ClearCollisionAndReturn
+    bra.opt  SpaceflightLateSequenceTrailLeader_ClearCollisionAndReturn
 SpaceflightLateSequenceTrailLeader_PublishLiveTrailSample:
     cmpi.w  #0x8, SfTrailLead_TrailAngle(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_ClearCollisionAndReturn
+    bpl.opt  SpaceflightLateSequenceTrailLeader_ClearCollisionAndReturn
     bset  #SfTrailPrio_CollBit, SpaceflightFormation_TrailPriorityBuffer.w
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     subq.w  #0x1, SfTrailLead_FollowerCD(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_TrailSampleReturn
+    bpl.opt  SpaceflightLateSequenceTrailLeader_TrailSampleReturn
 SpaceflightLateSequenceTrailLeader_LoadFollowerSpawnCooldown:
     movea.l  #SpaceflightLateSequenceTrailLeader_TimerByDifficultySetting, a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), SfTrailLead_FollowerCD(a5)
     jsr  OrbitingBank_AllocateFromFixedPool.l
-    bne.ps  SpaceflightLateSequenceTrailLeader_TrailSampleReturn
+    bne.opt  SpaceflightLateSequenceTrailLeader_TrailSampleReturn
     move.w  #ObjectSelector_SpaceflightLateSequenceDebrisFollower, recType(a0)
     clr.w  SfDebrisFol_Phase(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2928,26 +2928,26 @@ SpaceflightLateSequenceTrailLeader_TimerByDifficultySetting:
 SpaceflightLateSequenceTrailLeader_SwingHorizontally:
     move.l  recMotionX(a5), d0
     btst  #0x0, d0
-    bne.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyReversing
+    bne.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyReversing
     tst.w  SfTrailLead_SwingX(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateLeft
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateLeft
     cmpi.w  #0xffc0, SfTrailLead_SwingX(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateLeft
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateLeft
     bset  #0x0, d0
 SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateLeft:
     cmpi.l  #-0x40000, d0
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore
     subi.l  #0x2000, d0
-    bra.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore
+    bra.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore
 SpaceflightLateSequenceTrailLeader_SwingHorizontallyReversing:
     tst.w  SfTrailLead_SwingX(a5)
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateRight
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateRight
     cmpi.w  #0x40, SfTrailLead_SwingX(a5)
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateRight
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateRight
     bclr  #0x0, d0
 SpaceflightLateSequenceTrailLeader_SwingHorizontallyAccelerateRight:
     cmpi.l  #0x40000, d0
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore
     addi.l  #0x2000, d0
 SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore:
     move.l  d0, recMotionX(a5)
@@ -2956,27 +2956,27 @@ SpaceflightLateSequenceTrailLeader_SwingHorizontallyStore:
 SpaceflightLateSequenceTrailLeader_SwingVertically:
     move.l  recMotionY(a5), d0
     btst  #0x0, d0
-    bne.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyReversing
+    bne.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyReversing
     tst.w  SfTrailLead_SwingY(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyAccelerateDown
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyAccelerateDown
     cmpi.l  #-0xc000, SfTrailLead_SwingY(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyFlipToDown
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyFlipToDown
     bset  #0x0, d0
 SpaceflightLateSequenceTrailLeader_SwingVerticallyFlipToDown:
     cmpi.l  #-0x20000, d0
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyStore
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyStore
 SpaceflightLateSequenceTrailLeader_SwingVerticallyAccelerateDown:
     subi.l  #0x1000, d0
-    bra.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyStore
+    bra.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyStore
 SpaceflightLateSequenceTrailLeader_SwingVerticallyReversing:
     tst.w  SfTrailLead_SwingY(a5)
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyAccelerateDown
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyAccelerateDown
     cmpi.l  #-0x6000, SfTrailLead_SwingY(a5)
-    bmi.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyFlipToUp
+    bmi.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyFlipToUp
     bclr  #0x0, d0
 SpaceflightLateSequenceTrailLeader_SwingVerticallyFlipToUp:
     cmpi.l  #0x20000, d0
-    bpl.ps  SpaceflightLateSequenceTrailLeader_SwingVerticallyStore
+    bpl.opt  SpaceflightLateSequenceTrailLeader_SwingVerticallyStore
     addi.l  #0x1000, d0
 SpaceflightLateSequenceTrailLeader_SwingVerticallyStore:
     move.l  d0, recMotionY(a5)
@@ -2996,11 +2996,11 @@ SpaceflightLateSequenceTrailLeader_SwingVerticallyStore:
  */
 SpaceflightLateSequenceTrailFollower_Update:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  SpaceflightLateSequenceTrailFollower_InitializeFollowerIfNeeded
+    beq.opt  SpaceflightLateSequenceTrailFollower_InitializeFollowerIfNeeded
     move.w  #VDP_TilePalette3, SpaceflightFlashAttributes.w
 SpaceflightLateSequenceTrailFollower_InitializeFollowerIfNeeded:
     tst.w  SfTrailFol_Phase(a5)
-    bne.ps  SpaceflightLateSequenceTrailFollower_LoadTrailSample
+    bne.opt  SpaceflightLateSequenceTrailFollower_LoadTrailSample
     addq.w  #0x4, SfTrailFol_Phase(a5)
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
     move.l  #RecBounds(-16, 16, -16, 16), recPrimaryBoundsLocalTop(a5)
@@ -3019,22 +3019,22 @@ SpaceflightLateSequenceTrailFollower_LoadTrailSample:
     move.w  SpaceflightFlashAttributes.w, d1
     or.w  d1, recTileAttributes(a5)
     cmpa.l  #SpaceflightLateSequence_FrameRowsByCounter+22*SpaceflightFormation_FrameBytes+6, a0
-    bpl.ps  SpaceflightLateSequenceTrailFollower_LoadTrailPriority
+    bpl.opt  SpaceflightLateSequenceTrailFollower_LoadTrailPriority
     ori.w  #VDP_TilePriority, recTileAttributes(a5)
 SpaceflightLateSequenceTrailFollower_LoadTrailPriority:
     asr.w  #0x1, d0
     movea.w  #SpaceflightFormation_TrailPriorityBuffer, a0
     move.b  (a0, d0.w), recRenderPriorityBucket(a5)
     btst  #SfTrailPrio_RetireBit, recRenderPriorityBucket(a5)
-    bne.ps  SpaceflightLateSequenceTrailFollower_RetireTrailFollower
+    bne.opt  SpaceflightLateSequenceTrailFollower_RetireTrailFollower
     btst  #SfTrailPrio_CollBit, recRenderPriorityBucket(a5)
-    beq.ps  SpaceflightLateSequenceTrailFollower_ClearCollisionMembership
+    beq.opt  SpaceflightLateSequenceTrailFollower_ClearCollisionMembership
     cmpa.w  #SfForm_LeaderRecLimit, a5
-    bpl.ps  SpaceflightLateSequenceTrailFollower_ReturnAfterSample
+    bpl.opt  SpaceflightLateSequenceTrailFollower_ReturnAfterSample
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     movea.w  #SpaceflightLeaderVitality, a0
     tst.w  (a0)
-    bmi.ps  SpaceflightLateSequenceTrailFollower_ReturnAfterSample
+    bmi.opt  SpaceflightLateSequenceTrailFollower_ReturnAfterSample
     move.w  recVitality(a5), d0
     add.w  d0, (a0)
     clr.w  recVitality(a5)
@@ -3073,7 +3073,7 @@ SpaceflightLateSequenceTrailFollower_RetireTrailFollower:
  */
 SpaceflightLateSequenceRankDrivenDebrisSource_Update:
     tst.w  SfRankDebris_Phase(a5)
-    bne.ps  SpaceflightLateSequenceRankDrivenDebrisSource_AdvanceMotionAndFrames
+    bne.opt  SpaceflightLateSequenceRankDrivenDebrisSource_AdvanceMotionAndFrames
     move.b  #0xb9, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, SfRankDebris_Phase(a5)
@@ -3093,7 +3093,7 @@ SpaceflightLateSequenceRankDrivenDebrisSource_InitializeDrift:
     clr.l  SfRankDebris_AccelY(a5)
     clr.w  SfRankDebris_FrameOffset(a5)
     cmpa.w  #ObjectPoolDE80Start, a5
-    bne.ps  SpaceflightLateSequenceRankDrivenDebrisSource_AdvanceMotionAndFrames
+    bne.opt  SpaceflightLateSequenceRankDrivenDebrisSource_AdvanceMotionAndFrames
     move.l  #0x1800, SfRankDebris_AccelY(a5)
 /*
  * The initialized $0434 record follows the rank-selected horizontal drift
@@ -3109,7 +3109,7 @@ SpaceflightLateSequenceRankDrivenDebrisSource_AdvanceMotionAndFrames:
     sub.l  d0, recMotionY(a5)
     addq.w  #0x6, SfRankDebris_FrameOffset(a5)
     cmpi.w  #0x18, SfRankDebris_FrameOffset(a5)
-    bmi.ps  SpaceflightLateSequenceRankDrivenDebrisSource_LoadFrameFromOffset
+    bmi.opt  SpaceflightLateSequenceRankDrivenDebrisSource_LoadFrameFromOffset
     clr.w  SfRankDebris_FrameOffset(a5)
 SpaceflightLateSequenceRankDrivenDebrisSource_LoadFrameFromOffset:
     movea.l  #SpaceflightLateSequenceRankDrivenDebrisSource_FrameRows, a0
@@ -3120,14 +3120,14 @@ SpaceflightLateSequenceRankDrivenDebrisSource_LoadFrameFromOffset:
     move.w  (a0)+, recSingleSpriteSizeAndLink(a5)
     move.w  (a0)+, recSingleSpriteOffsets(a5)
     tst.w  SfRankDebris_PaletteVar(a5)
-    beq.ps  SpaceflightLateSequenceRankDrivenDebrisSource_TrySpawnScriptedAppearanceChild
+    beq.opt  SpaceflightLateSequenceRankDrivenDebrisSource_TrySpawnScriptedAppearanceChild
     ori.w  #VDP_TilePalette3, recTileAttributes(a5)
 SpaceflightLateSequenceRankDrivenDebrisSource_TrySpawnScriptedAppearanceChild:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  SpaceflightLateSequenceRankDrivenDebrisSource_ReturnAfterChildSpawn
+    bne.opt  SpaceflightLateSequenceRankDrivenDebrisSource_ReturnAfterChildSpawn
     jsr  FindFreeRecord_D400.l
-    bne.ps  SpaceflightLateSequenceRankDrivenDebrisSource_ReturnAfterChildSpawn
+    bne.opt  SpaceflightLateSequenceRankDrivenDebrisSource_ReturnAfterChildSpawn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_ImpactFlashPal0, SfScriptApp_Script(a0)
     move.l  #0x4e20, recMotionX(a0)
@@ -3178,7 +3178,7 @@ SpaceflightLateSequenceRankDrivenDebrisSource_FrameRows:
  */
 SpaceflightLateSequenceDebrisFollower_Update:
     tst.w  SfDebrisFol_Phase(a5)
-    bne.ps  SpaceflightLateSequenceDebrisFollower_FlyAndAnimate
+    bne.opt  SpaceflightLateSequenceDebrisFollower_FlyAndAnimate
     addq.w  #0x4, SfDebrisFol_Phase(a5)
     move.w  #RecControl_RenderMovingCulled|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
@@ -3197,7 +3197,7 @@ SpaceflightLateSequenceDebrisFollower_Update:
     move.l  d1, recMotionX(a5)
 SpaceflightLateSequenceDebrisFollower_FlyAndAnimate:
     cmpi.w  #SfDebrisFol_RetireY, recScreenY(a5)
-    bmi.ps  SpaceflightLateSequenceDebrisFollower_UpdateFlightAppearance
+    bmi.opt  SpaceflightLateSequenceDebrisFollower_UpdateFlightAppearance
     move.w  #SfDebrisFol_DefeatSel, recType(a5)
     move.l  #SfDebrisFol_DefeatScript, SfScriptApp_Script(a5)
     clr.w  SfDebrisFol_Phase(a5)
@@ -3207,7 +3207,7 @@ SpaceflightLateSequenceDebrisFollower_FlyAndAnimate:
 SpaceflightLateSequenceDebrisFollower_UpdateFlightAppearance:
     movea.l  #AppearanceScriptStep_SpaceflightLateSequenceController_01, a0
     btst  #SfDebrisFol_FrameBit, SceneFrameCounter_LowByte.w
-    bne.ps  SpaceflightLateSequenceDebrisFollower_LoadSelectedFrameSet
+    bne.opt  SpaceflightLateSequenceDebrisFollower_LoadSelectedFrameSet
     movea.l  #AppearanceScriptStep_SpaceflightLateSequenceController_03, a0
 SpaceflightLateSequenceDebrisFollower_LoadSelectedFrameSet:
     move.w  (a0)+, recTileAttributes(a5)

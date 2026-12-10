@@ -399,7 +399,7 @@
  */
 PinkyRoaderSupport_ConditionalRetire_Update:
     bclr  #PinkyKeepAlive_ActiveBit, PinkyKeepAlive_Flags(a5)
-    bne.ps  PinkyRoaderSupport_ConditionalRetire_Return
+    bne.opt  PinkyRoaderSupport_ConditionalRetire_Return
     move.w  #RecControl_Retire, recRenderState(a5)
 PinkyRoaderSupport_ConditionalRetire_Return:
     rts
@@ -423,16 +423,16 @@ PinkyRoaderSupport_ConditionalRetire_Return:
 PinkyRoaderSupport_OrbitingCompanion_Update:
     bset  #PinkyKeepAlive_ActiveBit, PinkyRoader_TrailAnchorKeepAliveFlags.w
     btst  #0x0, (SceneWorkspace8000+0x80).w
-    beq.ps  PinkyRoaderSupport_OrbitingCompanion_CheckDefeat
+    beq.opt  PinkyRoaderSupport_OrbitingCompanion_CheckDefeat
     move.w  #PinkyOrbit_PhaseFollow, PinkyOrbit_Phase(a5)
     move.l  #-0x80000, recMotionY(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
-    bra.ps  PinkyRoaderSupport_OrbitingCompanion_DispatchLifecyclePhase
+    bra.opt  PinkyRoaderSupport_OrbitingCompanion_DispatchLifecyclePhase
 PinkyRoaderSupport_OrbitingCompanion_CheckDefeat:
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_HandleDefeat
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_HandleDefeat
     tst.w  recVitality(a5)
-    bpl.ps  PinkyRoaderSupport_OrbitingCompanion_DispatchLifecyclePhase
+    bpl.opt  PinkyRoaderSupport_OrbitingCompanion_DispatchLifecyclePhase
 PinkyRoaderSupport_OrbitingCompanion_HandleDefeat:
     move.l  #0x8350, d0 /* 8,350 pts (BCD) */
     jsr  AwardScore.l
@@ -486,7 +486,7 @@ PinkyRoaderSupport_OrbitingCompanion_InitializeApproach:
 PinkyRoaderSupport_OrbitingCompanion_WaitForApproachTimer:
     bsr.w  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror
     subq.w  #0x1, PinkyOrbit_PhaseTimer(a5)
-    bpl.ps  PinkyRoaderSupport_OrbitingCompanion_UpdateOrbitMotion
+    bpl.opt  PinkyRoaderSupport_OrbitingCompanion_UpdateOrbitMotion
     addq.w  #0x4, PinkyOrbit_Phase(a5)
     movea.l  #PinkyRoaderSupport_OrbitingCompanion_PhaseTimerByDifficulty, a0
     move.w  DifficultySetting.w, d0
@@ -505,22 +505,22 @@ PinkyRoaderSupport_OrbitingCompanion_PhaseTimerByDifficulty:
 PinkyRoaderSupport_OrbitingCompanion_UpdateOrbitMotion:
     move.w  PinkyOrbit_AnglePhase(a5), d0
     cmpi.w  #0x100, recScreenX(a5)
-    bmi.ps  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtLeftEdge
+    bmi.opt  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtLeftEdge
     cmpi.w  #0x160, recScreenX(a5)
-    bpl.ps  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtRightEdge
+    bpl.opt  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtRightEdge
     cmpi.w  #0xB8, recScreenY(a5)
-    bmi.ps  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtUpperEdge
+    bmi.opt  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtUpperEdge
     cmpi.w  #0xE0, recScreenY(a5)
-    bpl.ps  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtLowerEdge
+    bpl.opt  PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtLowerEdge
     add.w  PinkyOrbit_AngleStep(a5), d0
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x7, d1
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase
     move.w  RandomState.w, d1
     andi.w  #0xE, d1
     addq.w  #0x2, d1
     btst  #0x7, RandomState_Byte1.w
-    beq.ps  PinkyRoaderSupport_OrbitingCompanion_StoreRandomOrbitStep
+    beq.opt  PinkyRoaderSupport_OrbitingCompanion_StoreRandomOrbitStep
     eori.w  #0xFFFF, d1
     addq.w  #0x1, d1
 PinkyRoaderSupport_OrbitingCompanion_StoreRandomOrbitStep:
@@ -542,31 +542,31 @@ PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase:
 PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtLeftEdge:
     move.w  #0x0, d1
     sub.w  PinkyOrbit_AnglePhase(a5), d1
-    bra.ps  PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds
+    bra.opt  PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds
 PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtRightEdge:
     move.w  #0x100, d1
     sub.w  PinkyOrbit_AnglePhase(a5), d1
-    bra.ps  PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds
+    bra.opt  PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds
 PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtUpperEdge:
     move.w  #0x80, d1
     sub.w  PinkyOrbit_AnglePhase(a5), d1
-    bra.ps  PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds
+    bra.opt  PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds
 PinkyRoaderSupport_OrbitingCompanion_OrbitTargetAtLowerEdge:
     move.w  #0x180, d1
     sub.w  PinkyOrbit_AnglePhase(a5), d1
 PinkyRoaderSupport_OrbitingCompanion_AdjustOrbitPhaseTowardBounds:
-    bmi.ps  PinkyRoaderSupport_OrbitingCompanion_OrbitPhaseDeltaNegative
+    bmi.opt  PinkyRoaderSupport_OrbitingCompanion_OrbitPhaseDeltaNegative
     cmpi.w  #0x100, d1
-    bpl.ps  PinkyRoaderSupport_OrbitingCompanion_RetreatOrbitPhase
+    bpl.opt  PinkyRoaderSupport_OrbitingCompanion_RetreatOrbitPhase
 PinkyRoaderSupport_OrbitingCompanion_AdvanceOrbitPhase:
     addq.w  #0x6, d0
-    bra.ps  PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase
+    bra.opt  PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase
 PinkyRoaderSupport_OrbitingCompanion_OrbitPhaseDeltaNegative:
     cmpi.w  #0xFF00, d1
-    bmi.ps  PinkyRoaderSupport_OrbitingCompanion_AdvanceOrbitPhase
+    bmi.opt  PinkyRoaderSupport_OrbitingCompanion_AdvanceOrbitPhase
 PinkyRoaderSupport_OrbitingCompanion_RetreatOrbitPhase:
     subq.w  #0x6, d0
-    bra.ps  PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase
+    bra.opt  PinkyRoaderSupport_OrbitingCompanion_ApplyOrbitPhase
 /* Lifecycle phase $08's timed child gate: while +$48 is in its active window and its low
  * nibble reaches zero, allocate a CE00 `$0410` child, set its +$48 timer to
  * $20, copy the controller position with an 8-pixel Y lift, and give it the
@@ -576,13 +576,13 @@ PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots:
     bsr.w  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror
     subq.w  #0x1, PinkyOrbit_PhaseTimer(a5)
     move.w  PinkyOrbit_PhaseTimer(a5), d0
-    bmi.ps  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Expired
+    bmi.opt  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Expired
     cmpi.w  #0x11, d0
-    bpl.ps  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
+    bpl.opt  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
     andi.w  #0xF, d0
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
     jsr  FindFreeRecord_CE00.l
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
     move.w  #ObjectSelector_PinkyRoaderGroundHomingShot, recType(a0)
     move.w  #0x20, PinkyShot_TransTimer(a0)
     move.l  #-0x38000, recMotionY(a0)
@@ -590,9 +590,9 @@ PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots:
     move.w  recScreenY(a5), recScreenY(a0)
     subq.w  #0x8, recScreenY(a0)
     tst.w  DifficultySetting.w
-    beq.ps  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
+    beq.opt  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_Return
     btst  #PinkyOrbit_ShotDirRightBit, PinkyOrbit_DirFlags(a5)
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_MoveRight
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_MoveRight
     move.l  #-0x14000, recMotionX(a0)
     rts
 PinkyRoaderSupport_OrbitingCompanion_SpawnHomingShots_MoveRight:
@@ -607,9 +607,9 @@ PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords:
     bsr.w  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Update
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Update
     jsr  FindFreeRecord_D400.l
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Update
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Update
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -618,7 +618,7 @@ PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords:
 PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Update:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Continue
+    bmi.opt  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Continue
     move.w  #0x8C, recDamage(a5)
     move.b  #(1<<CollisionList1Bit), recCollisionMembership(a5)
     move.b  #CollisionPolicy_AttackTagMask, recCollisionPolicy(a5)
@@ -631,7 +631,7 @@ PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Update:
     move.w  #0xA, ScreenShakeXCountdown.w
 PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_Continue:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_SetBlink
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_SetBlink
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 PinkyRoaderSupport_OrbitingCompanion_DropFallingRecords_SetBlink:
@@ -646,9 +646,9 @@ PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror:
     subi.w  #0x10, recScreenY(a0)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1F, d0
-    bne.ps  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror_Return
+    bne.opt  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror_Return
     btst  #0x7, recMotionX(a5)
-    beq.ps  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror_EnableBlink
+    beq.opt  PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror_EnableBlink
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
     rts
 PinkyRoaderSupport_OrbitingCompanion_UpdateCompanionMirror_EnableBlink:
@@ -725,7 +725,7 @@ PinkyRoaderSupport_GroundHomingShot_FallAndSettle:
     bne.w  PinkyRoaderSupport_GroundHomingShot_ConvertToImpactEffect
     addi.l  #0x4000, recMotionY(a5)
     subq.w  #0x1, PinkyShot_TransTimer(a5)
-    bpl.ps  PinkyRoaderSupport_GroundHomingShot_FallAndSettle_Return
+    bpl.opt  PinkyRoaderSupport_GroundHomingShot_FallAndSettle_Return
     addq.w  #0x4, PinkyShot_Phase(a5)
     move.w  #0x10, PinkyShot_TransTimer(a5)
     move.l  #0x0, recMotionX(a5)
@@ -734,7 +734,7 @@ PinkyRoaderSupport_GroundHomingShot_FallAndSettle_Return:
     rts
 PinkyRoaderSupport_GroundHomingShot_AimAtPlayer:
     subq.w  #0x1, PinkyShot_TransTimer(a5)
-    bpl.ps  PinkyRoaderSupport_GroundHomingShot_AimAtPlayer_Return
+    bpl.opt  PinkyRoaderSupport_GroundHomingShot_AimAtPlayer_Return
     addq.w  #0x4, PinkyShot_Phase(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit), recCollisionMembership(a5)
     move.b  #CollisionPolicy_AttackTagMask, recCollisionPolicy(a5)
@@ -769,9 +769,9 @@ PinkyRoaderSupport_GroundHomingShot_AimAtPlayer:
 PinkyRoaderSupport_GroundHomingShot_AimAtPlayer_Return:
     rts
 PinkyRoaderSupport_GroundHomingShot_HomingFlight:
-    bsr.ps  PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord
-    bsr.ps  PinkyRoaderSupport_GroundHomingShot_IsGroundContact
-    bne.ps  PinkyRoaderSupport_GroundHomingShot_ConvertToImpactEffect
+    bsr.opt  PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord
+    bsr.opt  PinkyRoaderSupport_GroundHomingShot_IsGroundContact
+    bne.opt  PinkyRoaderSupport_GroundHomingShot_ConvertToImpactEffect
     move.l  recMotionY(a5), d0
     add.l  PinkyShot_TargetAccelY(a5), d0
     move.l  d0, recMotionY(a5)
@@ -781,13 +781,13 @@ PinkyRoaderSupport_GroundHomingShot_HomingFlight:
     rts
 PinkyRoaderSupport_GroundHomingShot_IsGroundContact:
     tst.w  recVitality(a5)
-    bne.ps  PinkyRoaderSupport_GroundHomingShot_GroundContact_Return
+    bne.opt  PinkyRoaderSupport_GroundHomingShot_GroundContact_Return
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.ps  PinkyRoaderSupport_GroundHomingShot_GroundContact_Return
+    bne.opt  PinkyRoaderSupport_GroundHomingShot_GroundContact_Return
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    beq.ps  PinkyRoaderSupport_GroundHomingShot_GroundContact_Return
+    beq.opt  PinkyRoaderSupport_GroundHomingShot_GroundContact_Return
     btst  #0x3, d2
 PinkyRoaderSupport_GroundHomingShot_GroundContact_Return:
     rts
@@ -798,9 +798,9 @@ PinkyRoaderSupport_GroundHomingShot_GroundContact_Return:
  */
 PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord_Return
+    bne.opt  PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord_Return
+    bne.opt  PinkyRoaderSupport_GroundHomingShot_SpawnTrailRecord_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Fast, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -844,9 +844,9 @@ PinkyRoader_Controller_Update:
     tst.w  PinkyRoader_LifecyclePhase(a5)
     beq.w  PinkyRoader_DispatchLifecyclePhase
     move.w  recVitality(a5), d0
-    bpl.ps  PinkyRoader_UpdatePaletteAndDispatch
+    bpl.opt  PinkyRoader_UpdatePaletteAndDispatch
     cmpi.w  #0x8573, d0
-    beq.ps  PinkyRoader_UpdatePaletteAndDispatch
+    beq.opt  PinkyRoader_UpdatePaletteAndDispatch
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #0x0, recVitality(a5)
     move.w  #PinkyRoader_Phase_EmitInitialSegmentWave, PinkyRoader_LifecyclePhase(a5)
@@ -857,7 +857,7 @@ PinkyRoader_Controller_Update:
     move.w  #0x180, PinkyRoader_DefeatEmissionAngle(a5)
     move.w  PinkyRoader_FacingFlag.w, PinkyRoader_FacingMode(a5)
     btst  #RecControl_RenderEnabledBit, PinkyRoader_CompanionRenderState.w
-    beq.ps  PinkyRoader_BeginDefeatPresentation
+    beq.opt  PinkyRoader_BeginDefeatPresentation
     move.w  #ObjectSelector_PinkyRoaderAimFollower, PinkyRoader_CompanionRecord.w
     move.w  #RecControl_RenderMovingPacked, PinkyRoader_CompanionRenderState.w
     move.w  #0x40, (PinkyRoader_CompanionRecord+PinkyAimFol_Timer).w
@@ -868,21 +868,21 @@ PinkyRoader_BeginDefeatPresentation:
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     bsr.w  PinkyRoader_UploadBodyTiles_HeldFrame
-    bra.ps  PinkyRoader_DispatchLifecyclePhase
+    bra.opt  PinkyRoader_DispatchLifecyclePhase
 PinkyRoader_UpdatePaletteAndDispatch:
     tst.w  PinkyRoader_PaletteFlashTimer.w
-    bmi.ps  PinkyRoader_PaletteTimerMaintenanceDone
+    bmi.opt  PinkyRoader_PaletteTimerMaintenanceDone
     subq.w  #0x1, PinkyRoader_PaletteFlashTimer.w
 PinkyRoader_PaletteTimerMaintenanceDone:
     movea.l  #PinkyRoader_PaletteFlashBaseRow, a0
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  PinkyRoader_WriteNormalPalette
+    beq.opt  PinkyRoader_WriteNormalPalette
     tst.w  PinkyRoader_BodyPoseHoldTimer.w
-    bpl.ps  PinkyRoader_ClampBrightPaletteTimer
+    bpl.opt  PinkyRoader_ClampBrightPaletteTimer
     move.w  #0x8, PinkyRoader_BodyPoseHoldTimer.w
 PinkyRoader_ClampBrightPaletteTimer:
     tst.w  PinkyRoader_PaletteFlashTimer.w
-    bpl.ps  PinkyRoader_WriteNormalPalette
+    bpl.opt  PinkyRoader_WriteNormalPalette
     move.w  #0x3, PinkyRoader_PaletteFlashTimer.w
     movea.l  #PinkyRoader_PaletteFlashBrightRow, a0
 PinkyRoader_WriteNormalPalette:
@@ -1028,9 +1028,9 @@ PinkyRoader_WaitForFightTileUploads:
     /* Lifecycle phase $04 leaves the arena entry suspended until both the banner and
      * command-stream interpreter have released their busy flags. */
     cmpi.w  #BannerMode_Idle, BannerMode.w
-    bne.ps  PinkyRoader_FightTileUploadStillBusy
+    bne.opt  PinkyRoader_FightTileUploadStillBusy
     move.w  CommandInterpreterControl.w, d0
-    bne.ps  PinkyRoader_FightTileUploadStillBusy
+    bne.opt  PinkyRoader_FightTileUploadStillBusy
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #0x28, (CurrentPaletteBuffer+0x52).w
     move.w  #0x28, (TargetPaletteBuffer+0x52).w
@@ -1079,9 +1079,9 @@ PinkyRoader_AccelerateIntoArena:
     /* VY += 1/16 until >=2.5, then launch upward again at -6 with VX=3.
      * This threshold is velocity, not a measured body/landing height. */
     addi.l  #0x1000, recMotionY(a5)
-    bmi.ps  PinkyRoader_ArenaDropMotionPending
+    bmi.opt  PinkyRoader_ArenaDropMotionPending
     cmpi.l  #0x28000, recMotionY(a5)
-    bmi.ps  PinkyRoader_ArenaDropMotionPending
+    bmi.opt  PinkyRoader_ArenaDropMotionPending
     move.l  #-0x60000, recMotionY(a5)
     move.l  #0x30000, recMotionX(a5)
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
@@ -1093,7 +1093,7 @@ PinkyRoader_DescendAndEnableHitboxes:
     bsr.w  PinkyRoader_TiltTowardsOne
     bsr.w  PinkyRoader_SweepAnglesForward
     addi.l  #0x2000, recMotionY(a5)
-    bmi.ps  PinkyRoader_DescendMotionPending
+    bmi.opt  PinkyRoader_DescendMotionPending
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList5Bit), recCollisionMembership(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList5Bit), PinkyRoader_LeftArmCollisionMembership.w
@@ -1112,9 +1112,9 @@ PinkyRoader_LandAndTriggerScreenShake:
     bsr.w  PinkyRoader_PlaceCompanions
     bsr.w  PinkyRoader_SweepAnglesForward
     addi.l  #0x2000, recMotionY(a5)
-    bmi.ps  PinkyRoader_LandingMotionPending
+    bmi.opt  PinkyRoader_LandingMotionPending
     cmpi.l  #0x6E000, recMotionY(a5)
-    bmi.ps  PinkyRoader_LandingMotionPending
+    bmi.opt  PinkyRoader_LandingMotionPending
     move.b  #0xA0, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
@@ -1135,7 +1135,7 @@ PinkyRoader_SweepArmsAndEmitDebris:
     move.w  #0x144, PinkyRoader_RightArmScreenY.w
     bsr.w  PinkyRoader_SpawnDebris
     cmpi.l  #0x0, recMotionX(a5)
-    beq.ps  PinkyRoader_ArmSweepAngleStep
+    beq.opt  PinkyRoader_ArmSweepAngleStep
     subi.l  #0x1000, recMotionX(a5)
 PinkyRoader_ArmSweepAngleStep:
     subq.w  #0x2, PinkyRoader_LeftArmSweepAngle(a5)
@@ -1143,7 +1143,7 @@ PinkyRoader_ArmSweepAngleStep:
     addq.w  #0x2, PinkyRoader_RightArmAngle(a5)
     andi.w  #0x1FE, PinkyRoader_RightArmAngle(a5)
     cmpi.w  #0xC0, PinkyRoader_LeftArmSweepAngle(a5)
-    bne.ps  PinkyRoader_ArmSweepInProgress
+    bne.opt  PinkyRoader_ArmSweepInProgress
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #0x40, PinkyRoader_EntryTransitionCountdown(a5)
 PinkyRoader_ArmSweepInProgress:
@@ -1155,7 +1155,7 @@ PinkyRoader_ActivateFightAndClearTileMask:
     bsr.w  PinkyRoader_LowerCompanion
     bsr.w  PinkyRoader_PlaceCompanions
     subq.w  #0x1, PinkyRoader_EntryTransitionCountdown(a5)
-    bpl.ps  PinkyRoader_FightActivationCountdownActive
+    bpl.opt  PinkyRoader_FightActivationCountdownActive
     move.w  #RecControl_Retire, PinkyRoader_CompanionMirrorRenderState.w
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #RecControl_Hidden, recRenderState(a5)
@@ -1166,7 +1166,7 @@ PinkyRoader_ActivateFightAndClearTileMask:
     move.w  #0xC80, recVitality(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  #FixedRecordC980, BannerBossRecord.w
-    bsr.ps  PinkyRoader_ClearFightTilePriorityBits
+    bsr.opt  PinkyRoader_ClearFightTilePriorityBits
 PinkyRoader_FightActivationCountdownActive:
     bsr.w  PinkyRoader_WriteCameraTarget
     bsr.w  PinkyRoader_UpdateArmSegmentAnchors
@@ -1274,7 +1274,7 @@ PinkyRoader_ExitArenaDrop:
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.l  #-0x48000, recMotionY(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.ps  PinkyRoader_ExitHorizontalVelocityRight
+    bmi.opt  PinkyRoader_ExitHorizontalVelocityRight
     move.l  #-0x22000, recMotionX(a5)
     rts
 PinkyRoader_ExitHorizontalVelocityRight:
@@ -1286,7 +1286,7 @@ PinkyRoader_RiseAfterExit:
     bsr.w  PinkyRoader_LowerCompanion
     bsr.w  PinkyRoader_UploadBodyTiles
     addi.l  #0x2000, recMotionY(a5)
-    bpl.ps  PinkyRoader_ExitDescentPhase
+    bpl.opt  PinkyRoader_ExitDescentPhase
     bsr.w  PinkyRoader_TiltTowardsOne
     cmpi.w  #0xC0, PinkyRoader_LeftArmSweepAngle(a5)
     beq.w  PinkyRoader_UpdateAnchoredArmChain
@@ -1308,7 +1308,7 @@ PinkyRoader_ExitDescentPhase:
     move.w  #0x10, ScreenShakeXCountdown.w
     move.w  #0x10, ScreenShakeYCountdown.w
     move.l  #0x0, recMotionY(a5)
-    bra.ps  PinkyRoader_UpdatePairedArmChain
+    bra.opt  PinkyRoader_UpdatePairedArmChain
 PinkyRoader_RecoverFromExit:
     /* Lifecycle phase $2C damps horizontal drift, emits the exit debris cadence, and
      * returns the arms to the neutral sweep before the next-cycle hold. */
@@ -1317,10 +1317,10 @@ PinkyRoader_RecoverFromExit:
     bsr.w  PinkyRoader_UploadBodyTiles
     bsr.w  PinkyRoader_SpawnDebris
     cmpi.l  #0x0, recMotionX(a5)
-    beq.ps  PinkyRoader_RecoverExitArmSweepStep
-    bmi.ps  PinkyRoader_RecoverExitMotionTowardZero
+    beq.opt  PinkyRoader_RecoverExitArmSweepStep
+    bmi.opt  PinkyRoader_RecoverExitMotionTowardZero
     subi.l  #0x1000, recMotionX(a5)
-    bra.ps  PinkyRoader_RecoverExitArmSweepStep
+    bra.opt  PinkyRoader_RecoverExitArmSweepStep
 PinkyRoader_RecoverExitMotionTowardZero:
     addi.l  #0x1000, recMotionX(a5)
 PinkyRoader_RecoverExitArmSweepStep:
@@ -1329,11 +1329,11 @@ PinkyRoader_RecoverExitArmSweepStep:
     addq.w  #0x2, PinkyRoader_RightArmAngle(a5)
     andi.w  #0x1FE, PinkyRoader_RightArmAngle(a5)
     cmpi.w  #0xC0, PinkyRoader_LeftArmSweepAngle(a5)
-    bne.ps  PinkyRoader_RecoverExitArmSweepInProgress
+    bne.opt  PinkyRoader_RecoverExitArmSweepInProgress
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #0x40, PinkyRoader_EntryTransitionCountdown(a5)
 PinkyRoader_RecoverExitArmSweepInProgress:
-    bra.ps  PinkyRoader_UpdatePairedArmChain
+    bra.opt  PinkyRoader_UpdatePairedArmChain
 PinkyRoader_WaitForNextFightCycle:
     /* Lifecycle phase $30 holds the completed exit pose, then re-enters the active
      * fight dispatcher with the default walk pattern. */
@@ -1341,7 +1341,7 @@ PinkyRoader_WaitForNextFightCycle:
     bsr.w  PinkyRoader_LowerCompanion
     bsr.w  PinkyRoader_UploadBodyTiles
     subq.w  #0x1, PinkyRoader_EntryTransitionCountdown(a5)
-    bpl.ps  PinkyRoader_NextFightCycleCountdownActive
+    bpl.opt  PinkyRoader_NextFightCycleCountdownActive
     move.w  #Pinky_PhaseActiveFight, PinkyRoader_LifecyclePhase(a5)
     move.w  #0xFFFF, PinkyRoader_FacingMode(a5)
     move.w  #PinkyRoader_Walk_Phase_SelectNextPattern, PinkyRoader_WalkPatternPhase(a5)
@@ -1370,12 +1370,12 @@ PinkyRoader_EmitInitialSegmentWave:
     bsr.w  PinkyRoader_TintOnPulse
     bsr.w  PinkyRoader_RaiseCompanion
     subq.w  #0x1, PinkyRoader_SegmentSpawnTimer(a5)
-    bpl.ps  PinkyRoader_FirstSegmentWavePending
+    bpl.opt  PinkyRoader_FirstSegmentWavePending
     move.w  #0x4, PinkyRoader_SegmentSpawnTimer(a5)
     bsr.w  PinkyRoader_SpawnWaveAppearance
     addi.w  #0x60, PinkyRoader_SegmentSpawnRecordCursor(a5)
     cmpi.w  #0xD0A0, PinkyRoader_SegmentSpawnRecordCursor(a5)
-    bmi.ps  PinkyRoader_FirstSegmentWavePending
+    bmi.opt  PinkyRoader_FirstSegmentWavePending
     move.w  #RecControl_Hidden, PinkyRoader_CompanionShadowRenderState.w
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #0xD0A0, PinkyRoader_SegmentSpawnRecordCursor(a5)
@@ -1388,12 +1388,12 @@ PinkyRoader_EmitFollowupSegmentWave:
      * End writes only the INTEGER VY=-1, retaining its fraction. */
     bsr.w  PinkyRoader_TintOnPulse
     subq.w  #0x1, PinkyRoader_SegmentSpawnTimer(a5)
-    bpl.ps  PinkyRoader_FollowupSegmentWavePending
+    bpl.opt  PinkyRoader_FollowupSegmentWavePending
     move.w  #0x10, PinkyRoader_SegmentSpawnTimer(a5)
     bsr.w  PinkyRoader_InitializeNextSegmentRecord
     addi.w  #0x60, PinkyRoader_SegmentSpawnRecordCursor(a5)
     cmpi.w  #0xD520, PinkyRoader_SegmentSpawnRecordCursor(a5)
-    bmi.ps  PinkyRoader_FollowupSegmentWavePending
+    bmi.opt  PinkyRoader_FollowupSegmentWavePending
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #RecControl_ApplyMotionY, recRenderState(a5)
     move.w  #0xFFFF, recMotionY(a5)
@@ -1403,9 +1403,9 @@ PinkyRoader_FollowupSegmentWavePending:
 PinkyRoader_FallAndBeginCompanionFinale:
     bsr.w  PinkyRoader_WriteCameraTarget
     addi.l  #0x2000, recMotionY(a5)
-    bmi.ps  PinkyRoader_StageClearFallPending
+    bmi.opt  PinkyRoader_StageClearFallPending
     cmpi.w  #0x110, recScreenY(a5)
-    bmi.ps  PinkyRoader_StageClearFallPending
+    bmi.opt  PinkyRoader_StageClearFallPending
     addq.w  #0x4, PinkyRoader_LifecyclePhase(a5)
     move.w  #RecControl_Hidden, recRenderState(a5)
     move.w  #0x110, recScreenY(a5)
@@ -1426,7 +1426,7 @@ PinkyRoader_PublishStageClearRequest:
     rts
 PinkyRoader_PlaceCompanions:
     cmpi.w  #0xFFDC, PinkyShadow_VertOff.w
-    bpl.ps  PinkyRoader_CompanionPlacementPrimaryOffset
+    bpl.opt  PinkyRoader_CompanionPlacementPrimaryOffset
     movea.w  #PinkyRoader_CompanionMirrorRecord, a0
     move.w  recScreenX(a0), d1
     move.w  recScreenY(a0), d2
@@ -1436,7 +1436,7 @@ PinkyRoader_CompanionPlacementPrimaryOffset:
     movea.w  #PinkyRoader_CompanionShadowRecord, a1
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x10, d0
-    bne.ps  PinkyRoader_CompanionPlacementAlternateOffset
+    bne.opt  PinkyRoader_CompanionPlacementAlternateOffset
     move.w  recScreenX(a1), d0
     addi.w  #0x10, d0
     move.w  d0, recScreenX(a0)
@@ -1465,14 +1465,14 @@ PinkyRoader_InitArmRecord:
 PinkyRoader_UncalledShakeCadence:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xF, d0
-    bne.ps  PinkyRoader_ScreenShakeCadencePending
+    bne.opt  PinkyRoader_ScreenShakeCadencePending
     move.w  #0x10, ScreenShakeXCountdown.w
     move.w  #0x10, ScreenShakeYCountdown.w
 PinkyRoader_ScreenShakeCadencePending:
     rts
 PinkyRoader_SweepAnglesForward:
     cmpi.w  #0x160, PinkyRoader_LeftArmSweepAngle(a5)
-    beq.ps  PinkyRoader_SweepAnglesComplete
+    beq.opt  PinkyRoader_SweepAnglesComplete
     addq.w  #0x4, PinkyRoader_LeftArmSweepAngle(a5)
     andi.w  #TrigWave_OffsetMask, PinkyRoader_LeftArmSweepAngle(a5)
     subq.w  #0x4, PinkyRoader_RightArmAngle(a5)
@@ -1483,16 +1483,16 @@ PinkyRoader_SpawnDebris:
     move.w  SceneFrameCounter.w, d0
     move.w  d0, d1
     andi.w  #0x3, d0
-    bne.ps  PinkyRoader_DebrisSpawnSkipped
+    bne.opt  PinkyRoader_DebrisSpawnSkipped
     andi.w  #0x4, d1
-    bne.ps  PinkyRoader_DebrisSpawnFromRightArm
+    bne.opt  PinkyRoader_DebrisSpawnFromRightArm
     move.w  PinkyRoader_LeftArmScreenX.w, d6
-    bra.ps  PinkyRoader_DebrisSpawnSelected
+    bra.opt  PinkyRoader_DebrisSpawnSelected
 PinkyRoader_DebrisSpawnFromRightArm:
     move.w  PinkyRoader_RightArmScreenX.w, d6
 PinkyRoader_DebrisSpawnSelected:
     jsr  FindFreeRecord_D400.l
-    bne.ps  PinkyRoader_DebrisSpawnSkipped
+    bne.opt  PinkyRoader_DebrisSpawnSkipped
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_SmokePuffPal3Large, AppearanceRecord_ScriptCursor(a0)
     move.w  d6, recScreenX(a0)
@@ -1508,19 +1508,19 @@ PinkyRoader_DebrisSpawnSkipped:
 PinkyRoader_UncalledTintCadence:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  PinkyRoader_TintPulseSkipped
+    bne.opt  PinkyRoader_TintPulseSkipped
     btst  #0x0, RandomState.w
-    bne.ps  PinkyRoader_TintPulseSkipped
-    bra.ps  PinkyRoader_TintClear
+    bne.opt  PinkyRoader_TintPulseSkipped
+    bra.opt  PinkyRoader_TintClear
 PinkyRoader_TintOnPulse:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  PinkyRoader_TintClear
+    bne.opt  PinkyRoader_TintClear
     btst  #0x0, RandomState.w
-    bne.ps  PinkyRoader_TintClear
+    bne.opt  PinkyRoader_TintClear
 PinkyRoader_TintPulseSkipped:
     move.w  #0x7, d0
-    bra.ps  PinkyRoader_TintValueReady
+    bra.opt  PinkyRoader_TintValueReady
 PinkyRoader_TintClear:
     moveq  #0, d0
 PinkyRoader_TintValueReady:
@@ -1536,7 +1536,7 @@ PinkyRoader_TintValueReady:
  * without exposing half-initialized sprites. */
 PinkyRoader_InitializeHiddenSegmentRecord:
     move.w  #RecControl_Hidden, recRenderState(a0)
-    bra.ps  PinkyRoader_SegmentRecordFieldsReady
+    bra.opt  PinkyRoader_SegmentRecordFieldsReady
 PinkyRoader_InitializeVisibleSegmentRecord:
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
 PinkyRoader_SegmentRecordFieldsReady:
@@ -1610,7 +1610,7 @@ PinkyRoader_Walk_DescendingSweepA:
     moveq  #-1, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0xA0, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_DescendingSweepA_Continue
+    bne.opt  PinkyRoader_Walk_DescendingSweepA_Continue
     addq.w  #0x4, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
@@ -1627,7 +1627,7 @@ PinkyRoader_Walk_DescendingSweepB:
     moveq  #2, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0x80, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_DescendingSweepB_Continue
+    bne.opt  PinkyRoader_Walk_DescendingSweepB_Continue
     addq.w  #0x4, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     move.w  #0x144, PinkyRoader_LeftArmScreenY.w
@@ -1648,7 +1648,7 @@ PinkyRoader_Walk_DescendingSweepC:
     moveq  #1, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0x80, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_DescendingSweepC_Continue
+    bne.opt  PinkyRoader_Walk_DescendingSweepC_Continue
     addq.w  #0x4, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
@@ -1664,7 +1664,7 @@ PinkyRoader_Walk_DescendingSweepD:
     moveq  #-5, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0xA0, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_DescendingSweepD_Continue
+    bne.opt  PinkyRoader_Walk_DescendingSweepD_Continue
     move.w  #PinkyRoader_Walk_Phase_ApproachRightEdge, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     move.w  #0x144, PinkyRoader_RightArmScreenY.w
@@ -1685,7 +1685,7 @@ PinkyRoader_Walk_AscendingSweepA:
     moveq  #5, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0xA0, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_AscendingSweepA_Continue
+    bne.opt  PinkyRoader_Walk_AscendingSweepA_Continue
     addq.w  #0x4, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
@@ -1702,7 +1702,7 @@ PinkyRoader_Walk_AscendingSweepB:
     moveq  #-1, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0x80, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_AscendingSweepB_Continue
+    bne.opt  PinkyRoader_Walk_AscendingSweepB_Continue
     addq.w  #0x4, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     move.w  #0x144, PinkyRoader_RightArmScreenY.w
@@ -1723,7 +1723,7 @@ PinkyRoader_Walk_AscendingSweepC:
     moveq  #-2, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0x80, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_AscendingSweepC_Continue
+    bne.opt  PinkyRoader_Walk_AscendingSweepC_Continue
     addq.w  #0x4, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
@@ -1739,7 +1739,7 @@ PinkyRoader_Walk_AscendingSweepD:
     moveq  #1, d3
     bsr.w  PinkyRoader_AdvanceArmAngles
     cmpi.w  #0xA0, PinkyRoader_WalkAnglePhase(a5)
-    bne.ps  PinkyRoader_Walk_AscendingSweepD_Continue
+    bne.opt  PinkyRoader_Walk_AscendingSweepD_Continue
     move.w  #PinkyRoader_Walk_Phase_ApproachLeftEdge, PinkyRoader_WalkPatternPhase(a5)
     move.w  #0x0, PinkyRoader_WalkAnglePhase(a5)
     move.w  #0x144, PinkyRoader_LeftArmScreenY.w
@@ -1751,7 +1751,7 @@ PinkyRoader_Walk_AscendingSweepD_Continue:
     rts
 PinkyRoader_Walk_ApproachLeftEdge:
     cmpi.w  #0xCA, recScreenX(a5)
-    bmi.ps  PinkyRoader_Walk_ApproachLeftEdge_HoldAtBoundary
+    bmi.opt  PinkyRoader_Walk_ApproachLeftEdge_HoldAtBoundary
     move.w  #PinkyRoader_Walk_Phase_AscendingSweepA, PinkyRoader_WalkPatternPhase(a5)
     rts
 PinkyRoader_Walk_ApproachLeftEdge_HoldAtBoundary:
@@ -1760,7 +1760,7 @@ PinkyRoader_Walk_ApproachLeftEdge_HoldAtBoundary:
     rts
 PinkyRoader_Walk_ApproachRightEdge:
     cmpi.w  #0x176, recScreenX(a5)
-    bpl.ps  PinkyRoader_Walk_ApproachRightEdge_HoldAtBoundary
+    bpl.opt  PinkyRoader_Walk_ApproachRightEdge_HoldAtBoundary
     move.w  #PinkyRoader_Walk_Phase_DescendingSweepA, PinkyRoader_WalkPatternPhase(a5)
     rts
 PinkyRoader_Walk_ApproachRightEdge_HoldAtBoundary:
@@ -1772,17 +1772,17 @@ PinkyRoader_Walk_SelectNextPattern:
     bsr.w  PinkyRoader_RaiseCompanion
     move.w  #0x8, PinkyRoader_PositionZone.w
     subq.w  #0x1, PinkyRoader_WalkBoundaryTimer(a5)
-    bpl.ps  PinkyRoader_Walk_SelectNextPattern_BoundaryDelayActive
+    bpl.opt  PinkyRoader_Walk_SelectNextPattern_BoundaryDelayActive
     move.w  #0x0, PinkyRoader_PositionZone.w
     btst  #0x1, RandomState_Byte1.w
-    bne.ps  PinkyRoader_Walk_SelectNextPattern_ChooseDirection
+    bne.opt  PinkyRoader_Walk_SelectNextPattern_ChooseDirection
     move.w  DifficultySetting.w, d0
-    beq.ps  PinkyRoader_Walk_SelectNextPattern_ChooseDirection
+    beq.opt  PinkyRoader_Walk_SelectNextPattern_ChooseDirection
     move.w  #PinkyRoader_Phase_ExitArenaDrop, PinkyRoader_LifecyclePhase(a5)
     rts
 PinkyRoader_Walk_SelectNextPattern_ChooseDirection:
     cmpi.w  #0x130, recScreenX(a5)
-    bmi.ps  PinkyRoader_Walk_SelectNextPattern_SetWalkLeft
+    bmi.opt  PinkyRoader_Walk_SelectNextPattern_SetWalkLeft
     move.w  #PinkyRoader_Walk_Phase_AscendingSweepA, PinkyRoader_WalkPatternPhase(a5)
     rts
 PinkyRoader_Walk_SelectNextPattern_SetWalkLeft:
@@ -1934,7 +1934,7 @@ PinkyRoader_IntegrateChainFromPair:
     sub.w  PinkyRoader_TrailProjectedX(a0), d0
     move.w  recScreenY(a1), d1
     sub.w  PinkyRoader_TrailProjectedY(a1), d1
-    bra.ps  PinkyRoader_IntegrateChain_SetFirstRecord
+    bra.opt  PinkyRoader_IntegrateChain_SetFirstRecord
 PinkyRoader_IntegrateActiveArmChain:
     movea.w  PinkyRoader_ActiveArmChainRecord(a5), a0
 PinkyRoader_IntegrateChainFromRecord:
@@ -1956,16 +1956,16 @@ PinkyRoader_IntegrateChain_UpdateRecordLoop:
     rts
 PinkyRoader_SelectArmMappingsByDepth:
     cmpi.w  #0x140, PinkyRoader_LeftArmScreenY.w
-    bpl.ps  PinkyRoader_LeftArm_SelectLowerScreenFrame
+    bpl.opt  PinkyRoader_LeftArm_SelectLowerScreenFrame
     move.l  #PinkyRoader_ArmUpperScreenMappingFrame, PinkyRoader_LeftArmMappingFrame.w
-    bra.ps  PinkyRoader_SelectRightArmMappingByDepth
+    bra.opt  PinkyRoader_SelectRightArmMappingByDepth
 PinkyRoader_LeftArm_SelectLowerScreenFrame:
     move.l  #PinkyRoader_ArmLowerScreenMappingFrame, PinkyRoader_LeftArmMappingFrame.w
 PinkyRoader_SelectRightArmMappingByDepth:
     cmpi.w  #0x140, PinkyRoader_RightArmScreenY.w
-    bpl.ps  PinkyRoader_RightArm_SelectLowerScreenFrame
+    bpl.opt  PinkyRoader_RightArm_SelectLowerScreenFrame
     move.l  #PinkyRoader_ArmUpperScreenMappingFrame, PinkyRoader_RightArmMappingFrame.w
-    bra.ps  PinkyRoader_ArmMappingSelectionDone
+    bra.opt  PinkyRoader_ArmMappingSelectionDone
 PinkyRoader_RightArm_SelectLowerScreenFrame:
     move.l  #PinkyRoader_ArmLowerScreenMappingFrame, PinkyRoader_RightArmMappingFrame.w
 PinkyRoader_ArmMappingSelectionDone:
@@ -2009,16 +2009,16 @@ PinkyRoader_SpawnPatternSelectors:
 
 PinkyRoader_ZoneFromXAscending:
     cmpi.w  #0x140, recScreenX(a5)
-    bpl.ps  PinkyRoader_SetOuterPositionZone
+    bpl.opt  PinkyRoader_SetOuterPositionZone
     cmpi.w  #0x100, recScreenX(a5)
-    bpl.ps  PinkyRoader_SetCenterPositionZone
+    bpl.opt  PinkyRoader_SetCenterPositionZone
     move.w  #0x4, PinkyRoader_PositionZone.w
     rts
 PinkyRoader_ZoneFromXDescending:
     cmpi.w  #0x100, recScreenX(a5)
-    bmi.ps  PinkyRoader_SetOuterPositionZone
+    bmi.opt  PinkyRoader_SetOuterPositionZone
     cmpi.w  #0x140, recScreenX(a5)
-    bmi.ps  PinkyRoader_SetCenterPositionZone
+    bmi.opt  PinkyRoader_SetCenterPositionZone
     move.w  #0x4, PinkyRoader_PositionZone.w
     rts
 PinkyRoader_SetOuterPositionZone:
@@ -2050,11 +2050,11 @@ PinkyRoader_AttackLifecyclePhaseTable:
 
 PinkyRoader_Attack_SelectZone:
     cmpi.w  #0x130, recScreenX(a5)
-    bpl.ps  PinkyRoader_Attack_SelectZone_SetDesiredFacingZero
+    bpl.opt  PinkyRoader_Attack_SelectZone_SetDesiredFacingZero
     cmpi.w  #0x110, recScreenX(a5)
-    bpl.ps  PinkyRoader_Attack_SelectZone_Dispatch
+    bpl.opt  PinkyRoader_Attack_SelectZone_Dispatch
     move.w  #0x2, PinkyRoader_DesiredFacing.w
-    bra.ps  PinkyRoader_Attack_SelectZone_Dispatch
+    bra.opt  PinkyRoader_Attack_SelectZone_Dispatch
 PinkyRoader_Attack_SelectZone_SetDesiredFacingZero:
     move.w  #0x0, PinkyRoader_DesiredFacing.w
 PinkyRoader_Attack_SelectZone_Dispatch:
@@ -2086,7 +2086,7 @@ PinkyRoader_PositionZonePhaseAt0C:
     rts
 PinkyRoader_Attack_FollowTrail:
     cmpi.w  #0x7650, PinkyRoader_TrailXBuffer.w
-    bne.ps  PinkyRoader_ProjectTrailOntoArmChain
+    bne.opt  PinkyRoader_ProjectTrailOntoArmChain
     move.w  #PinkyRoader_Attack_Phase_SelectZone, PinkyRoader_AttackLifecyclePhase(a5)
     andi.w  #RecControl_RenderEnabledClearMask, PinkyRoader_TrailAnchorRenderState.w
     move.b  #CollisionMembership_None, PinkyTrail_CollMask.w
@@ -2115,9 +2115,9 @@ PinkyRoader_Attack_BeginDashMotion:
     addq.w  #0x4, PinkyRoader_AttackLifecyclePhase(a5)
     move.w  recScreenX(a5), d1
     move.w  PinkyRoader_FacingFlag.w, d2
-    bne.ps  PinkyRoader_DashTargetOffset_FacingNonzero
+    bne.opt  PinkyRoader_DashTargetOffset_FacingNonzero
     subi.w  #0x24, d1
-    bra.ps  PinkyRoader_DashTargetOffset_WriteY
+    bra.opt  PinkyRoader_DashTargetOffset_WriteY
 PinkyRoader_DashTargetOffset_FacingNonzero:
     addi.w  #0x24, d1
 PinkyRoader_DashTargetOffset_WriteY:
@@ -2135,7 +2135,7 @@ PinkyRoader_DashAngleByFacing:
 
 PinkyRoader_Attack_StartDash:
     subq.w  #0x1, PinkyRoader_DashTimer.w
-    bpl.ps  PinkyRoader_Attack_StartDash_WaitForTimer
+    bpl.opt  PinkyRoader_Attack_StartDash_WaitForTimer
     addq.w  #0x4, PinkyRoader_AttackLifecyclePhase(a5)
     movea.l  #PinkyRoader_DashTimerByRank, a0
     move.w  RunningRank.w, d0
@@ -2159,10 +2159,10 @@ PinkyRoader_Attack_FollowDashTrail:
     /* Contact bit5 retracts one head sample and skips timer/motion/steering.
      * Partial WORD cursor resets retain the low fractional halves. */
     btst  #CollisionStatus_Damage2SubjectBit, PinkyRoader_TrailAnchorCollisionStatus.w
-    beq.ps  PinkyRoader_Attack_FollowDashTrail_AdvanceMotion
+    beq.opt  PinkyRoader_Attack_FollowDashTrail_AdvanceMotion
     bsr.w  PinkyRoader_ProjectTrailOntoArmChain
     cmpi.w  #0x7650, PinkyRoader_TrailXBuffer.w
-    beq.ps  PinkyRoader_ClearDashTrailCursor
+    beq.opt  PinkyRoader_ClearDashTrailCursor
     move.w  PinkyRoader_TrailXBuffer.w, PinkyRoader_TrailCursorX.w
     move.w  PinkyRoader_TrailYBuffer.w, PinkyRoader_TrailCursorY.w
     rts
@@ -2174,9 +2174,9 @@ PinkyRoader_Attack_FollowDashTrail_AdvanceMotion:
     movea.w  #FixedRecordC9E0, a0
     movea.w  #ObjectPoolCE00Start+0x240, a1
     bsr.w  PinkyRoader_ApplyTrailHistoryToRecordChain
-    bne.ps  PinkyRoader_Attack_FollowDashTrail_End
+    bne.opt  PinkyRoader_Attack_FollowDashTrail_End
     subq.w  #0x1, PinkyRoader_DashTimer.w
-    bpl.ps  PinkyRoader_Attack_FollowDashTrail_Integrate
+    bpl.opt  PinkyRoader_Attack_FollowDashTrail_Integrate
 PinkyRoader_Attack_FollowDashTrail_End:
     move.w  #PinkyRoader_Attack_Phase_FollowTrail, PinkyRoader_AttackLifecyclePhase(a5)
     rts
@@ -2205,16 +2205,16 @@ PinkyRoader_Attack_FollowDashTrail_Integrate:
     asr.w  #0x7, d2
     andi.w  #0x1FE, d2
     sub.w  PinkyRoader_DashAngle.w, d2
-    bmi.ps  PinkyRoader_TurnDashAngle_CheckWrappedNegative
+    bmi.opt  PinkyRoader_TurnDashAngle_CheckWrappedNegative
     cmpi.w  #0x100, d2
-    bpl.ps  PinkyRoader_TurnDashAngle_NegativeStep
+    bpl.opt  PinkyRoader_TurnDashAngle_NegativeStep
 PinkyRoader_TurnDashAngle_PositiveStep:
     add.w  d0, PinkyRoader_DashAngle.w
     andi.w  #TrigWave_OffsetMask, PinkyRoader_DashAngle.w
     rts
 PinkyRoader_TurnDashAngle_CheckWrappedNegative:
     cmpi.w  #0xFF00, d2
-    bmi.ps  PinkyRoader_TurnDashAngle_PositiveStep
+    bmi.opt  PinkyRoader_TurnDashAngle_PositiveStep
 PinkyRoader_TurnDashAngle_NegativeStep:
     sub.w  d0, PinkyRoader_DashAngle.w
     andi.w  #TrigWave_OffsetMask, PinkyRoader_DashAngle.w
@@ -2229,7 +2229,7 @@ PinkyRoader_Attack_TriggerBurst:
     move.w  #RecControl_RenderPacked, PinkyRoader_TrailAnchorRenderState.w
     move.l  #PinkyRoader_TrailAnchorAttackFrame, PinkyRoader_TrailAnchorMappingFrame.w
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.ps  PinkyRoader_Attack_TriggerBurst_BeginDash
+    bmi.opt  PinkyRoader_Attack_TriggerBurst_BeginDash
     ori.w  #VDP_TileHFlip, PinkyRoader_TrailAnchorTileAttributes.w
 PinkyRoader_Attack_TriggerBurst_BeginDash:
     move.w  #0x0, PinkyRoader_HitFlashTimer.w
@@ -2239,11 +2239,11 @@ PinkyRoader_Attack_AdjustAim:
     bsr.w  PinkyRoader_PlaceCompanionOffset
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x4, d0
-    bne.ps  PinkyRoader_Attack_AdjustAim_UpdateDashTimer
+    bne.opt  PinkyRoader_Attack_AdjustAim_UpdateDashTimer
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
 PinkyRoader_Attack_AdjustAim_UpdateDashTimer:
     subq.w  #0x1, PinkyRoader_DashTimer.w
-    bpl.ps  PinkyRoader_Attack_AdjustAim_Wait
+    bpl.opt  PinkyRoader_Attack_AdjustAim_Wait
     addq.w  #0x4, PinkyRoader_AttackLifecyclePhase(a5)
     movea.l  #PinkyRoader_TurnStepByRandomBits, a0
     move.b  RandomState.w, d0
@@ -2264,23 +2264,23 @@ PinkyRoader_TurnStepByRandomBits:
 PinkyRoader_Attack_FireWhileTurning:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x8, d0
-    bne.ps  PinkyRoader_Attack_FireWhileTurning_AimAndFire
+    bne.opt  PinkyRoader_Attack_FireWhileTurning_AimAndFire
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
 PinkyRoader_Attack_FireWhileTurning_AimAndFire:
     bsr.w  PinkyRoader_FlipTowardsRecord
     bsr.w  PinkyRoader_PlaceCompanionOffset
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  PinkyRoader_Attack_FireWhileTurning_UpdateHitEffects
+    bmi.opt  PinkyRoader_Attack_FireWhileTurning_UpdateHitEffects
     bsr.w  PinkyRoader_FireFromCompanion
 PinkyRoader_Attack_FireWhileTurning_UpdateHitEffects:
     bsr.w  PinkyRoader_AwardOnHitFlash
     movea.w  #FixedRecordC9E0, a0
     movea.w  #FixedRecordC9E0+0x3C0, a1
     bsr.w  PinkyRoader_ApplyTrailHistoryToRecordChain
-    beq.ps  PinkyRoader_Attack_FireWhileTurning_AdvanceDash
+    beq.opt  PinkyRoader_Attack_FireWhileTurning_AdvanceDash
     move.w  RandomState.w, d0
     andi.w  #0x3000, d0
-    bne.ps  PinkyRoader_Attack_FireWhileTurning_StartBurst
+    bne.opt  PinkyRoader_Attack_FireWhileTurning_StartBurst
     addq.w  #0x8, PinkyRoader_AttackLifecyclePhase(a5)
     move.w  RunningRank.w, d0
     asr.w  #0x1, d0
@@ -2308,7 +2308,7 @@ PinkyRoader_Attack_FireWhileTurning_AdvanceDash:
     move.w  PinkyRoader_TrailCursorY.w, PinkyRoader_TrailYBuffer.w
     move.w  PinkyRoader_AttackTurnStep.w, d0
     move.w  PinkyRoader_FacingFlag.w, d1
-    bne.ps  PinkyRoader_Attack_FireWhileTurning_DecrementAngle
+    bne.opt  PinkyRoader_Attack_FireWhileTurning_DecrementAngle
     add.w  d0, PinkyRoader_DashAngle.w
     andi.w  #TrigWave_OffsetMask, PinkyRoader_DashAngle.w
     rts
@@ -2324,26 +2324,26 @@ PinkyRoader_Attack_FireAndWait:
     movea.w  #FixedRecordC9E0+0x3C0, a1
     bsr.w  PinkyRoader_ApplyTrailHistoryToRecordChain
     subq.w  #0x1, PinkyRoader_BurstTimer.w
-    bpl.ps  PinkyRoader_Attack_FireAndWait_FireShot
+    bpl.opt  PinkyRoader_Attack_FireAndWait_FireShot
     addq.w  #0x4, PinkyRoader_AttackLifecyclePhase(a5)
 PinkyRoader_Attack_FireAndWait_FireShot:
     bra.w  PinkyRoader_FireFromCompanion
 PinkyRoader_Attack_ContinueBurst:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x4, d0
-    bne.ps  PinkyRoader_Attack_ContinueBurst_AimAndFire
+    bne.opt  PinkyRoader_Attack_ContinueBurst_AimAndFire
     addq.w  #0x1, PinkyRoader_PoseCycleCounter.w
 PinkyRoader_Attack_ContinueBurst_AimAndFire:
     bsr.w  PinkyRoader_FlipTowardsRecord
     bsr.w  PinkyRoader_PlaceCompanionOffset
     cmpi.w  #Difficulty_Normal, DifficultySetting.w
-    bmi.ps  PinkyRoader_Attack_ContinueBurst_UpdateEffects
+    bmi.opt  PinkyRoader_Attack_ContinueBurst_UpdateEffects
     bsr.w  PinkyRoader_FireFromCompanion
 PinkyRoader_Attack_ContinueBurst_UpdateEffects:
     bsr.w  PinkyRoader_AwardOnHitFlash
     bsr.w  PinkyRoader_ProjectTrailOntoArmChain
     cmpi.w  #0x7650, PinkyRoader_TrailXBuffer.w
-    beq.ps  PinkyRoader_Attack_ContinueBurst_TrailExhausted
+    beq.opt  PinkyRoader_Attack_ContinueBurst_TrailExhausted
     move.w  PinkyRoader_TrailXBuffer.w, PinkyRoader_TrailCursorX.w
     move.w  PinkyRoader_TrailYBuffer.w, PinkyRoader_TrailCursorY.w
     rts
@@ -2351,7 +2351,7 @@ PinkyRoader_Attack_ContinueBurst_TrailExhausted:
     move.w  #0x0, PinkyRoader_TrailCursorX.w
     move.w  #0x0, PinkyRoader_TrailCursorY.w
     cmpi.w  #0x8, PinkyRoader_PositionZone.w
-    beq.ps  PinkyRoader_Attack_ContinueBurst_PrepareCharge
+    beq.opt  PinkyRoader_Attack_ContinueBurst_PrepareCharge
     move.w  #PinkyRoader_Attack_Phase_SelectZone, PinkyRoader_AttackLifecyclePhase(a5)
     andi.w  #RecControl_RenderEnabledClearMask, PinkyRoader_TrailAnchorRenderState.w
     move.b  #CollisionMembership_None, PinkyTrail_CollMask.w
@@ -2384,24 +2384,24 @@ PinkyRoader_ChargeAngleByFacing:
 
 PinkyRoader_Attack_SpawnZoneProjectile:
     cmpi.w  #0xC, PinkyRoader_PositionZone.w
-    beq.ps  PinkyRoader_Attack_SpawnZoneProjectile_FrameGate
+    beq.opt  PinkyRoader_Attack_SpawnZoneProjectile_FrameGate
     move.w  #PinkyRoader_Attack_Phase_SelectZone, PinkyRoader_AttackLifecyclePhase(a5)
     rts
 PinkyRoader_Attack_SpawnZoneProjectile_FrameGate:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1F, d0
-    bne.ps  PinkyRoader_Attack_SpawnZoneProjectile_Done
+    bne.opt  PinkyRoader_Attack_SpawnZoneProjectile_Done
     jsr  FindFreeRecord_D400.l
-    bne.ps  PinkyRoader_Attack_SpawnZoneProjectile_Done
+    bne.opt  PinkyRoader_Attack_SpawnZoneProjectile_Done
     move.w  #ObjectSelector_PinkyRoaderHomingProjectile, recType(a0)
     move.w  #0x180, HomingProjectile_AimAngle(a0)
     move.w  #0x38, HomingProjectile_HomingTimer(a0)
     move.w  recScreenX(a5), d1
     move.w  PinkyRoader_FacingFlag.w, d2
-    bne.ps  PinkyRoader_Attack_SpawnZoneProjectile_FacingNonzero
+    bne.opt  PinkyRoader_Attack_SpawnZoneProjectile_FacingNonzero
     subi.w  #0x24, d1
     move.w  #0xFFFE, recMotionX(a0)
-    bra.ps  PinkyRoader_Attack_SpawnZoneProjectile_FinalizePosition
+    bra.opt  PinkyRoader_Attack_SpawnZoneProjectile_FinalizePosition
 PinkyRoader_Attack_SpawnZoneProjectile_FacingNonzero:
     addi.w  #0x24, d1
     move.w  #0x2, recMotionX(a0)
@@ -2436,9 +2436,9 @@ PinkyRoader_ApplyTrailHistoryToRecordChain:
     movea.w  #PinkyRoader_TrailYBuffer, a3
     move.w  recScreenX(a5), d1
     move.w  PinkyRoader_FacingFlag.w, d2
-    bne.ps  PinkyRoader_ProjectTrail_FacingNonzeroOffset
+    bne.opt  PinkyRoader_ProjectTrail_FacingNonzeroOffset
     subi.w  #0x24, d1
-    bra.ps  PinkyRoader_ProjectTrail_SetMuzzleY
+    bra.opt  PinkyRoader_ProjectTrail_SetMuzzleY
 PinkyRoader_ProjectTrail_FacingNonzeroOffset:
     addi.w  #0x24, d1
 PinkyRoader_ProjectTrail_SetMuzzleY:
@@ -2447,10 +2447,10 @@ PinkyRoader_ProjectTrail_SetMuzzleY:
 PinkyRoader_ApplyTrailHistory_RecordLoop:
     move.w  (a2), d3
     cmpi.w  #0x7650, d3
-    bne.ps  PinkyRoader_ApplyTrailHistory_MarkRecordVisible
+    bne.opt  PinkyRoader_ApplyTrailHistory_MarkRecordVisible
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a0)
     moveq  #0, d3
-    bra.ps  PinkyRoader_ApplyTrailHistory_StoreProjectedCoordinates
+    bra.opt  PinkyRoader_ApplyTrailHistory_StoreProjectedCoordinates
 PinkyRoader_ApplyTrailHistory_MarkRecordVisible:
     ori.w  #RecControl_RenderEnabled, recRenderState(a0)
 PinkyRoader_ApplyTrailHistory_StoreProjectedCoordinates:
@@ -2463,7 +2463,7 @@ PinkyRoader_ApplyTrailHistory_StoreProjectedCoordinates:
     adda.w  d0, a3
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  a1, a0
-    blt.ps  PinkyRoader_ApplyTrailHistory_RecordLoop
+    blt.opt  PinkyRoader_ApplyTrailHistory_RecordLoop
     suba.w  d0, a2
     cmpi.w  #0x7650, (a2)
     rts
@@ -2478,7 +2478,7 @@ PinkyRoader_PushTrailSample_CopyLoop:
     move.w  -(a1), -(a0)
     move.w  -(a3), -(a2)
     cmpa.w  #PinkyRoader_TrailXBuffer, a1
-    bne.ps  PinkyRoader_PushTrailSample_CopyLoop
+    bne.opt  PinkyRoader_PushTrailSample_CopyLoop
     rts
 PinkyRoader_RemoveNewestTrailSample:
     movea.w  #PinkyRoader_TrailXBuffer, a0
@@ -2491,14 +2491,14 @@ PinkyRoader_DiscardTrailSample_ShiftLoop:
     move.w  (a1)+, (a0)+
     move.w  (a3)+, (a2)+
     cmpa.w  #PinkyRoader_TrailXBuffer+512, a1
-    bne.ps  PinkyRoader_DiscardTrailSample_ShiftLoop
+    bne.opt  PinkyRoader_DiscardTrailSample_ShiftLoop
     rts
 PinkyRoader_FireFromCompanion:
     subq.w  #0x1, PinkyRoader_FireCooldown.w
-    bpl.ps  PinkyRoader_FireFromCompanion_CooldownActive
+    bpl.opt  PinkyRoader_FireFromCompanion_CooldownActive
     move.w  #0xE, PinkyRoader_FireCooldown.w
     cmpi.w  #RunningRank_Level3, RunningRank.w
-    bpl.ps  PinkyRoader_FireFromCompanion_AimAtPlayer
+    bpl.opt  PinkyRoader_FireFromCompanion_AimAtPlayer
     move.w  #0x12, PinkyRoader_FireCooldown.w
 PinkyRoader_FireFromCompanion_AimAtPlayer:
     jsr  PickTargetPlayerByFrameBit.l
@@ -2513,12 +2513,12 @@ PinkyRoader_FireFromCompanion_CooldownActive:
     rts
 PinkyRoader_AwardOnHitFlash:
     move.w  PinkyRoader_HitFlashTimer.w, d0
-    bmi.ps  PinkyRoader_AwardOnHitFlash_CheckCollision
+    bmi.opt  PinkyRoader_AwardOnHitFlash_CheckCollision
     subq.w  #0x1, PinkyRoader_HitFlashTimer.w
     rts
 PinkyRoader_AwardOnHitFlash_CheckCollision:
     btst  #CollisionStatus_Damage2SubjectBit, PinkyRoader_TrailAnchorCollisionStatus.w
-    beq.ps  PinkyRoader_AwardOnHitFlash_Done
+    beq.opt  PinkyRoader_AwardOnHitFlash_Done
     move.w  #0x4, PinkyRoader_HitFlashTimer.w
     move.l  a5, -(a7)
     movea.w  #FixedRecordC9E0, a5
@@ -2532,12 +2532,12 @@ PinkyRoader_SpawnWaveAppearance:
     jsr  SoundCommandQueue_Enqueue.l
     movea.w  PinkyRoader_SegmentSpawnRecordCursor(a5), a0
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    bne.ps  PinkyRoader_SpawnWaveAppearance_InitializeChild
+    bne.opt  PinkyRoader_SpawnWaveAppearance_InitializeChild
     move.w  recScreenX(a5), d1
     move.w  PinkyRoader_FacingMode(a5), d2
-    bne.ps  PinkyRoader_SpawnWaveAppearance_FacingOffset
+    bne.opt  PinkyRoader_SpawnWaveAppearance_FacingOffset
     subi.w  #0x24, d1
-    bra.ps  PinkyRoader_SpawnWaveAppearance_WritePosition
+    bra.opt  PinkyRoader_SpawnWaveAppearance_WritePosition
 PinkyRoader_SpawnWaveAppearance_FacingOffset:
     addi.w  #0x24, d1
 PinkyRoader_SpawnWaveAppearance_WritePosition:
@@ -2571,9 +2571,9 @@ PinkyRoader_SpawnWaveAppearance_InitializeChild:
 PinkyRoader_UploadFacingTiles:
     move.w  PinkyRoader_DesiredFacing.w, d0
     cmp.w  PinkyRoader_FacingFlag.w, d0
-    beq.ps  PinkyRoader_UploadFacingTiles_Unchanged
+    beq.opt  PinkyRoader_UploadFacingTiles_Unchanged
     move.w  d0, PinkyRoader_FacingFlag.w
-    beq.ps  PinkyRoader_UploadFacingTiles_FacingZero
+    beq.opt  PinkyRoader_UploadFacingTiles_FacingZero
     move.w  #GameVram_PlaneB+0x228, d1
     move.l  #SceneMap_BackgroundMetatileDefinitions+0xC40, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -2611,17 +2611,17 @@ PinkyRoader_UploadFacingTiles_FacingZero:
     move.w  #GameVram_PlaneB+0x428, d1
     move.l  #SceneMap_BackgroundMetatileDefinitions+0xDC0, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
-    bra.ps  PinkyRoader_UploadFacingTiles_CommonTail
+    bra.opt  PinkyRoader_UploadFacingTiles_CommonTail
 PinkyRoader_UploadBodyTiles:
     /* Nonnegative hold timer selects the steady body variant and decrements.
      * Negative selects alternating variants by the pose-cycle counter bit0;
      * the counter advances through gait/attack cadence, not collision hits. */
     move.w  PinkyRoader_BodyPoseHoldTimer.w, d0
-    bmi.ps  PinkyRoader_UploadBodyTiles_AlternatingFrame
+    bmi.opt  PinkyRoader_UploadBodyTiles_AlternatingFrame
     subq.w  #0x1, PinkyRoader_BodyPoseHoldTimer.w
 PinkyRoader_UploadBodyTiles_HeldFrame:
     move.w  PinkyRoader_FacingFlag.w, d0
-    beq.ps  PinkyRoader_UploadBodyTiles_HeldFrame_FacingZero
+    beq.opt  PinkyRoader_UploadBodyTiles_HeldFrame_FacingZero
     move.w  #GameVram_PlaneB+0x218, d1
     move.l  #SceneMap_BackgroundMetatileDefinitions+0xE60, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -2639,9 +2639,9 @@ PinkyRoader_UploadBodyTiles_HeldFrame_FacingZero:
     rts
 PinkyRoader_UploadBodyTiles_AlternatingFrame:
     btst  #0x0, (PinkyRoader_PoseCycleCounter+1).w
-    bne.ps  PinkyRoader_UploadBodyTiles_AlternatingFrameAlternate
+    bne.opt  PinkyRoader_UploadBodyTiles_AlternatingFrameAlternate
     move.w  PinkyRoader_FacingFlag.w, d0
-    beq.ps  PinkyRoader_UploadBodyTiles_AlternatingFrame_FacingZero
+    beq.opt  PinkyRoader_UploadBodyTiles_AlternatingFrame_FacingZero
     move.w  #GameVram_PlaneB+0x218, d1
     move.l  #SceneMap_BackgroundMetatileDefinitions+0xDE0, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -2659,7 +2659,7 @@ PinkyRoader_UploadBodyTiles_AlternatingFrame_FacingZero:
     rts
 PinkyRoader_UploadBodyTiles_AlternatingFrameAlternate:
     move.w  PinkyRoader_FacingFlag.w, d0
-    beq.ps  PinkyRoader_UploadBodyTiles_AlternatingFrameAlternate_FacingZero
+    beq.opt  PinkyRoader_UploadBodyTiles_AlternatingFrameAlternate_FacingZero
     move.w  #GameVram_PlaneB+0x218, d1
     move.l  #SceneMap_BackgroundMetatileDefinitions+0xE20, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -2677,7 +2677,7 @@ PinkyRoader_UploadBodyTiles_AlternatingFrameAlternate_FacingZero:
     rts
 PinkyRoader_UploadImpactTiles:
     move.w  PinkyRoader_FacingMode(a5), d0
-    beq.ps  PinkyRoader_UploadImpactTiles_FacingZero
+    beq.opt  PinkyRoader_UploadImpactTiles_FacingZero
     move.w  #GameVram_PlaneB+0x218, d1
     move.l  #SceneMap_BackgroundMetatileDefinitions+0xC00, d0
     jsr  VdpDmaQueue_Append4x4BlockWithShadow.l
@@ -2698,17 +2698,17 @@ PinkyRoader_FlipTowardsRecord:
     movea.w  #FixedRecordC9E0+ObjectRecordSize, a1
     move.w  recScreenX(a1), d2
     sub.w  recScreenX(a0), d2
-    bmi.ps  PinkyRoader_FlipTowardsRecord_ClearHorizontalFlip
+    bmi.opt  PinkyRoader_FlipTowardsRecord_ClearHorizontalFlip
     ori.w  #VDP_TileHFlip, recTileAttributes(a0)
-    bra.ps  PinkyRoader_FlipTowardsRecord_CheckVerticalDelta
+    bra.opt  PinkyRoader_FlipTowardsRecord_CheckVerticalDelta
 PinkyRoader_FlipTowardsRecord_ClearHorizontalFlip:
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a0)
 PinkyRoader_FlipTowardsRecord_CheckVerticalDelta:
     move.w  recScreenY(a1), d2
     sub.w  recScreenY(a0), d2
-    bpl.ps  PinkyRoader_FlipTowardsRecord_ClearVerticalFlip
+    bpl.opt  PinkyRoader_FlipTowardsRecord_ClearVerticalFlip
     cmpi.w  #0xFFF8, d2
-    bpl.ps  PinkyRoader_FlipTowardsRecord_ClearVerticalFlip
+    bpl.opt  PinkyRoader_FlipTowardsRecord_ClearVerticalFlip
     ori.w  #VDP_TileVFlip, recTileAttributes(a0)
     rts
 PinkyRoader_FlipTowardsRecord_ClearVerticalFlip:
@@ -2719,18 +2719,18 @@ PinkyRoader_PlaceCompanionOffset:
     movea.w  #FixedRecordC9E0, a1
     move.w  recScreenX(a1), d0
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a1)
-    bne.ps  PinkyRoader_PlaceCompanionOffset_MirrorX
+    bne.opt  PinkyRoader_PlaceCompanionOffset_MirrorX
     addq.w  #0x4, d0
-    bra.ps  PinkyRoader_PlaceCompanionOffset_WriteX
+    bra.opt  PinkyRoader_PlaceCompanionOffset_WriteX
 PinkyRoader_PlaceCompanionOffset_MirrorX:
     subq.w  #0x4, d0
 PinkyRoader_PlaceCompanionOffset_WriteX:
     move.w  d0, recScreenX(a0)
     move.w  recScreenY(a1), d0
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a1)
-    bne.ps  PinkyRoader_PlaceCompanionOffset_MirrorY
+    bne.opt  PinkyRoader_PlaceCompanionOffset_MirrorY
     addi.w  #0xFFE8, d0
-    bra.ps  PinkyRoader_PlaceCompanionOffset_WriteY
+    bra.opt  PinkyRoader_PlaceCompanionOffset_WriteY
 PinkyRoader_PlaceCompanionOffset_MirrorY:
     /* Same -24 Y on both branches; vertical flip does not mirror this offset. */
     addi.w  #0xFFE8, d0
@@ -2739,58 +2739,58 @@ PinkyRoader_PlaceCompanionOffset_WriteY:
     rts
 PinkyRoader_TiltTowardsOne:
     cmpi.w  #0x1, PinkyRoader_TiltCounter.w
-    bpl.ps  PinkyRoader_TiltTowardsOne_AtTarget
+    bpl.opt  PinkyRoader_TiltTowardsOne_AtTarget
     addq.w  #0x1, PinkyRoader_TiltCounter.w
 PinkyRoader_TiltTowardsOne_AtTarget:
     rts
 PinkyRoader_TiltTowardsFloor:
     /* N-only precheck: -7 still decrements to -8; not a clamp to -7. */
     cmpi.w  #0xFFF9, PinkyRoader_TiltCounter.w
-    bmi.ps  PinkyRoader_TiltTowardsFloor_AtLimit
+    bmi.opt  PinkyRoader_TiltTowardsFloor_AtLimit
 PinkyRoader_TiltTowardsMinusOne_Decrement:
     subq.w  #0x1, PinkyRoader_TiltCounter.w
 PinkyRoader_TiltTowardsFloor_AtLimit:
     rts
 PinkyRoader_TiltTowardsMinusOne:
     cmpi.w  #0xFFFF, PinkyRoader_TiltCounter.w
-    beq.ps  PinkyRoader_TiltTowardsMinusOne_AtTarget
-    bpl.ps  PinkyRoader_TiltTowardsMinusOne_Decrement
+    beq.opt  PinkyRoader_TiltTowardsMinusOne_AtTarget
+    bpl.opt  PinkyRoader_TiltTowardsMinusOne_Decrement
     addq.w  #0x1, PinkyRoader_TiltCounter.w
 PinkyRoader_TiltTowardsMinusOne_AtTarget:
     rts
 PinkyRoader_LowerCompanion:
     movea.w  #PinkyRoader_CompanionShadowRecord, a0
     cmpi.w  #0xFFDC, PinkyShadow_VertOff.w
-    bmi.ps  PinkyRoader_Companion_SetVisibleAndAnimate
-    bpl.ps  PinkyRoader_LowerCompanion_StepOnCadence
+    bmi.opt  PinkyRoader_Companion_SetVisibleAndAnimate
+    bpl.opt  PinkyRoader_LowerCompanion_StepOnCadence
 PinkyRoader_LowerCompanion_CheckNegativeOffset:
     movea.w  #PinkyRoader_CompanionShadowRecord, a0
     cmpi.w  #0xFFE2, PinkyShadow_VertOff.w
-    bmi.ps  PinkyRoader_Companion_AdvanceOffsetTowardZero
+    bmi.opt  PinkyRoader_Companion_AdvanceOffsetTowardZero
     cmpi.w  #0xFFE4, PinkyShadow_VertOff.w
-    bmi.ps  PinkyRoader_Companion_SetVisibleAndAnimate
+    bmi.opt  PinkyRoader_Companion_SetVisibleAndAnimate
 PinkyRoader_LowerCompanion_StepOnCadence:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  PinkyRoader_Companion_SetVisibleAndAnimate
+    bne.opt  PinkyRoader_Companion_SetVisibleAndAnimate
     subq.w  #0x1, PinkyShadow_VertOff.w
-    bra.ps  PinkyRoader_Companion_SetVisibleAndAnimate
+    bra.opt  PinkyRoader_Companion_SetVisibleAndAnimate
 PinkyRoader_RaiseCompanion:
     movea.w  #PinkyRoader_CompanionShadowRecord, a0
     move.w  PinkyShadow_VertOff.w, d0
-    bmi.ps  PinkyRoader_Companion_AdvanceOffsetTowardZero
+    bmi.opt  PinkyRoader_Companion_AdvanceOffsetTowardZero
 PinkyRoader_RaiseCompanion_ClearRenderState:
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a0)
     rts
 PinkyRoader_Companion_AdvanceOffsetTowardZero:
     addq.w  #0x2, PinkyShadow_VertOff.w
-    bpl.ps  PinkyRoader_RaiseCompanion_ClearRenderState
+    bpl.opt  PinkyRoader_RaiseCompanion_ClearRenderState
 PinkyRoader_Companion_SetVisibleAndAnimate:
     ori.w  #RecControl_RenderEnabled, recRenderState(a0)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x10, d0
-    bne.ps  PinkyRoader_Companion_SelectAlternateMapping
+    bne.opt  PinkyRoader_Companion_SelectAlternateMapping
     move.l  #PinkyRoader_CompanionVisibleMappingFrame, recMappingFrame(a0)
-    bra.ps  PinkyRoader_Companion_UpdateScreenPosition
+    bra.opt  PinkyRoader_Companion_UpdateScreenPosition
 PinkyRoader_Companion_SelectAlternateMapping:
     move.l  #PinkyComp_AltFrame, recMappingFrame(a0)
 PinkyRoader_Companion_UpdateScreenPosition:
@@ -2800,7 +2800,7 @@ PinkyRoader_Companion_UpdateScreenPosition:
     add.w  PinkyShadow_VertOff.w, d6
     move.w  d6, recScreenY(a0)
     move.w  PinkyRoader_FacingFlag.w, d0
-    beq.ps  PinkyRoader_Companion_ClearHorizontalFlip
+    beq.opt  PinkyRoader_Companion_ClearHorizontalFlip
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
     rts
 PinkyRoader_Companion_ClearHorizontalFlip:
@@ -2818,7 +2818,7 @@ PinkyRoader_Companion_ClearHorizontalFlip:
  */
 PinkyRoaderSupport_AimFollower_Update:
     subq.w  #0x1, PinkyAimFol_Timer(a5)
-    bpl.ps  PinkyRoaderSupport_AimFollower_UpdateOrbitAndAim
+    bpl.opt  PinkyRoaderSupport_AimFollower_UpdateOrbitAndAim
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 PinkyRoaderSupport_AimFollower_UpdateOrbitAndAim:
@@ -2843,16 +2843,16 @@ PinkyRoaderSupport_AimFollower_UpdateOrbitAndAim:
     asr.w  #0x7, d2
     andi.w  #0x1FE, d2
     sub.w  PinkyAimFol_Angle(a5), d2
-    bmi.ps  PinkyRoaderSupport_AimFollower_TurnTowardTarget_CheckWrappedNegative
+    bmi.opt  PinkyRoaderSupport_AimFollower_TurnTowardTarget_CheckWrappedNegative
     cmpi.w  #0x100, d2
-    bpl.ps  PinkyRoaderSupport_AimFollower_TurnTowardTarget_DecreasePhase
+    bpl.opt  PinkyRoaderSupport_AimFollower_TurnTowardTarget_DecreasePhase
 PinkyRoaderSupport_AimFollower_TurnTowardTarget_IncreasePhase:
     addi.w  #0x20, PinkyAimFol_Angle(a5)
     andi.w  #TrigWave_OffsetMask, PinkyAimFol_Angle(a5)
     rts
 PinkyRoaderSupport_AimFollower_TurnTowardTarget_CheckWrappedNegative:
     cmpi.w  #0xFF00, d2
-    bmi.ps  PinkyRoaderSupport_AimFollower_TurnTowardTarget_IncreasePhase
+    bmi.opt  PinkyRoaderSupport_AimFollower_TurnTowardTarget_IncreasePhase
 PinkyRoaderSupport_AimFollower_TurnTowardTarget_DecreasePhase:
     subi.w  #0x20, PinkyAimFol_Angle(a5)
     andi.w  #TrigWave_OffsetMask, PinkyAimFol_Angle(a5)
@@ -2944,7 +2944,7 @@ PinkyRoaderSupport_CompanionArray_LaunchArmChain:
     addq.w  #0x4, PinkyCompArr_Phase(a5)
     move.l  #-0x4C000, recMotionY(a5)
     cmpi.w  #0x100, recScreenX(a5)
-    bmi.ps  PinkyRoaderSupport_CompanionArray_LaunchPinkyRoader_SetMotionRight
+    bmi.opt  PinkyRoaderSupport_CompanionArray_LaunchPinkyRoader_SetMotionRight
     cmpi.w  #0x140, recScreenX(a5)
     bmi.w  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
     move.l  #-0x14000, recMotionX(a5)
@@ -2985,7 +2985,7 @@ PinkyRoaderSupport_CompanionArray_ArrangeCompanionRecords:
     rts
 PinkyRoaderSupport_CompanionArray_SettleCompanionRecords:
     cmpi.w  #0xB0, recScreenY(a5)
-    bmi.ps  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
+    bmi.opt  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
     addq.w  #0x4, PinkyCompArr_Phase(a5)
     move.l  #PinkyCompArr_MainSetFrm, recMappingFrame(a5)
     move.l  #PinkyCompArr_AuxBSetFrm, recMappingFrame(a3)
@@ -2993,7 +2993,7 @@ PinkyRoaderSupport_CompanionArray_SettleCompanionRecords:
     rts
 PinkyRoaderSupport_CompanionArray_SyncSideRecords:
     cmpi.w  #0xC0, recScreenY(a5)
-    bmi.ps  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
+    bmi.opt  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
     addq.w  #0x4, PinkyCompArr_Phase(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
     move.l  #PinkyCompArr_MainFinAnim, recMappingFrame(a5)
@@ -3007,7 +3007,7 @@ PinkyRoaderSupport_CompanionArray_SyncSideRecords:
     jmp  SoundCommandQueue_Enqueue.l
 PinkyRoaderSupport_CompanionArray_RetireFormation:
     subq.w  #0x1, PinkyCompArr_Timer(a5)
-    bpl.ps  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
+    bpl.opt  PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #0x4C, (PinkyRoader_ChainHeadRecord+PinkyRoader_LifecyclePhase).w
 PinkyRoaderSupport_CompanionArray_LifecycleUpdateDone:
@@ -3045,10 +3045,10 @@ PinkyRoaderSupport_CompanionArray_InstallSixRecords_InitializeRecord:
     move.w  #0xFFC0, ConfiguredRadialChildEmitter_AngleStep(a0)
     move.l  #AppearanceScript_BurstPal0, ConfiguredRadialChildEmitter_AppearanceScript(a0)
     btst  #0x0, d7
-    bne.ps  PinkyRoaderSupport_CompanionArray_InstallSixRecords_SetAlternatePhase
+    bne.opt  PinkyRoaderSupport_CompanionArray_InstallSixRecords_SetAlternatePhase
     move.w  #0x0, ConfiguredRadialChildEmitter_AnglePhase(a0)
     move.w  #0x4, ConfiguredRadialChildEmitter_AdditionalChildCount(a0)
-    bra.ps  PinkyRoaderSupport_CompanionArray_InstallSixRecords_SetVelocityScales
+    bra.opt  PinkyRoaderSupport_CompanionArray_InstallSixRecords_SetVelocityScales
 PinkyRoaderSupport_CompanionArray_InstallSixRecords_SetAlternatePhase:
     move.w  #0x1E0, ConfiguredRadialChildEmitter_AnglePhase(a0)
     move.w  #0x3, ConfiguredRadialChildEmitter_AdditionalChildCount(a0)
@@ -3096,7 +3096,7 @@ PinkyRoaderSupport_FallingPiece_Initialize:
     move.w  #SingleSprite_Center8x8, recSingleSpriteXOffset(a5)
     move.l  #-0x20000, recMotionY(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.ps  PinkyRoaderSupport_FallingPiece_Initialize_SetMotionLeft
+    bpl.opt  PinkyRoaderSupport_FallingPiece_Initialize_SetMotionLeft
     move.l  #0xE000, recMotionX(a5)
     rts
 PinkyRoaderSupport_FallingPiece_Initialize_SetMotionLeft:
@@ -3104,13 +3104,13 @@ PinkyRoaderSupport_FallingPiece_Initialize_SetMotionLeft:
     rts
 PinkyRoaderSupport_FallingPiece_FallAndBounce:
     addi.l  #0x3000, recMotionY(a5)
-    bmi.ps  PinkyRoaderSupport_FallingPiece_FallAndBounce_ContinueMotion
+    bmi.opt  PinkyRoaderSupport_FallingPiece_FallAndBounce_ContinueMotion
     cmpi.w  #0x14C, recScreenY(a5)
-    bmi.ps  PinkyRoaderSupport_FallingPiece_FallAndBounce_ContinueMotion
+    bmi.opt  PinkyRoaderSupport_FallingPiece_FallAndBounce_ContinueMotion
     move.w  #0x14C, recScreenY(a5)
     move.l  recMotionY(a5), d0
     cmpi.l  #0x4000, d0
-    bpl.ps  PinkyRoaderSupport_FallingPiece_FallAndBounce_BounceAtLanding
+    bpl.opt  PinkyRoaderSupport_FallingPiece_FallAndBounce_BounceAtLanding
     addq.w  #0x4, PinkyFallPiece_Phase(a5)
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)

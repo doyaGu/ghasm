@@ -47,7 +47,7 @@
  */
 ModulatedOrbitFormation_Update:
     move.w  ModulatedOrbitFormation_OrbitCenterRecord(a5), d0
-    beq.ps  ModulatedOrbitFormation_Update_NoCenterRecord
+    beq.opt  ModulatedOrbitFormation_Update_NoCenterRecord
     movea.w  d0, a0
     movea.l  #SineTable, a1
     movea.l  #CosineTable, a2

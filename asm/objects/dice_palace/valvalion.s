@@ -82,28 +82,28 @@
  */
 Valvalion_Update:
     tst.b  ActivePlayerMask.w
-    beq.ps  Valvalion_ContinueActiveEncounter
+    beq.opt  Valvalion_ContinueActiveEncounter
     cmpi.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
-    beq.ps  Valvalion_CheckPlayer1Active
+    beq.opt  Valvalion_CheckPlayer1Active
     cmpi.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
-    bne.ps  Valvalion_ReturnToBoardForInactivePlayer
+    bne.opt  Valvalion_ReturnToBoardForInactivePlayer
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  Valvalion_ContinueActiveEncounter
-    bra.ps  Valvalion_ReturnToBoardForInactivePlayer
+    bne.opt  Valvalion_ContinueActiveEncounter
+    bra.opt  Valvalion_ReturnToBoardForInactivePlayer
 Valvalion_CheckPlayer1Active:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.ps  Valvalion_ContinueActiveEncounter
+    bne.opt  Valvalion_ContinueActiveEncounter
 Valvalion_ReturnToBoardForInactivePlayer:
     move.w  #0x1, DicePalaceSuppressBoardStamp.w
     jmp  DicePalaceEncounter_ReturnToBoard(pc)
 Valvalion_ContinueActiveEncounter:
     cmpi.w  #0x4, ScreenShakeXCountdown.w
-    bpl.ps  Valvalion_UpdateHeadFrameAndHealth
+    bpl.opt  Valvalion_UpdateHeadFrameAndHealth
     move.w  #0x2, ScreenShakeXCountdown.w
 Valvalion_UpdateHeadFrameAndHealth:
     bsr.w  Valvalion_SetHeadFrame
     bsr.w  Valvalion_CollectFollowerDamage
-    bpl.ps  Valvalion_DispatchLifecyclePhase
+    bpl.opt  Valvalion_DispatchLifecyclePhase
     move.w  #0xffff, recVitality(a5)
     bra.w  Valvalion_EnterDefeatTrailHoldPhase
 Valvalion_DispatchLifecyclePhase:
@@ -163,10 +163,10 @@ Valvalion_InitializeSegmentRecordLoop:
     move.w  #SingleSprite_Center24x24, recSingleSpriteOffsets(a0)
     move.w  #ValvalionTileBase, recTileAttributes(a0)
     cmpi.w  #ValvalionCollisionTailExclusion, d0
-    bmi.ps  Valvalion_InitializeSegmentRecordContinue
+    bmi.opt  Valvalion_InitializeSegmentRecordContinue
     addq.w  #0x1, d7
     btst  #0x0, d7
-    bne.ps  Valvalion_InitializeSegmentRecordContinue
+    bne.opt  Valvalion_InitializeSegmentRecordContinue
     move.w  #ValvalionInitialVitality, recVitality(a0)
     move.w  #ValvalionContactDamage, recDamage(a0)
     move.b  #ValvalionContactMembership, recCollisionMembership(a0)
@@ -184,7 +184,7 @@ Valvalion_InitializeTrailFormationReturn:
  */
 Valvalion_BuildMotionLookupPhase:
     jsr  MotionWave_BuildNextChunk.l
-    bmi.ps  Valvalion_BuildMotionLookupPhasePending
+    bmi.opt  Valvalion_BuildMotionLookupPhasePending
     addq.w  #ValvalionLifecyclePhase_Stride, valvalionLifecyclePhase(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  #ValvalionHeadRecord, BannerBossRecord.w
@@ -202,7 +202,7 @@ Valvalion_RoamingAndTargetSelectionPhase:
     bra.w  Valvalion_DriveSegmentFollowers
 Valvalion_TurnTowardTargetPhase:
     bsr.w  Valvalion_StepHeadingTowardTarget
-    bne.ps  Valvalion_TurnTowardTargetPhaseContinue
+    bne.opt  Valvalion_TurnTowardTargetPhaseContinue
     move.w  #ValvalionLifecyclePhase_RoamingAndTargetSelection, valvalionLifecyclePhase(a5)
 Valvalion_TurnTowardTargetPhaseContinue:
     bsr.w  Valvalion_SetMotionFromCurrentHeading
@@ -216,27 +216,27 @@ Valvalion_RotateTowardRightBoundaryPhase:
     bsr.w  Valvalion_DriveSegmentFollowers
     addi.w  #0x1, recScreenX(a5)
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.ps  Valvalion_RotateTowardRightBoundaryPhaseContinue
+    bmi.opt  Valvalion_RotateTowardRightBoundaryPhaseContinue
     addq.w  #ValvalionLifecyclePhase_Stride, valvalionLifecyclePhase(a5)
     move.w  #0x0, valvalionCurrentHeadingAngle(a5)
 Valvalion_RotateTowardRightBoundaryPhaseContinue:
     rts
 Valvalion_TraverseAfterFloorContactPhase:
     cmpi.w  #0x0, valvalionCurrentHeadingAngle(a5)
-    beq.ps  Valvalion_HandleFloorContactMotion
+    beq.opt  Valvalion_HandleFloorContactMotion
     move.w  valvalionFloorContactAngleDelay(a5), d0
-    beq.ps  Valvalion_AdvanceFloorContactAngle
+    beq.opt  Valvalion_AdvanceFloorContactAngle
     subq.w  #0x1, d0
     move.w  d0, valvalionFloorContactAngleDelay(a5)
-    bra.ps  Valvalion_HandleFloorContactMotion
+    bra.opt  Valvalion_HandleFloorContactMotion
 Valvalion_AdvanceFloorContactAngle:
     addi.w  #0x8, valvalionCurrentHeadingAngle(a5)
     andi.w  #ValvalionFloorHeadingMask, valvalionCurrentHeadingAngle(a5)
 Valvalion_HandleFloorContactMotion:
     move.w  recMotionY(a5), d0
-    bmi.ps  Valvalion_TraverseAfterFloorContactPhaseContinue
+    bmi.opt  Valvalion_TraverseAfterFloorContactPhaseContinue
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  Valvalion_TraverseAfterFloorContactPhaseContinue
+    bmi.opt  Valvalion_TraverseAfterFloorContactPhaseContinue
     move.w  #0x10, ScreenShakeXCountdown.w
     move.b  #0xa6, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -250,22 +250,22 @@ Valvalion_TraverseAfterFloorContactPhaseContinue:
     bsr.w  Valvalion_PushTrailSample
     bsr.w  Valvalion_DriveSegmentFollowers
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.ps  Valvalion_TraverseAfterFloorContactPhaseReturn
+    bpl.opt  Valvalion_TraverseAfterFloorContactPhaseReturn
     move.w  #ValvalionLifecyclePhase_RoamingAndTargetSelection, valvalionLifecyclePhase(a5)
 Valvalion_TraverseAfterFloorContactPhaseReturn:
     rts
 Valvalion_CountRotationCyclesPhase:
     move.w  GameStateFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  Valvalion_CountRotationCyclesPhaseStep
+    bne.opt  Valvalion_CountRotationCyclesPhaseStep
     subi.w  #0x1, recScreenY(a5)
 Valvalion_CountRotationCyclesPhaseStep:
     subi.w  #ValvalionHeadingStep, valvalionCurrentHeadingAngle(a5)
     andi.w  #ValvalionHeadingTurnMask, valvalionCurrentHeadingAngle(a5)
-    bne.ps  Valvalion_CountRotationCyclesPhaseContinue
+    bne.opt  Valvalion_CountRotationCyclesPhaseContinue
     /* Underflow, not zero, ends the counter: seeds 1..4 permit 2..5 turns. */
     subi.w  #0x1, valvalionRotationCycleCounter(a5)
-    bpl.ps  Valvalion_CountRotationCyclesPhaseContinue
+    bpl.opt  Valvalion_CountRotationCyclesPhaseContinue
     addq.w  #ValvalionLifecyclePhase_Stride, valvalionLifecyclePhase(a5)
     move.w  #0x0, valvalionRotationCycleCounter(a5)
 Valvalion_CountRotationCyclesPhaseContinue:
@@ -274,13 +274,13 @@ Valvalion_CountRotationCyclesPhaseContinue:
     bra.w  Valvalion_DriveSegmentFollowers
 Valvalion_AlignHeadingAndTravelPhase:
     cmpi.w  #0x80, recScreenX(a5)
-    bmi.ps  Valvalion_ResetHeadingAfterBoundaryExit
+    bmi.opt  Valvalion_ResetHeadingAfterBoundaryExit
     cmpi.w  #0x1c0, recScreenX(a5)
-    bpl.ps  Valvalion_ResetHeadingAfterBoundaryExit
+    bpl.opt  Valvalion_ResetHeadingAfterBoundaryExit
     cmpi.w  #0x60, recScreenY(a5)
-    bmi.ps  Valvalion_ResetHeadingAfterBoundaryExit
+    bmi.opt  Valvalion_ResetHeadingAfterBoundaryExit
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  Valvalion_AlignHeadingAndTravelPhaseMotion
+    bmi.opt  Valvalion_AlignHeadingAndTravelPhaseMotion
 Valvalion_ResetHeadingAfterBoundaryExit:
     move.w  #0x10, ScreenShakeXCountdown.w
     move.b  #0xa6, d0
@@ -291,7 +291,7 @@ Valvalion_AlignHeadingAndTravelPhaseMotion:
     /* +$50 is the heading-aligned latch. Boundary reset falls through here;
      * an unlatched head still turns and checks alignment in the same update. */
     move.w  valvalionHeadingAlignmentLatched(a5), d0
-    bne.ps  Valvalion_AlignHeadingAndTravelPhaseContinue
+    bne.opt  Valvalion_AlignHeadingAndTravelPhaseContinue
     subi.w  #ValvalionHeadingStep, valvalionCurrentHeadingAngle(a5)
     andi.w  #ValvalionHeadingTurnMask, valvalionCurrentHeadingAngle(a5)
     bsr.w  Valvalion_AlignHeadingToPlayer
@@ -301,7 +301,7 @@ Valvalion_AlignHeadingAndTravelPhaseContinue:
     bra.w  Valvalion_DriveSegmentFollowers
 Valvalion_DefeatTrailHoldPhase:
     subq.w  #0x1, valvalionDefeatHoldTimer(a5)
-    bmi.ps  Valvalion_DefeatTrailHoldPhaseExpired
+    bmi.opt  Valvalion_DefeatTrailHoldPhaseExpired
     addi.w  #ValvalionHeadingStep, valvalionCurrentHeadingAngle(a5)
     andi.w  #ValvalionHeadingWordMask, valvalionCurrentHeadingAngle(a5)
     bsr.w  Valvalion_PushTrailSample
@@ -329,9 +329,9 @@ Valvalion_DefeatTrailHoldPhaseExpired:
  *       Followers 24/26 have contact fields but are not sampled here. */
 Valvalion_CollectFollowerDamage:
     cmpi.w  #ValvalionLifecyclePhase_InitializeTrailFormation, valvalionLifecyclePhase(a5)
-    beq.ps  Valvalion_CollectFollowerDamageDone
+    beq.opt  Valvalion_CollectFollowerDamageDone
     cmpi.w  #ValvalionLifecyclePhase_DefeatTrailHold, valvalionLifecyclePhase(a5)
-    bpl.ps  Valvalion_CollectFollowerDamageDone
+    bpl.opt  Valvalion_CollectFollowerDamageDone
     move.w  recVitality(a5), d0
     movea.l  a5, a0
     move.w  #ValvalionDamageFollowerCount-1, d7
@@ -363,7 +363,7 @@ Valvalion_EnterDefeatTrailHoldPhase:
     move.w  #ValvalionFollowerCount, d2
     moveq  #0, d0
 Valvalion_InitializeDefeatSegmentLoop:
-    bsr.ps  Valvalion_SetMotionFromHeadingAngle
+    bsr.opt  Valvalion_SetMotionFromHeadingAngle
     addi.w  #0x20, d0
     andi.w  #ValvalionHeadingWordMask, d0
     move.w  #ValvalionDefeatFollowerRenderControl, recRenderState(a5)
@@ -398,7 +398,7 @@ Valvalion_SetMotionFromHeadingAngle:
 Valvalion_PickTargetHeading:
     move.w  GameStateFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  Valvalion_PickTargetHeadingDone
+    bne.opt  Valvalion_PickTargetHeadingDone
     move.w  RandomState.w, d0
     andi.w  #ValvalionHeadingTurnMask, d0
     move.w  d0, valvalionTargetHeadingAngle(a5)
@@ -464,32 +464,32 @@ Valvalion_ChooseLungeHeading:
     move.w  RandomState.w, d2
     andi.w  #0x70, d2
     cmpi.w  #0x0, recMotionX(a5)
-    bpl.ps  Valvalion_CheckRightLungeBoundary
+    bpl.opt  Valvalion_CheckRightLungeBoundary
     cmpi.w  #0xa0, d0
-    bmi.ps  Valvalion_SelectLeftBoundaryLunge
-    bra.ps  Valvalion_CheckVerticalLungeLane
+    bmi.opt  Valvalion_SelectLeftBoundaryLunge
+    bra.opt  Valvalion_CheckVerticalLungeLane
 Valvalion_CheckRightLungeBoundary:
     cmpi.w  #0x1a0, d0
-    bpl.ps  Valvalion_SelectRightBoundaryLunge
+    bpl.opt  Valvalion_SelectRightBoundaryLunge
 Valvalion_CheckVerticalLungeLane:
     cmpi.w  #0x0, recMotionY(a5)
-    bpl.ps  Valvalion_CheckRankLungeLane
+    bpl.opt  Valvalion_CheckRankLungeLane
     cmpi.w  #0xb0, d1
-    bmi.ps  Valvalion_SelectUpperBoundaryLunge
+    bmi.opt  Valvalion_SelectUpperBoundaryLunge
     rts
 Valvalion_CheckRankLungeLane:
     cmp.w  d3, d1
-    bpl.ps  Valvalion_SelectLowerBoundaryLunge
+    bpl.opt  Valvalion_SelectLowerBoundaryLunge
     rts
 Valvalion_SelectLeftBoundaryLunge:
     addi.w  #0x40, d2
-    bra.ps  Valvalion_CommitLungeHeadingTarget
+    bra.opt  Valvalion_CommitLungeHeadingTarget
 Valvalion_SelectRightBoundaryLunge:
     addi.w  #0x140, d2
-    bra.ps  Valvalion_CommitLungeHeadingTarget
+    bra.opt  Valvalion_CommitLungeHeadingTarget
 Valvalion_SelectUpperBoundaryLunge:
     addi.w  #0x1c0, d2
-    bra.ps  Valvalion_CommitLungeHeadingTarget
+    bra.opt  Valvalion_CommitLungeHeadingTarget
 Valvalion_SelectLowerBoundaryLunge:
     addi.w  #0xc0, d2
 Valvalion_CommitLungeHeadingTarget:
@@ -498,20 +498,20 @@ Valvalion_CommitLungeHeadingTarget:
     rts
 Valvalion_UpdateCenterRegionCadence:
     cmpi.w  #0xe0, recScreenX(a5)
-    bmi.ps  Valvalion_CenterRegionCadenceDone
+    bmi.opt  Valvalion_CenterRegionCadenceDone
     cmpi.w  #0x160, recScreenX(a5)
-    bpl.ps  Valvalion_CenterRegionCadenceDone
+    bpl.opt  Valvalion_CenterRegionCadenceDone
     cmpi.w  #0xb8, recScreenY(a5)
-    bmi.ps  Valvalion_CenterRegionCadenceDone
+    bmi.opt  Valvalion_CenterRegionCadenceDone
     cmpi.w  #0xd0, recScreenY(a5)
-    bpl.ps  Valvalion_CenterRegionCadenceDone
+    bpl.opt  Valvalion_CenterRegionCadenceDone
     subq.w  #0x1, valvalionCenterRegionCadenceBudget(a5)
-    bpl.ps  Valvalion_CenterRegionCadenceDone
+    bpl.opt  Valvalion_CenterRegionCadenceDone
     movea.l  #Valvalion_CenterRegionCadenceBudgetByRank, a0
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), valvalionCenterRegionCadenceBudget(a5)
     btst  #0x1, RandomState_Byte1.w
-    bne.ps  Valvalion_EnterRotationCyclePhase
+    bne.opt  Valvalion_EnterRotationCyclePhase
     move.w  #ValvalionLifecyclePhase_RotateTowardRightBoundary, valvalionLifecyclePhase(a5)
 Valvalion_CenterRegionCadenceDone:
     rts
@@ -549,11 +549,11 @@ Valvalion_StepHeadingTowardTarget:
     move.w  #ValvalionHeadingWordMask, d2
     sub.w  d0, d1
     and.w  d2, d1
-    beq.ps  Valvalion_HeadingAlreadyAtTarget
+    beq.opt  Valvalion_HeadingAlreadyAtTarget
     cmpi.w  #ValvalionHeadingHalfTurn, d1
-    bpl.ps  Valvalion_StepHeadingBackward
+    bpl.opt  Valvalion_StepHeadingBackward
     addi.w  #ValvalionHeadingStep, d0
-    bra.ps  Valvalion_StoreSteppedHeading
+    bra.opt  Valvalion_StoreSteppedHeading
 Valvalion_StepHeadingBackward:
     subi.w  #ValvalionHeadingStep, d0
 Valvalion_StoreSteppedHeading:
@@ -581,11 +581,11 @@ Valvalion_AlignHeadingToPlayer:
     addi.w  #0x180, d2
     andi.w  #ValvalionHeadingWordMask, d2
     sub.w  valvalionCurrentHeadingAngle(a5), d2
-    bpl.ps  Valvalion_NormalizeHeadingError
+    bpl.opt  Valvalion_NormalizeHeadingError
     eori.w  #0xffff, d2
 Valvalion_NormalizeHeadingError:
     cmpi.w  #0x10, d2
-    bpl.ps  Valvalion_HeadingAlignmentCheckDone
+    bpl.opt  Valvalion_HeadingAlignmentCheckDone
     /* A near-enough heading sets the phase-$1C alignment latch. */
     move.w  #0x1, valvalionHeadingAlignmentLatched(a5)
 Valvalion_HeadingAlignmentCheckDone:

@@ -47,20 +47,20 @@
 VBlank_UpdateControlLatch:
     move.b  RuntimeControlFlags.w,d0
     btst    #VBlankControl_EnabledBit,d0
-    beq.ps   VBlankControl_Return
+    beq.opt   VBlankControl_Return
     clr.b   d1
     btst    #VBlankControl_Player1Bit,d0
-    beq.ps   VBlankControl_CheckPlayer2
+    beq.opt   VBlankControl_CheckPlayer2
     or.b    Controller1_Pressed.w,d1
 VBlankControl_CheckPlayer2:
     btst    #VBlankControl_Player2Bit,d0
-    beq.ps   VBlankControl_EvaluatePressed
+    beq.opt   VBlankControl_EvaluatePressed
     or.b    Controller2_Pressed.w,d1
 VBlankControl_EvaluatePressed:
     tst.b   d1
-    bpl.ps   VBlankControl_Return
+    bpl.opt   VBlankControl_Return
     tst.b   d0
-    bmi.ps   VBlankControl_ClearLatch
+    bmi.opt   VBlankControl_ClearLatch
     bset    #VBlankControl_PausedBit,d0
     move.b  d0,RuntimeControlFlags.w
     move.b  #VBlankControl_PauseRequest,RuntimeControlTransitionCode.w
@@ -98,21 +98,21 @@ VBlankControl_Return:
  */
 VBlank_RunDeferredAndSoundTasks:
     move.w  DeferredSoundDelay.w,d0
-    beq.ps   VBlankDeferred_TryCommand
+    beq.opt   VBlankDeferred_TryCommand
     subq.w  #1,d0
     move.w  d0,DeferredSoundDelay.w
-    bra.ps   VBlankDeferred_RunSoundDriver
+    bra.opt   VBlankDeferred_RunSoundDriver
 VBlankDeferred_TryCommand:
     move.b  DeferredSoundCommand.w,d0
-    beq.ps   VBlankDeferred_RunSoundDriver
+    beq.opt   VBlankDeferred_RunSoundDriver
     jsr     SoundCommandQueue_Enqueue.l
-    beq.ps   VBlankDeferred_RunSoundDriver
+    beq.opt   VBlankDeferred_RunSoundDriver
     clr.b   DeferredSoundCommand.w
 VBlankDeferred_RunSoundDriver:
     tst.b   SoundDriverUpdateInProgress.w
-    bne.ps   VBlankDeferred_Return
+    bne.opt   VBlankDeferred_Return
     move.b  #1,SoundDriverUpdateInProgress.w
-    .if GH_HD_PCM_STAGE_TABLES
+    .if GH_PER_STAGE_SAMPLES
     bsr.s   VBlank_SelectHdPcmTable
     jsr     SoundDriver_SyncHdPcmTable.l
     .endif
@@ -121,7 +121,7 @@ VBlankDeferred_RunSoundDriver:
 VBlankDeferred_Return:
     rts
 
-    .if GH_HD_PCM_STAGE_TABLES
+    .if GH_PER_STAGE_SAMPLES
 /* @trash D1-D2
  * @effect D0.l = HD PCM table index: StageSelectionOffset/4 + 1 in stage game
  *         states with a valid selection ($00..$18), else 0 (global table).

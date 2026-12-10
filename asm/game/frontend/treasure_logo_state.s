@@ -163,9 +163,9 @@ TreasureLogo_CopySecondaryRecordsLoop:
     move.l  (a0)+, (a1)+
     dbra  d2, TreasureLogo_CopySecondaryRecordsLoop
     addq.w  #0x2, GameStateSubstate.w
-    bra.ps  TreasureLogo_Rotate
+    bra.opt  TreasureLogo_Rotate
 TreasureLogo_RenderCurrentFrame:
-    bra.ps  TreasureLogo_RenderFrame
+    bra.opt  TreasureLogo_RenderFrame
 
 TreasureLogo_Rotate:
     subi.w  #0x10, TreasureLogo_AngleXY.w
@@ -184,12 +184,12 @@ TreasureLogo_Rotate:
     cmpi.w  #0x40, TreasureLogo_FoldAngle.w
     bcs.s  TreasureLogo_RenderFrame
     addq.w  #0x2, GameStateSubstate.w
-    bra.ps  TreasureLogo_RenderFrame
+    bra.opt  TreasureLogo_RenderFrame
 
 TreasureLogo_FinalizeScene:
     subi.w  #0x10, TreasureLogo_AngleXY.w
-    bsr.ps  TreasureLogo_RenderFrame
-    bsr.ps  TreasureLogo_PrepareFinalScene
+    bsr.opt  TreasureLogo_RenderFrame
+    bsr.opt  TreasureLogo_PrepareFinalScene
     addq.w  #0x2, GameStateSubstate.w
     rts
 
@@ -199,7 +199,7 @@ TreasureLogo_RenderFrame:
  * polygon offsets against those records, then queue plane and dynamic tiles.
  */
     bsr.w  TreasureLogo_ClearPlaneBuffer
-    bsr.ps  TreasureLogo_UpdateCycledPalette
+    bsr.opt  TreasureLogo_UpdateCycledPalette
     movea.l  TreasureLogo_GeometrySource.w, a4
     lea.l  TreasureLogo_ProjectedVertices.w, a1
     bsr.w  TreasureLogo_TransformRecordList
@@ -284,7 +284,7 @@ TreasureLogo_ContractToSprite:
     bsr.w  TreasureLogo_ClearPlaneBuffer
     bsr.w  TreasureLogo_SubmitPlaneBuffer
     bsr.w  TreasureLogo_BuildSpriteTable
-    bra.ps  TreasureLogo_HoldAndExit
+    bra.opt  TreasureLogo_HoldAndExit
 TreasureLogo_ContractToSprite_RenderFrame:
     bsr.w  TreasureLogo_ClearPlaneBuffer
     lea.l  TreasureLogo_SecondaryWork.w, a2
@@ -305,12 +305,12 @@ TreasureLogo_ContractToSprite_RenderFrame:
 
 TreasureLogo_HoldAndExit:
     tst.w  PaletteTransitionStep.w
-    bne.ps  TreasureLogo_HoldAndExit_UpdatePalette
+    bne.opt  TreasureLogo_HoldAndExit_UpdatePalette
     tst.w  PaletteTransitionLevel.w
-    bne.ps  TreasureLogo_ContinueToAttractDemo
+    bne.opt  TreasureLogo_ContinueToAttractDemo
     addq.w  #0x1, TreasureLogo_HoldCounter.w
     cmpi.w  #TreasureLogo_HoldLimit, TreasureLogo_HoldCounter.w
-    bne.ps  TreasureLogo_HoldAndExit_UpdatePalette
+    bne.opt  TreasureLogo_HoldAndExit_UpdatePalette
     move.w  #0x100, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 TreasureLogo_HoldAndExit_UpdatePalette:

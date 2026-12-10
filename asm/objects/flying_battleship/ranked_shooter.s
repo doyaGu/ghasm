@@ -85,7 +85,7 @@
  */
 FlyingBattleshipRankedShooterVariant_Update:
     move.w  recVitality(a5), d0
-    bpl.ps  FlyingBattleshipRankedShooterVariant_DispatchLifecyclePhaseWhenAlive
+    bpl.opt  FlyingBattleshipRankedShooterVariant_DispatchLifecyclePhaseWhenAlive
     move.l  #0x460, d0 /* 460 pts (BCD) */
     jsr  AwardScore.l
     move.w  #ObjectSelector_SevenChildBurstSetup, recType(a5)
@@ -116,7 +116,7 @@ FlyingBattleshipRankedShooterVariant_Initialize:
     rts
 FlyingBattleshipRankedShooterVariant_FireAndFollow:
     subq.w  #0x1, FbRankVar_FireTimer(a5)
-    bpl.ps  FlyingBattleshipRankedShooterVariant_FireAndFollow_RefreshTileAttributes
+    bpl.opt  FlyingBattleshipRankedShooterVariant_FireAndFollow_RefreshTileAttributes
     bsr.w  FlyingBattleshipRankedShooter_SpawnProjectile
     bsr.w  FlyingBattleshipRankedShooter_LoadFireCountdown
 FlyingBattleshipRankedShooterVariant_FireAndFollow_RefreshTileAttributes:
@@ -135,7 +135,7 @@ FlyingBattleshipRankedShooterVariant_FireAndFollow_RefreshTileAttributes:
  */
 FlyingBattleshipRankedShooter_Update:
     move.w  recVitality(a5), d0
-    bpl.ps  FlyingBattleshipRankedShooter_DispatchAttackPhase
+    bpl.opt  FlyingBattleshipRankedShooter_DispatchAttackPhase
 FlyingBattleshipRankedShooter_RetireDefeatedShooter:
     move.w  #ObjectSelector_SevenChildBurstSetup, recType(a5)
     move.w  #FbRankShoot_Phase_Init, FlyingBattleshipRankedShooter_AttackPhase(a5)
@@ -170,15 +170,15 @@ FlyingBattleshipRankedShooter_InitializeFiringCycle:
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-16, 16, -16, 16), recPrimaryBoundsLocalTop(a5)
     move.b  #0xC0, recRenderPriorityBucket(a5)
-    bsr.ps  FlyingBattleshipRankedShooter_ReloadFireCountdown
+    bsr.opt  FlyingBattleshipRankedShooter_ReloadFireCountdown
     rts
 
 FlyingBattleshipRankedShooter_AimAndFireAtPlayer:
     bsr.w  FlyingBattleshipOrbitingShooter_ApplyVerticalOffset
     subq.w  #0x1, FlyingBattleshipRankedShooter_FireCountdown(a5)
-    bpl.ps  FlyingBattleshipRankedShooter_AimAndFireAtPlayer_RefreshTileAttributes
-    bsr.ps  FlyingBattleshipRankedShooter_SpawnProjectile
-    bsr.ps  FlyingBattleshipRankedShooter_ReloadFireCountdown
+    bpl.opt  FlyingBattleshipRankedShooter_AimAndFireAtPlayer_RefreshTileAttributes
+    bsr.opt  FlyingBattleshipRankedShooter_SpawnProjectile
+    bsr.opt  FlyingBattleshipRankedShooter_ReloadFireCountdown
 FlyingBattleshipRankedShooter_AimAndFireAtPlayer_RefreshTileAttributes:
     bsr.w  FlyingBattleshipOrbitingShooter_SetSelfTileAttributesByFrameBit
     rts
@@ -229,7 +229,7 @@ FlyingBattleshipRankedShooter_SpawnProjectile:
     asr.w  #0x7, d2
     andi.w  #TrigWave_OffsetMask, d2
     jsr  FindFreeRecord_CE00.l
-    bne.ps  FlyingBattleshipRankedShooter_SpawnProjectileReturn
+    bne.opt  FlyingBattleshipRankedShooter_SpawnProjectileReturn
 /*
  * The projectile owns its sprite/collision initialization and impact handoff.
  */

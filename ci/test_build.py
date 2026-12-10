@@ -171,17 +171,17 @@ class BuildTest(unittest.TestCase):
 
     def test_build_enables_every_enhancement_by_default(self):
         commands, gas = self._gas_command("build")
-        for name in ("GH_PERF", "GH_HD_PCM", "GH_HD_PCM_STAGE_TABLES"):
+        for name in ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES"):
             self.assertIn(f"--define={name}=1", gas)
         self.assertIn("--expansion-bank", gas)
         self.assertIn("asm/sound/z80_hd_pcm_driver.z80", commands[3] + commands[4] + commands[5])
         self.assertTrue(any(c[1:2] == ["tools/gfx_mod_pipeline.py"] for c in commands))
 
     def test_vanilla_and_verify_build_the_original_layout(self):
-        for arguments in (("build", "--vanilla"), ("verify",), ("verify", "--perf")):
+        for arguments in (("build", "--vanilla"), ("verify",), ("verify", "--optimize")):
             with self.subTest(arguments=arguments):
                 commands, gas = self._gas_command(*arguments)
-                for name in ("GH_PERF", "GH_HD_PCM", "GH_HD_PCM_STAGE_TABLES"):
+                for name in ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES"):
                     self.assertIn(f"--define={name}=0", gas)
                 self.assertNotIn("--relocatable", gas)
                 self.assertNotIn("--expansion-bank", gas)
@@ -190,13 +190,13 @@ class BuildTest(unittest.TestCase):
                 sjasm = [c for c in commands if c[0].endswith("sjasm")]
                 self.assertEqual(sjasm[-1][3], "asm/sound/z80_driver.z80")
 
-    def test_stage_tables_follow_hd_pcm_and_hd_alone_relaxes_dpcm_window(self):
+    def test_per_stage_samples_need_hd_pcm_and_hd_pcm_alone_relaxes_dpcm_window(self):
         _, gas = self._gas_command("build", "--no-hd-pcm")
-        self.assertIn("--define=GH_HD_PCM_STAGE_TABLES=0", gas)
-        self.assertIn("--define=GH_PERF=1", gas)
+        self.assertIn("--define=GH_PER_STAGE_SAMPLES=0", gas)
+        self.assertIn("--define=GH_OPTIMIZE=1", gas)
         self.assertNotIn("--expansion-bank", gas)
         self.assertNotIn("--no-dpcm-window-alignment", gas)
-        _, gas = self._gas_command("build", "--no-perf")
+        _, gas = self._gas_command("build", "--no-optimize")
         self.assertIn("--relocatable", gas)
         self.assertIn("--no-dpcm-window-alignment", gas)
 

@@ -23,7 +23,7 @@ Two subcommands:
 Per-stage descriptor tables: the bank starts with ``STAGE_TABLE_COUNT`` 256-byte
 tables (table 0 = global, tables 1..7 = the seven stage selections). The 68000
 copies the active stage's table into Z80 RAM $1400 when gameplay enters a
-stage and restores table 0 elsewhere. A manifest ``stage_tables`` object maps
+stage and restores table 0 elsewhere. A manifest ``stages`` object maps
 stage keys (``STAGE_TABLE_KEYS``) to cue lists that override global slots;
 global cues marked ``"global": true`` cannot be overridden. Byte +7 of slot 31
 in each table holds the table's index so the 68000 can identify the resident
@@ -889,12 +889,12 @@ def master_wav_to_signed_pcm8(
     return raw
 
 
-def _stage_overrides(stage_tables: dict, by_slot: dict[int, dict]) -> dict[str, dict[int, dict]]:
-    """Validate manifest ``stage_tables`` and return {stage key: {slot: cue}}."""
-    if not isinstance(stage_tables, dict):
-        raise HdPcmError("stage_tables must map stage keys to cue lists")
+def _stage_overrides(stages: dict, by_slot: dict[int, dict]) -> dict[str, dict[int, dict]]:
+    """Validate manifest ``stages`` and return {stage key: {slot: cue}}."""
+    if not isinstance(stages, dict):
+        raise HdPcmError("stages must map stage keys to cue lists")
     result: dict[str, dict[int, dict]] = {}
-    for key, entries in stage_tables.items():
+    for key, entries in stages.items():
         if key not in STAGE_TABLE_KEYS:
             raise HdPcmError(
                 f"unknown stage table {key!r}; expected one of {', '.join(STAGE_TABLE_KEYS)}"
@@ -1014,7 +1014,7 @@ def pack_hd_pcm_bank(
         if not 0 <= slot < DESCRIPTOR_SLOTS:
             raise HdPcmError(f"invalid HD PCM slot {slot}")
         by_slot[slot] = entry
-    stage_overrides = _stage_overrides(manifest.get("stage_tables") or {}, by_slot)
+    stage_overrides = _stage_overrides(manifest.get("stages") or {}, by_slot)
 
     # Stage tables occupy the start of the bank; PCM follows (32-byte aligned).
     bank_payload = bytearray(STAGE_TABLE_REGION_BYTES)

@@ -110,9 +110,9 @@
  */
 OrbitingEncounter_Update:
     cmpi.w  #OrbitingEncounter_Phase_ExpandOrbitAndSpawnRadial, OrbitingParent_LifecyclePhase(a5)
-    bmi.ps  OrbitingEncounter_DispatchPrimaryPhase
+    bmi.opt  OrbitingEncounter_DispatchPrimaryPhase
     tst.w  recVitality(a5)
-    bpl.ps  OrbitingEncounter_DispatchPrimaryPhase
+    bpl.opt  OrbitingEncounter_DispatchPrimaryPhase
     move.l  #0x21999, d0 /* 21,999 pts (BCD) */
     jsr  AwardScore.l
     move.w  #OrbitingEncounter_Phase_SpawnRandomBurstEffects, OrbitingParent_LifecyclePhase(a5)
@@ -165,27 +165,27 @@ OrbitingEncounter_ExpandOrbitAndSpawnRadial:
     bsr.w  TargetingMath_AimAtPlayerToAngle
     bsr.w  OrbitingEncounter_UpdateCompanionOrbit
     bsr.w  OrbitingEncounter_GrowOrbitRadius
-    bmi.ps  OrbitingEncounter_ReturnFromOrbitGrowth
+    bmi.opt  OrbitingEncounter_ReturnFromOrbitGrowth
     subq.w  #0x1, OrbitingParent_SpawnTimer(a5)
     bpl.w  OrbitingRadialBank_Return
     move.w  #0x40, OrbitingParent_SpawnTimer(a5)
     move.w  #0x10, OrbitingParent_OrbitRadius(a5)
-    bsr.ps  OrbitingEncounter_SpawnDifficultySelectedRadialProjectile
+    bsr.opt  OrbitingEncounter_SpawnDifficultySelectedRadialProjectile
     bra.w  OrbitingEncounter_SpawnTimedReleaseProjectileFan
 OrbitingEncounter_SpawnRandomBurstEffects:
     /* Defeat seed $7F is decremented in the same update. 128 calls through
      * underflow; 127 nonexpired calls may burst, then a 65-call exit delay. */
     subq.w  #0x1, OrbitingParent_SpawnTimer(a5)
-    bpl.ps  OrbitingEncounter_SpawnRandomBurst
+    bpl.opt  OrbitingEncounter_SpawnRandomBurst
     addq.w  #0x4, OrbitingParent_LifecyclePhase(a5)
     move.w  #0x40, OrbitingParent_SpawnTimer(a5)
     rts
 OrbitingEncounter_SpawnRandomBurst:
     jsr  RequestSoundCAEveryEighthFrame.l
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  OrbitingEncounter_ReturnFromPrimaryPhase
+    bne.opt  OrbitingEncounter_ReturnFromPrimaryPhase
     jsr  FindFreeRecord_D400.l
-    bne.ps  OrbitingEncounter_ReturnFromPrimaryPhase
+    bne.opt  OrbitingEncounter_ReturnFromPrimaryPhase
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, SharedRecord_AppearanceScript(a0)
     move.b  RandomState.w, d0
@@ -227,7 +227,7 @@ OrbitingEncounter_SpawnDifficultySelectedRadialProjectile:
 OrbitingEncounter_TrySpawnAimedRadialProjectile:
     jsr  PickTargetPlayerByFrameBit.l
     cmpi.w  #0x100, recScreenX(a0)
-    bpl.ps  OrbitingEncounter_TrySpawnAimedRadialProjectile_Return
+    bpl.opt  OrbitingEncounter_TrySpawnAimedRadialProjectile_Return
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
     beq.w  RadialProjectile_SpawnAimedAtPlayer
@@ -240,12 +240,12 @@ OrbitingEncounter_TrySpawnAimedRadialProjectile_Return:
  */
 OrbitingEncounter_SpawnTimedReleaseProjectileFan:
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  OrbitingEncounter_ReturnAfterTimedReleaseProjectileFan
+    bmi.opt  OrbitingEncounter_ReturnAfterTimedReleaseProjectileFan
     move.l  #-0x30000, d5
     moveq  #3, d7
 OrbitingEncounter_SpawnTimedReleaseProjectileFanLoop:
     jsr  FindFreeRecord_D400.l
-    bne.ps  OrbitingEncounter_ReturnAfterTimedReleaseProjectileFan
+    bne.opt  OrbitingEncounter_ReturnAfterTimedReleaseProjectileFan
     move.w  #ObjectSelector_TimedReleaseProjectile, recType(a0)
     move.w  #0x1c, TimedReleaseProjectile_TravelLifetime(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -269,13 +269,13 @@ OrbitingEncounter_ReturnAfterTimedReleaseProjectileFan:
  */
 OrbitingBank_HandleDefeatOrCull:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.ps  OrbitingBank_HandleDefeatWithoutScore
+    bne.opt  OrbitingBank_HandleDefeatWithoutScore
     tst.w  recVitality(a5)
     bpl.w  ArenaBounds_RetireOutside
     jsr  AwardScore.l
-    bra.ps  OrbitingBank_PlayDefeatSoundAndSpawnExpertShot
+    bra.opt  OrbitingBank_PlayDefeatSoundAndSpawnExpertShot
 OrbitingBank_HandleDefeatWithoutScore:
-    bra.ps  OrbitingBank_ConvertToDefeatAppearance
+    bra.opt  OrbitingBank_ConvertToDefeatAppearance
 /* @input A5.l current record
  * @effect queues DD, attempts one Expert shot, then converts A5 in place
  * @note returns D0.l=0, NZVC=0100; X depends on the attempted shot
@@ -317,7 +317,7 @@ OrbitingBank_ConvertToDefeatAppearance:
  */
 SceneCountdownPattern_Update:
     subq.w  #0x1, SceneCountdownPattern_SupportSpawnTimer(a5)
-    bne.ps  SceneCountdownPattern_DispatchPhase
+    bne.opt  SceneCountdownPattern_DispatchPhase
     move.w  #0xea60, SceneCountdownPattern_SupportSpawnTimer(a5)
     bsr.w  SceneCountdownPattern_InitializeFixedSupportRecord
 SceneCountdownPattern_DispatchPhase:
@@ -347,7 +347,7 @@ SceneCountdownPattern_PhaseTable:
 
 SceneCountdownPattern_WaitForCollisionMarkedProjectileWindow:
     cmpi.b  #0x10, SceneCountdownPattern_DisplaySecondsBcd.w
-    bmi.ps  SceneCountdownPattern_CheckCollisionMarkedProjectileCadence
+    bmi.opt  SceneCountdownPattern_CheckCollisionMarkedProjectileCadence
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckCollisionMarkedProjectileCadence:
     move.w  SceneFrameCounter.w, d0
@@ -356,7 +356,7 @@ SceneCountdownPattern_CheckCollisionMarkedProjectileCadence:
     rts
 SceneCountdownPattern_WaitForAimedStartupSpreadProjectileWindow:
     cmpi.w  #0x1, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence32Frames
+    bmi.opt  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence32Frames
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence32Frames:
     move.w  SceneFrameCounter.w, d0
@@ -371,17 +371,17 @@ SceneCountdownPattern_SelectRandomSpawnPosition:
     jsr  PickTargetPlayerByFrameBit.l
     moveq  #0, d0
     cmpi.w  #0x120, recScreenX(a0)
-    bmi.ps  SceneCountdownPattern_SelectSpawnQuadrantX
+    bmi.opt  SceneCountdownPattern_SelectSpawnQuadrantX
     moveq  #4, d0
 SceneCountdownPattern_SelectSpawnQuadrantX:
     cmpi.w  #0x100, recScreenY(a0)
-    bmi.ps  SceneCountdownPattern_SelectSpawnQuadrantY
+    bmi.opt  SceneCountdownPattern_SelectSpawnQuadrantY
     addq.w  #0x8, d0
 SceneCountdownPattern_SelectSpawnQuadrantY:
     move.b  RandomState_Byte2.w, d1
     andi.w  #0xc, d1
     cmp.w  d1, d0
-    bne.ps  SceneCountdownPattern_AdvanceConflictingSpawnQuadrant
+    bne.opt  SceneCountdownPattern_AdvanceConflictingSpawnQuadrant
     addq.w  #0x4, d1
     andi.w  #0xc, d1
 SceneCountdownPattern_AdvanceConflictingSpawnQuadrant:
@@ -409,7 +409,7 @@ SceneCountdownPattern_QuadrantSpawnOffsets:
 
 SceneCountdownPattern_WaitForAimedStartupSpreadProjectileWindow16Frames:
     cmpi.w  #0x2, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence16Frames
+    bmi.opt  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence16Frames
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence16Frames:
     move.w  SceneFrameCounter.w, d0
@@ -418,7 +418,7 @@ SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence16Frames:
     rts
 SceneCountdownPattern_WaitForAimedStartupSpreadProjectileWindow8Frames:
     cmpi.w  #0x8, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence8Frames
+    bmi.opt  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence8Frames
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence8Frames:
     move.w  SceneFrameCounter.w, d0
@@ -427,7 +427,7 @@ SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence8Frames:
     rts
 SceneCountdownPattern_WaitForAimedStartupSpreadProjectileWindowBit3:
     cmpi.w  #0x12, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadenceBit3
+    bmi.opt  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadenceBit3
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadenceBit3:
     move.w  SceneFrameCounter.w, d0
@@ -437,49 +437,49 @@ SceneCountdownPattern_Return:
     rts
 SceneCountdownPattern_WaitForThreeWayStartupSpreadProjectileWindow:
     cmpi.w  #0x22, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckThreeWayStartupSpreadProjectileSpawnCadence
+    bmi.opt  SceneCountdownPattern_CheckThreeWayStartupSpreadProjectileSpawnCadence
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckThreeWayStartupSpreadProjectileSpawnCadence:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1f, d0
-    bne.ps  SceneCountdownPattern_Return
+    bne.opt  SceneCountdownPattern_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  SceneCountdownPattern_Return
+    bne.opt  SceneCountdownPattern_Return
     movea.w  a0, a6
     move.w  #ObjectSelector_StartupSpreadProjectile_ThreeWay, recType(a6)
     bra.w  SceneCountdownPattern_SelectRandomSpawnPosition
 SceneCountdownPattern_WaitForFiveWayStartupSpreadProjectileWindow:
     cmpi.w  #0x30, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_SpawnFiveWayStartupSpreadProjectileAtCadence
+    bmi.opt  SceneCountdownPattern_SpawnFiveWayStartupSpreadProjectileAtCadence
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_SpawnFiveWayStartupSpreadProjectileAtCadence:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1f, d0
-    bne.ps  SceneCountdownPattern_Return
+    bne.opt  SceneCountdownPattern_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  SceneCountdownPattern_Return
+    bne.opt  SceneCountdownPattern_Return
     movea.w  a0, a6
     move.w  #ObjectSelector_StartupSpreadProjectile_FiveWay, recType(a6)
     bra.w  SceneCountdownPattern_SelectRandomSpawnPosition
 SceneCountdownPattern_MixAimedStartupSpreadProjectileAndThreeWayStartupSpreadProjectileSpawns:
     cmpi.w  #0x37, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndThreeWayStartupSpreadProjectile
+    bmi.opt  SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndThreeWayStartupSpreadProjectile
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndThreeWayStartupSpreadProjectile:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  SceneCountdownPattern_Return
+    bne.opt  SceneCountdownPattern_Return
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
     bne.w  SceneCountdownPattern_SpawnAimedStartupSpreadProjectileAtRandomOffset
     jsr  FindFreeRecord_D400.l
-    bne.ps  SceneCountdownPattern_Return
+    bne.opt  SceneCountdownPattern_Return
     movea.w  a0, a6
     move.w  #ObjectSelector_StartupSpreadProjectile_ThreeWay, recType(a6)
     bra.w  SceneCountdownPattern_SelectRandomSpawnPosition
 SceneCountdownPattern_WaitForAimedStartupSpreadProjectileWindow4Frames:
     cmpi.w  #0x45, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence4Frames
+    bmi.opt  SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence4Frames
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence4Frames:
     move.w  SceneFrameCounter.w, d0
@@ -488,12 +488,12 @@ SceneCountdownPattern_CheckAimedStartupSpreadProjectileCadence4Frames:
     rts
 SceneCountdownPattern_ContinueFiveWayStartupSpreadProjectileWindow:
     cmpi.w  #0x50, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_SpawnFiveWayStartupSpreadProjectileAtCadence
+    bmi.opt  SceneCountdownPattern_SpawnFiveWayStartupSpreadProjectileAtCadence
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
     rts
 SceneCountdownPattern_MixAimedStartupSpreadProjectileAndDirectionalChaserProjectileSpawns:
     cmpi.w  #0x52, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndDirectionalChaserProjectile
+    bmi.opt  SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndDirectionalChaserProjectile
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndDirectionalChaserProjectile:
     move.w  SceneFrameCounter.w, d0
@@ -509,7 +509,7 @@ SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndDirectionalChaser
     bra.w  SceneCountdownPattern_SelectRandomSpawnPosition
 SceneCountdownPattern_AlternateDirectionalChaserProjectileSpawns:
     cmpi.w  #0x60, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckAlternateDirectionalChaserProjectileCadence
+    bmi.opt  SceneCountdownPattern_CheckAlternateDirectionalChaserProjectileCadence
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckAlternateDirectionalChaserProjectileCadence:
     move.w  SceneFrameCounter.w, d0
@@ -524,7 +524,7 @@ SceneCountdownPattern_CheckAlternateDirectionalChaserProjectileCadence:
     bra.w  SceneCountdownPattern_SelectRandomSpawnPosition
 SceneCountdownPattern_WaitForDirectionalChaserProjectileWindow16Frames:
     cmpi.w  #0x64, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckDirectionalChaserProjectileCadence16Frames
+    bmi.opt  SceneCountdownPattern_CheckDirectionalChaserProjectileCadence16Frames
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckDirectionalChaserProjectileCadence16Frames:
     move.w  SceneFrameCounter.w, d0
@@ -537,7 +537,7 @@ SceneCountdownPattern_CheckDirectionalChaserProjectileCadence16Frames:
     bra.w  SceneCountdownPattern_SelectRandomSpawnPosition
 SceneCountdownPattern_MixAimedStartupSpreadProjectileAndFiveWayStartupSpreadProjectileSpawns:
     cmpi.w  #0x70, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndFiveWayStartupSpreadProjectile
+    bmi.opt  SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndFiveWayStartupSpreadProjectile
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckMixedAimedStartupSpreadProjectileAndFiveWayStartupSpreadProjectile:
     move.w  SceneFrameCounter.w, d0
@@ -562,7 +562,7 @@ SceneCountdownPattern_ContinueAimedStartupSpreadProjectileWindowAfterDelay:
     rts
 SceneCountdownPattern_WaitForDirectionalChaserProjectileWindow8Frames:
     cmpi.w  #0x90, SceneCountdownPattern_DisplayMinutesWord.w
-    bmi.ps  SceneCountdownPattern_CheckDirectionalChaserProjectileCadence8Frames
+    bmi.opt  SceneCountdownPattern_CheckDirectionalChaserProjectileCadence8Frames
     addq.w  #0x4, SceneCountdownPattern_Phase(a5)
 SceneCountdownPattern_CheckDirectionalChaserProjectileCadence8Frames:
     move.w  SceneFrameCounter.w, d0
@@ -633,7 +633,7 @@ OrbitingEncounter_SpawnRadialChild:
     move.w  #ObjectSelector_RadialChild, d7
 OrbitingEncounter_SpawnRadialRecordAtAngle:
     jsr  FindFreeRecord_D400.l
-    bne.ps  OrbitingEncounter_PlayRadialSpawnSound
+    bne.opt  OrbitingEncounter_PlayRadialSpawnSound
     move.w  d7, recType(a0)
     movea.l  #SineTable, a1
     movea.l  #CosineTable, a2
@@ -667,9 +667,9 @@ OrbitingEncounter_PlayRadialSpawnSound:
  */
 OrbitingEncounter_GrowOrbitRadius:
     cmpi.w  #0x16, OrbitingParent_OrbitRadius(a5)
-    bpl.ps  OrbitingEncounter_OrbitRadiusReachedLimit
+    bpl.opt  OrbitingEncounter_OrbitRadiusReachedLimit
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  OrbitingEncounter_OrbitRadiusStillGrowing
+    bne.opt  OrbitingEncounter_OrbitRadiusStillGrowing
     addq.w  #0x1, OrbitingParent_OrbitRadius(a5)
 OrbitingEncounter_OrbitRadiusStillGrowing:
     move.w  #0xffff, d0
@@ -695,9 +695,9 @@ OrbitingEncounter_UpdateCompanionOrbit:
     move.w  (a0)+, recSingleSpriteSizeAndLink(a4)
     move.w  (a0)+, recSingleSpriteOffsets(a4)
     cmpi.w  #0xf0, OrbitingParent_OrbitAngle(a5)
-    bmi.ps  OrbitingEncounter_ApplyCompanionOrbitPosition
+    bmi.opt  OrbitingEncounter_ApplyCompanionOrbitPosition
     cmpi.w  #0x1f0, OrbitingParent_OrbitAngle(a5)
-    bpl.ps  OrbitingEncounter_ApplyCompanionOrbitPosition
+    bpl.opt  OrbitingEncounter_ApplyCompanionOrbitPosition
     eori.w  #VDP_TileFlipMask, recTileAttributes(a4)
 OrbitingEncounter_ApplyCompanionOrbitPosition:
     movea.l  #SineTable, a0
@@ -718,20 +718,20 @@ OrbitingEncounter_ApplyCompanionOrbitPosition:
     cmpi.w  #0x16, OrbitingParent_OrbitRadius(a5)
     bmi.w  OrbitingRadialBank_Return
     sub.w  d0, d7
-    bmi.ps  OrbitingEncounter_CheckCompanionOrbitAngleCorrection
+    bmi.opt  OrbitingEncounter_CheckCompanionOrbitAngleCorrection
     cmpi.w  #0x100, d7
-    bpl.ps  OrbitingEncounter_ReverseCompanionOrbitAngle
+    bpl.opt  OrbitingEncounter_ReverseCompanionOrbitAngle
     cmpi.w  #0x4, d7
-    bmi.ps  OrbitingEncounter_NormalizeCompanionOrbitAngle
+    bmi.opt  OrbitingEncounter_NormalizeCompanionOrbitAngle
 OrbitingEncounter_AdvanceCompanionOrbitAngle:
     addq.w  #0x2, OrbitingParent_OrbitAngle(a5)
     andi.w  #TrigWave_OffsetMask, OrbitingParent_OrbitAngle(a5)
     rts
 OrbitingEncounter_CheckCompanionOrbitAngleCorrection:
     cmpi.w  #0xff00, d7
-    bmi.ps  OrbitingEncounter_AdvanceCompanionOrbitAngle
+    bmi.opt  OrbitingEncounter_AdvanceCompanionOrbitAngle
     cmpi.w  #0xfffc, d7
-    bpl.ps  OrbitingEncounter_NormalizeCompanionOrbitAngle
+    bpl.opt  OrbitingEncounter_NormalizeCompanionOrbitAngle
 OrbitingEncounter_ReverseCompanionOrbitAngle:
     subq.w  #0x2, OrbitingParent_OrbitAngle(a5)
 OrbitingEncounter_NormalizeCompanionOrbitAngle:

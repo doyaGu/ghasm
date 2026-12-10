@@ -264,11 +264,11 @@ Reset_GameBootstrap:
     move.l  #TMSS_UnlockWord, TMSS_Register.l
 Reset_CheckWarmBootMarker:
     btst  #BootWarmBootPortBit, IO_ExtData.l
-    beq.ps  Reset_VerifyChecksum
+    beq.opt  Reset_VerifyChecksum
     cmpi.l  #BootWarmMarkerFirstValue, BootWarmMarkerFirst.w
-    bne.ps  Reset_VerifyChecksum
+    bne.opt  Reset_VerifyChecksum
     cmpi.l  #BootWarmMarkerSecondValue, BootWarmMarkerSecond.w
-    beq.ps  Reset_InitializeRuntime
+    beq.opt  Reset_InitializeRuntime
 Reset_VerifyChecksum:
     /* Inclusive header end: read one word, advance, then compare unsigned
      * end >= cursor. The configured final word is at $0FFFFE.

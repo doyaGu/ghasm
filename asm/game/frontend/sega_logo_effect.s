@@ -162,7 +162,7 @@ SEGALogo_Reveal:
     bsr.w  SEGALogo_UpdatePaletteFade
     addq.w  #0x2, SegaLogoEffectFrameIndex.w
     cmpi.w  #SEGALogo_FinalFrame, SegaLogoEffectFrameIndex.w
-    bne.ps  SEGALogo_Reveal_Return
+    bne.opt  SEGALogo_Reveal_Return
     addq.w  #0x4, SegaLogoEffectStateOffset.w
     move.w  #SEGALogo_HoldTicks, SEGALogo_HoldRepeatCountdown.w
 SEGALogo_Reveal_Return:
@@ -174,7 +174,7 @@ SEGALogo_Hold:
     movea.l  #SEGALogoScrollLayoutBase+0x40, a6
     bsr.w  SEGALogo_BuildScanlineLayout
     subq.w  #0x1, SEGALogo_HoldRepeatCountdown.w
-    bne.ps  SEGALogo_Hold_Return
+    bne.opt  SEGALogo_Hold_Return
     addq.w  #0x4, SegaLogoEffectStateOffset.w
     move.w  #0x1, SEGALogo_HoldRepeatCountdown.w
 SEGALogo_Hold_Return:
@@ -184,10 +184,10 @@ SEGALogo_Contract:
  * Contract the sampled image back toward frame index $06.
  */
     movea.l  #SEGALogoScrollLayoutBase+0x80, a6
-    bsr.ps  SEGALogo_BuildScanlineLayout
+    bsr.opt  SEGALogo_BuildScanlineLayout
     subq.w  #0x2, SegaLogoEffectFrameIndex.w
     cmpi.w  #SEGALogo_ContractFrame, SegaLogoEffectFrameIndex.w
-    bne.ps  SEGALogo_Contract_Return
+    bne.opt  SEGALogo_Contract_Return
     addq.w  #0x4, SegaLogoEffectStateOffset.w
 SEGALogo_Contract_Return:
     rts
@@ -196,12 +196,12 @@ SEGALogo_Repeat:
  * Counter 1 permits two expansion endpoints (0, then -1); negative exits.
  */
     movea.l  #SEGALogoScrollLayoutBase, a6
-    bsr.ps  SEGALogo_BuildScanlineLayout
+    bsr.opt  SEGALogo_BuildScanlineLayout
     addq.w  #0x2, SegaLogoEffectFrameIndex.w
     cmpi.w  #SEGALogo_FinalFrame, SegaLogoEffectFrameIndex.w
-    bne.ps  SEGALogo_Repeat_Return
+    bne.opt  SEGALogo_Repeat_Return
     subq.w  #0x1, SEGALogo_HoldRepeatCountdown.w
-    bpl.ps  SEGALogo_RepeatExpansion
+    bpl.opt  SEGALogo_RepeatExpansion
     addq.w  #0x4, SegaLogoEffectStateOffset.w
     rts
 SEGALogo_RepeatExpansion:
@@ -213,10 +213,10 @@ SEGALogo_Finish:
  * Contract to frame zero and leave a stable final layout.
  */
     movea.l  #SEGALogoScrollLayoutBase, a6
-    bsr.ps  SEGALogo_BuildScanlineLayout
+    bsr.opt  SEGALogo_BuildScanlineLayout
     bsr.w  SEGALogo_UpdatePaletteFade
     subq.w  #0x2, SegaLogoEffectFrameIndex.w
-    bne.ps  SEGALogo_Finish_Return
+    bne.opt  SEGALogo_Finish_Return
     addq.w  #0x4, SegaLogoEffectStateOffset.w
 SEGALogo_Finish_Return:
     rts
@@ -301,9 +301,9 @@ SEGALogo_ComputeHorizontalSamples:
 /*
  * Advance the Q8.8 phase twice to select successive horizontal source samples.
  */
-    bsr.ps  SEGALogo_AdvanceHorizontalSample
+    bsr.opt  SEGALogo_AdvanceHorizontalSample
     move.w  d0, d2
-    bsr.ps  SEGALogo_AdvanceHorizontalSample
+    bsr.opt  SEGALogo_AdvanceHorizontalSample
     move.w  d0, d3
     rts
 SEGALogo_AdvanceHorizontalSample:
@@ -322,9 +322,9 @@ SEGALogo_SelectSourcePixels:
  * four high/low-nibble merge handlers.
  */
     asr.w  #0x1, d2
-    bcs.ps  SEGALogo_SelectOddFirstSample
+    bcs.opt  SEGALogo_SelectOddFirstSample
     moveq  #0, d0
-    bra.ps  SEGALogo_ResolveFirstSamplePointer
+    bra.opt  SEGALogo_ResolveFirstSamplePointer
 SEGALogo_SelectOddFirstSample:
     moveq  #4, d0
 SEGALogo_ResolveFirstSamplePointer:
@@ -336,7 +336,7 @@ SEGALogo_ResolveFirstSamplePointer:
     addi.l  #Art_SEGALogo, d2
     movea.l  d2, a0
     asr.w  #0x1, d3
-    bcs.ps  SEGALogo_ResolveSecondSamplePointer
+    bcs.opt  SEGALogo_ResolveSecondSamplePointer
     addq.w  #0x8, d0
 SEGALogo_ResolveSecondSamplePointer:
     move.w  d3, d1

@@ -124,16 +124,16 @@
  */
 Gameplay_RunFrame:
     tst.w  PaletteTransitionStep.w
-    bne.ps  Gameplay_RunPipeline
+    bne.opt  Gameplay_RunPipeline
     tst.b  StageClearRequestFlags.w
-    bpl.ps  Gameplay_CheckInactivePlayers
+    bpl.opt  Gameplay_CheckInactivePlayers
     tst.b  RuntimeControlFlags.w
-    bmi.ps  Gameplay_RunPipeline
+    bmi.opt  Gameplay_RunPipeline
     move.w  StageClearTransitionDelay.w, d0
-    beq.ps  Gameplay_BeginTransition
+    beq.opt  Gameplay_BeginTransition
     subq.w  #0x1, d0
     move.w  d0, StageClearTransitionDelay.w
-    bra.ps  Gameplay_RunPipeline
+    bra.opt  Gameplay_RunPipeline
 
 /*
  * A stage-clear request is a two-pass exit: after the selected delay reaches
@@ -146,11 +146,11 @@ Gameplay_BeginTransition:
     move.w  #GameplayFadeOutStep, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
     bset  #VBlankControl_EnabledBit, RuntimeControlFlags.w
-    bra.ps  Gameplay_RunPipeline
+    bra.opt  Gameplay_RunPipeline
 
 Gameplay_CheckInactivePlayers:
     tst.b  ActivePlayerMask.w
-    bne.ps  Gameplay_RunPipeline
+    bne.opt  Gameplay_RunPipeline
     tst.w  PaletteTransitionLevel.w
     bne.w  Gameplay_CommitGameOver
     move.w  #GameplayFadeOutStep, PaletteTransitionStep.w
@@ -164,7 +164,7 @@ Gameplay_CheckInactivePlayers:
  * low player bit is set. Fade-in/out frames with nonzero step skip these tests.
  */
 Gameplay_RunPipeline:
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     bsr.w  Gameplay_FrameHook_NoOp
     .endif
     bsr.w  Gameplay_ApplyRecordMotion
@@ -172,20 +172,20 @@ Gameplay_RunPipeline:
     jsr  ObjectCollision_RunFrame.l
     jsr  SpriteRenderer_BeginFrame.l
     bsr.w  Gameplay_AppendPausedText
-    bsr.ps  Gameplay_ResetActiveRecordList
+    bsr.opt  Gameplay_ResetActiveRecordList
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
     jsr  StageRuntime_UpdateSelectedStage.l
     jsr  Gameplay_FrameStep.l
     jsr  Rank_UpdateFromSetting.l
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
-    bsr.ps  Gameplay_FinalizeActiveRecordList
+    bsr.opt  Gameplay_FinalizeActiveRecordList
     jsr  PlayerHud_UpdatePlayers.l
     bsr.w  Gameplay_UpdateAlternatingScreenOffsets
     jsr  SpriteRenderer_BuildFrame.l
     jsr  SceneScroll_UpdateBuffersAndStreamEdges.l
     tst.b  RuntimeControlFlags.w
-    bmi.ps  Gameplay_FinishFrame
+    bmi.opt  Gameplay_FinishFrame
     addq.w  #0x1, SceneFrameCounter.w
 
 Gameplay_FinishFrame:
@@ -218,7 +218,7 @@ Gameplay_CommitGameOver:
  */
 Gameplay_ResetActiveRecordList:
     tst.b  RuntimeControlFlags.w
-    bmi.ps  Gameplay_ResetActiveRecordList.return
+    bmi.opt  Gameplay_ResetActiveRecordList.return
     move.w  #ActiveRecordList, ActiveRecordListCursor.w
 Gameplay_ResetActiveRecordList.return:
     rts
@@ -235,7 +235,7 @@ Gameplay_ResetActiveRecordList.return:
  */
 Gameplay_FinalizeActiveRecordList:
     tst.b  RuntimeControlFlags.w
-    bmi.ps  Gameplay_FinalizeActiveRecordList.return
+    bmi.opt  Gameplay_FinalizeActiveRecordList.return
     move.w  ActiveRecordListCursor.w, d0
     subi.w  #ActiveRecordList, d0
     lsr.w  #0x1, d0
@@ -256,15 +256,15 @@ Gameplay_FinalizeActiveRecordList.return:
  */
 Gameplay_AppendPausedText:
     move.b  RuntimeControlFlags.w, d0
-    bpl.ps  Gameplay_AppendPausedText.return
+    bpl.opt  Gameplay_AppendPausedText.return
     btst  #VBlankControl_EnabledBit, d0
-    beq.ps  Gameplay_AppendPausedText.return
+    beq.opt  Gameplay_AppendPausedText.return
     move.b  Controller1_Held.w, d0
     or.b  Controller2_Held.w, d0
     andi.b  #PadButton_AMask, d0
-    bne.ps  Gameplay_AppendPausedText.return
+    bne.opt  Gameplay_AppendPausedText.return
     btst  #GameStateFrame_16FrameToggleBit, GameStateFrameCounter_LowByte.w
-    bne.ps  Gameplay_AppendPausedText.build
+    bne.opt  Gameplay_AppendPausedText.build
 Gameplay_AppendPausedText.return:
     rts
 
@@ -315,7 +315,7 @@ Gameplay_PausedXPositions:
  */
 Gameplay_ApplyRecordMotion:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  Gameplay_ApplyRecordMotion.active
+    bpl.opt  Gameplay_ApplyRecordMotion.active
     rts
 
 Gameplay_ApplyRecordMotion.active:
@@ -331,12 +331,12 @@ Gameplay_ApplyRecordMotion.active:
     add.l  SceneCamera_PlaneA_VelocityY.w, d1
     swap  d1
     sub.w  SceneCamera_PlaneA_Y.w, d1
-    bne.ps  Gameplay_ApplyRecordMotion.camera_moved
+    bne.opt  Gameplay_ApplyRecordMotion.camera_moved
     tst.w  d0
     beq.w  Gameplay_ApplyRecordMotion.no_camera_delta
 
 Gameplay_ApplyRecordMotion.camera_moved:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #RecControl_ApplyMotionXBit, d5
     moveq  #RecControl_ApplyMotionYBit, d6
     moveq  #RecControl_CameraLinkedBit, d7
@@ -352,13 +352,13 @@ Gameplay_ApplyRecordMotion.camera_moved:
  */
     lea.l  Player1Record.w, a5
     move.b  recRenderState(a5), d2
-    beq.ps  Gameplay_ApplyRecordMotion.player2
+    beq.opt  Gameplay_ApplyRecordMotion.player2
     bsr.w  Gameplay_ApplyClampedPlayerMotion
     bsr.w  Gameplay_ApplyPlatformCameraMotion
 Gameplay_ApplyRecordMotion.player2:
     lea.l  Player2Record.w, a5
     move.b  recRenderState(a5), d2
-    beq.ps  Gameplay_ApplyRecordMotion.auxiliary
+    beq.opt  Gameplay_ApplyRecordMotion.auxiliary
     bsr.w  Gameplay_ApplyClampedPlayerMotion
     bsr.w  Gameplay_ApplyPlatformCameraMotion
 
@@ -369,28 +369,28 @@ Gameplay_ApplyRecordMotion.player2:
 Gameplay_ApplyRecordMotion.auxiliary:
     lea.l  AuxiliaryObjectRecord.w, a5
     move.b  recRenderState(a5), d2
-    beq.ps  Gameplay_ApplyRecordMotion.list
+    beq.opt  Gameplay_ApplyRecordMotion.list
     btst  d5, d2
-    beq.ps  Gameplay_ApplyRecordMotion.aux_y
+    beq.opt  Gameplay_ApplyRecordMotion.aux_y
     move.l  recMotionX(a5), d3
     add.l  d3, recScreenX(a5)
 Gameplay_ApplyRecordMotion.aux_y:
     btst  d6, d2
-    beq.ps  Gameplay_ApplyRecordMotion.aux_camera
+    beq.opt  Gameplay_ApplyRecordMotion.aux_camera
     move.l  recMotionY(a5), d3
     add.l  d3, recScreenY(a5)
 Gameplay_ApplyRecordMotion.aux_camera:
     btst  d7, d2
-    beq.ps  Gameplay_ApplyRecordMotion.list
+    beq.opt  Gameplay_ApplyRecordMotion.list
     sub.w  d0, recScreenX(a5)
     sub.w  d1, recScreenY(a5)
 
 Gameplay_ApplyRecordMotion.list:
     move.w  ActiveRecordCount.w, d4
-    beq.ps  Gameplay_ApplyRecordMotion.return
+    beq.opt  Gameplay_ApplyRecordMotion.return
     subq.w  #0x1, d4
     lea.l  ActiveRecordList.w, a4
-    .if GH_PERF
+    .if GH_OPTIMIZE
     tst.w  d1
     bne.s  Gameplay_ApplyRecordMotion.xy_setup
 
@@ -409,7 +409,7 @@ Gameplay_ApplyRecordMotion.list_loop:
     .endif
     movea.w  (a4)+, a5
     move.b  recRenderState(a5), d2
-    .if GH_PERF
+    .if GH_OPTIMIZE
     and.b  d7, d2
     beq.s  Gameplay_ApplyRecordMotion.xonly_next
     cmp.b  d7, d2
@@ -429,27 +429,27 @@ Gameplay_ApplyRecordMotion.xonly_slow:
     beq.w  Gameplay_ApplyRecordMotion.list_next
     .endif
     btst  d5, d2
-    .if GH_PERF
+    .if GH_OPTIMIZE
     beq.s  Gameplay_ApplyRecordMotion.xonly_slow_y
     .else
     beq.w  Gameplay_ApplyRecordMotion.list_y
     .endif
     move.l  recMotionX(a5), d3
     add.l  d3, recScreenX(a5)
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Gameplay_ApplyRecordMotion.xonly_slow_y:
     .else
 Gameplay_ApplyRecordMotion.list_y:
     .endif
     btst  d6, d2
-    .if GH_PERF
+    .if GH_OPTIMIZE
     beq.s  Gameplay_ApplyRecordMotion.xonly_slow_cam
     .else
     beq.w  Gameplay_ApplyRecordMotion.list_camera
     .endif
     move.l  recMotionY(a5), d3
     add.l  d3, recScreenY(a5)
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Gameplay_ApplyRecordMotion.xonly_slow_cam:
     lsr.b  #0x1, d2
     bcc.s  Gameplay_ApplyRecordMotion.xonly_next
@@ -508,7 +508,7 @@ Gameplay_ApplyRecordMotion.list_camera:
     .endif
     sub.w  d0, recScreenX(a5)
     sub.w  d1, recScreenY(a5)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     dbra  d4, Gameplay_ApplyRecordMotion.xy_loop
     .else
 Gameplay_ApplyRecordMotion.list_next:
@@ -522,7 +522,7 @@ Gameplay_ApplyRecordMotion.return:
  * platform/camera adjustment; normal velocity still advances every record.
  */
 Gameplay_ApplyRecordMotion.no_camera_delta:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #RecControl_ApplyMotionXBit, d5
     moveq  #RecControl_ApplyMotionYBit, d6
     .else
@@ -531,39 +531,39 @@ Gameplay_ApplyRecordMotion.no_camera_delta:
     .endif
     lea.l  Player1Record.w, a5
     move.b  recRenderState(a5), d2
-    beq.ps  Gameplay_ApplyRecordMotion.no_delta_player2
+    beq.opt  Gameplay_ApplyRecordMotion.no_delta_player2
     bsr.w  Gameplay_ApplyClampedPlayerMotion
 Gameplay_ApplyRecordMotion.no_delta_player2:
     lea.l  Player2Record.w, a5
     move.b  recRenderState(a5), d2
-    beq.ps  Gameplay_ApplyRecordMotion.no_delta_aux
-    bsr.ps  Gameplay_ApplyClampedPlayerMotion
+    beq.opt  Gameplay_ApplyRecordMotion.no_delta_aux
+    bsr.opt  Gameplay_ApplyClampedPlayerMotion
 Gameplay_ApplyRecordMotion.no_delta_aux:
     lea.l  AuxiliaryObjectRecord.w, a5
     move.b  recRenderState(a5), d2
-    beq.ps  Gameplay_ApplyRecordMotion.no_delta_list
+    beq.opt  Gameplay_ApplyRecordMotion.no_delta_list
     btst  d5, d2
-    beq.ps  Gameplay_ApplyRecordMotion.no_delta_aux_y
+    beq.opt  Gameplay_ApplyRecordMotion.no_delta_aux_y
     move.l  recMotionX(a5), d3
     add.l  d3, recScreenX(a5)
 Gameplay_ApplyRecordMotion.no_delta_aux_y:
     btst  d6, d2
-    beq.ps  Gameplay_ApplyRecordMotion.no_delta_list
+    beq.opt  Gameplay_ApplyRecordMotion.no_delta_list
     move.l  recMotionY(a5), d3
     add.l  d3, recScreenY(a5)
 
 Gameplay_ApplyRecordMotion.no_delta_list:
     move.w  ActiveRecordCount.w, d4
-    beq.ps  Gameplay_ApplyRecordMotion.no_delta_return
+    beq.opt  Gameplay_ApplyRecordMotion.no_delta_return
     subq.w  #0x1, d4
     lea.l  ActiveRecordList.w, a4
-    .if GH_PERF
+    .if GH_OPTIMIZE
     moveq  #(1<<RecControl_ApplyMotionXBit)|(1<<RecControl_ApplyMotionYBit), d7
     .endif
 Gameplay_ApplyRecordMotion.no_delta_loop:
     movea.w  (a4)+, a5
     move.b  recRenderState(a5), d2
-    .if GH_PERF
+    .if GH_OPTIMIZE
     and.b  d7, d2
     beq.s  Gameplay_ApplyRecordMotion.no_delta_next
     cmp.b  d7, d2
@@ -575,7 +575,7 @@ Gameplay_ApplyRecordMotion.no_delta_loop:
     .endif
     move.l  recMotionX(a5), d3
     add.l  d3, recScreenX(a5)
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
 Gameplay_ApplyRecordMotion.no_delta_y:
     btst  d6, d2
     beq.w  Gameplay_ApplyRecordMotion.no_delta_next
@@ -585,7 +585,7 @@ Gameplay_ApplyRecordMotion.no_delta_y:
 Gameplay_ApplyRecordMotion.no_delta_next:
     dbra  d4, Gameplay_ApplyRecordMotion.no_delta_loop
 Gameplay_ApplyRecordMotion.no_delta_return:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     rts
 
 Gameplay_ApplyRecordMotion.no_delta_slow:
@@ -616,34 +616,34 @@ Gameplay_ApplyClampedPlayerMotion:
     clr.w  playerHorizontalContactCode(a5)
     clr.w  playerSurfaceContact(a5)
     btst  d5, d2
-    beq.ps  Gameplay_ApplyClampedPlayerMotion.check_y
+    beq.opt  Gameplay_ApplyClampedPlayerMotion.check_y
     move.l  recMotionX(a5), d3
     move.l  PlayerVelocityClampX.w, d4
     cmp.l  d4, d3
-    blt.ps  Gameplay_ApplyClampedPlayerMotion.check_negative_x
+    blt.opt  Gameplay_ApplyClampedPlayerMotion.check_negative_x
     move.l  d4, d3
-    bra.ps  Gameplay_ApplyClampedPlayerMotion.apply_x
+    bra.opt  Gameplay_ApplyClampedPlayerMotion.apply_x
 Gameplay_ApplyClampedPlayerMotion.check_negative_x:
     neg.l  d4
     cmp.l  d4, d3
-    bgt.ps  Gameplay_ApplyClampedPlayerMotion.apply_x
+    bgt.opt  Gameplay_ApplyClampedPlayerMotion.apply_x
     move.l  d4, d3
 Gameplay_ApplyClampedPlayerMotion.apply_x:
     add.l  d3, recScreenX(a5)
 
 Gameplay_ApplyClampedPlayerMotion.check_y:
     btst  d6, d2
-    beq.ps  Gameplay_ApplyClampedPlayerMotion.return
+    beq.opt  Gameplay_ApplyClampedPlayerMotion.return
     move.l  recMotionY(a5), d3
     move.l  PlayerVelocityClampY.w, d4
     cmp.l  d4, d3
-    blt.ps  Gameplay_ApplyClampedPlayerMotion.check_negative_y
+    blt.opt  Gameplay_ApplyClampedPlayerMotion.check_negative_y
     move.l  d4, d3
-    bra.ps  Gameplay_ApplyClampedPlayerMotion.apply_y
+    bra.opt  Gameplay_ApplyClampedPlayerMotion.apply_y
 Gameplay_ApplyClampedPlayerMotion.check_negative_y:
     neg.l  d4
     cmp.l  d4, d3
-    bgt.ps  Gameplay_ApplyClampedPlayerMotion.apply_y
+    bgt.opt  Gameplay_ApplyClampedPlayerMotion.apply_y
     move.l  d4, d3
 Gameplay_ApplyClampedPlayerMotion.apply_y:
     add.l  d3, recScreenY(a5)
@@ -663,9 +663,9 @@ Gameplay_ApplyClampedPlayerMotion.return:
  */
 Gameplay_ApplyPlatformCameraMotion:
     bclr  #CollisionPolicy_SkipLinkedCompensationBit, recCollisionPolicy(a5)
-    bne.ps  Gameplay_ApplyPlatformCameraMotion.return
+    bne.opt  Gameplay_ApplyPlatformCameraMotion.return
     btst  d7, d2
-    beq.ps  Gameplay_ApplyPlatformCameraMotion.return
+    beq.opt  Gameplay_ApplyPlatformCameraMotion.return
     move.l  playerLinkedMotionX(a5), d3
     add.l  d3, recScreenX(a5)
     sub.w  d0, recScreenX(a5)
@@ -690,13 +690,13 @@ Gameplay_FrameHook_NoOp:
  */
 Gameplay_TogglePausedRegister7Sweep:
     move.b  RuntimeControlFlags.w, d0
-    bpl.ps  Gameplay_TogglePausedRegister7Sweep.return
+    bpl.opt  Gameplay_TogglePausedRegister7Sweep.return
     btst  #VBlankControl_EnabledBit, d0
-    beq.ps  Gameplay_TogglePausedRegister7Sweep.return
+    beq.opt  Gameplay_TogglePausedRegister7Sweep.return
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_CBit, d0
-    beq.ps  Gameplay_TogglePausedRegister7Sweep.return
+    beq.opt  Gameplay_TogglePausedRegister7Sweep.return
     eori.b  #HIntBackdropSweep_EnableMask, HIntBackdropSweepEnabled.w
 Gameplay_TogglePausedRegister7Sweep.return:
     rts
@@ -715,18 +715,18 @@ Gameplay_TogglePausedRegister7Sweep.return:
  */
 Gameplay_UpdateAlternatingScreenOffsets:
     tst.b  RuntimeControlFlags.w
-    bmi.ps  Gameplay_UpdateAlternatingScreenOffsets.return
+    bmi.opt  Gameplay_UpdateAlternatingScreenOffsets.return
     move.w  ScreenShakeXCountdown.w, d0
-    beq.ps  Gameplay_UpdateAlternatingScreenOffsets.y_countdown
+    beq.opt  Gameplay_UpdateAlternatingScreenOffsets.y_countdown
     subq.w  #0x1, ScreenShakeXCountdown.w
 Gameplay_UpdateAlternatingScreenOffsets.y_countdown:
     move.w  ScreenShakeYCountdown.w, d1
-    beq.ps  Gameplay_UpdateAlternatingScreenOffsets.choose_sign
+    beq.opt  Gameplay_UpdateAlternatingScreenOffsets.choose_sign
     subq.w  #0x1, ScreenShakeYCountdown.w
 Gameplay_UpdateAlternatingScreenOffsets.choose_sign:
     move.w  SceneFrameCounter.w, d2
     lsr.w  #0x1, d2
-    bcs.ps  Gameplay_UpdateAlternatingScreenOffsets.negative
+    bcs.opt  Gameplay_UpdateAlternatingScreenOffsets.negative
     asr.w  #0x2, d0
     asr.w  #0x2, d1
     move.w  d0, ScreenShakeXOffset.w
@@ -764,11 +764,11 @@ Gameplay_UpdateAlternatingScreenOffsets.return:
  */
 GameplayDebug_UploadSelectedRamTiles:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  GameplayDebug_UploadSelectedRamTiles_Return
+    bpl.opt  GameplayDebug_UploadSelectedRamTiles_Return
     btst  #PadButton_CBit, Controller2_Held.w
-    beq.ps  GameplayDebug_UploadSelectedRamTiles_Return
-    bsr.ps  GameplayDebug_AdjustRamTilePage
-    bsr.ps  GameplayDebug_AdjustTileDestination
+    beq.opt  GameplayDebug_UploadSelectedRamTiles_Return
+    bsr.opt  GameplayDebug_AdjustRamTilePage
+    bsr.opt  GameplayDebug_AdjustTileDestination
     move.w  GameplayDebug_OriginX.w, d0
     move.w  GameplayDebug_OriginY.w, d1
     subi.w  #0x80, d0
@@ -798,13 +798,13 @@ GameplayDebug_UploadSelectedRamTiles_Return:
  */
 GameplayDebug_AdjustRamTilePage:
     btst  #PadButton_BBit, Controller2_Held.w
-    beq.ps  GameplayDebug_AdjustRamTilePage_Return
+    beq.opt  GameplayDebug_AdjustRamTilePage_Return
     btst  #PadButton_UpBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_AdjustRamTilePage_CheckPrevious
+    beq.opt  GameplayDebug_AdjustRamTilePage_CheckPrevious
     addq.w  #0x1, GameplayDebug_TileOffset.w
 GameplayDebug_AdjustRamTilePage_CheckPrevious:
     btst  #PadButton_DownBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_AdjustRamTilePage_Return
+    beq.opt  GameplayDebug_AdjustRamTilePage_Return
     subq.w  #0x1, GameplayDebug_TileOffset.w
 GameplayDebug_AdjustRamTilePage_Return:
     rts
@@ -817,21 +817,21 @@ GameplayDebug_AdjustRamTilePage_Return:
  */
 GameplayDebug_AdjustTileDestination:
     btst  #PadButton_BBit, Controller2_Held.w
-    bne.ps  GameplayDebug_AdjustTileDestination_Return
+    bne.opt  GameplayDebug_AdjustTileDestination_Return
     btst  #PadButton_UpBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_AdjustTileDestination_CheckDown
+    beq.opt  GameplayDebug_AdjustTileDestination_CheckDown
     subi.w  #0x20, GameplayDebug_OriginY.w
 GameplayDebug_AdjustTileDestination_CheckDown:
     btst  #PadButton_DownBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_AdjustTileDestination_CheckLeft
+    beq.opt  GameplayDebug_AdjustTileDestination_CheckLeft
     addi.w  #0x20, GameplayDebug_OriginY.w
 GameplayDebug_AdjustTileDestination_CheckLeft:
     btst  #PadButton_LeftBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_AdjustTileDestination_CheckRight
+    beq.opt  GameplayDebug_AdjustTileDestination_CheckRight
     subi.w  #0x20, GameplayDebug_OriginX.w
 GameplayDebug_AdjustTileDestination_CheckRight:
     btst  #PadButton_RightBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_AdjustTileDestination_Return
+    beq.opt  GameplayDebug_AdjustTileDestination_Return
     addi.w  #0x20, GameplayDebug_OriginX.w
 GameplayDebug_AdjustTileDestination_Return:
     rts
@@ -849,27 +849,27 @@ GameplayDebug_ApplyControllerOverrides:
     clr.l  (Player2Record+0x3D0).w
     clr.l  (Player2Record+0x3D4).w
     btst  #PadButton_UpBit, Controller2_Held.w
-    beq.ps  GameplayDebug_Overrides_CheckDown
+    beq.opt  GameplayDebug_Overrides_CheckDown
     move.w  #0xFFFF, (Player2Record+0x3D4).w
 GameplayDebug_Overrides_CheckDown:
     btst  #PadButton_DownBit, Controller2_Held.w
-    beq.ps  GameplayDebug_Overrides_CheckLeft
+    beq.opt  GameplayDebug_Overrides_CheckLeft
     move.w  #0x1, (Player2Record+0x3D4).w
 GameplayDebug_Overrides_CheckLeft:
     btst  #PadButton_LeftBit, Controller2_Held.w
-    beq.ps  GameplayDebug_Overrides_CheckRight
+    beq.opt  GameplayDebug_Overrides_CheckRight
     move.w  #0xFFFF, (Player2Record+0x3D0).w
 GameplayDebug_Overrides_CheckRight:
     btst  #PadButton_RightBit, Controller2_Held.w
-    beq.ps  GameplayDebug_Overrides_CheckButtonC
+    beq.opt  GameplayDebug_Overrides_CheckButtonC
     move.w  #0x1, (Player2Record+0x3D0).w
 GameplayDebug_Overrides_CheckButtonC:
     btst  #PadButton_ABit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_Overrides_CheckButtonA
+    beq.opt  GameplayDebug_Overrides_CheckButtonA
     move.w  #0x1, (Player2Record+0x3C0).w
 GameplayDebug_Overrides_CheckButtonA:
     btst  #PadButton_BBit, Controller2_Pressed.w
-    beq.ps  GameplayDebug_Overrides_Return
+    beq.opt  GameplayDebug_Overrides_Return
     move.w  #0x1, (Player2Record+0x380).w
 GameplayDebug_Overrides_Return:
     rts
@@ -883,7 +883,7 @@ GameplayDebug_Overrides_Return:
  *       NZVC from emitted-count byte; X from append or retained at capacity. */
 GameplayDebug_AppendMarkers:
     lea.l  GameplayDebug_MarkerRecords(pc), a0
-    pcrel_pad
+    vanilla_nop
     jmp  SpriteRenderer_AppendRawEntries.l
 
 GameplayDebug_MarkerRecords:

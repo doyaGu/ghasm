@@ -259,7 +259,7 @@ SoundCommand_SetPitchBias:
     rts
 
 SoundCommand_SetGlobalFieldF803:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  (a4)+, (0xFFF803+SoundRamW).w
     .else
     move.b  (a4)+, 0xFFF803.l
@@ -348,7 +348,7 @@ SoundCommand_SetGateDuration:
  * uses E9; retain this raw behavior rather than assuming intended D1R offsets.
  */
 SoundCommand_ConfigureFmAmplitudeModulation:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     .else
     movea.l  SoundMusicInstrumentTable.l, a1
@@ -395,7 +395,7 @@ FmDecay1RateRegisterOrder:
 #include "../gnu/hardware.inc"
 
 SoundCommand_SetGlobalFieldsF801F802:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  (a4), (SoundTempoReload+SoundRamW).w
     move.b  (a4)+, (SoundTempoCounter+SoundRamW).w
     .else
@@ -414,7 +414,7 @@ SoundCommand_SetGlobalFieldsF801F802:
  *       Does not dispatch immediately or change current request priority.
  */
 SoundCommand_QueueGlobalRequest:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  (a4)+, (SoundRequestQueue+SoundRamW).w
     .else
     move.b  (a4)+, SoundRequestQueue.l
@@ -453,8 +453,8 @@ SoundCommand_SetFmInstrument:
     move.b  (a4)+, d0
     move.b  d0, sndFmInstrumentId(a5)
     btst  #sndFlagSuppressedBit, sndFlags(a5)
-    bne.ps  FmChannel_LoadInstrument_Return
-    .if GH_PERF
+    bne.opt  FmChannel_LoadInstrument_Return
+    .if GH_OPTIMIZE
     movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     tst.b  (SoundEffectContext+SoundRamW).w
     .else
@@ -464,7 +464,7 @@ SoundCommand_SetFmInstrument:
     beq.s  FmChannel_LoadInstrument
     movea.l  sndInstrumentTableBase(a5), a1
     bmi.s  FmChannel_LoadInstrument
-    .if GH_PERF
+    .if GH_OPTIMIZE
     movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
     .else
     movea.l  SoundEffectInstrumentTable.l, a1
@@ -548,7 +548,7 @@ FmChannel_ApplyTotalLevels:
     bne.s  FmTotalLevels_Return
     moveq  #0, d0
     move.b  sndFmInstrumentId(a5), d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     tst.b  (SoundEffectContext+SoundRamW).w
     .else
@@ -557,11 +557,11 @@ FmChannel_ApplyTotalLevels:
     .endif
     beq.s  FmTotalLevels_TableReady
     movea.l  sndInstrumentTableBase(a5), a1
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     tst.b  SoundEffectContext.l
     .endif
     bmi.s  FmTotalLevels_TableReady
-    .if GH_PERF
+    .if GH_OPTIMIZE
     movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
     .else
     movea.l  SoundEffectInstrumentTable.l, a1
@@ -663,7 +663,7 @@ SoundCommand_EndChannelAndRestoreOverride:
     bclr  #sndFlagHoldBit, sndFlags(a5)
     tst.b  sndChannelControl(a5)
     bmi.s  SoundCommand_EndPsgChannel
-    .if GH_PERF
+    .if GH_OPTIMIZE
     tst.b  (SoundDpcmUpdateActive+SoundRamW).w
     .else
     tst.b  SoundDpcmUpdateActive.l
@@ -674,13 +674,13 @@ SoundCommand_EndChannelAndRestoreOverride:
 SoundCommand_EndPsgChannel:
     jsr  PsgChannel_KeyOff(pc)
 SoundCommand_RestoreOverriddenChannel:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     tst.b  (SoundEffectContext+SoundRamW).w
     .else
     tst.b  SoundEffectContext.l
     .endif
     bpl.w  SoundCommand_EndChannelReturn
-    .if GH_PERF
+    .if GH_OPTIMIZE
     clr.b  (SoundPriority+SoundRamW).w
     .else
     clr.b  SoundPriority.l
@@ -692,13 +692,13 @@ SoundCommand_RestoreOverriddenChannel:
     movea.l  a5, a3
     cmpi.b  #SoundChannel_Fm4, d0
     bne.s  SoundCommand_MapOverriddenFmChannel
-    .if GH_PERF
+    .if GH_OPTIMIZE
     tst.b  (SoundSpecialFmChannel+SoundRamW).w
     .else
     tst.b  SoundSpecialFmChannel.l
     .endif
     bpl.s  SoundCommand_MapOverriddenFmChannel
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundSpecialFmChannel+SoundRamW).w, a5
     movea.l  (SoundEffectInstrumentTable+SoundRamW).w, a1
     .else
@@ -712,7 +712,7 @@ SoundCommand_MapOverriddenFmChannel:
     movea.l  (a0, d0.w), a5
     tst.b  sndFlags(a5)
     bpl.s  SoundCommand_FinishFmRestore
-    .if GH_PERF
+    .if GH_OPTIMIZE
     movea.l  (SoundMusicInstrumentTable+SoundRamW).w, a1
     .else
     movea.l  SoundMusicInstrumentTable.l, a1
@@ -726,7 +726,7 @@ SoundCommand_FinishFmRestore:
     movea.l  a3, a5
     cmpi.b  #SoundChannel_Fm3, sndChannelControl(a5)
     bne.s  SoundCommand_EndChannelReturn
-    .if GH_PERF
+    .if GH_OPTIMIZE
     tst.b  (SoundYmTimerSequenceActive+SoundRamW).w
     .else
     tst.b  SoundYmTimerSequenceActive.l
@@ -737,7 +737,7 @@ SoundCommand_FinishFmRestore:
     jsr  Ym2612_WritePort0Register(pc)
     bra.s  SoundCommand_EndChannelReturn
 SoundCommand_MapOverriddenPsgChannel:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundSpecialPsgChannel+SoundRamW).w, a0
     .else
     lea.l  SoundSpecialPsgChannel.l, a0
@@ -895,7 +895,7 @@ SoundCommand_DisablePitchSequence:
  * Finish by writing YM mode register $27=$40. No selector bounds check.
  */
 SoundCommand_ConfigureYmTimerSequence:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundYmTimerEffectState+SoundRamW).w, a0
     tst.b  (SoundEffectContext+SoundRamW).w
     .else
@@ -903,7 +903,7 @@ SoundCommand_ConfigureYmTimerSequence:
     tst.b  SoundEffectContext.l
     .endif
     bne.s  SoundCommand_YmTimerStateSelected
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundYmTimerMusicState+SoundRamW).w, a0
     move.b  #0x80, (SoundYmTimerSequenceActive+SoundRamW).w
     .else
@@ -982,7 +982,7 @@ SoundCommandFF_SwapChannelState:
     move.b  (a4)+, d0
     beq.s  SoundCommandFF_RestorePass
     movea.l  a5, a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundPrimaryChannels+SoundRamW).w, a5
     .else
     lea.l  SoundPrimaryChannels.l, a5
@@ -1023,7 +1023,7 @@ SoundCommandFF_DeactivateComplete:
  */
 SoundCommandFF_RestorePass:
     movea.l  a5, a3
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundPrimaryChannels+SoundRamW).w, a5
     .else
     lea.l  SoundPrimaryChannels.l, a5
@@ -1065,7 +1065,7 @@ SoundCommandFF_RestoreComplete:
  * including inactive ones. Effect/special banks keep their own multipliers.
  */
 SoundCommandFF_BroadcastChannelByte:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     lea.l  (SoundPrimaryChannels+SoundRamW).w, a0
     .else
     lea.l  SoundPrimaryChannels.l, a0
@@ -1085,13 +1085,13 @@ SoundCommandFF_BroadcastLoop:
  * that raw stream-cursor behavior is retained. The scheduler applies state 1.
  */
 SoundCommandFF_ArmRequest:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     cmpi.b  #Sound_AttenuationLatched, (SoundAttenuationTransition+SoundRamW).w
     .else
     cmpi.b  #Sound_AttenuationLatched, SoundAttenuationTransition.l
     .endif
-    beq.ps  SoundCommandFF_ArmRequestReturn
-    .if GH_PERF
+    beq.opt  SoundCommandFF_ArmRequestReturn
+    .if GH_OPTIMIZE
     move.b  #Sound_AttenuationApply, (SoundAttenuationTransition+SoundRamW).w
     move.b  (a4)+, (SoundAttenuationFmStep+SoundRamW).w
     move.b  (a4)+, (SoundAttenuationPsgStep+SoundRamW).w
@@ -1109,7 +1109,7 @@ SoundCommandFF_ArmRequestReturn:
  * step bytes themselves are unchanged.
  */
 SoundCommandFF_SignalRequest:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  #Sound_AttenuationReverse, (SoundAttenuationTransition+SoundRamW).w
     .else
     move.b  #Sound_AttenuationReverse, SoundAttenuationTransition.l

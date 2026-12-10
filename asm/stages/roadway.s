@@ -104,14 +104,14 @@ Stage5_Load:
     move.w  Stage5_PersistentEntryOption.w, d0
     move.w  d0, StageEntryOption.w
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  Stage5_BaseResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Stage5_PaletteTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -139,7 +139,7 @@ Stage5_Load:
     move.w  #0x40, PlayerBoundaryTopY.w
     move.w  #0x1C0, PlayerBoundaryBottomY.w
     move.w  #0x180, PlayerLowerFallBoundaryY.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     clr.b  Stage5_PalettePulseState.w
     .endif
     move.w  #Stage5_ScaleLow, Stage5_MapScrollVelocityScale.w
@@ -148,7 +148,7 @@ Stage5_Load:
     move.l  #Stage5ObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.ps  Stage5_LoadDone
+    beq.opt  Stage5_LoadDone
     move.b  #Song_Stage5, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 Stage5_LoadDone:
@@ -166,17 +166,17 @@ Stage5_LoadDone:
  */
 Stage5_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  Stage5_BaseResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Stage5_AlternateAreaResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Stage5_PaletteTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -205,7 +205,7 @@ Stage5_LoadAlternateEntry:
     move.w  #0x1C0, PlayerBoundaryBottomY.w
     move.w  #0x180, PlayerLowerFallBoundaryY.w
     bsr.w  Stage5_ClearAlternateAreaCollisionRows
-    .if GH_PERF
+    .if GH_OPTIMIZE
     clr.b  Stage5_PalettePulseState.w
     .endif
     move.w  #Stage5_ScaleAlternate, Stage5_MapScrollVelocityScale.w
@@ -214,7 +214,7 @@ Stage5_LoadAlternateEntry:
     move.l  #Stage5ObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.ps  Stage5_LoadAlternateDone
+    beq.opt  Stage5_LoadAlternateDone
     move.b  #Song_Stage5, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 Stage5_LoadAlternateDone:
@@ -235,7 +235,7 @@ Stage5_LoadAlternateDone:
  *       path-dependent, balanced stack. Reserved secondary $14 has no producer.
  */
 Stage5_Update:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  SceneFrameCounter_LowByte.w, d0
     andi.b  #(1<<SceneFrame_2FrameToggleBit), d0
     ori.b  #0x1, d0
@@ -262,7 +262,7 @@ Stage5_WritePalettePulse:
     bra.w  Stage5_RunSceneSequences
     .endif
 Stage5_UseBrightPalettePulse:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  #(Stage5_PulseBrightColor1<<16)|Stage5_PulseBrightColor2, d0
     move.w  #Stage5_PulseBrightColor3, d1
 Stage5_CommitPalettePulse:
@@ -279,7 +279,7 @@ Stage5_CommitPalettePulse:
     move.w  #Stage5_PulseBrightColor3, Stage5_PulsePaletteColor3+PaletteBuffer_TargetMirrorOffset.w
     .endif
 Stage5_RunSceneSequences:
-    bsr.ps  Stage5_DispatchPrimaryScenePhase
+    bsr.opt  Stage5_DispatchPrimaryScenePhase
     bra.w  Stage5_DispatchSecondaryScenePhase
 Stage5_DispatchPrimaryScenePhase:
     move.w  ScenePrimarySequenceStep.w, d0
@@ -312,14 +312,14 @@ Stage5_PrimaryScenePhaseTable:
 
 Stage5_PrimaryPhase_ApproachInitialCameraGate:
     cmpi.l  #Stage5_CameraX_InitialRateGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_ReachInitialRateGate
+    bge.opt  Stage5_ReachInitialRateGate
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleDown
 Stage5_ReachInitialRateGate:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachFirstEventGate:
     cmpi.l  #Stage5_CameraX_FirstEventGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_BeginFirstRoadwayEvent
+    bge.opt  Stage5_BeginFirstRoadwayEvent
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleUp
 Stage5_BeginFirstRoadwayEvent:
@@ -333,20 +333,20 @@ Stage5_BeginFirstRoadwayEvent:
     move.l  #Stage5_CameraX_FirstEventGate, MapCamera_PlaneA_X.w
 Stage5_PrimaryPhase_AwaitFirstEvent:
     tst.b  SceneEventFlags.w
-    bpl.ps  Stage5_AdvanceAfterFirstEvent
+    bpl.opt  Stage5_AdvanceAfterFirstEvent
     rts
 Stage5_AdvanceAfterFirstEvent:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachSecondCameraGate:
     cmpi.l  #Stage5_CameraX_SecondRateGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_ReachSecondRateGate
+    bge.opt  Stage5_ReachSecondRateGate
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleUp
 Stage5_ReachSecondRateGate:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachSecondEventGate:
     cmpi.l  #Stage5_CameraX_SecondEventGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_BeginSecondRoadwayEvent
+    bge.opt  Stage5_BeginSecondRoadwayEvent
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleDown
 Stage5_BeginSecondRoadwayEvent:
@@ -360,20 +360,20 @@ Stage5_BeginSecondRoadwayEvent:
     move.l  #Stage5_CameraX_SecondEventGate, MapCamera_PlaneA_X.w
 Stage5_PrimaryPhase_AwaitSecondEvent:
     tst.b  SceneEventFlags.w
-    bpl.ps  Stage5_AdvanceAfterSecondEvent
+    bpl.opt  Stage5_AdvanceAfterSecondEvent
     rts
 Stage5_AdvanceAfterSecondEvent:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachThirdCameraGate:
     cmpi.l  #Stage5_CameraX_ThirdRateGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_ReachThirdRateGate
+    bge.opt  Stage5_ReachThirdRateGate
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleDown
 Stage5_ReachThirdRateGate:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachThirdEventGate:
     cmpi.l  #Stage5_CameraX_ThirdEventGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_BeginThirdRoadwayEvent
+    bge.opt  Stage5_BeginThirdRoadwayEvent
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleUp
 Stage5_BeginThirdRoadwayEvent:
@@ -387,20 +387,20 @@ Stage5_BeginThirdRoadwayEvent:
     move.l  #Stage5_CameraX_ThirdEventGate, MapCamera_PlaneA_X.w
 Stage5_PrimaryPhase_AwaitThirdEvent:
     tst.b  SceneEventFlags.w
-    bpl.ps  Stage5_AdvanceAfterThirdEvent
+    bpl.opt  Stage5_AdvanceAfterThirdEvent
     rts
 Stage5_AdvanceAfterThirdEvent:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachAreaTransitionGate:
     cmpi.l  #Stage5_CameraX_AreaTransitionGate, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_ReachAreaTransitionGate
+    bge.opt  Stage5_ReachAreaTransitionGate
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleUp
 Stage5_ReachAreaTransitionGate:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_ApproachAlternateAreaEntry:
     cmpi.l  #Stage5_CameraX_AlternateAreaEntry, MapCamera_PlaneA_X.w
-    bge.ps  Stage5_LoadAlternateArea
+    bge.opt  Stage5_LoadAlternateArea
     bsr.w  Stage5_UpdateHorizontalScroll
     bra.w  Stage5_RampMapScrollScaleDown
 Stage5_LoadAlternateArea:
@@ -408,7 +408,7 @@ Stage5_LoadAlternateArea:
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
     move.w  StageEntryOption.w, Stage5_PersistentEntryOption.w
     lea.l  Stage5_AlternateAreaResourceCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     bsr.w  Stage5_ClearAlternateAreaCollisionRows
     move.w  #Stage5_ScaleAlternate, Stage5_MapScrollVelocityScale.w
@@ -430,13 +430,13 @@ Stage5_PrimaryPhase_ApproachAlternateAreaEventGate:
     move.l  #Stage5_CameraX_AlternateAreaEventGate, MapCamera_PlaneA_X.w
 Stage5_PrimaryPhase_AwaitAlternateAreaEvent:
     tst.b  SceneEventFlags.w
-    bpl.ps  Stage5_AdvanceAfterAlternateAreaEvent
+    bpl.opt  Stage5_AdvanceAfterAlternateAreaEvent
     rts
 Stage5_AdvanceAfterAlternateAreaEvent:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
 Stage5_PrimaryPhase_AwaitFinalAreaEntry:
     tst.b  SceneTransitionFlags.w
-    bmi.ps  Stage5_CheckFinalAreaCameraGate
+    bmi.opt  Stage5_CheckFinalAreaCameraGate
     bne.w  Stage5_BeginStageClear
 Stage5_CheckFinalAreaCameraGate:
     cmpi.l  #Stage5_CameraX_FinalAreaEntry, MapCamera_PlaneA_X.w
@@ -448,7 +448,7 @@ Stage5_CheckFinalAreaCameraGate:
     move.l  #Stage5_CameraX_FinalAreaEntry, MapCamera_PlaneA_X.w
     move.l  #Stage5_CameraX_FinalAreaEntry, SceneCamera_PlaneA_X.w
     lea.l  Stage5_FinalAreaTilePatchCommands(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  CommandStream_Setup.l
     bsr.w  ActivePlayerRecords_SetSpritePriority
     move.w  #0x1, Stage5_FinalAreaParallaxTrigger.w
@@ -457,11 +457,11 @@ Stage5_CheckFinalAreaCameraGate:
     clr.b  SceneTransitionFlags.w
 Stage5_PrimaryPhase_AwaitFinalAreaSignals:
     tst.w  CommandInterpreterControl.w
-    bne.ps  Stage5_WaitForFinalAreaSignals
+    bne.opt  Stage5_WaitForFinalAreaSignals
     tst.w  Stage5_FinalAreaBackgroundReady.w
-    beq.ps  Stage5_WaitForFinalAreaSignals
+    beq.opt  Stage5_WaitForFinalAreaSignals
     tst.b  SceneEventFlags.w
-    bpl.ps  Stage5_BeginVerticalCameraSection
+    bpl.opt  Stage5_BeginVerticalCameraSection
 Stage5_WaitForFinalAreaSignals:
     rts
 Stage5_BeginVerticalCameraSection:
@@ -477,7 +477,7 @@ Stage5_BeginVerticalCameraSection:
     move.w  #0x8, MapCamera_PlaneA_VelocityY.w
 Stage5_PrimaryPhase_AdvanceVerticalCameraToMidpoint:
     cmpi.l  #Stage5_CameraY_VerticalMidpoint, MapCamera_PlaneA_Y.w
-    bge.ps  Stage5_BeginVerticalClearApproach
+    bge.opt  Stage5_BeginVerticalClearApproach
     rts
 Stage5_BeginVerticalClearApproach:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
@@ -487,10 +487,10 @@ Stage5_BeginVerticalClearApproach:
     move.w  #Stage5_VerticalSoundTicks, Stage5_VerticalSectionSoundTimer.w
 Stage5_PrimaryPhase_AdvanceVerticalCameraToStageClear:
     cmpi.l  #Stage5_CameraY_StageClearGate, MapCamera_PlaneA_Y.w
-    bge.ps  Stage5_CompleteVerticalCameraSection
+    bge.opt  Stage5_CompleteVerticalCameraSection
     move.w  #0x4, ScreenShakeXCountdown.w
     move.w  #0x4, ScreenShakeYCountdown.w
-    bra.ps  Stage5_UpdateVerticalSectionSoundTimer
+    bra.opt  Stage5_UpdateVerticalSectionSoundTimer
 Stage5_CompleteVerticalCameraSection:
     addq.w  #Stage5_PhaseStep, ScenePrimarySequenceStep.w
     bset  #StageClear_RequestBit, StageClearRequestFlags.w
@@ -511,14 +511,14 @@ Stage5_BeginStageClear:
     clr.w  SceneTransitionPhase.w
     move.b  ActivePlayerMask.w, d1
     cmpi.b  #ActivePlayerBothMask, d1
-    beq.ps  Stage5_ConfigureBothPlayersClearState
+    beq.opt  Stage5_ConfigureBothPlayersClearState
     btst  #ActivePlayer1Bit, d1
-    beq.ps  Stage5_ConfigurePlayer2ClearState
+    beq.opt  Stage5_ConfigurePlayer2ClearState
     move.w  #PlayerInputProvider_MoveRightTransition, Player1InputProviderOffset.w
     rts
 Stage5_ConfigurePlayer2ClearState:
     btst  #ActivePlayer2Bit, d1
-    beq.ps  Stage5_BeginStageClearReturn
+    beq.opt  Stage5_BeginStageClearReturn
     move.w  #PlayerInputProvider_MoveRightTransition, Player2InputProviderOffset.w
 Stage5_BeginStageClearReturn:
     rts
@@ -528,11 +528,11 @@ Stage5_ConfigureBothPlayersClearState:
     rts
 Stage5_UpdateVerticalSectionSoundTimer:
     move.w  Stage5_VerticalSectionSoundTimer.w, d0
-    bmi.ps  Stage5_UpdateVerticalSectionSoundTimerReturn
+    bmi.opt  Stage5_UpdateVerticalSectionSoundTimerReturn
     subq.w  #0x1, d0
     move.w  d0, Stage5_VerticalSectionSoundTimer.w
     andi.w  #Stage5_VerticalSoundPeriodMask, d0
-    bne.ps  Stage5_UpdateVerticalSectionSoundTimerReturn
+    bne.opt  Stage5_UpdateVerticalSectionSoundTimerReturn
     move.b  #0xDA, d0
     jmp  SoundCommandQueue_Enqueue.l
 Stage5_UpdateVerticalSectionSoundTimerReturn:
@@ -555,22 +555,22 @@ Stage5_ClearAlternateAreaCollisionRowsLoop:
 Stage5_UpdateScrollWhileCommandActive:
     bsr.w  SceneCamera_GetActivePlayerCenter
     subi.w  #Stage5_PlayerFollowOriginX, d0
-    bpl.ps  Stage5_ClampCommandActiveScroll
+    bpl.opt  Stage5_ClampCommandActiveScroll
     clr.w  d0
 Stage5_ClampCommandActiveScroll:
     bsr.w  SceneCamera_ClampStepToFour
     move.w  d0, SceneCamera_PlaneA_VelocityX.w
     move.l  MapCamera_PlaneA_X.w, SceneCamera_PlaneA_X.w
-    bra.ps  Stage5_WritePlaneAHScrollBands
+    bra.opt  Stage5_WritePlaneAHScrollBands
 Stage5_UpdateHorizontalScroll:
     btst  #SceneEvent_FixedCameraBit, SceneEventFlags.w
-    beq.ps  Stage5_ComputePlayerFollowScroll
+    beq.opt  Stage5_ComputePlayerFollowScroll
     move.w  #0x2, d0
-    bra.ps  Stage5_StorePlaneAScrollVelocity
+    bra.opt  Stage5_StorePlaneAScrollVelocity
 Stage5_ComputePlayerFollowScroll:
     bsr.w  SceneCamera_GetActivePlayerCenter
     subi.w  #Stage5_PlayerFollowOriginX, d0
-    bpl.ps  Stage5_ClampPlayerFollowScroll
+    bpl.opt  Stage5_ClampPlayerFollowScroll
     clr.w  d0
 Stage5_ClampPlayerFollowScroll:
     bsr.w  SceneCamera_ClampStepToFour
@@ -595,7 +595,7 @@ Stage5_WritePlaneAHScrollBands:
     neg.w  d1
     move.l  SceneCamera_PlaneA_VelocityX.w, d2
     add.l  d2, Stage5_LowerBandScrollX.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     cmp.w  Stage5_HScrollPlaneA+0x000.w, d0
     beq.s  Stage5_WritePlaneALowerBand
     .endif
@@ -619,7 +619,7 @@ Stage5_WritePlaneAHScrollBands:
     move.w  d0, Stage5_HScrollPlaneA+0x220.w
     move.w  d0, Stage5_HScrollPlaneA+0x240.w
     move.w  d0, Stage5_HScrollPlaneA+0x260.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Stage5_WritePlaneALowerBand:
     cmp.w  Stage5_HScrollPlaneA+0x280.w, d1
     beq.s  Stage5_WritePlaneAHScrollReturn
@@ -632,7 +632,7 @@ Stage5_WritePlaneALowerBand:
     move.w  d1, Stage5_HScrollPlaneA+0x320.w
     move.w  d1, Stage5_HScrollPlaneA+0x340.w
     move.w  d1, Stage5_HScrollPlaneA+0x360.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Stage5_WritePlaneAHScrollReturn:
     .endif
     rts
@@ -640,10 +640,10 @@ Stage5_WritePlaneAHScrollReturn:
 Stage5_RampMapScrollScaleDown:
     move.w  #Stage5_ScaleLow, d0
     cmp.w  Stage5_MapScrollVelocityScale.w, d0
-    bhi.ps  Stage5_ClampMapScrollScaleDown
+    bhi.opt  Stage5_ClampMapScrollScaleDown
     subi.w  #Stage5_ScaleStep, Stage5_MapScrollVelocityScale.w
     cmp.w  Stage5_MapScrollVelocityScale.w, d0
-    bcs.ps  Stage5_RampMapScrollScaleDownReturn
+    bcs.opt  Stage5_RampMapScrollScaleDownReturn
 Stage5_ClampMapScrollScaleDown:
     move.w  d0, Stage5_MapScrollVelocityScale.w
 Stage5_RampMapScrollScaleDownReturn:
@@ -651,10 +651,10 @@ Stage5_RampMapScrollScaleDownReturn:
 Stage5_RampMapScrollScaleUp:
     move.w  #Stage5_ScaleHigh, d0
     cmp.w  Stage5_MapScrollVelocityScale.w, d0
-    bcs.ps  Stage5_ClampMapScrollScaleUp
+    bcs.opt  Stage5_ClampMapScrollScaleUp
     addi.w  #Stage5_ScaleStep, Stage5_MapScrollVelocityScale.w
     cmp.w  Stage5_MapScrollVelocityScale.w, d0
-    bhi.ps  Stage5_RampMapScrollScaleUpReturn
+    bhi.opt  Stage5_RampMapScrollScaleUpReturn
 Stage5_ClampMapScrollScaleUp:
     move.w  d0, Stage5_MapScrollVelocityScale.w
 Stage5_RampMapScrollScaleUpReturn:
@@ -672,7 +672,7 @@ Stage5_RampMapScrollScaleUpReturn:
  */
 SmasherChallengeBoundaryAnchor_Update:
     move.w  recState(a5), d0
-    bne.ps  SmasherChallengeBoundaryAnchor_Return
+    bne.opt  SmasherChallengeBoundaryAnchor_Return
     move.w  #0x160, recScreenY(a5)
     bset  #CollisionList5Bit, recCollisionMembership(a5)
     move.l  #RecBounds(-16, 16, -128, 96), recSecondaryBoundsLocalTop(a5)
@@ -699,32 +699,32 @@ Stage5_SecondaryPhase_AlignPlaneBToMapScroll:
     /* Probe masked scene X minus velocity for bit-25 crossing. The separate
      * map X is then rounded to its 512-pixel boundary, not set from the probe. */
     cmpi.l  #Stage5_ParallaxAlignmentGate, MapCamera_PlaneA_X.w
-    blt.ps  Stage5_UpdatePlaneBSceneVelocity
+    blt.opt  Stage5_UpdatePlaneBSceneVelocity
     move.l  SceneCamera_PlaneB_X.w, d0
     andi.l  #Stage5_PlaneBWrapMask, d0
     sub.l  SceneCamera_PlaneB_VelocityX.w, d0
     btst  #Stage5_PlaneBWrapCrossingBit, d0
-    bne.ps  Stage5_BeginPlaneBMapScroll
+    bne.opt  Stage5_BeginPlaneBMapScroll
 Stage5_UpdatePlaneBSceneVelocity:
-    bra.ps  Stage5_SetPlaneBSceneVelocityOnly
+    bra.opt  Stage5_SetPlaneBSceneVelocityOnly
 Stage5_BeginPlaneBMapScroll:
     addq.w  #Stage5_PhaseStep, SceneSecondarySequenceStep.w
     andi.l  #Stage5_PlaneBMapBoundaryMask, MapCamera_PlaneB_X.w
 Stage5_SecondaryPhase_ApproachPlaneBHorizontalGate:
     cmpi.l  #Stage5_PlaneBHorizontalGate, MapCamera_PlaneB_X.w
-    blt.ps  Stage5_SetPlaneBSceneAndMapVelocity
+    blt.opt  Stage5_SetPlaneBSceneAndMapVelocity
     addq.w  #Stage5_PhaseStep, SceneSecondarySequenceStep.w
     move.l  #Stage5_PlaneBHorizontalGate, MapCamera_PlaneB_X.w
     clr.w  Stage5_FinalAreaParallaxTrigger.w
 Stage5_SecondaryPhase_AwaitVerticalParallaxTrigger:
     tst.w  Stage5_FinalAreaParallaxTrigger.w
-    beq.ps  Stage5_SetPlaneBSceneVelocityOnly
+    beq.opt  Stage5_SetPlaneBSceneVelocityOnly
     addq.w  #Stage5_PhaseStep, SceneSecondarySequenceStep.w
     move.l  #0x80000, MapCamera_PlaneB_VelocityY.w
     bsr.w  Stage5_MatchLowerPlaneBHScrollRowsToPlaneA
 Stage5_SecondaryPhase_ApproachPlaneBVerticalGate:
     cmpi.l  #Stage5_PlaneBVerticalGate, MapCamera_PlaneB_Y.w
-    bge.ps  Stage5_CompletePlaneBVerticalSection
+    bge.opt  Stage5_CompletePlaneBVerticalSection
     rts
 Stage5_CompletePlaneBVerticalSection:
     addq.w  #Stage5_PhaseStep, SceneSecondarySequenceStep.w
@@ -747,7 +747,7 @@ Stage5_SetPlaneBSceneAndMapVelocity:
     move.l  d0, MapCamera_PlaneB_VelocityX.w
     clr.l  MapCamera_PlaneB_VelocityY.w
     clr.l  SceneCamera_PlaneB_VelocityY.w
-    bra.ps  Stage5_WritePlaneBHScrollRows
+    bra.opt  Stage5_WritePlaneBHScrollRows
 /*
  * Same signed 1.5x scene VX; clear map VX and both Y velocities. Positions
  * are integrated elsewhere, never changed by these velocity setters.
@@ -781,7 +781,7 @@ Stage5_WritePlaneBHScrollRows:
     swap  d1
     neg.w  d0
     neg.w  d1
-    .if GH_PERF
+    .if GH_OPTIMIZE
     cmp.w  Stage5_HScrollPlaneB+0x200.w, d0
     beq.s  Stage5_WritePlaneBLowerRows
     .else
@@ -807,7 +807,7 @@ Stage5_WritePlaneBHScrollRows:
     move.w  d0, Stage5_HScrollPlaneB+0x240.w
     move.w  d0, Stage5_HScrollPlaneB+0x260.w
     move.w  d0, Stage5_HScrollPlaneB+0x280.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Stage5_WritePlaneBLowerRows:
     cmp.w  Stage5_HScrollPlaneB+0x2A0.w, d1
     beq.s  Stage5_WritePlaneBHScrollReturn
@@ -819,7 +819,7 @@ Stage5_WritePlaneBLowerRows:
     move.w  d1, Stage5_HScrollPlaneB+0x320.w
     move.w  d1, Stage5_HScrollPlaneB+0x340.w
     move.w  d1, Stage5_HScrollPlaneB+0x360.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Stage5_WritePlaneBHScrollReturn:
     .endif
     rts

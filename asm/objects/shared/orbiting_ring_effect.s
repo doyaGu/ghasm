@@ -63,7 +63,7 @@
  */
 OrbitingRing_Update:
     tst.w  OrbitingRing_LifecyclePhase(a5)
-    bne.ps  OrbitingRing_Update_ContractingOrbit
+    bne.opt  OrbitingRing_Update_ContractingOrbit
     addq.w  #OrbitingRing_ContractingPhase, OrbitingRing_LifecyclePhase(a5)
     move.w  #OrbitingRing_ActiveRenderState, OrbitingRing_RenderState(a5)
     move.b  #OrbitingRing_RenderPriority, recRenderPriorityBucket(a5)
@@ -79,25 +79,25 @@ OrbitingRing_Update_ContractingOrbit:
     cmpi.w  #OrbitingRing_OuterBandRadius, d0
     bpl.w  OrbitingRing_SelectOuterRadiusBand
     cmpi.w  #OrbitingRing_MiddleBandRadius, d0
-    bpl.ps  OrbitingRing_SelectMiddleRadiusBand
+    bpl.opt  OrbitingRing_SelectMiddleRadiusBand
 OrbitingRing_SelectInnerRadiusBand:
     move.w  #OrbitingRing_InnerTileAttributes, recTileAttributes(a5)
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center8x8, recSingleSpriteOffsets(a5)
 OrbitingRing_ApplyPaletteCycle:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  OrbitingRing_ContractRadius
+    bne.opt  OrbitingRing_ContractRadius
     ori.w  #VDP_TilePalette3, recTileAttributes(a5)
 OrbitingRing_ContractRadius:
     sub.w  OrbitingRing_RadiusShrinkStep(a5), d0
-    bpl.ps  OrbitingRing_StoreRemainingRadius
+    bpl.opt  OrbitingRing_StoreRemainingRadius
     move.w  #RecControl_Retire, OrbitingRing_RenderState(a5)
     rts
 OrbitingRing_StoreRemainingRadius:
     move.w  d0, OrbitingRing_Radius(a5)
     move.w  SceneFrameCounter.w, d5
     andi.w  #OrbitingRing_ShrinkAccelerationFrameMask, d5
-    bne.ps  OrbitingRing_ComputeOrbitPosition
+    bne.opt  OrbitingRing_ComputeOrbitPosition
     addq.w  #0x1, OrbitingRing_RadiusShrinkStep(a5)
 OrbitingRing_ComputeOrbitPosition:
     movea.l  #SineTable, a0
@@ -122,7 +122,7 @@ OrbitingRing_SelectMiddleRadiusBand:
     move.w  #OrbitingRing_MiddleTileAttributes, recTileAttributes(a5)
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center8x8, recSingleSpriteOffsets(a5)
-    bra.ps  OrbitingRing_ApplyPaletteCycle
+    bra.opt  OrbitingRing_ApplyPaletteCycle
 OrbitingRing_SelectOuterRadiusBand:
     move.w  #OrbitingRing_OuterTileAttributes, recTileAttributes(a5)
     move.w  #OrbitingRing_OuterSpriteSize, recSingleSpriteSizeAndLink(a5)

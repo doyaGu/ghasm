@@ -77,16 +77,16 @@ AncientRuinsBee_Update:
     bne.w  AncientRuinsBee_ConvertToDefeatEffect
     addq.w  #0x1, AncientRuinsBee_BobbingCounter(a5)
     btst  #AncientRuinsBee_BobbingDirectionBit, AncientRuinsBee_BobbingCounterLowByte(a5)
-    bne.ps  AncientRuinsBee_BobUpward
+    bne.opt  AncientRuinsBee_BobUpward
     addq.w  #0x1, recScreenY(a5)
     move.w  #0x6F5|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a5)
-    bra.ps  AncientRuinsBee_DispatchLifecycle
+    bra.opt  AncientRuinsBee_DispatchLifecycle
 AncientRuinsBee_BobUpward:
     subq.w  #0x1, recScreenY(a5)
     move.w  #0x6F6|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a5)
 AncientRuinsBee_DispatchLifecycle:
     move.w  AncientRuinsBee_LifecyclePhase(a5), d0
-    bne.ps  AncientRuinsBee_TrackTarget
+    bne.opt  AncientRuinsBee_TrackTarget
     addq.w  #AncientRuinsBee_TrackingLifecyclePhase, AncientRuinsBee_LifecyclePhase(a5)
     move.b  #0x70, recRenderPriorityBucket(a5)
     move.w  #RecControl_RenderMovingCameraCulled, recRenderState(a5)
@@ -109,35 +109,35 @@ AncientRuinsBee_TrackTarget:
     andi.l  #AncientRuinsBee_SteeringRandomMask, d6
     move.w  recScreenX(a0), d0
     cmp.w  recScreenX(a5), d0
-    bpl.ps  AncientRuinsBee_AccelerateRight
+    bpl.opt  AncientRuinsBee_AccelerateRight
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a5)
     cmpi.l  #AncientRuinsBee_LeftSpeedLimit, recMotionX(a5)
-    bmi.ps  AncientRuinsBee_AdjustVerticalTarget
+    bmi.opt  AncientRuinsBee_AdjustVerticalTarget
     sub.l  d7, recMotionX(a5)
-    bra.ps  AncientRuinsBee_AdjustVerticalTarget
+    bra.opt  AncientRuinsBee_AdjustVerticalTarget
 AncientRuinsBee_AccelerateRight:
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     cmpi.l  #AncientRuinsBee_RightSpeedLimit, recMotionX(a5)
-    bpl.ps  AncientRuinsBee_AdjustVerticalTarget
+    bpl.opt  AncientRuinsBee_AdjustVerticalTarget
     add.l  d7, recMotionX(a5)
 AncientRuinsBee_AdjustVerticalTarget:
     move.w  recScreenY(a0), d0
     tst.w  DifficultySetting.w
-    beq.ps  AncientRuinsBee_OffsetTargetHeight
+    beq.opt  AncientRuinsBee_OffsetTargetHeight
     btst  #0x1, SceneFrameCounter.w
-    beq.ps  AncientRuinsBee_AccelerateVertical
+    beq.opt  AncientRuinsBee_AccelerateVertical
 AncientRuinsBee_OffsetTargetHeight:
     subi.w  #AncientRuinsBee_TargetHeightOffset, d0
 AncientRuinsBee_AccelerateVertical:
     cmp.w  recScreenY(a5), d0
-    bpl.ps  AncientRuinsBee_AccelerateDown
+    bpl.opt  AncientRuinsBee_AccelerateDown
     cmpi.l  #AncientRuinsBee_UpwardSpeedLimit, recMotionY(a5)
-    bmi.ps  AncientRuinsBee_ReturnAfterMotionUpdate
+    bmi.opt  AncientRuinsBee_ReturnAfterMotionUpdate
     sub.l  d6, recMotionY(a5)
     rts
 AncientRuinsBee_AccelerateDown:
     cmpi.l  #AncientRuinsBee_DownwardSpeedLimit, recMotionY(a5)
-    bpl.ps  AncientRuinsBee_ReturnAfterMotionUpdate
+    bpl.opt  AncientRuinsBee_ReturnAfterMotionUpdate
     add.l  d6, recMotionY(a5)
 AncientRuinsBee_ReturnAfterMotionUpdate:
     rts

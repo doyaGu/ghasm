@@ -4,11 +4,11 @@ A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
 Sega Mega Drive / Genesis, with three improvements built in as **optional
 enhancements**:
 
-- **Performance** (`--perf`): CPU/DMA optimizations that remove most
-  slowdown without changing game logic.
-- **HD PCM audio** (`--hd-pcm`, `--stage-tables`): a 2 MiB ROM whose Z80
-  mixes three channels of 15.1 kHz signed 8-bit PCM in place of the original
-  4-bit DPCM, with replaceable WAVs and optional per-stage sample tables.
+- **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
+  remove most slowdown without changing game logic.
+- **HD PCM audio** (`--hd-pcm`): a 2 MiB ROM whose Z80 mixes three channels of
+  15.1 kHz signed 8-bit PCM in place of the original 4-bit DPCM, with
+  replaceable WAVs; `--per-stage-samples` lets each stage use its own.
 - **Graphics replacement** (`--gfx-mod`): edit exported PNGs of sprites, tiles
   and palettes, and the build re-encodes them into the ROM.
 
@@ -128,18 +128,18 @@ original game.
 
 | Flag | Assembler symbol | On | Off |
 |---|---|---|---|
-| `--perf` | `GH_PERF` | [optimized 68000 code](#performance---perf) | original code and timing |
+| `--optimize` | `GH_OPTIMIZE` | [optimized 68000 code](#optimized-code---optimize) | original code and timing |
 | `--hd-pcm` | `GH_HD_PCM` | [2 MiB ROM with the Z80 HD PCM mixer](#hd-pcm-audio---hd-pcm) | 1 MiB ROM with the original DPCM driver |
-| `--stage-tables` | `GH_HD_PCM_STAGE_TABLES` | [per-stage sample tables](#per-stage-tables---stage-tables) (needs `--hd-pcm`) | the global table only |
+| `--per-stage-samples` | `GH_PER_STAGE_SAMPLES` | [each stage can use its own samples](#per-stage-samples---per-stage-samples) (needs `--hd-pcm`) | one sample set for the whole game |
 | `--gfx-mod` | (build step) | [edited PNGs](#graphics-replacement---gfx-mod) from `assets/source/gfx_mod/` | extracted graphics |
 
 ```text
-python build.py build                         # everything (default)
-python build.py build --no-hd-pcm             # perf only, 1 MiB
-python build.py build --no-perf               # original code + HD PCM, 2 MiB
-python build.py build --no-stage-tables       # perf + HD PCM with the global table
-python build.py build --vanilla               # the original ROM
-python build.py verify                        # the original ROM, checked against its SHA-256
+python build.py build                           # everything (default)
+python build.py build --no-hd-pcm               # optimized code only, 1 MiB
+python build.py build --no-optimize             # vanilla code + HD PCM, 2 MiB
+python build.py build --no-per-stage-samples    # one sample set for every stage
+python build.py build --vanilla                 # the original ROM
+python build.py verify                          # the original ROM, checked against its SHA-256
 ```
 
 What is guaranteed:
@@ -154,19 +154,20 @@ How it works:
 
 - `build.py` passes each switch to every module as `--defsym NAME=0|1` and
   force-includes [`asm/gnu/enhancements.inc`](asm/gnu/enhancements.inc), which
-  defaults missing switches to 0, rejects stage tables without HD PCM, and
+  defaults missing switches to 0, rejects `--per-stage-samples` without
+  `--hd-pcm`, and
   defines two helper macros.
-- Code that differs sits in `.if GH_PERF` / `.else` / `.endif` blocks (546 of
-  them) or in `GH_HD_PCM` / `GH_HD_PCM_STAGE_TABLES` blocks. Shared code is
+- Code that differs sits in `.if GH_OPTIMIZE` / `.else` / `.endif` blocks (546 of
+  them) or in `GH_HD_PCM` / `GH_PER_STAGE_SAMPLES` blocks. Shared code is
   written once.
-- `Bcc.ps label` marks a branch the perf build shortens: `Bcc.s` with
-  `GH_PERF`, the original `Bcc.w` otherwise (9,133 sites). `pcrel_pad` marks a
-  padding NOP after a PC-relative `LEA`/`JSR`/`JMP` that only the original
-  keeps (200 sites).
+- `Bcc.opt label` marks a branch that optimized code shortens: `Bcc.s` with
+  `GH_OPTIMIZE`, the vanilla `Bcc.w` otherwise (9,132 sites). `vanilla_nop`
+  marks a NOP that only the vanilla code has, after a PC-relative
+  `LEA`/`JSR`/`JMP` (200 sites).
 - `--hd-pcm` assembles `asm/sound/z80_hd_pcm_driver.z80` instead of the
   original `asm/sound/z80_driver.z80` (both `$1F28` bytes).
-- Without `--perf` and `--hd-pcm` the link uses the original fixed addresses;
-  with either it is relocatable. HD PCM without perf has only vanilla-sized
+- Without `--optimize` and `--hd-pcm` the link uses the original fixed addresses;
+  with either it is relocatable. HD PCM without `--optimize` has only vanilla-sized
   code below the 1 MiB bank, so the link drops the base ROM's trailing `$FF`
   fill whenever a bank is pinned at 1 MiB (the gap is `$FF`-filled anyway) and
   lets the original DPCM sample bank straddle a 32 KiB Z80 window, since the
@@ -176,9 +177,9 @@ How it works:
   (`src/tools/enhancements.py`), checking both the vanilla and the all-enabled
   view, so a label defined in both branches of an `.if` is not a duplicate.
 
-## Performance (`--perf`)
+## Optimized Code (`--optimize`)
 
-The perf build aims to keep every game update identical to the original while
+Optimized code aims to keep every game update identical to the original while
 spending fewer 68000 cycles and less DMA per frame, so heavy scenes stop
 slowing down (see the benchmarks below). With less slowdown, those scenes run
 faster in real time than in the original.
@@ -195,11 +196,11 @@ faster in real time than in the original.
 
 ### Verified Headless MAME Benchmarks
 
-A seeded Roadway replay in NTSC MAME compared the perf build with the USA ROM. The two matched player state, position, vitality, score, camera coordinates and RNG on all 3,600 game updates. The original took six extra VBlanks between the first and last update. The perf build took one. The previous perf build (`4e7c54b`) took zero and diverged on 513 updates.
+A seeded Roadway replay in NTSC MAME compared the optimized build with the USA ROM. The two matched player state, position, vitality, score, camera coordinates and RNG on all 3,600 game updates. The original took six extra VBlanks between the first and last update. The optimized build took one. An earlier optimized build (`4e7c54b`) took zero and diverged on 513 updates.
 
-The table records measurements from the earlier perf build, before the collision-order, sprite DMA, SAT, pool, and DPCM corrections. It used headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
+The table records measurements from an earlier optimized build, before the collision-order, sprite DMA, SAT, pool, and DPCM corrections. It used headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
 
-| Scenario | Metric | Vanilla | `perf` | Delta |
+| Scenario | Metric | Vanilla | `--optimize` | Delta |
 |---|---|---|---|---|
 | Stage 5 Chaser+Chaser (190s, NTSC) | Total lag frames (`first + second`) | `43` | `1` | `-97.7%` |
 | Stage 5 Chaser+Chaser (`first` half) | Avg 68K cyc / DMA per frame | `80,439` cyc / `5,220` B | `76,142` cyc / `2,535` B | `-5.3%` CPU / `-51.4%` DMA |
@@ -212,7 +213,7 @@ The table records measurements from the earlier perf build, before the collision
 
 ### Work RAM Reservations
 
-All perf Work RAM reservations (`620` bytes total) occupy vanilla-unused regions cleared automatically on screen initialization and are centrally declared in `asm/gnu/game_ram.inc`:
+Optimized code reserves `620` bytes of Work RAM, all in regions vanilla never uses, cleared automatically on screen initialization and are centrally declared in `asm/gnu/game_ram.inc`:
 
 | Address Range | Size | Purpose |
 |---|---:|---|
@@ -250,7 +251,7 @@ from 4-bit DPCM to signed 8-bit PCM, streamed from an upper 1 MiB ROM bank.
   `asm/gnu/sound/sound_work_ram.inc`), caches which descriptor table is
   resident for the per-stage tables below.
 
-### Per-Stage Tables (`--stage-tables`)
+### Per-Stage Samples (`--per-stage-samples`)
 
 The Z80 mixer reads one 32-slot descriptor table at Z80 RAM `$1400`; drum
 commands `$81`-`$8C` select slots 0-11 and SFX/voice commands `$88`-`$9A`
@@ -267,7 +268,7 @@ leaves a stage.
 Overrides go in `assets/source/hd_pcm/manifest.json` next to `cues`:
 
 ```json
-"stage_tables": {
+"stages": {
   "dice_palace": [
     {"slot": 0, "name": "kick_heavy", "channel": "drum", "wav": "dice_kick.wav", "gain": 0.9}
   ],
@@ -382,7 +383,7 @@ asm/
     compressed/    Compressed multi-stage graphics and map banks
     padding/       Fixed ROM alignment padding blocks
   gnu/             Shared hardware, RAM, VDP, object, stage, and sound `.inc` headers,
-                   plus `enhancements.inc` (switch defaults and `Bcc.ps`/`pcrel_pad` macros)
+                   plus `enhancements.inc` (switch defaults and `Bcc.opt`/`vanilla_nop` macros)
 assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
 src/tools/         Python build, asset conversion, tile pre-bake, and verification library

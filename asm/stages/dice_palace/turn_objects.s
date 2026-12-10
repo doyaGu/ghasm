@@ -84,9 +84,9 @@
  */
 DicePalacePlayerMarker_Update:
     cmpa.w  #DicePalacePlayer1MarkerRecord, a5
-    bne.ps  DicePalacePlayerMarker_UpdatePlayer2
+    bne.opt  DicePalacePlayerMarker_UpdatePlayer2
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  DicePalacePlayerMarker_DisablePlayer1
+    beq.opt  DicePalacePlayerMarker_DisablePlayer1
     movea.w  #DicePalacePlayer1LabelRecord, a0
     move.l  #Player1_MarkerFrame, d1
 DicePalacePlayerMarker_UpdateLinkedLettering:
@@ -96,7 +96,7 @@ DicePalacePlayerMarker_UpdateLinkedLettering:
     subi.w  #0x10, recScreenY(a0)
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.ps  DicePalacePlayerMarker_UpdateReturn
+    bne.opt  DicePalacePlayerMarker_UpdateReturn
     move.w  #ObjectSelector_DicePalacePlayerLabel, recType(a0)
     move.w  #0x7B4|VDP_TilePriority, recTileAttributes(a0)
     move.w  #RecControl_RenderEnabled+RecControl_PackedMapping, recRenderState(a0)
@@ -107,12 +107,12 @@ DicePalacePlayerMarker_UpdateReturn:
     rts
 DicePalacePlayerMarker_DisablePlayer1:
     clr.w  DicePalacePlayer1BoardSlot.w
-    bra.ps  DicePalacePlayerMarker_ResetInactiveMarker
+    bra.opt  DicePalacePlayerMarker_ResetInactiveMarker
 DicePalacePlayerMarker_UpdatePlayer2:
     movea.w  #DicePalacePlayer2LabelRecord, a0
     move.l  #Player2_MarkerFrame, d1
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.ps  DicePalacePlayerMarker_UpdateLinkedLettering
+    bne.opt  DicePalacePlayerMarker_UpdateLinkedLettering
     clr.w  DicePalacePlayer2BoardSlot.w
 DicePalacePlayerMarker_ResetInactiveMarker:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
@@ -137,7 +137,7 @@ DicePalacePlayerMarker_ResetInactiveMarker:
  */
 DicePalaceTurnController_Update:
     btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    beq.ps  DicePalaceTurnController_DispatchPhase
+    beq.opt  DicePalaceTurnController_DispatchPhase
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
     move.w  #DicePalaceTurnController_Phase_PlayerSelection_SelectActive, dicePalaceTurnPhase(a5)
 DicePalaceTurnController_DispatchPhase:
@@ -156,7 +156,7 @@ DicePalaceTurnController_PhaseTable:
 DicePalaceTurnController_Prompt_Initialize:
     addq.w  #0x4, dicePalaceTurnPhase(a5)
     cmpi.w  #0x0, DicePalaceTurnPrompt.w
-    bne.ps  DicePalaceTurnController_InitializePrompt
+    bne.opt  DicePalaceTurnController_InitializePrompt
     move.w  #DicePalaceTurn_Ready, dicePalaceTurnFlags(a5)
     move.w  #0x0, dicePalaceTurnPromptDelay(a5)
     rts
@@ -167,17 +167,17 @@ DicePalaceTurnController_InitializePrompt:
     bra.w  DicePalaceTurn_ApplyPalettePatch
 DicePalaceTurnController_Prompt_Show:
     subq.w  #0x1, dicePalaceTurnPromptDelay(a5)
-    bpl.ps  DicePalaceTurnController_WaitForPromptReturn
+    bpl.opt  DicePalaceTurnController_WaitForPromptReturn
     addq.w  #0x4, dicePalaceTurnPhase(a5)
     move.w  DicePalaceTurnPrompt.w, d0
-    beq.ps  DicePalaceTurnController_WaitForPromptReturn
+    beq.opt  DicePalaceTurnController_WaitForPromptReturn
     move.w  #BannerMode_ShowUntilTimeout, BannerMode.w
     move.w  #0x100, BannerTimer.w
     move.w  #BannerTiming_Steady, BannerTimingMask.w
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.ps  DicePalaceTurnController_SelectMultiplayerPrompt
+    beq.opt  DicePalaceTurnController_SelectMultiplayerPrompt
     btst  #DicePrompt_ThrowAgainBit, DicePalaceTurnPromptFlags.w
-    bne.ps  DicePalaceTurnController_UseThrowAgainPrompt
+    bne.opt  DicePalaceTurnController_UseThrowAgainPrompt
     move.l  #BannerText_ThrowTheDie_02, BannerMessageListCursor.w
     rts
 DicePalaceTurnController_UseThrowAgainPrompt:
@@ -213,7 +213,7 @@ DicePalaceTurnController_DieRoll_Launch:
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.l  #RecBounds(-6, 6, -6, 6), recPrimaryBoundsLocalTop(a5)
     cmpi.w  #0x0, DicePalaceTurnPrompt.w
-    beq.ps  DicePalaceTurnController_UseLinkedRecordPosition
+    beq.opt  DicePalaceTurnController_UseLinkedRecordPosition
     move.b  #(1<<CollisionList6Bit), recCollisionMembership(a5)
     move.w  #0x120, recScreenX(a5)
     move.w  #0x80, recScreenY(a5)
@@ -227,19 +227,19 @@ DicePalaceTurnController_DieRoll_Animate:
     bsr.w  DicePalaceTurnController_BounceWithinLane
     bsr.w  DicePalaceTurnController_DecelerateHorizontalMotion
     addi.l  #0x4000, recMotionY(a5)
-    bmi.ps  DicePalaceTurnController_UpdateBounceReturn
+    bmi.opt  DicePalaceTurnController_UpdateBounceReturn
     cmpi.w  #0x0, DicePalaceTurnPrompt.w
-    bne.ps  DicePalaceTurnController_CheckActivePromptBounceHeight
+    bne.opt  DicePalaceTurnController_CheckActivePromptBounceHeight
     cmpi.w  #0x144, recScreenY(a5)
-    bmi.ps  DicePalaceTurnController_UpdateBounceReturn
-    bra.ps  DicePalaceTurnController_BounceDie
+    bmi.opt  DicePalaceTurnController_UpdateBounceReturn
+    bra.opt  DicePalaceTurnController_BounceDie
 DicePalaceTurnController_CheckActivePromptBounceHeight:
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  DicePalaceTurnController_UpdateBounceReturn
+    bmi.opt  DicePalaceTurnController_UpdateBounceReturn
 DicePalaceTurnController_BounceDie:
     move.l  recMotionY(a5), d0
     cmpi.l  #0xa000, d0
-    bmi.ps  DicePalaceTurnController_CompleteThrow
+    bmi.opt  DicePalaceTurnController_CompleteThrow
     asr.l  #0x1, d0
     eori.l  #0xffffffff, d0
     addq.l  #0x1, d0
@@ -247,13 +247,13 @@ DicePalaceTurnController_BounceDie:
     bsr.w  DicePalaceTurnController_DecelerateHorizontalMotion
     move.b  #Dpcm_Bounce, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bra.ps  DicePalaceTurnController_RollAndAnimateDie
+    bra.opt  DicePalaceTurnController_RollAndAnimateDie
 DicePalaceTurnController_UpdateBounceReturn:
     rts
 DicePalaceTurnController_CompleteThrow:
     /* Only ready throws leave the collision list; flags are not cleared. */
     btst  #DicePalaceTurn_ReadyBit, dicePalaceTurnFlags(a5)
-    beq.ps  DicePalaceTurnController_AdvanceAfterThrow
+    beq.opt  DicePalaceTurnController_AdvanceAfterThrow
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
 DicePalaceTurnController_AdvanceAfterThrow:
     addq.w  #0x4, dicePalaceTurnPhase(a5)
@@ -275,12 +275,12 @@ DicePalaceTurnController_StepSpeedLoop:
 DicePalaceTurnController_PlayerSelection_SelectActive:
     bsr.w  DicePalaceTurnController_SetRollingAnimation
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.ps  DicePalaceTurnController_SelectPlayerReturn
+    bne.opt  DicePalaceTurnController_SelectPlayerReturn
     move.w  #DicePalaceTurnController_Phase_DieRoll_Animate, dicePalaceTurnPhase(a5)
     cmpi.w  #DicePalacePlayer1Record, dicePalaceTurnLinkedPlayerRecord(a5)
-    beq.ps  DicePalaceTurnController_SelectPlayer1
+    beq.opt  DicePalaceTurnController_SelectPlayer1
     cmpi.w  #DicePalacePlayer2Record, dicePalaceTurnLinkedPlayerRecord(a5)
-    beq.ps  DicePalaceTurnController_SelectPlayer2
+    beq.opt  DicePalaceTurnController_SelectPlayer2
     clr.w  dicePalaceTurnFlags(a5)
     movea.l  #DicePalaceTurnPalettePatch_Player1, a0
     bra.w  DicePalaceTurn_ApplyPalettePatch
@@ -288,7 +288,7 @@ DicePalaceTurnController_SelectPlayer1:
     movea.l  #DicePalaceTurnPalettePatch_Player2, a0
     bsr.w  DicePalaceTurn_ApplyPalettePatch
     btst  #ActivePlayer1Bit, DicePalaceTurnPromptFlags.w
-    beq.ps  DicePalaceTurnController_PromptPlayer2
+    beq.opt  DicePalaceTurnController_PromptPlayer2
     move.w  #DicePalacePlayer1Record, DicePalaceActivePlayerRecord.w
     move.w  #DicePalacePlayer1MarkerRecord, DicePalaceActiveMarkerRecord.w
     move.w  #DicePalaceTurn_Ready, dicePalaceTurnFlags(a5)
@@ -297,7 +297,7 @@ DicePalaceTurnController_SelectPlayer2:
     movea.l  #DicePalaceTurnPalettePatch_BothPlayers, a0
     bsr.w  DicePalaceTurn_ApplyPalettePatch
     btst  #ActivePlayer2Bit, DicePalaceTurnPromptFlags.w
-    beq.ps  DicePalaceTurnController_PromptPlayer1
+    beq.opt  DicePalaceTurnController_PromptPlayer1
     move.w  #DicePalacePlayer2Record, DicePalaceActivePlayerRecord.w
     move.w  #DicePalacePlayer2MarkerRecord, DicePalaceActiveMarkerRecord.w
     move.w  #DicePalaceTurn_Ready, dicePalaceTurnFlags(a5)
@@ -305,7 +305,7 @@ DicePalaceTurnController_SelectPlayerReturn:
     rts
 DicePalaceTurnController_PromptPlayer2:
     move.l  #BannerText_PlayerTwo_01, BannerMessageListCursor.w
-    bra.ps  DicePalaceTurnController_BeginPlayerPrompt
+    bra.opt  DicePalaceTurnController_BeginPlayerPrompt
 DicePalaceTurnController_PromptPlayer1:
     move.l  #BannerText_PlayerOne_01, BannerMessageListCursor.w
 DicePalaceTurnController_BeginPlayerPrompt:
@@ -363,40 +363,40 @@ DicePalaceTurnController_RollDie:
 DicePalaceTurnController_DecelerateHorizontalMotion:
     /* N-only wrapped comparisons, not a saturating signed-magnitude clamp. */
     btst  #0x7, recMotionX(a5)
-    bne.ps  DicePalaceTurnController_DecelerateNegativeMotion
+    bne.opt  DicePalaceTurnController_DecelerateNegativeMotion
     subi.l  #0x200, recMotionX(a5)
     cmpi.l  #0x400, recMotionX(a5)
-    bmi.ps  DicePalaceTurnController_ClearHorizontalMotion
+    bmi.opt  DicePalaceTurnController_ClearHorizontalMotion
     rts
 DicePalaceTurnController_DecelerateNegativeMotion:
     addi.l  #0x200, recMotionX(a5)
     cmpi.l  #-0x400, recMotionX(a5)
-    bmi.ps  DicePalaceTurnController_StepSpeedReturn
+    bmi.opt  DicePalaceTurnController_StepSpeedReturn
 DicePalaceTurnController_ClearHorizontalMotion:
     move.l  #0x0, recMotionX(a5)
 DicePalaceTurnController_StepSpeedReturn:
     rts
 DicePalaceTurnController_BounceWithinLane:
     cmpi.w  #0x0, DicePalaceTurnPrompt.w
-    bne.ps  DicePalaceTurnController_CheckPlayerLaneBounds
+    bne.opt  DicePalaceTurnController_CheckPlayerLaneBounds
     btst  #0x7, recMotionX(a5)
-    bne.ps  DicePalaceTurnController_CheckNeutralLaneLeftBound
+    bne.opt  DicePalaceTurnController_CheckNeutralLaneLeftBound
     cmpi.w  #0x198, recScreenX(a5)
-    bpl.ps  DicePalaceTurnController_ReverseHorizontalMotion
+    bpl.opt  DicePalaceTurnController_ReverseHorizontalMotion
     rts
 DicePalaceTurnController_CheckNeutralLaneLeftBound:
     cmpi.w  #0xa8, recScreenX(a5)
-    bmi.ps  DicePalaceTurnController_ReverseHorizontalMotion
+    bmi.opt  DicePalaceTurnController_ReverseHorizontalMotion
     rts
 DicePalaceTurnController_CheckPlayerLaneBounds:
     btst  #0x7, recMotionX(a5)
-    bne.ps  DicePalaceTurnController_CheckPlayerLaneLeftBound
+    bne.opt  DicePalaceTurnController_CheckPlayerLaneLeftBound
     cmpi.w  #0x1b0, recScreenX(a5)
-    bpl.ps  DicePalaceTurnController_ReverseHorizontalMotion
+    bpl.opt  DicePalaceTurnController_ReverseHorizontalMotion
     rts
 DicePalaceTurnController_CheckPlayerLaneLeftBound:
     cmpi.w  #0x90, recScreenX(a5)
-    bmi.ps  DicePalaceTurnController_ReverseHorizontalMotion
+    bmi.opt  DicePalaceTurnController_ReverseHorizontalMotion
 DicePalaceTurnController_ClampToLaneReturn:
     rts
 DicePalaceTurnController_ReverseHorizontalMotion:
@@ -404,6 +404,6 @@ DicePalaceTurnController_ReverseHorizontalMotion:
     eori.l  #0xffffffff, d0
     addq.l  #0x1, d0
     move.l  d0, recMotionX(a5)
-    beq.ps  DicePalaceTurnController_ClampToLaneReturn
+    beq.opt  DicePalaceTurnController_ClampToLaneReturn
     move.b  #Dpcm_Bounce, d0
     jmp  SoundCommandQueue_Enqueue.l

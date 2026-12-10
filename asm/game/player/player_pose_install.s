@@ -700,10 +700,10 @@
  */
 PlayerPose_InstallRequested:
     move.w  playerRequestedPose(a5), d0
-    beq.ps  PlayerPose_Return
+    beq.opt  PlayerPose_Return
     clr.w  playerRequestedPose(a5)
     cmp.w  playerInstalledPose(a5), d0
-    beq.ps  PlayerPose_InstallPoseData
+    beq.opt  PlayerPose_InstallPoseData
     clr.w  recByteMappingPlaybackState(a5)
 PlayerPose_InstallPoseData:
     move.w  d0, playerInstalledPose(a5)
@@ -715,12 +715,12 @@ PlayerPose_InstallPoseData:
  */
     move.b  recPrimaryBoundsLocalBottom(a5), d1
     lea.l  PlayerPoseHitboxTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     move.l  -PlayerPose_RowBytes(a0, d0.w), recPrimaryBoundsLocalTop(a5)
     sub.b  recPrimaryBoundsLocalBottom(a5), d1
     ext.w  d1
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.ps  PlayerPose_ApplyVerticalCorrection
+    beq.opt  PlayerPose_ApplyVerticalCorrection
     neg.w  d1
 PlayerPose_ApplyVerticalCorrection:
     add.w  d1, recScreenY(a5)
@@ -729,16 +729,16 @@ PlayerPose_ApplyVerticalCorrection:
  * toggling it shifts X once. Clearing a lone $80 also disables subsequent checks.
  */
     tst.b  playerPoseFacingCorrectionFlags(a5)
-    beq.ps  PlayerPose_Return
+    beq.opt  PlayerPose_Return
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  PlayerPose_CorrectFacingSet
+    bne.opt  PlayerPose_CorrectFacingSet
     bclr  #PlayerPose_FacingLatchBit, playerPoseFacingCorrectionFlags(a5)
-    beq.ps  PlayerPose_Return
+    beq.opt  PlayerPose_Return
     subi.w  #PlayerPose_FacingCorrectionPixels, recScreenX(a5)
     rts
 PlayerPose_CorrectFacingSet:
     bset  #PlayerPose_FacingLatchBit, playerPoseFacingCorrectionFlags(a5)
-    bne.ps  PlayerPose_Return
+    bne.opt  PlayerPose_Return
     addi.w  #PlayerPose_FacingCorrectionPixels, recScreenX(a5)
 PlayerPose_Return:
     rts

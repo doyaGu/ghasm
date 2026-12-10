@@ -57,7 +57,7 @@
     .equ Placement_ScreenOrigin, 0x80
     .equ Placement_InhibitBitA, 6
     .equ Placement_InhibitBitB, 5
-    .if GH_PERF
+    .if GH_OPTIMIZE
     .equ ObjectRecordClear_BaseDbraSeed, ObjectRecordSize/32-1
     .equ ObjectPool_QuadBytes, ObjectRecordSize*4
     .equ ObjectPool_QuadLimit, MainObjectPoolEnd-ObjectPool_QuadBytes
@@ -88,16 +88,16 @@
  */
 ObjectRecordPools_UpdateAndBuildActiveList:
     tst.b  RuntimeControlFlags.w
-    bpl.ps  ObjectPool_BeginFrame
+    bpl.opt  ObjectPool_BeginFrame
     rts
 ObjectPool_BeginFrame:
     move.w  ObjectPoolRetirementCountdown.w, d0
-    bmi.ps  ObjectPool_UpdateLivingPlayerMask
+    bmi.opt  ObjectPool_UpdateLivingPlayerMask
     subq.w  #0x1, ObjectPoolRetirementCountdown.w
 ObjectPool_UpdateLivingPlayerMask:
     move.b  ActivePlayerMask.w, LivingPlayerMask.w
     tst.w  Player1Vitality.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bgt.s  ObjectPool_CheckPlayer2Vitality
     .else
     bmi.w  ObjectPool_ClearPlayer1LivingMaskBit
@@ -107,7 +107,7 @@ ObjectPool_ClearPlayer1LivingMaskBit:
     bclr  #ActivePlayer1Bit, LivingPlayerMask.w
 ObjectPool_CheckPlayer2Vitality:
     tst.w  Player2Vitality.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bgt.s  ObjectPool_UpdateAuxiliaryAndMainRecords
     .else
     bmi.w  ObjectPool_ClearPlayer2LivingMaskBit
@@ -117,18 +117,18 @@ ObjectPool_ClearPlayer2LivingMaskBit:
     bclr  #ActivePlayer2Bit, LivingPlayerMask.w
 ObjectPool_UpdateAuxiliaryAndMainRecords:
     jsr  ObjectPlacement_ProcessPending(pc)
-    pcrel_pad
+    vanilla_nop
 /* Fixed record: never published. Post-handler work uses returned A5, which
  * finale phase $20 can leave at B480; BeginMainRecordPool installs C800 next. */
     lea.l  AuxiliaryObjectRecord.w, a5
     move.w  recType(a5), d0
-    beq.ps  ObjectPool_BeginMainRecordPool
+    beq.opt  ObjectPool_BeginMainRecordPool
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  recRenderState(a5), d0
     andi.b  #(1<<RecControl_RetireBit|1<<RecControl_CullOutsideExtendedBoundsBit), d0
     beq.s  ObjectPool_BeginMainRecordPool
@@ -143,21 +143,21 @@ ObjectPool_UpdateAuxiliaryAndMainRecords:
     move.w  recScreenX(a5), d0
     subi.w  #ObjectCull_MinX, d0
     cmpi.w  #ObjectCull_Width, d0
-    bhi.ps  ObjectPool_ClearAuxiliaryRecord
+    bhi.opt  ObjectPool_ClearAuxiliaryRecord
     move.w  recScreenY(a5), d0
     subi.w  #ObjectCull_MinY, d0
     cmpi.w  #ObjectCull_Height, d0
-    bls.ps  ObjectPool_BeginMainRecordPool
+    bls.opt  ObjectPool_BeginMainRecordPool
 ObjectPool_ClearAuxiliaryRecord:
     /* Clears the $60-byte prefix only; +$DA/$DC/$E0 cache extension survives. */
     jsr  ObjectRecord_ClearBaseFields(pc)
-    pcrel_pad
+    vanilla_nop
 /* Ascending sweep observes allocations and retirements made by earlier calls. */
 ObjectPool_BeginMainRecordPool:
     lea.l  MainObjectPoolStart.w, a5
 ObjectPool_UpdateMainRecordLoop:
     move.w  recType(a5), d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     beq.s  ObjectPool_SkipEmpty
 ObjectPool_DispatchActive:
     .else
@@ -168,7 +168,7 @@ ObjectPool_DispatchActive:
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-    .if GH_PERF
+    .if GH_OPTIMIZE
 /* A later handler may reuse a culled slot through its published address. */
     move.b  recRenderState(a5), d0
     btst  #RecControl_RetireBit, d0
@@ -181,20 +181,20 @@ ObjectPool_DispatchActive:
     movea.w  ActiveRecordListCursor.w, a0
     move.w  a5, (a0)+
     move.w  a0, ActiveRecordListCursor.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     btst  #RecControl_CullOutsideExtendedBoundsBit, d0
     .else
     btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
     .endif
-    beq.ps  ObjectPool_AdvanceMainRecord
+    beq.opt  ObjectPool_AdvanceMainRecord
     move.w  recScreenX(a5), d0
     subi.w  #ObjectCull_MinX, d0
     cmpi.w  #ObjectCull_Width, d0
-    bhi.ps  ObjectPool_ClearMainRecord
+    bhi.opt  ObjectPool_ClearMainRecord
     move.w  recScreenY(a5), d0
     subi.w  #ObjectCull_MinY, d0
     cmpi.w  #ObjectCull_Height, d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bhi.s  ObjectPool_ClearMainRecord
     .else
     bls.w  ObjectPool_AdvanceMainRecord
@@ -207,7 +207,7 @@ ObjectPool_AdvanceMainRecord:
     cmpa.w  #MainObjectPoolEnd, a5
     bcs.s  ObjectPool_UpdateMainRecordLoop
     rts
-    .if GH_PERF
+    .if GH_OPTIMIZE
 ObjectPool_ClearMainRecord:
     bsr.w  ObjectRecord_ClearBaseFields
     bra.s  ObjectPool_AdvanceMainRecord
@@ -257,7 +257,7 @@ ObjectPool_SkipFindInQuad:
 ObjectPlacement_SelectPrimaryList:
     move.w  StageSelectionOffset.w, d0
     lea.l  ObjectPlacement_PrimaryListByStageTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     move.l  (a0, d0.w), ObjectPlacementListCursor.w
     rts
 
@@ -274,7 +274,7 @@ ObjectPlacement_SelectPrimaryList:
 ObjectPlacement_SelectAlternateList:
     move.w  StageSelectionOffset.w, d0
     lea.l  ObjectPlacement_AlternateListByStageTable(pc), a0
-    pcrel_pad
+    vanilla_nop
     move.l  (a0, d0.w), ObjectPlacementListCursor.w
     rts
 
@@ -292,20 +292,20 @@ ObjectPlacement_SelectAlternateList:
  */
 ObjectPlacement_ProcessPending:
     btst  #Placement_InhibitBitA, SceneEventFlags.w
-    bne.ps  ObjectPlacement_Return
+    bne.opt  ObjectPlacement_Return
     btst  #Placement_InhibitBitB, SceneEventFlags.w
-    bne.ps  ObjectPlacement_Return
+    bne.opt  ObjectPlacement_Return
     tst.w  SceneCamera_PlaneA_VelocityX.w
-    bmi.ps  ObjectPlacement_Return
+    bmi.opt  ObjectPlacement_Return
 ObjectPlacement_ProcessVisible:
     move.w  SceneCamera_PlaneA_X.w, d7
     addi.w  #Placement_SpawnAheadPixels, d7
     movea.l  ObjectPlacementListCursor.w, a4
     movea.l  (a4), a4
     cmp.w  (a4), d7
-    blt.ps  ObjectPlacement_Return
+    blt.opt  ObjectPlacement_Return
     jsr  ObjectPlacement_SpawnCurrent(pc)
-    pcrel_pad
+    vanilla_nop
     addi.l  #PlacementListEntrySize, ObjectPlacementListCursor.w
     bra.s  ObjectPlacement_ProcessVisible
 ObjectPlacement_Return:
@@ -327,7 +327,7 @@ ObjectPlacement_SpawnCurrent:
     movea.w  PlacementFirstRecord(a4), a5
     movea.w  PlacementEndRecord(a4), a0
     jsr  ObjectPlacement_FindEmptySlot(pc)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     beq.s  ObjectPlacement_InitializeRecord
     .else
     nop
@@ -339,7 +339,7 @@ ObjectPlacement_SpawnCurrent:
  * for selector $00D8, rather than rescanning the requested placement window.
  */
     jsr  ObjectPlacement_FindEvictionCandidate(pc)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bne.s  ObjectPlacement_SpawnReturn
     .else
     nop
@@ -347,7 +347,7 @@ ObjectPlacement_SpawnCurrent:
     .endif
 ObjectPlacement_InitializeRecord:
     jsr  ObjectRecord_ClearBaseFields(pc)
-    pcrel_pad
+    vanilla_nop
     move.w  PlacementObjectSelector(a4), recType(a5)
     move.w  PlacementParameter(a4), recObjectParameter(a5)
     move.w  PlacementWorldX(a4), d0
@@ -373,7 +373,7 @@ ObjectPlacement_SpawnReturn:
  */
 ObjectPlacement_FindEmptySlot:
     tst.w  recType(a5)
-    beq.ps  ObjectPlacement_FindEmptySlot_Return
+    beq.opt  ObjectPlacement_FindEmptySlot_Return
     lea.l  ObjectRecordSize(a5), a5
     cmpa.l  a0, a5
     bcs.s  ObjectPlacement_FindEmptySlot
@@ -392,7 +392,7 @@ ObjectPlacement_FindEmptySlot_Return:
  */
 ObjectPlacement_FindEvictionCandidate:
     cmpi.w  #ObjectSelector_EvictionCandidate, recType(a5)
-    beq.ps  ObjectPlacement_FindEvictionCandidate_Return
+    beq.opt  ObjectPlacement_FindEvictionCandidate_Return
     lea.l  ObjectRecordSize(a5), a5
     cmpa.l  a0, a5
     bcs.s  ObjectPlacement_FindEvictionCandidate
@@ -423,7 +423,7 @@ ObjectRecord_ClearBaseFieldsLoop:
     move.l  d0, (a0)+
     move.l  d0, (a0)+
     move.l  d0, (a0)+
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  d0, (a0)+
     move.l  d0, (a0)+
     move.l  d0, (a0)+

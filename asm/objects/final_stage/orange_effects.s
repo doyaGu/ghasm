@@ -68,7 +68,7 @@
  */
 TimedRadialSpawnController_ArcEmitter_Update:
     tst.w  TimedRadialSpawnController_ArcEmitter_LifecyclePhase(a5)
-    bne.ps  TimedRadialSpawnController_ArcEmitter_AdvanceArcOrbit
+    bne.opt  TimedRadialSpawnController_ArcEmitter_AdvanceArcOrbit
     addq.w  #0x4, TimedRadialSpawnController_ArcEmitter_LifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
     move.w  #SingleSprite_Size32x32, recSingleSpriteSizeAndLink(a5)
@@ -99,7 +99,7 @@ TimedRadialSpawnController_ArcEmitter_AdvanceArcOrbit:
     move.l  #0x70000, d3
     bsr.w  TimedRadialSpawnController_SpawnExpandingRadialEffect
     btst  #RadialAngle_SecondHalfBit, TimedRadialSpawnController_ArcEmitter_AngleHighByte(a5)
-    bne.ps  TimedRadialSpawnController_ArcEmitter_SelectSecondHalfPriority
+    bne.opt  TimedRadialSpawnController_ArcEmitter_SelectSecondHalfPriority
     move.b  #0x8, recRenderPriorityBucket(a5)
     rts
 TimedRadialSpawnController_ArcEmitter_SelectSecondHalfPriority:
@@ -114,7 +114,7 @@ TimedRadialSpawnController_ArcEmitter_SelectSecondHalfPriority:
  */
 ExpandingRadialEffect_Update:
     tst.w  ExpandingRadialEffect_LifecyclePhase(a5)
-    bne.ps  ExpandingRadialEffect_ExpandRadius
+    bne.opt  ExpandingRadialEffect_ExpandRadius
     addq.w  #0x4, ExpandingRadialEffect_LifecyclePhase(a5)
     move.w  #0x380, ExpandingRadialEffect_Radius(a5)
     move.w  #RecControl_RenderMoving|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
@@ -138,10 +138,10 @@ ExpandingRadialEffect_StoreRadiusAppearance:
  */
 PolarEmitter_Update:
     tst.w  PolarEmitter_LifecyclePhase(a5)
-    beq.ps  PolarEmitter_DispatchLifecyclePhase
+    beq.opt  PolarEmitter_DispatchLifecyclePhase
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  PolarEmitter_DispatchLifecyclePhase
+    bne.opt  PolarEmitter_DispatchLifecyclePhase
     clr.l  d2
     move.l  #0x8000, d3
     bsr.w  TimedRadialSpawnController_SpawnExpandingRadialEffect
@@ -163,26 +163,26 @@ PolarEmitter_InitializeLifecyclePhase:
     move.w  #SingleSprite_Center32x32, recSingleSpriteOffsets(a5)
     move.w  #0x10, PolarEmitter_MotionTimer(a5)
     btst  #RadialAngle_SecondHalfBit, PolarEmitter_AngleHighByte(a5)
-    bne.ps  PolarEmitter_QueueBurstSound
+    bne.opt  PolarEmitter_QueueBurstSound
     addq.w  #0x4, PolarEmitter_LifecyclePhase(a5)
 PolarEmitter_QueueBurstSound:
     move.b  #0xb9, d0
     jmp  SoundCommandQueue_Enqueue.l
 PolarEmitter_AdvancePositiveAngle:
     addq.w  #0x8, d7
-    bra.ps  PolarEmitter_CommitPolarAngle
+    bra.opt  PolarEmitter_CommitPolarAngle
 PolarEmitter_AdvanceNegativeAngle:
     subq.w  #0x8, d7
 PolarEmitter_CommitPolarAngle:
     andi.w  #0x1fe, d7
     move.w  d7, PolarEmitter_PolarAngle(a5)
     cmpi.w  #0x80, d7
-    bne.ps  PolarEmitter_DecrementOrbitTimer
+    bne.opt  PolarEmitter_DecrementOrbitTimer
     move.w  #PolarEmitter_Phase_DescendAndSplit, PolarEmitter_LifecyclePhase(a5)
     rts
 PolarEmitter_DecrementOrbitTimer:
     subq.w  #0x1, PolarEmitter_MotionTimer(a5)
-    bpl.ps  PolarEmitter_IntegratePolarMotion
+    bpl.opt  PolarEmitter_IntegratePolarMotion
     move.b  #0x14, PolarEmitter_RenderPriority(a5)
 PolarEmitter_IntegratePolarMotion:
     movea.l  #SineTable, a0
@@ -204,13 +204,13 @@ PolarEmitter_IntegratePolarMotion:
 PolarEmitter_DescendAndSplit:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0x128, recScreenY(a5)
-    bmi.ps  PolarEmitter_ReturnAfterDescendAndSplit
+    bmi.opt  PolarEmitter_ReturnAfterDescendAndSplit
     move.w  #ObjectSelector_FallingTrail, recType(a5)
     move.w  #0x128, recScreenY(a5)
     clr.w  recRenderState(a5)
     move.w  #FallingTrail_DirRight, FallingTrail_DirectionFlag(a5)
     jsr  FindFreeRecord_D400.l
-    bne.ps  PolarEmitter_ReturnAfterDescendAndSplit
+    bne.opt  PolarEmitter_ReturnAfterDescendAndSplit
     move.w  #ObjectSelector_FallingTrail, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -228,12 +228,12 @@ FallingTrail_Update:
     jsr  RequestSoundCAEveryEighthFrame.l
     move.w  #0x4, ScreenShakeXCountdown.w
     tst.w  FallingTrail_DirectionFlag(a5)
-    bne.ps  FallingTrail_MoveRight
+    bne.opt  FallingTrail_MoveRight
     subi.l  #0x10000, recScreenX(a5)
     cmpi.w  #0x80, recScreenX(a5)
     bmi.w  TimedRadialSpawnController_RetireCurrentRecord
     move.l  #0x4000, d7
-    bra.ps  FallingTrail_TrySpawnFallingTrail
+    bra.opt  FallingTrail_TrySpawnFallingTrail
 FallingTrail_MoveRight:
     addi.l  #0x10000, recScreenX(a5)
     cmpi.w  #0x1c0, recScreenX(a5)
@@ -242,9 +242,9 @@ FallingTrail_MoveRight:
 FallingTrail_TrySpawnFallingTrail:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  FallingTrail_Return
+    bne.opt  FallingTrail_Return
     jsr  FindFreeRecord_D400.l
-    bne.ps  FallingTrail_Return
+    bne.opt  FallingTrail_Return
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -264,7 +264,7 @@ FallingTrail_Return:
  */
 ShrinkingRadialEffect_Update:
     tst.w  ShrinkingRadialEffect_LifecyclePhase(a5)
-    bne.ps  ShrinkingRadialEffect_AdvanceShrinkingRadius
+    bne.opt  ShrinkingRadialEffect_AdvanceShrinkingRadius
     addq.w  #0x4, ShrinkingRadialEffect_LifecyclePhase(a5)
     move.w  #0x460, ShrinkingRadialEffect_Radius(a5)
     move.w  #RecControl_RenderMoving|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
@@ -297,7 +297,7 @@ TimedRadialSpawnController_LifecyclePhaseTable:
 TimedRadialSpawnController_WaitForBatch1Five:
     move.w  #0x40, d3
     moveq  #0x0, d4
-    bra.ps  TimedRadialSpawnController_WaitThenSpawnFive
+    bra.opt  TimedRadialSpawnController_WaitThenSpawnFive
 TimedRadialSpawnController_WaitForBatch2Four:
     move.w  #0x80, d3
 TimedRadialSpawnController_WaitThenSpawnFour:
@@ -307,7 +307,7 @@ TimedRadialSpawnController_WaitThenSpawnFour:
     move.w  #0x1e0, d2
     move.w  #0x4000, d4
     moveq  #0x3, d7
-    bra.ps  TimedRadialSpawnController_AdvanceBatchPhase
+    bra.opt  TimedRadialSpawnController_AdvanceBatchPhase
 TimedRadialSpawnController_WaitForBatch3Five:
     move.w  #0xc0, d3
     move.w  #0x6000, d4
@@ -318,10 +318,10 @@ TimedRadialSpawnController_PrepareFiveRecordBatch:
     move.w  #ObjectSelector_ShrinkingRadialEffect, d1
     moveq  #0x0, d2
     moveq  #0x4, d7
-    bra.ps  TimedRadialSpawnController_AdvanceBatchPhase
+    bra.opt  TimedRadialSpawnController_AdvanceBatchPhase
 TimedRadialSpawnController_WaitForBatch4Four:
     move.w  #0x100, d3
-    bra.ps  TimedRadialSpawnController_WaitThenSpawnFour
+    bra.opt  TimedRadialSpawnController_WaitThenSpawnFour
 /* Final timer expiry marks the controller for common-pool retirement before
  * its last five-record polar batch.  The spawn loop still runs in this update;
  * the object engine clears this record after observing RecControl_Retire.
@@ -332,13 +332,13 @@ TimedRadialSpawnController_WaitForBatch5Five:
     bpl.w  TimedRadialSpawnController_ReturnAfterBatchPhase
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #0x6000, d4
-    bra.ps  TimedRadialSpawnController_PrepareFiveRecordBatch
+    bra.opt  TimedRadialSpawnController_PrepareFiveRecordBatch
 TimedRadialSpawnController_AdvanceBatchPhase:
     addq.w  #0x4, TimedRadialSpawnController_LifecyclePhase(a5)
     move.w  #0x4, TimedRadialSpawnController_BatchTimer(a5)
 TimedRadialSpawnController_SpawnPolarBatchLoop:
     jsr  FindFreeRecord_C980.l
-    bne.ps  TimedRadialSpawnController_ReturnAfterBatchPhase
+    bne.opt  TimedRadialSpawnController_ReturnAfterBatchPhase
     move.w  d1, recType(a0)
     move.w  d4, ShrinkingRadialEffect_TileAttributeStyleBits(a0)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a0)
@@ -375,9 +375,9 @@ TimedRadialSpawnController_UpdateRadiusMapping:
     move.w  recTileAttributes(a5), d0
     andi.w  #RadialRadius_TileRowMask, d0
     cmpi.w  #0x3f0, d0
-    bpl.ps  TimedRadialSpawnController_SelectHighRadiusMapping
+    bpl.opt  TimedRadialSpawnController_SelectHighRadiusMapping
     move.w  #SingleSprite_Size32x32, recSingleSpriteSizeAndLink(a5)
-    bra.ps  TimedRadialSpawnController_EncodeRadiusAttributes
+    bra.opt  TimedRadialSpawnController_EncodeRadiusAttributes
 TimedRadialSpawnController_SelectHighRadiusMapping:
     move.w  #SingleSprite_Size24x24, recSingleSpriteSizeAndLink(a5)
 TimedRadialSpawnController_EncodeRadiusAttributes:
@@ -397,7 +397,7 @@ TimedRadialSpawnController_EncodeRadiusAttributes:
 TimedRadialSpawnController_SpawnExpandingRadialEffect:
     move.w  #ObjectSelector_ExpandingRadialEffect, d7
     jsr  FindFreeRecord_C980.l
-    bne.ps  TimedRadialSpawnController_ReturnAfterExpandingRadialSpawn
+    bne.opt  TimedRadialSpawnController_ReturnAfterExpandingRadialSpawn
     move.w  d7, recType(a0)
     move.b  recRenderPriorityBucket(a5), recRenderPriorityBucket(a0)
     move.w  recScreenX(a5), recScreenX(a0)

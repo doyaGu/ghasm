@@ -58,7 +58,7 @@
 RetargetingOrbitEmitter_Update:
     jsr  Random_Next.l
     move.w  RetargetingOrbitEmitter_LifecyclePhase(a5), d0
-    bne.ps  RetargetingOrbitEmitter_UpdateOrbitAndSpawnChild
+    bne.opt  RetargetingOrbitEmitter_UpdateOrbitAndSpawnChild
     addq.w  #0x4, RetargetingOrbitEmitter_LifecyclePhase(a5)
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.w  RandomState.w, d0
@@ -88,9 +88,9 @@ RetargetingOrbitEmitter_UpdateOrbitAndSpawnChild:
     asl.l  #0x3, d2
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.ps  RetargetingOrbitEmitter_CheckBoundsAndRetarget
+    bne.opt  RetargetingOrbitEmitter_CheckBoundsAndRetarget
     jsr  FindFreeRecord_D400.l
-    bne.ps  RetargetingOrbitEmitter_CheckBoundsAndRetarget
+    bne.opt  RetargetingOrbitEmitter_CheckBoundsAndRetarget
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  #AppearanceScriptStep_RetargetingOrbitEmitter_01, AppearanceRecord_ScriptCursor(a0)
     move.w  #RecControl_RenderMoving, RenderOverrideRecord_RenderState(a0)
@@ -100,42 +100,42 @@ RetargetingOrbitEmitter_UpdateOrbitAndSpawnChild:
     move.l  d2, recMotionX(a0)
 RetargetingOrbitEmitter_CheckBoundsAndRetarget:
     cmpi.w  #0x120, recScreenY(a5)
-    bpl.ps  RetargetingOrbitEmitter_SetTargetAngleForLowerYBoundary
+    bpl.opt  RetargetingOrbitEmitter_SetTargetAngleForLowerYBoundary
     cmpi.w  #0xe0, recScreenY(a5)
-    bmi.ps  RetargetingOrbitEmitter_SetTargetAngleForUpperYBoundary
+    bmi.opt  RetargetingOrbitEmitter_SetTargetAngleForUpperYBoundary
     cmpi.w  #0x160, recScreenX(a5)
-    bpl.ps  RetargetingOrbitEmitter_SetTargetAngleForRightXBoundary
+    bpl.opt  RetargetingOrbitEmitter_SetTargetAngleForRightXBoundary
     cmpi.w  #0xe0, recScreenX(a5)
-    bmi.ps  RetargetingOrbitEmitter_SetTargetAngleForLeftXBoundary
+    bmi.opt  RetargetingOrbitEmitter_SetTargetAngleForLeftXBoundary
     move.w  RandomState.w, d0
     andi.w  #0x1fe, d0
     move.w  d0, RetargetingOrbitEmitter_TargetAngle(a5)
 RetargetingOrbitEmitter_SteerTowardTargetAngle:
     move.w  RetargetingOrbitEmitter_TargetAngle(a5), d0
     sub.w  RetargetingOrbitEmitter_AnglePhase(a5), d0
-    bmi.ps  RetargetingOrbitEmitter_CheckWrappedAngleDifference
+    bmi.opt  RetargetingOrbitEmitter_CheckWrappedAngleDifference
     cmpi.w  #0x100, d0
-    bpl.ps  RetargetingOrbitEmitter_RotateAngleBackward
+    bpl.opt  RetargetingOrbitEmitter_RotateAngleBackward
 RetargetingOrbitEmitter_RotateAngleForward:
     addi.w  #0x10, RetargetingOrbitEmitter_AnglePhase(a5)
     andi.w  #TrigWave_OffsetMask, RetargetingOrbitEmitter_AnglePhase(a5)
     rts
 RetargetingOrbitEmitter_CheckWrappedAngleDifference:
     cmpi.w  #0xff00, d0
-    bmi.ps  RetargetingOrbitEmitter_RotateAngleForward
+    bmi.opt  RetargetingOrbitEmitter_RotateAngleForward
 RetargetingOrbitEmitter_RotateAngleBackward:
     subi.w  #0x10, RetargetingOrbitEmitter_AnglePhase(a5)
     andi.w  #TrigWave_OffsetMask, RetargetingOrbitEmitter_AnglePhase(a5)
     rts
 RetargetingOrbitEmitter_SetTargetAngleForLowerYBoundary:
     move.w  #0x180, RetargetingOrbitEmitter_TargetAngle(a5)
-    bra.ps  RetargetingOrbitEmitter_SteerTowardTargetAngle
+    bra.opt  RetargetingOrbitEmitter_SteerTowardTargetAngle
 RetargetingOrbitEmitter_SetTargetAngleForUpperYBoundary:
     move.w  #0x80, RetargetingOrbitEmitter_TargetAngle(a5)
-    bra.ps  RetargetingOrbitEmitter_SteerTowardTargetAngle
+    bra.opt  RetargetingOrbitEmitter_SteerTowardTargetAngle
 RetargetingOrbitEmitter_SetTargetAngleForRightXBoundary:
     move.w  #0x100, RetargetingOrbitEmitter_TargetAngle(a5)
-    bra.ps  RetargetingOrbitEmitter_SteerTowardTargetAngle
+    bra.opt  RetargetingOrbitEmitter_SteerTowardTargetAngle
 RetargetingOrbitEmitter_SetTargetAngleForLeftXBoundary:
     move.w  #0x0, RetargetingOrbitEmitter_TargetAngle(a5)
-    bra.ps  RetargetingOrbitEmitter_SteerTowardTargetAngle
+    bra.opt  RetargetingOrbitEmitter_SteerTowardTargetAngle

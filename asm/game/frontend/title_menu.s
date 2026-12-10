@@ -149,7 +149,7 @@ TitleMenu_Update:
     bne.w  TitleMenu_RunFrame
     jsr  SceneRuntime_Reset.l
     lea.l  CommandList_SharedGlyphFontTiles(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     bsr.w  TitleMenu_LoadAuxTilesIfEnabled
     bsr.w  TitleMenu_LoadSharedResources
@@ -164,12 +164,12 @@ TitleMenu_Update:
     clr.w  HIntSetupPhase.w
     clr.w  MenuSelectionOffset.w
     tst.w  PaletteFadeColor.w
-    bne.ps  TitleMenu_ConfigureAlternateFadeIn
+    bne.opt  TitleMenu_ConfigureAlternateFadeIn
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     move.b  #0x80, DisplayUpdatesEnabled.w
     move.w  #TitleMenuFade_NormalIn, PaletteTransitionStep.w
     move.w  #TitleMenuFade_FullLevel, PaletteTransitionLevel.w
-    bra.ps  TitleMenu_CompleteInitialization
+    bra.opt  TitleMenu_CompleteInitialization
 TitleMenu_ConfigureAlternateFadeIn:
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     move.b  #0x80, DisplayUpdatesEnabled.w
@@ -186,7 +186,7 @@ TitleMenu_RunFrame:
     jsr  SpriteRenderer_BeginFrame.l
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
-    bsr.ps  TitleMenu_UpdateAndRoute
+    bsr.opt  TitleMenu_UpdateAndRoute
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     jsr  SpriteRenderer_BuildFrame.l
@@ -200,26 +200,26 @@ TitleMenu_UpdateAndRoute:
  * the eventual destination reads the possibly changed selection after fade.
  */
     tst.w  PaletteTransitionStep.w
-    bne.ps  TitleMenu_UpdateVisuals
+    bne.opt  TitleMenu_UpdateVisuals
     tst.w  PaletteTransitionLevel.w
     bne.w  TitleMenu_RouteAfterFade
     clr.w  PaletteFadeColor.w
     tst.w  GameStateCountdown.w
-    beq.ps  TitleMenu_BeginFadeOut
+    beq.opt  TitleMenu_BeginFadeOut
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    beq.ps  TitleMenu_UpdateVisuals
+    beq.opt  TitleMenu_UpdateVisuals
     tst.w  GameStateAuxiliaryState.w
-    bne.ps  TitleMenu_CommitStartSelection
+    bne.opt  TitleMenu_CommitStartSelection
     cmpi.w  #TitleMenuPrompt_RevealThreshold, GameStateCountdown.w
-    bgt.ps  TitleMenu_UpdateVisuals
+    bgt.opt  TitleMenu_UpdateVisuals
     move.b  #Sfx_MenuAccept, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #TitleMenuPrompt_MenuVisible, GameStateAuxiliaryState.w
     move.w  #GameState_TitleMenu, GameStateTableOffset.w
     move.w  #TitleMenuPrompt_ReloadFrames, GameStateCountdown.w
-    bra.ps  TitleMenu_UpdateVisuals
+    bra.opt  TitleMenu_UpdateVisuals
 TitleMenu_CommitStartSelection:
     move.b  #Sfx_MenuAccept, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -230,7 +230,7 @@ TitleMenu_BeginFadeOut:
 TitleMenu_UpdateVisuals:
     jsr  MenuVisual_Initialize.l
     tst.w  GameStateAuxiliaryState.w
-    bne.ps  TitleMenu_UpdateVisibleMenu
+    bne.opt  TitleMenu_UpdateVisibleMenu
     cmpi.w  #TitleMenuPrompt_RevealThreshold, GameStateCountdown.w
     bgt.w  TitleMenu_BuildCopyrightOnly
     bra.w  TitleMenu_BuildPromptAndCopyright
@@ -239,7 +239,7 @@ TitleMenu_UpdateVisibleMenu:
     bsr.w  TitleMenu_UpdateSelectionAndCursor
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
-    beq.ps  TitleMenu_UpdateAndRouteReturn
+    beq.opt  TitleMenu_UpdateAndRouteReturn
     move.w  #TitleMenuPrompt_ReloadFrames, GameStateCountdown.w
 TitleMenu_UpdateAndRouteReturn:
     rts
@@ -252,9 +252,9 @@ TitleMenu_RouteAfterFade:
     move.b  #VDP_HScroll_WholePlane+VDP_VScroll_WholePlane, VdpRegisterCache_ScrollModeValue.w
     move.b  #0x10, VdpRegisterCache_BackdropValue.w
     tst.w  GameStateCountdown.w
-    beq.ps  TitleMenu_RouteCountdownExpiry
+    beq.opt  TitleMenu_RouteCountdownExpiry
     cmpi.w  #TitleMenuSelection_Options, MenuSelectionOffset.w
-    beq.ps  TitleMenu_EnterOptions
+    beq.opt  TitleMenu_EnterOptions
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #GameState_PlayerSelectLoad, GameStateTableOffset.w /* PlayerSelect_Load */
@@ -268,7 +268,7 @@ TitleMenu_EnterOptions:
     rts
 TitleMenu_RouteCountdownExpiry:
     cmpi.w  #GameState_TitleMenu, GameStateTableOffset.w
-    bne.ps  TitleMenu_EnterOpeningStory
+    bne.opt  TitleMenu_EnterOpeningStory
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #GameState_AttractLoad, GameStateTableOffset.w
@@ -286,14 +286,14 @@ TitleMenu_LoadSharedResources:
  * and Stage Select reuse those tiles without loading them again.
  */
     lea.l  CommandList_TitleMenuAssets(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  SceneMap_ForegroundScreenLayout.l, a1
     move.w  #TitleMenu_FirstScreenPair, (a1)+
     lea.l  SceneMap_BackgroundScreenLayout.l, a1
     move.w  #TitleMenu_FirstScreenPair, (a1)+
     lea.l  PalettePointerTable_TitleMenu(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     jsr  SceneMap_InitializePlaneACamera.l
     jsr  SceneMap_InitializePlaneBCamera.l
@@ -312,9 +312,9 @@ TitleMenu_LoadSharedResources:
  */
 TitleMenu_LoadAuxTilesIfEnabled:
     tst.b  ConsoleVersion.w
-    bmi.ps  TitleMenu_LoadAuxTilesReturn
+    bmi.opt  TitleMenu_LoadAuxTilesReturn
     lea.l  CommandList_PlayerHudLifeLabelTiles(pc), a0
-    pcrel_pad
+    vanilla_nop
     jmp  ImmediateCommandInterpreter_Run.l
 TitleMenu_LoadAuxTilesReturn:
     rts
@@ -326,9 +326,9 @@ TitleMenu_CommitSelectedMode:
  * press Start. Any nonzero choice (including OPTIONS) publishes two-player mode.
  */
     tst.w  MenuSelectionOffset.w
-    bne.ps  TitleMenu_SelectTwoPlayerMode
+    bne.opt  TitleMenu_SelectTwoPlayerMode
     btst  #PadButton_StartBit, Controller2_Pressed.w
-    bne.ps  TitleMenu_SelectController2Solo
+    bne.opt  TitleMenu_SelectController2Solo
     clr.w  PlayerModeSelectionOffset.w
     rts
 TitleMenu_SelectController2Solo:
@@ -339,8 +339,8 @@ TitleMenu_SelectTwoPlayerMode:
     rts
 
 TitleMenu_UpdateSelectionAndCursor:
-    bsr.ps  TitleMenu_HandleSelectionInput
-    bra.ps  TitleMenu_UpdateCursor
+    bsr.opt  TitleMenu_HandleSelectionInput
+    bra.opt  TitleMenu_UpdateCursor
 TitleMenu_HandleSelectionInput:
 /*
  * OR both pressed bytes; held input is not read here. The WORD comparison
@@ -352,14 +352,14 @@ TitleMenu_HandleSelectionInput:
     or.b  Controller2_Pressed.w, d0
     move.w  MenuSelectionOffset.w, d1
     subq.w  #TitleMenuSelection_TwoPlayers, d1
-    beq.ps  TitleMenu_HandleInputFromTwoPlayers
-    bpl.ps  TitleMenu_HandleInputFromOptions
+    beq.opt  TitleMenu_HandleInputFromTwoPlayers
+    bpl.opt  TitleMenu_HandleInputFromOptions
     btst  #PadButton_UpBit, d0
-    bne.ps  TitleMenu_SelectOptions
+    bne.opt  TitleMenu_SelectOptions
     btst  #PadButton_DownBit, d0
-    beq.ps  TitleMenu_HandleSelectionInputReturn
+    beq.opt  TitleMenu_HandleSelectionInputReturn
     cmpi.w  #TitleMenu_BothPadIds, Controller1_DeviceId.w
-    bne.ps  TitleMenu_SelectOptions
+    bne.opt  TitleMenu_SelectOptions
 TitleMenu_SelectTwoPlayers:
     move.w  #TitleMenuSelection_TwoPlayers, MenuSelectionOffset.w
     move.b  #Sfx_MenuCursor, d0
@@ -372,7 +372,7 @@ TitleMenu_HandleInputFromTwoPlayers:
     btst  #PadButton_DownBit, d0
     bne.s  TitleMenu_SelectOptions
     btst  #PadButton_UpBit, d0
-    beq.ps  TitleMenu_HandleSelectionInputReturn
+    beq.opt  TitleMenu_HandleSelectionInputReturn
 TitleMenu_SelectOnePlayer:
     move.w  #TitleMenuSelection_OnePlayer, MenuSelectionOffset.w
     move.b  #Sfx_MenuCursor, d0
@@ -381,7 +381,7 @@ TitleMenu_HandleInputFromOptions:
     btst  #PadButton_DownBit, d0
     bne.s  TitleMenu_SelectOnePlayer
     btst  #PadButton_UpBit, d0
-    beq.ps  TitleMenu_HandleSelectionInputReturn
+    beq.opt  TitleMenu_HandleSelectionInputReturn
     cmpi.w  #TitleMenu_BothPadIds, Controller1_DeviceId.w
     beq.s  TitleMenu_SelectTwoPlayers
     bra.s  TitleMenu_SelectOnePlayer
@@ -397,23 +397,23 @@ TitleMenu_CursorYTable:
     .2byte  0x012C,0x013C,0x014C
 
 TitleMenu_BuildCopyrightOnly:
-    bra.ps  TitleMenu_BuildCopyright
+    bra.opt  TitleMenu_BuildCopyright
 TitleMenu_BuildPromptAndCopyright:
     lea.l  TitleMenuTextRecordBuffer.w, a0
     move.w  #0x130, d0
     moveq  #0x0, d1
     move.w  #0x140, d3
     lea.l  TitleMenu_PressStartGlyphs(pc), a2
-    pcrel_pad
+    vanilla_nop
     move.w  #0xA, d4
-    bsr.ps  TitleMenu_WriteTextSpriteRecords
+    bsr.opt  TitleMenu_WriteTextSpriteRecords
 TitleMenu_BuildCopyright:
     lea.l  TitleMenuTextRecordBuffer.w, a0
     move.w  #0x140, d0
     moveq  #0x0, d1
     move.w  #0x140, d3
     lea.l  TitleMenu_CopyrightGlyphs(pc), a2
-    pcrel_pad
+    vanilla_nop
     move.w  #0xA, d4
 /* A0 scratch rows; A2 attribute words; D0.w Y, D1.w size/bucket, D3.w X,
  * D4.w count minus one. Build the whole list even if SAT is already full.
@@ -436,7 +436,7 @@ TitleMenu_BuildOptionRecords:
     moveq  #0x0, d1
     move.w  #0xC0, d3
     lea.l  TitleMenu_OnePlayerGlyphs(pc), a2
-    pcrel_pad
+    vanilla_nop
     move.w  #0x7, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
     lea.l  TitleMenuTextRecordBuffer.w, a0
@@ -444,7 +444,7 @@ TitleMenu_BuildOptionRecords:
     moveq  #0x0, d1
     move.w  #0xC0, d3
     lea.l  TitleMenu_TwoPlayersGlyphs(pc), a2
-    pcrel_pad
+    vanilla_nop
     move.w  #0x8, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
     lea.l  TitleMenuTextRecordBuffer.w, a0
@@ -452,10 +452,10 @@ TitleMenu_BuildOptionRecords:
     moveq  #0x0, d1
     move.w  #0xC0, d3
     lea.l  TitleMenu_OptionsGlyphs(pc), a2
-    pcrel_pad
+    vanilla_nop
     move.w  #0x6, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
-    bra.ps  TitleMenu_BuildCopyright
+    bra.opt  TitleMenu_BuildCopyright
 
 /*
  * Tile attributes spell "1 PLAYER".

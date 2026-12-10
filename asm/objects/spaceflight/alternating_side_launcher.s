@@ -56,7 +56,7 @@
  *       Retained XY fractions/Y motion/phase in a child are not initialized.
  */
 AlternatingSideLauncher_Update:
-    bsr.ps  AlternatingSideLauncher_DispatchLaunchPhase
+    bsr.opt  AlternatingSideLauncher_DispatchLaunchPhase
     move.l  #AlternatingSideLauncher_DefeatAwardBcd, d0
     bra.w  OrbitingBank_HandleDefeatOrCull
 AlternatingSideLauncher_DispatchLaunchPhase:
@@ -90,9 +90,9 @@ AlternatingSideLauncher_MoveAndLaunchProjectile:
     /* Difficulty/alignment/direction gates consume subtraction N, not N xor V.
      * Normal/Easy still move and animate, but never tick the launch timer. */
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  AlternatingSideLauncher_ReturnAfterProjectileLaunchCheck
+    bmi.opt  AlternatingSideLauncher_ReturnAfterProjectileLaunchCheck
     tst.w  AlternatingSideLauncher_ProjectileLaunchTimer(a5)
-    bmi.ps  AlternatingSideLauncher_CheckProjectileLaunchAlignment
+    bmi.opt  AlternatingSideLauncher_CheckProjectileLaunchAlignment
     /* Test-before-decrement: initial zero waits once; seed 64 waits 65 calls.
      * A ready but unaligned timer stays negative and retries next update. */
     subq.w  #0x1, AlternatingSideLauncher_ProjectileLaunchTimer(a5)
@@ -104,11 +104,11 @@ AlternatingSideLauncher_CheckProjectileLaunchAlignment:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenY(a0), d0
     sub.w  recScreenY(a5), d0
-    bpl.ps  AlternatingSideLauncher_CheckProjectileLaunchVerticalGap
+    bpl.opt  AlternatingSideLauncher_CheckProjectileLaunchVerticalGap
     neg.w  d0
 AlternatingSideLauncher_CheckProjectileLaunchVerticalGap:
     cmpi.w  #AlternatingSideLauncher_VerticalLaunchWindow, d0
-    bpl.ps  AlternatingSideLauncher_ReturnAfterProjectileLaunchCheck
+    bpl.opt  AlternatingSideLauncher_ReturnAfterProjectileLaunchCheck
     /* Sound and reload precede allocation: a full pool consumes this attempt. */
     move.b  #0xc7, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -116,16 +116,16 @@ AlternatingSideLauncher_CheckProjectileLaunchVerticalGap:
     move.w  recScreenX(a5), d6
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.ps  AlternatingSideLauncher_SelectRightwardProjectileVelocity
+    bpl.opt  AlternatingSideLauncher_SelectRightwardProjectileVelocity
     move.l  #-AlternatingSideLauncher_ProjectileSpeed, d5
     subi.w  #AlternatingSideLauncher_MuzzleOffset, d6
-    bra.ps  AlternatingSideLauncher_AllocateProjectileRecord
+    bra.opt  AlternatingSideLauncher_AllocateProjectileRecord
 AlternatingSideLauncher_SelectRightwardProjectileVelocity:
     move.l  #AlternatingSideLauncher_ProjectileSpeed, d5
     addi.w  #AlternatingSideLauncher_MuzzleOffset, d6
 AlternatingSideLauncher_AllocateProjectileRecord:
     jsr  FindFreeRecord_D400.l
-    bne.ps  AlternatingSideLauncher_ReturnAfterProjectileAllocation
+    bne.opt  AlternatingSideLauncher_ReturnAfterProjectileAllocation
     /* Only selector/integer XY/full X motion. Contact-orb startup owns display,
      * damage and sound; Y motion, phase and XY fractions remain slot contents. */
     move.w  #ObjectSelector_BouncingOrbAttack_Contact, recType(a0)

@@ -42,11 +42,11 @@
 
 AuxiliaryRecordPools_Update:
     tst.b  RuntimeControlFlags.w
-    bmi.ps  AuxiliaryRecordPool_Return
+    bmi.opt  AuxiliaryRecordPool_Return
     lea.l  AuxiliaryObjectPoolsStart.w, a5
 AuxiliaryRecordPool_Loop:
     move.w  recType(a5), d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     beq.s  AuxiliaryRecordPool_SkipEmpty
 AuxiliaryRecordPool_DispatchActive:
     .else
@@ -57,7 +57,7 @@ AuxiliaryRecordPool_DispatchActive:
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
-    .if GH_PERF
+    .if GH_OPTIMIZE
 /* A later handler may reuse a culled slot through its published address. */
     move.b  recRenderState(a5), d0
     btst  #RecControl_RetireBit, d0
@@ -69,23 +69,23 @@ AuxiliaryRecordPool_DispatchActive:
     movea.w  ActiveRecordListCursor.w, a0
     move.w  a5, (a0)+
     move.w  a0, ActiveRecordListCursor.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     btst  #RecControl_CullOutsideExtendedBoundsBit, d0
     .else
     btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
     .endif
-    beq.ps  AuxiliaryRecordPool_NextSlot
+    beq.opt  AuxiliaryRecordPool_NextSlot
     move.w  recScreenX(a5), d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     subi.w  #AuxCull_MinX, d0
     cmpi.w  #AuxCull_Width, d0
     .else
     subi.w  #0x70, d0
     cmpi.w  #0x160, d0
     .endif
-    bhi.ps  AuxiliaryRecordPool_ClearSlot
+    bhi.opt  AuxiliaryRecordPool_ClearSlot
     move.w  recScreenY(a5), d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     subi.w  #AuxCull_MinY, d0
     cmpi.w  #AuxCull_Height, d0
     bhi.s  AuxiliaryRecordPool_ClearSlot
@@ -102,7 +102,7 @@ AuxiliaryRecordPool_NextSlot:
     bcs.s  AuxiliaryRecordPool_Loop
 AuxiliaryRecordPool_Return:
     rts
-    .if GH_PERF
+    .if GH_OPTIMIZE
 AuxiliaryRecordPool_ClearSlot:
     jsr  ObjectRecord_ClearBaseFields.l
     bra.s  AuxiliaryRecordPool_NextSlot

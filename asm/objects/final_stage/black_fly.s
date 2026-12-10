@@ -198,9 +198,9 @@
 MuzzleEscortController_Update:
     subq.w  #0x1, MuzzleEscortController_EscortCadenceCounter(a5)
     tst.w  recVitality(a5)
-    bpl.ps  MuzzleEscortController_DispatchLifecyclePhase
+    bpl.opt  MuzzleEscortController_DispatchLifecyclePhase
     btst  #MuzzleEscort_Flags_DefeatHandledBit, MuzzleEscortController_RecordFlags(a5)
-    bne.ps  MuzzleEscortController_RestoreVitalityAfterDefeat
+    bne.opt  MuzzleEscortController_RestoreVitalityAfterDefeat
     move.l  #0x61500, d0 /* 61,500 pts (BCD) */
     jsr  AwardScore.l
     move.w  #MuzzleEscortController_Phase_DefeatShotPhase, MuzzleEscortController_LifecyclePhase(a5)
@@ -214,7 +214,7 @@ MuzzleEscortController_Update:
     move.w  #ObjectSelector_MuzzleEscortFollower, d0
     move.w  #ObjectSelector_PassiveDisplayRecord, d1
     jsr  FinalStageSceneRecords_RetireExceptSelectorPair.l
-    bra.ps  MuzzleEscortController_DispatchLifecyclePhase
+    bra.opt  MuzzleEscortController_DispatchLifecyclePhase
 MuzzleEscortController_RestoreVitalityAfterDefeat:
     move.w  #0x1, recVitality(a5)
 MuzzleEscortController_DispatchLifecyclePhase:
@@ -251,7 +251,7 @@ MuzzleEscortController_LifecyclePhaseTable:
  */
 MuzzleEscortController_InitializeAndDeploy:
     tst.w  BannerMode.w
-    bne.ps  MuzzleEscortController_ReturnWithoutPhaseTransition
+    bne.opt  MuzzleEscortController_ReturnWithoutPhaseTransition
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.b  #1<<MuzzleEscort_Flags_NoHitReactionBit|1<<MuzzleEscort_Flags_DefeatHandledBit|1<<MuzzleEscort_Flags_MuzzleRestartBit, MuzzleEscortController_RecordFlags(a5)
     move.w  #0xffff, MuzzleEscortController_HitPoseHoldTimer(a5)
@@ -285,7 +285,7 @@ MuzzleEscortController_EnterRestingDepth:
     bsr.w  MuzzleEscortController_SinkTowardRestingDepth
     subq.w  #0x6, recScreenY(a5)
     cmpi.w  #0x70, recScreenY(a5)
-    bpl.ps  MuzzleEscortController_UpdateEscortPositions
+    bpl.opt  MuzzleEscortController_UpdateEscortPositions
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  #0x70, recScreenY(a5)
     move.w  #0x40, MuzzleEscortController_LifecyclePhaseTimer(a5)
@@ -294,7 +294,7 @@ MuzzleEscortController_UpdateEscortPositions:
 MuzzleEscortController_PrepareDrift:
     bsr.w  MuzzleEscortController_SinkTowardRestingDepth
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bpl.ps  MuzzleEscortController_ReturnWithoutPhaseTransition
+    bpl.opt  MuzzleEscortController_ReturnWithoutPhaseTransition
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  #0x40, MuzzleEscortController_LifecyclePhaseTimer(a5)
     move.w  #0x0, MuzzleEscortController_OrbitPhase(a5)
@@ -311,9 +311,9 @@ MuzzleEscortController_PrepareDrift:
     move.b  #0x90, d0
     jmp  SoundCommandQueue_Enqueue.l
 MuzzleEscortController_BeginCombatDrift:
-    bsr.ps  MuzzleEscortController_SinkTowardRestingDepth
+    bsr.opt  MuzzleEscortController_SinkTowardRestingDepth
     subi.l  #0x800, recMotionY(a5)
-    bpl.ps  MuzzleEscortController_DriftAndPlaceEscorts
+    bpl.opt  MuzzleEscortController_DriftAndPlaceEscorts
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.b  #1<<MuzzleEscort_Flags_MuzzleAnimatingBit|1<<MuzzleEscort_Flags_MuzzleRestartBit, MuzzleEscortController_RecordFlags(a5)
     move.l  #0x0, recMotionY(a5)
@@ -335,9 +335,9 @@ MuzzleEscortController_DriftAndPlaceEscorts:
  */
 MuzzleEscortController_SinkTowardRestingDepth:
     tst.w  FinalStage_IntroVerticalDrift.w
-    bpl.ps  MuzzleEscortController_SubtractDepthStep
+    bpl.opt  MuzzleEscortController_SubtractDepthStep
     cmpi.w  #0xfffb, FinalStage_IntroVerticalDrift.w
-    bmi.ps  MuzzleEscortController_ReturnAfterDepthStep
+    bmi.opt  MuzzleEscortController_ReturnAfterDepthStep
 MuzzleEscortController_SubtractDepthStep:
     subi.l  #0x1000, FinalStage_IntroVerticalDrift.w
 MuzzleEscortController_ReturnAfterDepthStep:
@@ -347,9 +347,9 @@ MuzzleEscortController_ReturnAfterDepthStep:
  * is +5; retain it as a separate entry, not fall-through from the RTS. */
 MuzzleEscortController_UncalledRaiseDrift:
     tst.w  FinalStage_IntroVerticalDrift.w
-    bmi.ps  MuzzleEscortController_AddDepthStep
+    bmi.opt  MuzzleEscortController_AddDepthStep
     cmpi.w  #0x5, FinalStage_IntroVerticalDrift.w
-    bpl.ps  MuzzleEscortController_ReturnAfterDepthBandCheck
+    bpl.opt  MuzzleEscortController_ReturnAfterDepthBandCheck
 MuzzleEscortController_AddDepthStep:
     addi.l  #0x1000, FinalStage_IntroVerticalDrift.w
 MuzzleEscortController_ReturnAfterDepthBandCheck:
@@ -361,34 +361,34 @@ MuzzleEscortController_ReturnAfterDepthBandCheck:
  */
 MuzzleEscortController_HoldWithinDepthBand:
     tst.w  FinalStage_IntroVerticalDrift.w
-    bmi.ps  MuzzleEscortController_AddDepthStep
+    bmi.opt  MuzzleEscortController_AddDepthStep
     cmpi.l  #0x11000, FinalStage_IntroVerticalDrift.w
-    bpl.ps  MuzzleEscortController_SubtractDepthStep
+    bpl.opt  MuzzleEscortController_SubtractDepthStep
     cmpi.l  #0x10000, FinalStage_IntroVerticalDrift.w
-    bmi.ps  MuzzleEscortController_AddDepthStep
+    bmi.opt  MuzzleEscortController_AddDepthStep
     rts
 MuzzleEscortController_WaitForAttackWindow:
-    bsr.ps  MuzzleEscortController_HoldWithinDepthBand
-    bsr.ps  MuzzleEscortController_DriftAndPlaceEscorts
+    bsr.opt  MuzzleEscortController_HoldWithinDepthBand
+    bsr.opt  MuzzleEscortController_DriftAndPlaceEscorts
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
     bpl.w  MuzzleEscortController_ReturnWithoutPhaseTransition
     cmpi.w  #0xb54, recVitality(a5)
-    bmi.ps  MuzzleEscortController_SelectAttackPattern
+    bmi.opt  MuzzleEscortController_SelectAttackPattern
     move.w  #MuzzleCtrl_Phase_AscendExit, MuzzleEscortController_LifecyclePhase(a5)
     move.b  #MuzzleEscort_Flags_Clear, MuzzleEscortController_RecordFlags(a5)
     rts
 MuzzleEscortController_SelectAttackPattern:
     move.w  #0x60, MuzzleEscortController_LifecyclePhaseTimer(a5)
     cmpi.w  #Difficulty_Normal, DifficultySetting.w
-    bmi.ps  MuzzleEscortController_SelectAimedFire
+    bmi.opt  MuzzleEscortController_SelectAimedFire
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    beq.ps  MuzzleEscortController_SelectMuzzlePattern
+    beq.opt  MuzzleEscortController_SelectMuzzlePattern
 MuzzleEscortController_SelectAimedFire:
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  #0x80, MuzzleEscortController_AimAngle(a5)
     btst  #0x0, RandomState_Byte1.w
-    bne.ps  MuzzleEscortController_SelectMirroredAimedFire
+    bne.opt  MuzzleEscortController_SelectMirroredAimedFire
     move.b  #1<<MuzzleEscort_Flags_AimNormalSideBit|1<<MuzzleEscort_Flags_GuardPoseBit, MuzzleEscortController_RecordFlags(a5)
     rts
 MuzzleEscortController_SelectMirroredAimedFire:
@@ -403,12 +403,12 @@ MuzzleEscortController_PrepareAimedFire:
     move.b  #0xc0, recRenderPriorityBucket(a5)
     bsr.w  MuzzleEscortController_DriftAndPlaceEscorts
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bpl.ps  MuzzleEscortController_AimedFireFrameGate
+    bpl.opt  MuzzleEscortController_AimedFireFrameGate
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.b  #0x8, recRenderPriorityBucket(a5)
     move.w  #0x40, MuzzleEscortController_LifecyclePhaseTimer(a5)
     cmpi.w  #MuzzleEscortController_Phase_DelayAfterBurst, MuzzleEscortController_LifecyclePhase(a5)
-    bne.ps  MuzzleEscortController_AimedFireFrameGate
+    bne.opt  MuzzleEscortController_AimedFireFrameGate
     move.w  #0x100, MuzzleEscortController_LifecyclePhaseTimer(a5)
 MuzzleEscortController_AimedFireFrameGate:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
@@ -418,14 +418,14 @@ MuzzleEscortController_AimAndFirePreparation:
     bsr.w  MuzzleEscortController_HoldWithinDepthBand
     bsr.w  MuzzleEscortController_DriftAndPlaceEscorts
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bpl.ps  MuzzleEscortController_BeginTripleSpread
+    bpl.opt  MuzzleEscortController_BeginTripleSpread
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  #0x5ff, MuzzleEscortController_LifecyclePhaseTimer(a5)
     movea.l  #MuzzleEscortController_AimBiasByDifficultySetting, a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), MuzzleEscortController_AimAngleCorrection(a5)
     btst  #MuzzleEscort_Flags_AimMirroredSideBit, MuzzleEscortController_RecordFlags(a5)
-    bne.ps  MuzzleEscortController_BeginTripleSpread
+    bne.opt  MuzzleEscortController_BeginTripleSpread
     eori.w  #0xffff, MuzzleEscortController_AimAngleCorrection(a5)
     addq.w  #0x1, MuzzleEscortController_AimAngleCorrection(a5)
 MuzzleEscortController_BeginTripleSpread:
@@ -443,20 +443,20 @@ MuzzleEscortController_FireAimedBurst:
     move.w  MuzzleEscortController_AimAngleCorrection(a5), d0
     sub.w  d0, MuzzleEscortController_AimAngle(a5)
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bmi.ps  MuzzleEscortController_EndAimedBurst
+    bmi.opt  MuzzleEscortController_EndAimedBurst
     move.w  MuzzleEscortController_LifecyclePhaseTimer(a5), d0
     andi.w  #0xff, d0
     bne.w  MuzzleEscortController_SpawnTripleSpreadAlternateFrames
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
     bmi.w  MuzzleEscortController_SpawnTripleSpreadAlternateFrames
     btst  #0x0, RandomState_Byte1.w
-    bne.ps  MuzzleEscortController_TestMirroredAimFlag
+    bne.opt  MuzzleEscortController_TestMirroredAimFlag
     btst  #MuzzleEscort_Flags_AimNormalSideBit, MuzzleEscortController_RecordFlags(a5)
-    beq.ps  MuzzleEscortController_ToggleAimSideForNextBurst
+    beq.opt  MuzzleEscortController_ToggleAimSideForNextBurst
     bra.w  MuzzleEscortController_SpawnTripleSpreadAlternateFrames
 MuzzleEscortController_TestMirroredAimFlag:
     btst  #MuzzleEscort_Flags_AimMirroredSideBit, MuzzleEscortController_RecordFlags(a5)
-    beq.ps  MuzzleEscortController_ToggleAimSideForNextBurst
+    beq.opt  MuzzleEscortController_ToggleAimSideForNextBurst
     bra.w  MuzzleEscortController_SpawnTripleSpreadAlternateFrames
 MuzzleEscortController_ToggleAimSideForNextBurst:
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
@@ -482,14 +482,14 @@ MuzzleEscortController_DelayAfterBurst:
     bsr.w  MuzzleEscortController_HoldWithinDepthBand
     bsr.w  MuzzleEscortController_DriftAndPlaceEscorts
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bmi.ps  MuzzleEscortController_EndAimedBurst
+    bmi.opt  MuzzleEscortController_EndAimedBurst
     bra.w  MuzzleEscortController_RunMuzzleBurst
 MuzzleEscortController_AscendToUpperExit:
     bsr.w  MuzzleEscortController_SinkTowardRestingDepth
     bsr.w  MuzzleEscortController_DriftAndPlaceEscorts
     subi.l  #0x400, recMotionY(a5)
     cmpi.w  #0x70, recScreenY(a5)
-    bpl.ps  MuzzleEscortController_ContinueAscent
+    bpl.opt  MuzzleEscortController_ContinueAscent
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
@@ -502,7 +502,7 @@ MuzzleEscortController_ContinueAscent:
 MuzzleEscortController_PrepareMuzzlePattern:
     bsr.w  MuzzleEscortController_SinkTowardRestingDepth
     subq.w  #0x1, MuzzleEscortController_MuzzleScriptCursor(a5)
-    bpl.ps  MuzzleEscortController_MuzzlePatternWait
+    bpl.opt  MuzzleEscortController_MuzzlePatternWait
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  RandomState.w, d0
     andi.w  #0xc000, d0
@@ -513,7 +513,7 @@ MuzzleEscortController_MuzzlePatternWait:
 MuzzleEscortController_RunMuzzlePattern:
     bsr.w  MuzzleEscortController_SinkTowardRestingDepth
     bsr.w  MuzzleEscortController_RunMuzzleScript
-    beq.ps  MuzzleEscortController_MuzzlePatternComplete
+    beq.opt  MuzzleEscortController_MuzzlePatternComplete
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  #0x80, MuzzleEscortController_LifecyclePhaseTimer(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
@@ -546,29 +546,29 @@ MuzzleEscortController_DefeatShotPhase:
     move.l  #AppearanceScript_SparkPal0Fade, d1
     bsr.w  MuzzleEscortController_SpawnShotEveryOtherFrame
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bpl.ps  MuzzleEscortController_DefeatShotFrame
+    bpl.opt  MuzzleEscortController_DefeatShotFrame
     addq.w  #0x4, MuzzleEscortController_LifecyclePhase(a5)
     move.w  #0x80, MuzzleEscortController_LifecyclePhaseTimer(a5)
     move.b  #0xa3, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bsr.ps  MuzzleEscortController_ShakePositionByFramePhase
+    bsr.opt  MuzzleEscortController_ShakePositionByFramePhase
     jmp  FinalStageSceneRecords_ApplyVariantC.l
 MuzzleEscortController_DefeatShotFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.ps  MuzzleEscortController_ShakePositionByFramePhase
+    bne.opt  MuzzleEscortController_ShakePositionByFramePhase
     move.b  #0xc5, d0
     jsr  SoundCommandQueue_Enqueue.l
 MuzzleEscortController_ShakePositionByFramePhase:
     move.w  MuzzleEscortController_DefeatOriginX(a5), d0
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  MuzzleEscortController_ShakePositionFrame0
+    bne.opt  MuzzleEscortController_ShakePositionFrame0
     addq.w  #0x4, d0
 MuzzleEscortController_ShakePositionFrame0:
     move.w  d0, recScreenX(a5)
     move.w  MuzzleEscortController_DefeatOriginY(a5), d0
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  MuzzleEscortController_ShakePositionFrame1
+    bne.opt  MuzzleEscortController_ShakePositionFrame1
     move.l  #MuzzleEscort_BaseFrame, recMappingFrame(a5)
     move.w  d0, recScreenY(a5)
     bra.w  MuzzleEscortController_PlaceEscortsBesideSelf
@@ -576,17 +576,17 @@ MuzzleEscortController_ShakePositionFrame1:
     move.l  #MuzzleEscort_AttackFrame, recMappingFrame(a5)
     addq.w  #0x4, d0
     move.w  d0, recScreenY(a5)
-    bra.ps  MuzzleEscortController_PlaceEscortsBesideSelf
+    bra.opt  MuzzleEscortController_PlaceEscortsBesideSelf
 MuzzleEscortController_DefeatFinale:
     bsr.w  MuzzleEscortController_HoldWithinDepthBand
     move.l  #AppearanceScript_BurstPal0Flicker, d1
     bsr.w  MuzzleEscortController_SpawnShotEveryOtherFrame
-    bsr.ps  MuzzleEscortController_ShakePositionByFramePhase
+    bsr.opt  MuzzleEscortController_ShakePositionByFramePhase
     subq.w  #0x1, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bpl.ps  MuzzleEscortController_DefeatFinaleWait
+    bpl.opt  MuzzleEscortController_DefeatFinaleWait
     jsr  RequestSoundCAEveryEighthFrame.l
     cmpi.w  #0xffc0, MuzzleEscortController_LifecyclePhaseTimer(a5)
-    bpl.ps  MuzzleEscortController_DefeatFinaleWait
+    bpl.opt  MuzzleEscortController_DefeatFinaleWait
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #RecControl_Retire, MuzzleEscortController_LeftEscortRenderState.w
     move.w  #RecControl_Retire, MuzzleCtrl_RightRenderState.w
@@ -594,7 +594,7 @@ MuzzleEscortController_DefeatFinaleWait:
     rts
 MuzzleEscortController_BuildTwoEscortRecords:
     movea.w  #MuzzleCtrl_LeftEscortOff, a0
-    bsr.ps  MuzzleEscortController_InitEscortRecord
+    bsr.opt  MuzzleEscortController_InitEscortRecord
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a0)
     lea.l  ObjectRecordSize(a0), a0
 
@@ -648,9 +648,9 @@ MuzzleEscortController_IntegrateVelocityIntoPosition:
     add.l  d0, MuzzleEscortController_YAccumulator(a5)
     move.w  MuzzleEscortController_OrbitPhase(a5), d0
     btst  #0x7, recMotionX(a5)
-    bne.ps  MuzzleEscortController_ReverseOrbitPhaseStep
+    bne.opt  MuzzleEscortController_ReverseOrbitPhaseStep
     addi.w  #0x6, d0
-    bra.ps  MuzzleEscortController_NormalizeOrbitPhase
+    bra.opt  MuzzleEscortController_NormalizeOrbitPhase
 MuzzleEscortController_ReverseOrbitPhaseStep:
     subi.w  #0x6, d0
 MuzzleEscortController_NormalizeOrbitPhase:
@@ -673,13 +673,13 @@ MuzzleEscortController_NormalizeOrbitPhase:
     rts
 MuzzleEscortController_SelectMappingFrame:
     tst.w  MuzzleEscortController_HitPoseHoldTimer(a5)
-    bmi.ps  MuzzleEscortController_CheckCollisionReaction
+    bmi.opt  MuzzleEscortController_CheckCollisionReaction
     subq.w  #0x1, MuzzleEscortController_HitPoseHoldTimer(a5)
     cmpi.w  #0x2, MuzzleEscortController_HitPoseHoldTimer(a5)
-    bmi.ps  MuzzleEscortController_SelectBaseMapping
+    bmi.opt  MuzzleEscortController_SelectBaseMapping
 MuzzleEscortController_SelectAttackMapping:
     btst  #MuzzleEscort_Flags_GuardPoseBit, MuzzleEscortController_RecordFlags(a5)
-    bne.ps  MuzzleEscortController_SelectGuardMapping
+    bne.opt  MuzzleEscortController_SelectGuardMapping
     move.l  #MuzzleEscort_AttackFrame, recMappingFrame(a5)
     rts
 MuzzleEscortController_SelectGuardMapping:
@@ -687,32 +687,32 @@ MuzzleEscortController_SelectGuardMapping:
     rts
 MuzzleEscortController_CheckCollisionReaction:
     btst  #MuzzleEscort_Flags_NoHitReactionBit, MuzzleEscortController_RecordFlags(a5)
-    bne.ps  MuzzleEscortController_SelectBaseMapping
+    bne.opt  MuzzleEscortController_SelectBaseMapping
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.ps  MuzzleEscortController_SelectBaseMapping
+    beq.opt  MuzzleEscortController_SelectBaseMapping
     move.w  #0x5, MuzzleEscortController_HitPoseHoldTimer(a5)
-    bra.ps  MuzzleEscortController_SelectAttackMapping
+    bra.opt  MuzzleEscortController_SelectAttackMapping
 MuzzleEscortController_SelectBaseMapping:
     btst  #MuzzleEscort_Flags_GuardPoseBit, MuzzleEscortController_RecordFlags(a5)
-    beq.ps  MuzzleEscortController_SelectMuzzleMapping
+    beq.opt  MuzzleEscortController_SelectMuzzleMapping
     move.l  #MuzzleEscort_MuzzleCompleteFrame, recMappingFrame(a5)
     rts
 MuzzleEscortController_SelectMuzzleMapping:
     btst  #MuzzleEscort_Flags_MuzzleAnimatingBit, MuzzleEscortController_RecordFlags(a5)
-    bne.ps  MuzzleEscortController_AdvanceMuzzleAnimation
+    bne.opt  MuzzleEscortController_AdvanceMuzzleAnimation
     move.l  #MuzzleEscort_BaseFrame, recMappingFrame(a5)
     rts
 MuzzleEscortController_AdvanceMuzzleAnimation:
     bclr  #MuzzleEscort_Flags_MuzzleRestartBit, MuzzleEscortController_RecordFlags(a5)
-    beq.ps  MuzzleEscortController_AdvanceMuzzleFrame
+    beq.opt  MuzzleEscortController_AdvanceMuzzleFrame
     move.w  #0x0, MuzzleEscortController_MuzzleFrameTimer(a5)
     move.w  #0x0, MuzzleEscortController_AnimationRowOffset(a5)
 MuzzleEscortController_AdvanceMuzzleFrame:
     subq.w  #0x1, MuzzleEscortController_MuzzleFrameTimer(a5)
-    bpl.ps  MuzzleEscortController_MuzzleFrameWait
+    bpl.opt  MuzzleEscortController_MuzzleFrameWait
     addq.w  #0x6, MuzzleEscortController_AnimationRowOffset(a5)
     cmpi.w  #0x18, MuzzleEscortController_AnimationRowOffset(a5)
-    bmi.ps  MuzzleEscortController_WrapMuzzlePhase
+    bmi.opt  MuzzleEscortController_WrapMuzzlePhase
     move.w  #0x0, MuzzleEscortController_AnimationRowOffset(a5)
 MuzzleEscortController_WrapMuzzlePhase:
     movea.l  #MuzzleEscortController_MuzzleAnimationRows, a0
@@ -741,10 +741,10 @@ MuzzleEscortController_SpawnTripleSpreadAlternateFrames:
     movea.l  #SineTable, a4
     movea.l  #CosineTable, a6
     move.w  MuzzleEscortController_AimAngle(a5), d0
-    bsr.ps  MuzzleEscortController_VelocityFromAngleTable
+    bsr.opt  MuzzleEscortController_VelocityFromAngleTable
     move.w  MuzzleEscortController_AimAngle(a5), d0
     addi.w  #0xaa, d0
-    bsr.ps  MuzzleEscortController_VelocityFromAngleTable
+    bsr.opt  MuzzleEscortController_VelocityFromAngleTable
     move.w  MuzzleEscortController_AimAngle(a5), d0
     addi.w  #0x154, d0
 MuzzleEscortController_VelocityFromAngleTable:
@@ -767,7 +767,7 @@ MuzzleEscortController_VelocityFromAngleTable:
  * D400 failure writes no child. A5 is restored after the child row load. */
 MuzzleEscortController_SpawnWeaponRecord:
     jsr  FindFreeRecord_D400.l
-    bne.ps  MuzzleEscortController_WeaponPoolUnavailable
+    bne.opt  MuzzleEscortController_WeaponPoolUnavailable
     move.w  #RecControl_RenderMoving, recRenderState(a0)
     movem.l  a5, -(a7)
     movea.w  a0, a5
@@ -814,14 +814,14 @@ MuzzleEscortController_ConvergeMuzzleAngle:
     add.w  MuzzleEscortController_BurstAngleStep(a5), d0
     andi.w  #0x1fe, d0
     cmpi.w  #0xa0, d0
-    bmi.ps  MuzzleEscortController_CheckLowerBurstAngleBoundary
+    bmi.opt  MuzzleEscortController_CheckLowerBurstAngleBoundary
 MuzzleEscortController_ReflectMuzzleOffset:
     eori.w  #0xffff, MuzzleEscortController_BurstAngleStep(a5)
     addq.w  #0x1, MuzzleEscortController_BurstAngleStep(a5)
-    bra.ps  MuzzleEscortController_SpawnMuzzleShot
+    bra.opt  MuzzleEscortController_SpawnMuzzleShot
 MuzzleEscortController_CheckLowerBurstAngleBoundary:
     cmpi.w  #0x60, d0
-    bmi.ps  MuzzleEscortController_ReflectMuzzleOffset
+    bmi.opt  MuzzleEscortController_ReflectMuzzleOffset
 MuzzleEscortController_SpawnMuzzleShot:
     move.w  d0, MuzzleEscortController_BurstAngle(a5)
     moveq  #0, d4
@@ -852,7 +852,7 @@ MuzzleEscortController_PickRandomMuzzleOffset:
     addi.w  #0x20, d3
     addi.w  #0x62, d0
     btst  #0x7, RandomState_Byte1.w
-    bne.ps  MuzzleEscortController_ReflectRandomMuzzleOffset
+    bne.opt  MuzzleEscortController_ReflectRandomMuzzleOffset
     eori.w  #0xffff, d3
     addq.w  #0x1, d3
 MuzzleEscortController_ReflectRandomMuzzleOffset:
@@ -864,7 +864,7 @@ MuzzleEscortController_ReflectRandomMuzzleOffset:
  * initializer owns radius/angle/render; phase and shrink step are retained. */
 MuzzleEscortController_SpawnOrbitingMuzzleRecord:
     jsr  FindFreeRecord_D400.l
-    bne.ps  MuzzleEscortController_NoOrbitRecordAvailable
+    bne.opt  MuzzleEscortController_NoOrbitRecordAvailable
     move.w  #ObjectSelector_OrbitingRing, recType(a0)
     move.w  recScreenX(a5), MuzzleOrbitChild_OrbitCenterX(a0)
     move.w  recScreenY(a5), MuzzleOrbitChild_OrbitCenterY(a0)
@@ -882,9 +882,9 @@ MuzzleEscortController_NoOrbitRecordAvailable:
  */
 MuzzleEscortController_SpawnShotEveryOtherFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  MuzzleEscortController_AlternateDefeatShotFrame
+    bne.opt  MuzzleEscortController_AlternateDefeatShotFrame
     jsr  FindFreeRecord_D400.l
-    bne.ps  MuzzleEscortController_AlternateDefeatShotFrame
+    bne.opt  MuzzleEscortController_AlternateDefeatShotFrame
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  d1, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState_Byte1.w, d0
@@ -900,7 +900,7 @@ MuzzleEscortController_SpawnShotEveryOtherFrame:
     move.w  d0, recScreenY(a0)
 MuzzleEscortController_AlternateDefeatShotFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  MuzzleEscortController_SetDefeatShotPriority
+    bne.opt  MuzzleEscortController_SetDefeatShotPriority
     move.b  #0x10, recRenderPriorityBucket(a5)
     rts
 MuzzleEscortController_SetDefeatShotPriority:
@@ -954,22 +954,22 @@ MuzzleEscortController_MuzzleScriptAdvance:
     andi.w  #0xf, d5
     asl.w  #0x1, d5
     btst  #0x4, d5
-    beq.ps  MuzzleEscortController_DecodeMuzzleTiming
+    beq.opt  MuzzleEscortController_DecodeMuzzleTiming
     eori.w  #0xffe0, d5
     addq.w  #0x2, d5
 MuzzleEscortController_DecodeMuzzleTiming:
     andi.w  #0xf0, d1
     move.w  d1, MuzzleEscortController_MuzzleScriptDelay(a5)
     move.b  (a3)+, d0
-    bpl.ps  MuzzleEscortController_DecodeMuzzleFlags
+    bpl.opt  MuzzleEscortController_DecodeMuzzleFlags
     moveq  #1, d7
     bclr  #0x7, d0
 MuzzleEscortController_DecodeMuzzleFlags:
     move.w  d0, d4
     andi.w  #0x6, d0
     cmp.w  DifficultySetting.w, d0
-    beq.ps  MuzzleEscortController_DecodeMuzzleVelocity
-    bpl.ps  MuzzleEscortController_SkipMuzzleStep
+    beq.opt  MuzzleEscortController_DecodeMuzzleVelocity
+    bpl.opt  MuzzleEscortController_SkipMuzzleStep
 MuzzleEscortController_DecodeMuzzleVelocity:
     asl.w  #0x2, d4
     andi.w  #0x1c0, d4
@@ -979,17 +979,17 @@ MuzzleEscortController_DecodeMuzzleVelocity:
     andi.w  #0xf, d1
     andi.w  #0xf, d2
     btst  #0x3, d1
-    beq.ps  MuzzleEscortController_DecodeMuzzleOffsets
+    beq.opt  MuzzleEscortController_DecodeMuzzleOffsets
     move.w  #0xffff, d1
 MuzzleEscortController_DecodeMuzzleOffsets:
     btst  #0x3, d2
-    beq.ps  MuzzleEscortController_SpawnBurstController
+    beq.opt  MuzzleEscortController_SpawnBurstController
     move.w  #0xffff, d2
 MuzzleEscortController_SpawnBurstController:
     move.b  (a3)+, d3
     addi.w  #0x80, d3
     jsr  FindFreeRecord_D400.l
-    bne.ps  MuzzleEscortController_SkipMuzzleStep
+    bne.opt  MuzzleEscortController_SkipMuzzleStep
     move.w  #ObjectSelector_MuzzleRadialBurstController, recType(a0)
     move.w  d1, MuzzleRadial_PrimLastIdx(a0)
     move.w  d2, MuzzleRadial_SecLastIdx(a0)
@@ -1131,16 +1131,16 @@ MuzzleEscortFollower_Update:
     tst.w  MuzzleEscortFollower_LifecyclePhase(a5)
     bne.w  MuzzleEscortFollower_ApplyRetiringMode
     tst.w  MuzzleEscortController_RootVitality.w
-    bmi.ps  MuzzleEscortFollower_EnterRetirementPhase
+    bmi.opt  MuzzleEscortFollower_EnterRetirementPhase
     tst.w  recVitality(a5)
-    bpl.ps  MuzzleEscortFollower_UpdateLiveEscort
+    bpl.opt  MuzzleEscortFollower_UpdateLiveEscort
     move.l  #0x10000, d0 /* 10,000 pts (BCD) */
     jsr  AwardScore.l
 MuzzleEscortFollower_EnterRetirementPhase:
     addq.w  #0x4, MuzzleEscortFollower_LifecyclePhase(a5)
     clr.b  recCollisionMembership(a5)
     jsr  FindFreeRecord_D400.l
-    bne.ps  MuzzleEscortFollower_ApplyRetiringMode
+    bne.opt  MuzzleEscortFollower_ApplyRetiringMode
     move.w  #ObjectSelector_ScriptedRandomBurstEmitter, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -1148,36 +1148,36 @@ MuzzleEscortFollower_EnterRetirementPhase:
     rts
 MuzzleEscortFollower_UpdateLiveEscort:
     cmpa.w  #MuzzleCtrl_LeftEscortOff, a5
-    bne.ps  MuzzleEscortFollower_CheckRightEscortControl
+    bne.opt  MuzzleEscortFollower_CheckRightEscortControl
     btst  #MuzzleEscort_Flags_AimNormalSideBit, MuzzleEscortController_RootControlBits.w
-    beq.ps  MuzzleEscortFollower_ApplySuppressedMode
-    bra.ps  MuzzleEscortFollower_ApplyCadenceAndMode
+    beq.opt  MuzzleEscortFollower_ApplySuppressedMode
+    bra.opt  MuzzleEscortFollower_ApplyCadenceAndMode
 MuzzleEscortFollower_CheckRightEscortControl:
     btst  #MuzzleEscort_Flags_AimMirroredSideBit, MuzzleEscortController_RootControlBits.w
-    beq.ps  MuzzleEscortFollower_ApplySuppressedMode
+    beq.opt  MuzzleEscortFollower_ApplySuppressedMode
 MuzzleEscortFollower_ApplyCadenceAndMode:
     move.w  MuzzleEscortController_SharedCadenceCounter.w, d0
     move.w  d0, d1
     andi.w  #0x7, d0
-    bne.ps  MuzzleEscortFollower_CheckModeFlag
+    bne.opt  MuzzleEscortFollower_CheckModeFlag
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
 MuzzleEscortFollower_CheckModeFlag:
     btst  #MuzzleCadence_FlashBit, MuzzleEscortController_SharedCadenceLowByte.w
-    bne.ps  MuzzleEscortFollower_ApplySuppressedMode
+    bne.opt  MuzzleEscortFollower_ApplySuppressedMode
     move.w  #0x386|VDP_TilePalette2|VDP_TileHFlip, recTileAttributes(a5)
     cmpa.w  #MuzzleCtrl_LeftEscortOff, a5
-    beq.ps  MuzzleEscortFollower_ClearLeftEscortFlip
+    beq.opt  MuzzleEscortFollower_ClearLeftEscortFlip
     rts
 MuzzleEscortFollower_ApplySuppressedMode:
     move.w  #0x378|VDP_TilePalette2|VDP_TileHFlip, recTileAttributes(a5)
     cmpa.w  #MuzzleCtrl_LeftEscortOff, a5
-    beq.ps  MuzzleEscortFollower_ClearLeftEscortFlip
+    beq.opt  MuzzleEscortFollower_ClearLeftEscortFlip
     rts
 MuzzleEscortFollower_ApplyRetiringMode:
     move.w  #0x38C|VDP_TilePalette2|VDP_TileHFlip, recTileAttributes(a5)
     cmpa.w  #MuzzleCtrl_LeftEscortOff, a5
-    beq.ps  MuzzleEscortFollower_ClearLeftEscortFlip
+    beq.opt  MuzzleEscortFollower_ClearLeftEscortFlip
     rts
 MuzzleEscortFollower_ClearLeftEscortFlip:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
@@ -1197,7 +1197,7 @@ MuzzleEscortFollower_ClearLeftEscortFlip:
  */
 MuzzleRadialBurstController_Update:
     tst.w  MuzzleRadialBurstController_LifecyclePhase(a5)
-    bne.ps  MuzzleRadialBurstController_UpdateActiveBurst
+    bne.opt  MuzzleRadialBurstController_UpdateActiveBurst
     addq.w  #0x4, MuzzleRadialBurstController_LifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY, recRenderState(a5)
     move.w  #0x402|VDP_TilePalette2, recTileAttributes(a5)
@@ -1209,7 +1209,7 @@ MuzzleRadialBurstController_Update:
     rts
 MuzzleRadialBurstController_UpdateActiveBurst:
     tst.w  recVitality(a5)
-    bpl.ps  MuzzleRadialBurstController_CheckHeightLimit
+    bpl.opt  MuzzleRadialBurstController_CheckHeightLimit
     move.l  #0x500, d0 /* 500 pts (BCD) */
     jsr  AwardScore.l
     move.w  #ObjectSelector_ScriptedRandomBurstEmitter, recType(a5)
@@ -1218,21 +1218,21 @@ MuzzleRadialBurstController_UpdateActiveBurst:
     rts
 MuzzleRadialBurstController_CheckHeightLimit:
     cmpi.w  #0x122, recScreenY(a5)
-    bmi.ps  MuzzleRadialBurstController_EmitConfiguredSpokes
+    bmi.opt  MuzzleRadialBurstController_EmitConfiguredSpokes
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 MuzzleRadialBurstController_EmitConfiguredSpokes:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
     bne.w  MuzzleRadialBurstController_ReturnWithoutSpoke
     move.w  MuzzleRadial_PrimLastIdx(a5), MuzzleRadialBurstController_SpokeRemaining(a5)
-    bmi.ps  MuzzleRadialBurstController_EmitSecondarySpoke
+    bmi.opt  MuzzleRadialBurstController_EmitSecondarySpoke
     move.w  MuzzleRadialBurstController_PatternAngle(a5), MuzzleRadialBurstController_SpokeAngle(a5)
-    bsr.ps  MuzzleRadialBurstController_EmitSpoke
+    bsr.opt  MuzzleRadialBurstController_EmitSpoke
 MuzzleRadialBurstController_EmitSecondarySpoke:
     move.w  MuzzleRadial_SecLastIdx(a5), MuzzleRadialBurstController_SpokeRemaining(a5)
-    bmi.ps  MuzzleRadialBurstController_AdvancePatternAngle
+    bmi.opt  MuzzleRadialBurstController_AdvancePatternAngle
     addi.w  #0x100, MuzzleRadialBurstController_SpokeAngle(a5)
-    bsr.ps  MuzzleRadialBurstController_EmitSpoke
+    bsr.opt  MuzzleRadialBurstController_EmitSpoke
 MuzzleRadialBurstController_AdvancePatternAngle:
     move.w  MuzzleRadialBurstController_PatternAngle(a5), d0
     add.w  MuzzleRadialBurstController_PatternAngleStep(a5), d0
@@ -1266,7 +1266,7 @@ MuzzleRadialBurstController_EmitSpokeChild:
     moveq  #0, d5
     bsr.w  MuzzleEscortController_SpawnWeaponRecord
     subq.w  #0x1, MuzzleRadialBurstController_SpokeRemaining(a5)
-    bpl.ps  MuzzleRadialBurstController_EmitSpokeChild
+    bpl.opt  MuzzleRadialBurstController_EmitSpokeChild
 MuzzleRadialBurstController_ReturnWithoutSpoke:
     rts
 
@@ -1281,12 +1281,12 @@ MuzzleRadialBurstController_ReturnWithoutSpoke:
  */
 MuzzleRadialProjectile_Update:
     subq.w  #0x1, MuzzleRadialProjectile_Lifetime(a5)
-    bpl.ps  MuzzleRadialProjectile_CheckTravelExpiry
+    bpl.opt  MuzzleRadialProjectile_CheckTravelExpiry
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 MuzzleRadialProjectile_CheckTravelExpiry:
     cmpi.w  #0x120, recScreenY(a5)
-    bpl.ps  MuzzleProjectile_RetireAtBottom
+    bpl.opt  MuzzleProjectile_RetireAtBottom
     rts
 /*
  * @input A5.l $03B8 moving shot; signed WORD lifetime +48, renderer-owned XY
@@ -1299,12 +1299,12 @@ MuzzleRadialProjectile_CheckTravelExpiry:
  */
 MuzzleAnimatedProjectile_Update:
     subq.w  #0x1, MuzzleAnimatedProjectile_Lifetime(a5)
-    bpl.ps  MuzzleAnimatedProjectile_CheckTravelExpiry
+    bpl.opt  MuzzleAnimatedProjectile_CheckTravelExpiry
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 MuzzleAnimatedProjectile_CheckTravelExpiry:
     cmpi.w  #0x120, recScreenY(a5)
-    bmi.ps  MuzzleProjectile_LoadFrameParameters
+    bmi.opt  MuzzleProjectile_LoadFrameParameters
 
 /*
  * Retires the record and leaves a ScriptedAppearance body at the line $120,
@@ -1313,7 +1313,7 @@ MuzzleAnimatedProjectile_CheckTravelExpiry:
 MuzzleProjectile_RetireAtBottom:
     move.w  #RecControl_Retire, recRenderState(a5)
     jsr  FindFreeRecord_CE00.l
-    bne.ps  MuzzleProjectile_QueueBodySound
+    bne.opt  MuzzleProjectile_QueueBodySound
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  #0x120, recScreenY(a0)

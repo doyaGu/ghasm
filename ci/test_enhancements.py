@@ -12,7 +12,7 @@ from tools.enhancements import ALL_ENABLED, VANILLA, select_source  # noqa: E402
 
 SOURCE = """\
 Shared:
-    .if GH_PERF
+    .if GH_OPTIMIZE
 Fast:
     bra.s  Shared
     .else
@@ -20,11 +20,11 @@ Slow:
     bra.w  Shared
     .endif
     .if GH_HD_PCM
-    .if GH_HD_PCM_STAGE_TABLES
+    .if GH_PER_STAGE_SAMPLES
 Tables:
     .endif
     .endif
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
 VanillaOnly:
     .endif
     .if .-Shared != 4
@@ -51,7 +51,7 @@ class SelectSourceTest(unittest.TestCase):
 
     def test_unterminated_block_is_an_error(self):
         with self.assertRaises(ValueError):
-            select_source("    .if GH_PERF\nLabel:\n", VANILLA)
+            select_source("    .if GH_OPTIMIZE\nLabel:\n", VANILLA)
 
     def test_repository_sources_have_balanced_blocks(self):
         for path in sorted((ROOT / "asm").rglob("*.s")) + sorted((ROOT / "asm").rglob("*.inc")):

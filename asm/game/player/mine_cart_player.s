@@ -165,13 +165,13 @@
 MineCartPlayer_Update:
     jsr  PlayerAPressModeCycle_Update.l
     tst.b  RuntimeControlFlags.w
-    bpl.ps  MineCartPlayer_UpdateContinue
+    bpl.opt  MineCartPlayer_UpdateContinue
     rts
 MineCartPlayer_UpdateContinue:
     jsr  PlayerPostState_ApplyMotion.l
     jsr  PlayerBoundary_ResolveEnabledAxes.l
     jsr  PlayerSurfaceContact_UpdateClass.l
-    bsr.ps  MineCartPlayer_PrepareControlPhaseDispatch
+    bsr.opt  MineCartPlayer_PrepareControlPhaseDispatch
     jsr  PlayerPose_InstallRequested.l
     bsr.w  MineCartPlayer_AnimationPhaseDispatch
     jsr  PlayerPose_InstallRequested.l
@@ -184,7 +184,7 @@ MineCartPlayer_UpdateContinue:
 MineCartPlayer_PrepareControlPhaseDispatch:
     move.w  recVitality(a5), d0
     cmp.w  playerHealthMirror(a5), d0
-    beq.ps  MineCartPlayer_HealthMirrorCurrent
+    beq.opt  MineCartPlayer_HealthMirrorCurrent
     move.w  d0, playerHealthMirror(a5)
     bset  #HudRefresh_VitalityBit, playerHudUpdateFlags(a5)
 MineCartPlayer_HealthMirrorCurrent:
@@ -192,12 +192,12 @@ MineCartPlayer_HealthMirrorCurrent:
  * The linked-object side flags are refreshed before the control-phase dispatch.
  */
     btst  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_CheckPickup
-    bsr.ps  MineCartPlayer_UpdateAttachedRecordSideFlags
-    bra.ps  MineCartPlayer_ControlPhaseDispatch
+    beq.opt  MineCartPlayer_CheckPickup
+    bsr.opt  MineCartPlayer_UpdateAttachedRecordSideFlags
+    bra.opt  MineCartPlayer_ControlPhaseDispatch
 MineCartPlayer_CheckPickup:
     bclr  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
-    beq.ps  MineCartPlayer_ControlPhaseDispatch
+    beq.opt  MineCartPlayer_ControlPhaseDispatch
     jsr  PlayerHandlePickupInteraction.l
 
 MineCartPlayer_ControlPhaseDispatch:
@@ -297,28 +297,28 @@ MineCartPlayer_ControlPhaseTable.death_cleanup:
  */
 MineCartPlayer_UpdateAttachedRecordSideFlags:
     tst.w  recVitality(a5)
-    bmi.ps  MineCartPlayer_AttachedRecordSide_MarkTerminal
-    bne.ps  MineCartPlayer_AttachedRecordSide_TickTimer
+    bmi.opt  MineCartPlayer_AttachedRecordSide_MarkTerminal
+    bne.opt  MineCartPlayer_AttachedRecordSide_TickTimer
 MineCartPlayer_AttachedRecordSide_MarkTerminal:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bra.ps  MineCartPlayer_AttachedRecordSide_ComparePosition
+    bra.opt  MineCartPlayer_AttachedRecordSide_ComparePosition
 MineCartPlayer_AttachedRecordSide_TickTimer:
     subq.w  #0x1, mineCartAttachedRecordTimer(a5)
-    bpl.ps  MineCartPlayer_AttachedRecordSide_ComparePosition
+    bpl.opt  MineCartPlayer_AttachedRecordSide_ComparePosition
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
 MineCartPlayer_AttachedRecordSide_ComparePosition:
     movea.w  recCollisionLink42(a5), a0
-    bsr.ps  MineCartPlayer_UpdateAttachedRecordHorizontalSideFlag
+    bsr.opt  MineCartPlayer_UpdateAttachedRecordHorizontalSideFlag
 /*
  * Integer Y velocity chooses side bit 2 by sign. Zero (including
  * fractional-only motion) uses signed integer positions; equality clears it.
  */
     tst.w  recMotionY(a0)
-    bmi.ps  MineCartPlayer_AttachedRecordSide_ClearVerticalFlag
-    bne.ps  MineCartPlayer_AttachedRecordSide_SetVerticalFlag
+    bmi.opt  MineCartPlayer_AttachedRecordSide_ClearVerticalFlag
+    bne.opt  MineCartPlayer_AttachedRecordSide_SetVerticalFlag
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a0), d0
-    bgt.ps  MineCartPlayer_AttachedRecordSide_SetVerticalFlag
+    bgt.opt  MineCartPlayer_AttachedRecordSide_SetVerticalFlag
 MineCartPlayer_AttachedRecordSide_ClearVerticalFlag:
     bclr  #PlayerLinkedSide_BelowBit, playerLinkedRecordSideFlags(a5)
     rts
@@ -331,11 +331,11 @@ MineCartPlayer_UpdateAttachedRecordHorizontalSideFlag:
  * Bit playerLinkedRecordSideFlags ($97).1 is the corresponding horizontal-side result.
  */
     tst.w  recMotionX(a0)
-    bmi.ps  MineCartPlayer_AttachedRecordSide_ClearHorizontalFlag
-    bne.ps  MineCartPlayer_AttachedRecordSide_SetHorizontalFlag
+    bmi.opt  MineCartPlayer_AttachedRecordSide_ClearHorizontalFlag
+    bne.opt  MineCartPlayer_AttachedRecordSide_SetHorizontalFlag
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a0), d0
-    bgt.ps  MineCartPlayer_AttachedRecordSide_SetHorizontalFlag
+    bgt.opt  MineCartPlayer_AttachedRecordSide_SetHorizontalFlag
 MineCartPlayer_AttachedRecordSide_ClearHorizontalFlag:
     bclr  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
     rts
@@ -378,18 +378,18 @@ MineCartPlayer_EnterGroundedControlPhaseAt04:
 MineCartPlayer_GroundedControlPhaseAt04:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_GroundedControlPhaseAt04_QueryVertical
+    beq.opt  MineCartPlayer_GroundedControlPhaseAt04_QueryVertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_GroundedControlPhaseAt04_NudgeIntoBackTrackTransitionPhaseAt34
+    beq.opt  MineCartPlayer_GroundedControlPhaseAt04_NudgeIntoBackTrackTransitionPhaseAt34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_GroundedControlPhaseAt04_NudgeIntoAlongUpTransitionPhaseAt4C
+    beq.opt  MineCartPlayer_GroundedControlPhaseAt04_NudgeIntoAlongUpTransitionPhaseAt4C
 MineCartPlayer_GroundedControlPhaseAt04_QueryVertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
     beq.w  MineCartPlayer_EnterDownTrackTravelPhaseAt08
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
-    bra.ps  MineCartPlayer_GroundedControlPhaseAt04_CheckDamage
+    bra.opt  MineCartPlayer_GroundedControlPhaseAt04_CheckDamage
 MineCartPlayer_GroundedControlPhaseAt04_NudgeIntoBackTrackTransitionPhaseAt34:
     subq.w  #0x1, recScreenY(a5)
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
@@ -402,7 +402,7 @@ MineCartPlayer_GroundedControlPhaseAt04_CheckDamage:
  * the attached-record prepass sets it, not record initialization.
  */
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_GroundedControlPhaseAt04_CheckInput
+    beq.opt  MineCartPlayer_GroundedControlPhaseAt04_CheckInput
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
@@ -412,7 +412,7 @@ MineCartPlayer_GroundedControlPhaseAt04_CheckInput:
     btst  #PadButton_DownBit, playerHeldInput(a5)
     bne.w  MineCartPlayer_EnterDownTrackGroundedMotionPhaseAt14
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterDownTrackAttackPhaseAt0C
+    bne.opt  MineCartPlayer_EnterDownTrackAttackPhaseAt0C
     rts
 /*
  * Enter standing fire, clear attack flag 6 and reset down-track motion.
@@ -442,14 +442,14 @@ MineCartPlayer_EnterDownTrackAttackPhaseAt0C:
  */
 MineCartPlayer_DownTrackAttackPhaseAt0C:
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.query_horizontal
+    bne.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.query_horizontal
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase3c
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase3c
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase54
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase54
 
 MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -457,7 +457,7 @@ MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical:
     beq.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongAttackPhaseAt24
-    bra.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.test_contact
+    bra.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.test_contact
 
 MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase3c:
     subq.w  #0x1, recScreenY(a5)
@@ -469,7 +469,7 @@ MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase54:
 
 MineCartPlayer_DownTrackAttackPhaseAt0C.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.test_input
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
@@ -487,11 +487,11 @@ MineCartPlayer_DownTrackAttackPhaseAt0C.test_input:
 MineCartPlayer_DownTrackAttackPhaseAt0C.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical2
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical2
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase3c2
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase3c2
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase542
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase542
 
 MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical2:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -499,7 +499,7 @@ MineCartPlayer_DownTrackAttackPhaseAt0C.query_vertical2:
     beq.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongAttackPhaseAt24
-    bra.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.test_contact2
+    bra.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.test_contact2
 
 MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase3c2:
     subq.w  #0x1, recScreenY(a5)
@@ -511,7 +511,7 @@ MineCartPlayer_DownTrackAttackPhaseAt0C.back_off_y_for_phase542:
 
 MineCartPlayer_DownTrackAttackPhaseAt0C.test_contact2:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C.test_input2
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C.test_input2
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
@@ -538,11 +538,11 @@ MineCartPlayer_EnterDownTrackGroundedMotionPhaseAt14:
 MineCartPlayer_DownTrackGroundedMotionPhaseAt14:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.query_vertical
+    beq.opt  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.back_off_y_for_phase34
+    beq.opt  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.back_off_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.back_off_y_for_phase4c
+    beq.opt  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.back_off_y_for_phase4c
 
 MineCartPlayer_DownTrackGroundedMotionPhaseAt14.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -550,7 +550,7 @@ MineCartPlayer_DownTrackGroundedMotionPhaseAt14.query_vertical:
     beq.w  MineCartPlayer_EnterDownTrackTravelPhaseAt08
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
-    bra.ps  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.test_contact
+    bra.opt  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.test_contact
 
 MineCartPlayer_DownTrackGroundedMotionPhaseAt14.back_off_y_for_phase34:
     subq.w  #0x1, recScreenY(a5)
@@ -562,7 +562,7 @@ MineCartPlayer_DownTrackGroundedMotionPhaseAt14.back_off_y_for_phase4c:
 
 MineCartPlayer_DownTrackGroundedMotionPhaseAt14.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.test_direction
+    beq.opt  MineCartPlayer_DownTrackGroundedMotionPhaseAt14.test_direction
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
@@ -573,7 +573,7 @@ MineCartPlayer_DownTrackGroundedMotionPhaseAt14.test_direction:
     btst  #PadButton_CBit, playerPressedInput(a5)
     bne.w  MineCartPlayer_EnterLowSlideDownTrackPhaseAt64
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterDownTrackMovingAttackPhaseAt18
+    bne.opt  MineCartPlayer_EnterDownTrackMovingAttackPhaseAt18
     rts
 
 MineCartPlayer_EnterDownTrackMovingAttackPhaseAt18:
@@ -592,11 +592,11 @@ MineCartPlayer_DownTrackMovingAttackPhaseAt18:
     bne.w  MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_horizontal
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase3c
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase3c
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase54
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase54
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -604,7 +604,7 @@ MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical:
     beq.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongAttackPhaseAt24
-    bra.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_contact
+    bra.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_contact
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase3c:
     subq.w  #0x1, recScreenY(a5)
@@ -616,14 +616,14 @@ MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase54:
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_input
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_input:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_direction
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_direction
     btst  #PadButton_DownBit, playerHeldInput(a5)
     bne.w  MineCartPlayer_EnterLowSlideDownTrackPhaseAt64
     bra.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10_WithJumpSound
@@ -640,11 +640,11 @@ MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_direction:
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical2
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical2
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase3c2
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase3c2
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase542
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase542
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical2:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -652,7 +652,7 @@ MineCartPlayer_DownTrackMovingAttackPhaseAt18.query_vertical2:
     beq.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongAttackPhaseAt24
-    bra.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_contact2
+    bra.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_contact2
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase3c2:
     subq.w  #0x1, recScreenY(a5)
@@ -664,14 +664,14 @@ MineCartPlayer_DownTrackMovingAttackPhaseAt18.back_off_y_for_phase542:
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_contact2:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_input2
+    beq.opt  MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_input2
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
 
 MineCartPlayer_DownTrackMovingAttackPhaseAt18.test_input2:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownTrackAttackPhaseAt0C_UpdateAttack
+    beq.opt  MineCartPlayer_DownTrackAttackPhaseAt0C_UpdateAttack
     btst  #PadButton_DownBit, playerHeldInput(a5)
     bne.w  MineCartPlayer_EnterLowSlideDownTrackPhaseAt64
     bra.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10_WithJumpSound
@@ -707,23 +707,23 @@ MineCartPlayer_EnterDownTrackTravelPhaseAt08:
 MineCartPlayer_DownTrackTravelPhaseAt08:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToGroundedControlPhaseAt04
+    beq.opt  MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToGroundedControlPhaseAt04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToDownAndAlongTransitionPhaseAt1C
+    beq.opt  MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToDownAndAlongTransitionPhaseAt1C
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToBackTrackTransitionPhaseAt34
+    beq.opt  MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToBackTrackTransitionPhaseAt34
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_DownTrackTravelPhaseAt08_CheckDamageAndInput
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownTrackGroup
+    bne.opt  MineCartPlayer_DownTrackTravelPhaseAt08_CheckDamageAndInput
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownTrackGroup
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToBackTrackTransitionPhaseAt34:
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownTrackGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownTrackGroup
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToDownAndAlongTransitionPhaseAt1C:
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownTrackGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownTrackGroup
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_DownTrackTravelPhaseAt08_TransitionToGroundedControlPhaseAt04:
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownTrackGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownTrackGroup
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 
 MineCartPlayer_RequestSoundB1_DownTrackGroup:
@@ -733,13 +733,13 @@ MineCartPlayer_DownTrackTravelPhaseAt08_CheckDamageAndInput:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownTrackTravelPhaseAt08_CheckDamageAndInput.test_direction
+    beq.opt  MineCartPlayer_DownTrackTravelPhaseAt08_CheckDamageAndInput.test_direction
     bsr.w  MineCartPlayer_QueryTrackLimitY0A0
     bne.w  MineCartPlayer_EnterDownAndAlongTravelPhaseAt20
 
 MineCartPlayer_DownTrackTravelPhaseAt08_CheckDamageAndInput.test_direction:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
+    bne.opt  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
     rts
 
 MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10_WithJumpSound:
@@ -770,7 +770,7 @@ MineCartPlayer_DownTrackAttackTransitionPhaseAt10:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownTrackAttackTransitionPhaseAt10_UpdateAttack
+    beq.opt  MineCartPlayer_DownTrackAttackTransitionPhaseAt10_UpdateAttack
     bsr.w  MineCartPlayer_QueryTrackLimitY0A0
     bne.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
 MineCartPlayer_DownTrackAttackTransitionPhaseAt10_UpdateAttack:
@@ -806,19 +806,19 @@ MineCartPlayer_EnterLowSlideDownTrackPhaseAt64:
 MineCartPlayer_LowSlideDownTrackPhaseAt64:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_LowSlideDownTrackPhaseAt64.query_vertical
+    beq.opt  MineCartPlayer_LowSlideDownTrackPhaseAt64.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_LowSlideDownTrackPhaseAt64.back_off_y_for_phase34
+    beq.opt  MineCartPlayer_LowSlideDownTrackPhaseAt64.back_off_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_LowSlideDownTrackPhaseAt64.back_off_y_for_phase4c
+    beq.opt  MineCartPlayer_LowSlideDownTrackPhaseAt64.back_off_y_for_phase4c
 
 MineCartPlayer_LowSlideDownTrackPhaseAt64.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
     beq.w  MineCartPlayer_EnterDownTrackTravelPhaseAt08
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
-    bra.ps  MineCartPlayer_LowSlideDownTrackPhaseAt64.test_contact
+    beq.opt  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
+    bra.opt  MineCartPlayer_LowSlideDownTrackPhaseAt64.test_contact
 
 MineCartPlayer_LowSlideDownTrackPhaseAt64.back_off_y_for_phase34:
     subq.w  #0x1, recScreenY(a5)
@@ -830,7 +830,7 @@ MineCartPlayer_LowSlideDownTrackPhaseAt64.back_off_y_for_phase4c:
 
 MineCartPlayer_LowSlideDownTrackPhaseAt64.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_LowSlideDownTrackPhaseAt64_UpdateContactTimer
+    beq.opt  MineCartPlayer_LowSlideDownTrackPhaseAt64_UpdateContactTimer
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74
     bra.w  MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84
@@ -856,11 +856,11 @@ MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C:
 MineCartPlayer_DownAndAlongTransitionPhaseAt1C:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.query_vertical
+    beq.opt  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.advance_y_for_phase34
+    beq.opt  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.advance_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.advance_y_for_phase4c
+    beq.opt  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.advance_y_for_phase4c
 
 MineCartPlayer_DownAndAlongTransitionPhaseAt1C.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -868,7 +868,7 @@ MineCartPlayer_DownAndAlongTransitionPhaseAt1C.query_vertical:
     beq.w  MineCartPlayer_EnterDownAndAlongTravelPhaseAt20
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterGroundedControlPhaseAt04
-    bra.ps  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.test_contact
+    bra.opt  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.test_contact
 
 MineCartPlayer_DownAndAlongTransitionPhaseAt1C.advance_y_for_phase34:
     addq.w  #0x1, recScreenY(a5)
@@ -880,7 +880,7 @@ MineCartPlayer_DownAndAlongTransitionPhaseAt1C.advance_y_for_phase4c:
 
 MineCartPlayer_DownAndAlongTransitionPhaseAt1C.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.test_input
+    beq.opt  MineCartPlayer_DownAndAlongTransitionPhaseAt1C.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
@@ -891,7 +891,7 @@ MineCartPlayer_DownAndAlongTransitionPhaseAt1C.test_input:
     btst  #PadButton_UpBit, playerHeldInput(a5)
     bne.w  MineCartPlayer_EnterDownAndAlongGroundedMotionPhaseAt2C
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterDownAndAlongAttackPhaseAt24
+    bne.opt  MineCartPlayer_EnterDownAndAlongAttackPhaseAt24
     rts
 
 MineCartPlayer_EnterDownAndAlongAttackPhaseAt24:
@@ -908,14 +908,14 @@ MineCartPlayer_EnterDownAndAlongAttackPhaseAt24:
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24:
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.query_horizontal
+    bne.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.query_horizontal
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase3c
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase3c
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase54
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase54
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -923,7 +923,7 @@ MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical:
     beq.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterDownTrackAttackPhaseAt0C
-    bra.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_contact
+    bra.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_contact
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase3c:
     addq.w  #0x1, recScreenY(a5)
@@ -935,7 +935,7 @@ MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase54:
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_input
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
@@ -953,11 +953,11 @@ MineCartPlayer_DownAndAlongAttackPhaseAt24.test_input:
 MineCartPlayer_DownAndAlongAttackPhaseAt24.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical2
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical2
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase3c2
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase3c2
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase542
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase542
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical2:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -965,7 +965,7 @@ MineCartPlayer_DownAndAlongAttackPhaseAt24.query_vertical2:
     beq.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterDownTrackAttackPhaseAt0C
-    bra.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_contact2
+    bra.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_contact2
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase3c2:
     addq.w  #0x1, recScreenY(a5)
@@ -977,7 +977,7 @@ MineCartPlayer_DownAndAlongAttackPhaseAt24.advance_y_for_phase542:
 
 MineCartPlayer_DownAndAlongAttackPhaseAt24.test_contact2:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_input2
+    beq.opt  MineCartPlayer_DownAndAlongAttackPhaseAt24.test_input2
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
@@ -1004,11 +1004,11 @@ MineCartPlayer_EnterDownAndAlongGroundedMotionPhaseAt2C:
 MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.query_vertical
+    beq.opt  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.advance_y_for_phase34
+    beq.opt  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.advance_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.advance_y_for_phase4c
+    beq.opt  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.advance_y_for_phase4c
 
 MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -1016,7 +1016,7 @@ MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.query_vertical:
     beq.w  MineCartPlayer_EnterDownAndAlongTravelPhaseAt20
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterGroundedControlPhaseAt04
-    bra.ps  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.test_contact
+    bra.opt  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.test_contact
 
 MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.advance_y_for_phase34:
     addq.w  #0x1, recScreenY(a5)
@@ -1028,7 +1028,7 @@ MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.advance_y_for_phase4c:
 
 MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.test_direction
+    beq.opt  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.test_direction
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
@@ -1039,7 +1039,7 @@ MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C.test_direction:
     btst  #PadButton_CBit, playerPressedInput(a5)
     bne.w  MineCartPlayer_EnterLowSlideDownAndAlongPhaseAt68
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterDownAndAlongMovingAttackPhaseAt30
+    bne.opt  MineCartPlayer_EnterDownAndAlongMovingAttackPhaseAt30
     rts
 
 MineCartPlayer_EnterDownAndAlongMovingAttackPhaseAt30:
@@ -1058,11 +1058,11 @@ MineCartPlayer_DownAndAlongMovingAttackPhaseAt30:
     bne.w  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_horizontal
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase3c
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase3c
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase54
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase54
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -1070,7 +1070,7 @@ MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical:
     beq.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterDownTrackAttackPhaseAt0C
-    bra.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_contact
+    bra.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_contact
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase3c:
     addq.w  #0x1, recScreenY(a5)
@@ -1082,14 +1082,14 @@ MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase54:
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_input
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_input:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_direction
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_direction
     btst  #PadButton_UpBit, playerHeldInput(a5)
     bne.w  MineCartPlayer_EnterLowSlideDownAndAlongPhaseAt68
     bra.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28_FromJump
@@ -1106,11 +1106,11 @@ MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_direction:
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical2
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical2
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase3c2
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase3c2
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase542
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase542
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical2:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -1118,7 +1118,7 @@ MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.query_vertical2:
     beq.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterDownTrackAttackPhaseAt0C
-    bra.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_contact2
+    bra.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_contact2
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase3c2:
     addq.w  #0x1, recScreenY(a5)
@@ -1130,14 +1130,14 @@ MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.advance_y_for_phase542:
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_contact2:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_input2
+    beq.opt  MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_input2
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
 
 MineCartPlayer_DownAndAlongMovingAttackPhaseAt30.test_input2:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C_UpdateAttack
+    beq.opt  MineCartPlayer_DownAndAlongGroundedMotionPhaseAt2C_UpdateAttack
     btst  #PadButton_UpBit, playerHeldInput(a5)
     bne.w  MineCartPlayer_EnterLowSlideDownAndAlongPhaseAt68
     bra.w  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28_FromJump
@@ -1165,23 +1165,23 @@ MineCartPlayer_EnterDownAndAlongTravelPhaseAt20:
 MineCartPlayer_DownAndAlongTravelPhaseAt20:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToGroundedControlPhaseAt04
+    beq.opt  MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToGroundedControlPhaseAt04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToDownAndAlongTransitionPhaseAt1C
+    beq.opt  MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToDownAndAlongTransitionPhaseAt1C
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToBackTrackTransitionPhaseAt34
+    beq.opt  MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToBackTrackTransitionPhaseAt34
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_DownAndAlongTravelPhaseAt20_CheckDamageAndInput
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
+    bne.opt  MineCartPlayer_DownAndAlongTravelPhaseAt20_CheckDamageAndInput
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToBackTrackTransitionPhaseAt34:
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToDownAndAlongTransitionPhaseAt1C:
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_DownAndAlongTravelPhaseAt20_TransitionToGroundedControlPhaseAt04:
-    bsr.ps  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_DownAndAlongGroup
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 
 MineCartPlayer_RequestSoundB1_DownAndAlongGroup:
@@ -1191,13 +1191,13 @@ MineCartPlayer_DownAndAlongTravelPhaseAt20_CheckDamageAndInput:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownAndAlongTravelPhaseAt20_CheckDamageAndInput.test_direction
+    beq.opt  MineCartPlayer_DownAndAlongTravelPhaseAt20_CheckDamageAndInput.test_direction
     bsr.w  MineCartPlayer_QueryTrackLimitY160
     bne.w  MineCartPlayer_EnterDownTrackTravelPhaseAt08
 
 MineCartPlayer_DownAndAlongTravelPhaseAt20_CheckDamageAndInput.test_direction:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
+    bne.opt  MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28
     rts
 
 MineCartPlayer_EnterDownAndAlongAttackTransitionPhaseAt28_FromJump:
@@ -1227,7 +1227,7 @@ MineCartPlayer_DownAndAlongAttackTransitionPhaseAt28:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_DownAndAlongAttackTransitionPhaseAt28_UpdateAttack
+    beq.opt  MineCartPlayer_DownAndAlongAttackTransitionPhaseAt28_UpdateAttack
     bsr.w  MineCartPlayer_QueryTrackLimitY160
     bne.w  MineCartPlayer_EnterDownTrackAttackTransitionPhaseAt10
 MineCartPlayer_DownAndAlongAttackTransitionPhaseAt28_UpdateAttack:
@@ -1260,11 +1260,11 @@ MineCartPlayer_EnterLowSlideDownAndAlongPhaseAt68:
 MineCartPlayer_LowSlideDownAndAlongPhaseAt68:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.query_vertical
+    beq.opt  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase34
+    beq.opt  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase4c
+    beq.opt  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase4c
 
 MineCartPlayer_LowSlideDownAndAlongPhaseAt68.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -1272,11 +1272,11 @@ MineCartPlayer_LowSlideDownAndAlongPhaseAt68.query_vertical:
     beq.w  MineCartPlayer_EnterDownAndAlongTravelPhaseAt20
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterGroundedControlPhaseAt04
-    bra.ps  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.test_contact
+    bra.opt  MineCartPlayer_LowSlideDownAndAlongPhaseAt68.test_contact
 
 MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase34:
     addq.w  #0x1, recScreenY(a5)
-    bra.ps  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
+    bra.opt  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 
 MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase4c:
     addq.w  #0x1, recScreenY(a5)
@@ -1284,7 +1284,7 @@ MineCartPlayer_LowSlideDownAndAlongPhaseAt68.advance_y_for_phase4c:
 
 MineCartPlayer_LowSlideDownAndAlongPhaseAt68.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_LowSlideDownAndAlongPhaseAt68_UpdateContactTimer
+    beq.opt  MineCartPlayer_LowSlideDownAndAlongPhaseAt68_UpdateContactTimer
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78
     bra.w  MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88
@@ -1310,11 +1310,11 @@ MineCartPlayer_EnterBackTrackTransitionPhaseAt34:
 MineCartPlayer_BackTrackTransitionPhaseAt34:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_BackTrackTransitionPhaseAt34.query_horizontal
+    beq.opt  MineCartPlayer_BackTrackTransitionPhaseAt34.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_BackTrackTransitionPhaseAt34.back_off_x_for_phase04
+    beq.opt  MineCartPlayer_BackTrackTransitionPhaseAt34.back_off_x_for_phase04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_BackTrackTransitionPhaseAt34.back_off_x_for_phase1c
+    beq.opt  MineCartPlayer_BackTrackTransitionPhaseAt34.back_off_x_for_phase1c
 
 MineCartPlayer_BackTrackTransitionPhaseAt34.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1322,7 +1322,7 @@ MineCartPlayer_BackTrackTransitionPhaseAt34.query_horizontal:
     beq.w  MineCartPlayer_EnterBackTrackTravelPhaseAt38
     cmpi.w  #0x14, d2
     beq.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
-    bra.ps  MineCartPlayer_BackTrackTransitionPhaseAt34.test_contact
+    bra.opt  MineCartPlayer_BackTrackTransitionPhaseAt34.test_contact
 
 MineCartPlayer_BackTrackTransitionPhaseAt34.back_off_x_for_phase04:
     subq.w  #0x1, recScreenX(a5)
@@ -1334,7 +1334,7 @@ MineCartPlayer_BackTrackTransitionPhaseAt34.back_off_x_for_phase1c:
 
 MineCartPlayer_BackTrackTransitionPhaseAt34.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_BackTrackTransitionPhaseAt34.test_input
+    beq.opt  MineCartPlayer_BackTrackTransitionPhaseAt34.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterBackTrackDamageHaltPhaseAt7C
     bra.w  MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C
@@ -1343,7 +1343,7 @@ MineCartPlayer_BackTrackTransitionPhaseAt34.test_input:
     btst  #PadButton_CBit, playerPressedInput(a5)
     bne.w  MineCartPlayer_EnterBackTrackTravelPhaseAt38_FromJump
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterBackTrackAttackPhaseAt3C
+    bne.opt  MineCartPlayer_EnterBackTrackAttackPhaseAt3C
     rts
 
 MineCartPlayer_EnterBackTrackAttackPhaseAt3C:
@@ -1361,11 +1361,11 @@ MineCartPlayer_EnterBackTrackAttackPhaseAt3C:
 MineCartPlayer_BackTrackAttackPhaseAt3C:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_BackTrackAttackPhaseAt3C.query_horizontal
+    beq.opt  MineCartPlayer_BackTrackAttackPhaseAt3C.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_BackTrackAttackPhaseAt3C.back_off_x_for_phase0cfrominput
+    beq.opt  MineCartPlayer_BackTrackAttackPhaseAt3C.back_off_x_for_phase0cfrominput
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_BackTrackAttackPhaseAt3C.back_off_x_for_phase24
+    beq.opt  MineCartPlayer_BackTrackAttackPhaseAt3C.back_off_x_for_phase24
 
 MineCartPlayer_BackTrackAttackPhaseAt3C.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1373,7 +1373,7 @@ MineCartPlayer_BackTrackAttackPhaseAt3C.query_horizontal:
     beq.w  MineCartPlayer_EnterBackTrackAttackTransitionPhaseAt40
     cmpi.w  #0x14, d2
     beq.w  MineCartPlayer_EnterAlongUpAttackPhaseAt54
-    bra.ps  MineCartPlayer_BackTrackAttackPhaseAt3C.test_contact
+    bra.opt  MineCartPlayer_BackTrackAttackPhaseAt3C.test_contact
 
 MineCartPlayer_BackTrackAttackPhaseAt3C.back_off_x_for_phase0cfrominput:
     subq.w  #0x1, recScreenX(a5)
@@ -1385,7 +1385,7 @@ MineCartPlayer_BackTrackAttackPhaseAt3C.back_off_x_for_phase24:
 
 MineCartPlayer_BackTrackAttackPhaseAt3C.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_BackTrackAttackPhaseAt3C.test_input
+    beq.opt  MineCartPlayer_BackTrackAttackPhaseAt3C.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterBackTrackDamageHaltPhaseAt7C
     bra.w  MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C
@@ -1414,11 +1414,11 @@ MineCartPlayer_EnterBackTrackGroundedMotionPhaseAt44:
 MineCartPlayer_BackTrackGroundedMotionPhaseAt44:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.query_horizontal
+    beq.opt  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.back_off_x_for_phase04
+    beq.opt  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.back_off_x_for_phase04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.back_off_x_for_phase1c
+    beq.opt  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.back_off_x_for_phase1c
 
 MineCartPlayer_BackTrackGroundedMotionPhaseAt44.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1426,7 +1426,7 @@ MineCartPlayer_BackTrackGroundedMotionPhaseAt44.query_horizontal:
     beq.w  MineCartPlayer_EnterBackTrackTravelPhaseAt38
     cmpi.w  #0x14, d2
     beq.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
-    bra.ps  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.test_contact
+    bra.opt  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.test_contact
 
 MineCartPlayer_BackTrackGroundedMotionPhaseAt44.back_off_x_for_phase04:
     subq.w  #0x1, recScreenX(a5)
@@ -1438,7 +1438,7 @@ MineCartPlayer_BackTrackGroundedMotionPhaseAt44.back_off_x_for_phase1c:
 
 MineCartPlayer_BackTrackGroundedMotionPhaseAt44.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.test_direction
+    beq.opt  MineCartPlayer_BackTrackGroundedMotionPhaseAt44.test_direction
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterBackTrackDamageHaltPhaseAt7C
     bra.w  MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C
@@ -1449,7 +1449,7 @@ MineCartPlayer_BackTrackGroundedMotionPhaseAt44.test_direction:
     btst  #PadButton_CBit, playerPressedInput(a5)
     bne.w  MineCartPlayer_EnterBackTrackTravelPhaseAt38_FromJump
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterBackTrackMovingAttackPhaseAt48
+    bne.opt  MineCartPlayer_EnterBackTrackMovingAttackPhaseAt48
     rts
 MineCartPlayer_EnterBackTrackMovingAttackPhaseAt48:
     clr.l  recMotionX(a5)
@@ -1466,11 +1466,11 @@ MineCartPlayer_EnterBackTrackMovingAttackPhaseAt48:
 MineCartPlayer_BackTrackMovingAttackPhaseAt48:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_BackTrackMovingAttackPhaseAt48.query_horizontal
+    beq.opt  MineCartPlayer_BackTrackMovingAttackPhaseAt48.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_BackTrackMovingAttackPhaseAt48.back_off_x_for_phase0cfrominput
+    beq.opt  MineCartPlayer_BackTrackMovingAttackPhaseAt48.back_off_x_for_phase0cfrominput
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_BackTrackMovingAttackPhaseAt48.back_off_x_for_phase24
+    beq.opt  MineCartPlayer_BackTrackMovingAttackPhaseAt48.back_off_x_for_phase24
 
 MineCartPlayer_BackTrackMovingAttackPhaseAt48.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1478,7 +1478,7 @@ MineCartPlayer_BackTrackMovingAttackPhaseAt48.query_horizontal:
     beq.w  MineCartPlayer_EnterBackTrackAttackTransitionPhaseAt40
     cmpi.w  #0x14, d2
     beq.w  MineCartPlayer_EnterAlongUpAttackPhaseAt54
-    bra.ps  MineCartPlayer_BackTrackMovingAttackPhaseAt48.test_contact
+    bra.opt  MineCartPlayer_BackTrackMovingAttackPhaseAt48.test_contact
 
 MineCartPlayer_BackTrackMovingAttackPhaseAt48.back_off_x_for_phase0cfrominput:
     subq.w  #0x1, recScreenX(a5)
@@ -1490,7 +1490,7 @@ MineCartPlayer_BackTrackMovingAttackPhaseAt48.back_off_x_for_phase24:
 
 MineCartPlayer_BackTrackMovingAttackPhaseAt48.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_BackTrackMovingAttackPhaseAt48.test_input
+    beq.opt  MineCartPlayer_BackTrackMovingAttackPhaseAt48.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterBackTrackDamageHaltPhaseAt7C
     bra.w  MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C
@@ -1522,23 +1522,23 @@ MineCartPlayer_EnterBackTrackTravelPhaseAt38:
 MineCartPlayer_BackTrackTravelPhaseAt38:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToGroundedControlPhaseAt04
+    beq.opt  MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToGroundedControlPhaseAt04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToDownAndAlongTransitionPhaseAt1C
+    beq.opt  MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToDownAndAlongTransitionPhaseAt1C
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToBackTrackTransitionPhaseAt34
+    beq.opt  MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToBackTrackTransitionPhaseAt34
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_BackTrackTravelPhaseAt38_CheckDamageAndInput
-    bsr.ps  MineCartPlayer_RequestSoundB1_BackTrackGroup
+    bne.opt  MineCartPlayer_BackTrackTravelPhaseAt38_CheckDamageAndInput
+    bsr.opt  MineCartPlayer_RequestSoundB1_BackTrackGroup
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToBackTrackTransitionPhaseAt34:
-    bsr.ps  MineCartPlayer_RequestSoundB1_BackTrackGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_BackTrackGroup
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToDownAndAlongTransitionPhaseAt1C:
-    bsr.ps  MineCartPlayer_RequestSoundB1_BackTrackGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_BackTrackGroup
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_BackTrackTravelPhaseAt38_TransitionToGroundedControlPhaseAt04:
-    bsr.ps  MineCartPlayer_RequestSoundB1_BackTrackGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_BackTrackGroup
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 
 MineCartPlayer_RequestSoundB1_BackTrackGroup:
@@ -1548,13 +1548,13 @@ MineCartPlayer_BackTrackTravelPhaseAt38_CheckDamageAndInput:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_BackTrackTravelPhaseAt38_CheckDamageAndInput.test_direction
+    beq.opt  MineCartPlayer_BackTrackTravelPhaseAt38_CheckDamageAndInput.test_direction
     bsr.w  MineCartPlayer_QueryTrackLimitX080
     bne.w  MineCartPlayer_EnterAlongUpTravelPhaseAt50
 
 MineCartPlayer_BackTrackTravelPhaseAt38_CheckDamageAndInput.test_direction:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterBackTrackAttackTransitionPhaseAt40
+    bne.opt  MineCartPlayer_EnterBackTrackAttackTransitionPhaseAt40
     rts
 
 MineCartPlayer_EnterBackTrackAttackTransitionPhaseAt40_FromJump:
@@ -1584,7 +1584,7 @@ MineCartPlayer_BackTrackAttackTransitionPhaseAt40:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_BackTrackAttackTransitionPhaseAt40_UpdateAttack
+    beq.opt  MineCartPlayer_BackTrackAttackTransitionPhaseAt40_UpdateAttack
     bsr.w  MineCartPlayer_QueryTrackLimitX080
     bne.w  MineCartPlayer_EnterAlongUpAttackTransitionPhaseAt58
 MineCartPlayer_BackTrackAttackTransitionPhaseAt40_UpdateAttack:
@@ -1601,12 +1601,12 @@ MineCartPlayer_SetVerticalVelocityFromInput_Unreferenced:
     clr.l  recMotionY(a5)
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    beq.ps  MineCartPlayer_UnreferencedVerticalVelocity_CheckDown
+    beq.opt  MineCartPlayer_UnreferencedVerticalVelocity_CheckDown
     move.l  #-0x10000, recMotionY(a5)
     rts
 MineCartPlayer_UnreferencedVerticalVelocity_CheckDown:
     btst  #PadButton_DownBit, d0
-    beq.ps  MineCartPlayer_UnreferencedVerticalVelocity_CheckDown.return
+    beq.opt  MineCartPlayer_UnreferencedVerticalVelocity_CheckDown.return
     move.l  #0x10000, recMotionY(a5)
 
 MineCartPlayer_UnreferencedVerticalVelocity_CheckDown.return:
@@ -1639,11 +1639,11 @@ MineCartPlayer_EnterAlongUpTransitionPhaseAt4C:
 MineCartPlayer_AlongUpTransitionPhaseAt4C:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_AlongUpTransitionPhaseAt4C.query_horizontal
+    beq.opt  MineCartPlayer_AlongUpTransitionPhaseAt4C.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_AlongUpTransitionPhaseAt4C.advance_x_for_phase04
+    beq.opt  MineCartPlayer_AlongUpTransitionPhaseAt4C.advance_x_for_phase04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_AlongUpTransitionPhaseAt4C.advance_x_for_phase1c
+    beq.opt  MineCartPlayer_AlongUpTransitionPhaseAt4C.advance_x_for_phase1c
 
 MineCartPlayer_AlongUpTransitionPhaseAt4C.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1651,7 +1651,7 @@ MineCartPlayer_AlongUpTransitionPhaseAt4C.query_horizontal:
     beq.w  MineCartPlayer_EnterAlongUpTravelPhaseAt50
     cmpi.w  #0x10, d2
     beq.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
-    bra.ps  MineCartPlayer_AlongUpTransitionPhaseAt4C.test_contact
+    bra.opt  MineCartPlayer_AlongUpTransitionPhaseAt4C.test_contact
 
 MineCartPlayer_AlongUpTransitionPhaseAt4C.advance_x_for_phase04:
     addq.w  #0x1, recScreenX(a5)
@@ -1663,7 +1663,7 @@ MineCartPlayer_AlongUpTransitionPhaseAt4C.advance_x_for_phase1c:
 
 MineCartPlayer_AlongUpTransitionPhaseAt4C.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_AlongUpTransitionPhaseAt4C.test_input
+    beq.opt  MineCartPlayer_AlongUpTransitionPhaseAt4C.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterAlongUpDamageHaltPhaseAt80
     bra.w  MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90
@@ -1672,7 +1672,7 @@ MineCartPlayer_AlongUpTransitionPhaseAt4C.test_input:
     btst  #PadButton_CBit, playerPressedInput(a5)
     bne.w  MineCartPlayer_EnterAlongUpTravelPhaseAt50_FromJump
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterAlongUpAttackPhaseAt54
+    bne.opt  MineCartPlayer_EnterAlongUpAttackPhaseAt54
     rts
 
 MineCartPlayer_EnterAlongUpAttackPhaseAt54:
@@ -1690,11 +1690,11 @@ MineCartPlayer_EnterAlongUpAttackPhaseAt54:
 MineCartPlayer_AlongUpAttackPhaseAt54:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_AlongUpAttackPhaseAt54.query_horizontal
+    beq.opt  MineCartPlayer_AlongUpAttackPhaseAt54.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_AlongUpAttackPhaseAt54.advance_x_for_phase0cfrominput
+    beq.opt  MineCartPlayer_AlongUpAttackPhaseAt54.advance_x_for_phase0cfrominput
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_AlongUpAttackPhaseAt54.advance_x_for_phase24
+    beq.opt  MineCartPlayer_AlongUpAttackPhaseAt54.advance_x_for_phase24
 
 MineCartPlayer_AlongUpAttackPhaseAt54.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1702,7 +1702,7 @@ MineCartPlayer_AlongUpAttackPhaseAt54.query_horizontal:
     beq.w  MineCartPlayer_EnterAlongUpAttackTransitionPhaseAt58
     cmpi.w  #0x10, d2
     beq.w  MineCartPlayer_EnterBackTrackAttackPhaseAt3C
-    bra.ps  MineCartPlayer_AlongUpAttackPhaseAt54.test_contact
+    bra.opt  MineCartPlayer_AlongUpAttackPhaseAt54.test_contact
 
 MineCartPlayer_AlongUpAttackPhaseAt54.advance_x_for_phase0cfrominput:
     addq.w  #0x1, recScreenX(a5)
@@ -1714,7 +1714,7 @@ MineCartPlayer_AlongUpAttackPhaseAt54.advance_x_for_phase24:
 
 MineCartPlayer_AlongUpAttackPhaseAt54.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_AlongUpAttackPhaseAt54.test_input
+    beq.opt  MineCartPlayer_AlongUpAttackPhaseAt54.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterAlongUpDamageHaltPhaseAt80
     bra.w  MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90
@@ -1743,11 +1743,11 @@ MineCartPlayer_EnterAlongUpGroundedMotionPhaseAt5C:
 MineCartPlayer_AlongUpGroundedMotionPhaseAt5C:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.query_horizontal
+    beq.opt  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.advance_x_for_phase04
+    beq.opt  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.advance_x_for_phase04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.advance_x_for_phase1c
+    beq.opt  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.advance_x_for_phase1c
 
 MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1755,7 +1755,7 @@ MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.query_horizontal:
     beq.w  MineCartPlayer_EnterAlongUpTravelPhaseAt50
     cmpi.w  #0x10, d2
     beq.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
-    bra.ps  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.test_contact
+    bra.opt  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.test_contact
 
 MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.advance_x_for_phase04:
     addq.w  #0x1, recScreenX(a5)
@@ -1767,7 +1767,7 @@ MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.advance_x_for_phase1c:
 
 MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.test_direction
+    beq.opt  MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.test_direction
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterAlongUpDamageHaltPhaseAt80
     bra.w  MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90
@@ -1778,7 +1778,7 @@ MineCartPlayer_AlongUpGroundedMotionPhaseAt5C.test_direction:
     btst  #PadButton_CBit, playerPressedInput(a5)
     bne.w  MineCartPlayer_EnterAlongUpTravelPhaseAt50_FromJump
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterAlongUpMovingAttackPhaseAt60
+    bne.opt  MineCartPlayer_EnterAlongUpMovingAttackPhaseAt60
     rts
 MineCartPlayer_EnterAlongUpMovingAttackPhaseAt60:
     clr.l  recMotionX(a5)
@@ -1794,11 +1794,11 @@ MineCartPlayer_EnterAlongUpMovingAttackPhaseAt60:
 MineCartPlayer_AlongUpMovingAttackPhaseAt60:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_AlongUpMovingAttackPhaseAt60.query_horizontal
+    beq.opt  MineCartPlayer_AlongUpMovingAttackPhaseAt60.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_AlongUpMovingAttackPhaseAt60.advance_x_for_phase0cfrominput
+    beq.opt  MineCartPlayer_AlongUpMovingAttackPhaseAt60.advance_x_for_phase0cfrominput
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_AlongUpMovingAttackPhaseAt60.advance_x_for_phase24
+    beq.opt  MineCartPlayer_AlongUpMovingAttackPhaseAt60.advance_x_for_phase24
 
 MineCartPlayer_AlongUpMovingAttackPhaseAt60.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -1806,7 +1806,7 @@ MineCartPlayer_AlongUpMovingAttackPhaseAt60.query_horizontal:
     beq.w  MineCartPlayer_EnterAlongUpAttackTransitionPhaseAt58
     cmpi.w  #0x10, d2
     beq.w  MineCartPlayer_EnterBackTrackAttackPhaseAt3C
-    bra.ps  MineCartPlayer_AlongUpMovingAttackPhaseAt60.test_contact
+    bra.opt  MineCartPlayer_AlongUpMovingAttackPhaseAt60.test_contact
 
 MineCartPlayer_AlongUpMovingAttackPhaseAt60.advance_x_for_phase0cfrominput:
     addq.w  #0x1, recScreenX(a5)
@@ -1818,7 +1818,7 @@ MineCartPlayer_AlongUpMovingAttackPhaseAt60.advance_x_for_phase24:
 
 MineCartPlayer_AlongUpMovingAttackPhaseAt60.test_contact:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.ps  MineCartPlayer_AlongUpMovingAttackPhaseAt60.test_input
+    beq.opt  MineCartPlayer_AlongUpMovingAttackPhaseAt60.test_input
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  MineCartPlayer_EnterAlongUpDamageHaltPhaseAt80
     bra.w  MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90
@@ -1850,23 +1850,23 @@ MineCartPlayer_EnterAlongUpTravelPhaseAt50:
 MineCartPlayer_AlongUpTravelPhaseAt50:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToGroundedControlPhaseAt04
+    beq.opt  MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToGroundedControlPhaseAt04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToDownAndAlongTransitionPhaseAt1C
+    beq.opt  MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToDownAndAlongTransitionPhaseAt1C
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToBackTrackTransitionPhaseAt34
+    beq.opt  MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToBackTrackTransitionPhaseAt34
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_AlongUpTravelPhaseAt50_CheckDamageAndInput
-    bsr.ps  MineCartPlayer_RequestSoundB1_AlongUpGroup
+    bne.opt  MineCartPlayer_AlongUpTravelPhaseAt50_CheckDamageAndInput
+    bsr.opt  MineCartPlayer_RequestSoundB1_AlongUpGroup
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToBackTrackTransitionPhaseAt34:
-    bsr.ps  MineCartPlayer_RequestSoundB1_AlongUpGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_AlongUpGroup
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToDownAndAlongTransitionPhaseAt1C:
-    bsr.ps  MineCartPlayer_RequestSoundB1_AlongUpGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_AlongUpGroup
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_AlongUpTravelPhaseAt50_TransitionToGroundedControlPhaseAt04:
-    bsr.ps  MineCartPlayer_RequestSoundB1_AlongUpGroup
+    bsr.opt  MineCartPlayer_RequestSoundB1_AlongUpGroup
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 
 MineCartPlayer_RequestSoundB1_AlongUpGroup:
@@ -1876,13 +1876,13 @@ MineCartPlayer_AlongUpTravelPhaseAt50_CheckDamageAndInput:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_AlongUpTravelPhaseAt50_CheckDamageAndInput.test_direction
+    beq.opt  MineCartPlayer_AlongUpTravelPhaseAt50_CheckDamageAndInput.test_direction
     bsr.w  MineCartPlayer_QueryTrackLimitX1C0
     bne.w  MineCartPlayer_EnterBackTrackTravelPhaseAt38
 
 MineCartPlayer_AlongUpTravelPhaseAt50_CheckDamageAndInput.test_direction:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    bne.ps  MineCartPlayer_EnterAlongUpAttackTransitionPhaseAt58
+    bne.opt  MineCartPlayer_EnterAlongUpAttackTransitionPhaseAt58
     rts
 
 MineCartPlayer_EnterAlongUpAttackTransitionPhaseAt58_FromJump:
@@ -1912,7 +1912,7 @@ MineCartPlayer_AlongUpAttackTransitionPhaseAt58:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     bne.w  MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.ps  MineCartPlayer_AlongUpAttackTransitionPhaseAt58_UpdateAttack
+    beq.opt  MineCartPlayer_AlongUpAttackTransitionPhaseAt58_UpdateAttack
     bsr.w  MineCartPlayer_QueryTrackLimitX1C0
     bne.w  MineCartPlayer_EnterBackTrackAttackTransitionPhaseAt40
 MineCartPlayer_AlongUpAttackTransitionPhaseAt58_UpdateAttack:
@@ -1948,7 +1948,7 @@ MineCartPlayer_EnterDownTrackDamageHaltPhaseAt74:
     clr.w  recMotionY(a5)
 MineCartPlayer_DownTrackDamageHaltPhase_SelectPose:
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_DownTrackDamageHaltPhase_SelectAlternatePose
+    bne.opt  MineCartPlayer_DownTrackDamageHaltPhase_SelectAlternatePose
     move.w  #PlayerPose_CartDownTrackDamageHalt, playerRequestedPose(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -1965,11 +1965,11 @@ MineCartPlayer_DownTrackDamageHaltPhase_SelectAlternatePose:
 MineCartPlayer_DownTrackDamageHaltPhaseAt74:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownTrackDamageHaltPhaseAt74.query_vertical
+    beq.opt  MineCartPlayer_DownTrackDamageHaltPhaseAt74.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownTrackDamageHaltPhaseAt74.back_off_y_for_phase34
+    beq.opt  MineCartPlayer_DownTrackDamageHaltPhaseAt74.back_off_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownTrackDamageHaltPhaseAt74.back_off_y_for_phase4c
+    beq.opt  MineCartPlayer_DownTrackDamageHaltPhaseAt74.back_off_y_for_phase4c
 
 MineCartPlayer_DownTrackDamageHaltPhaseAt74.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -1977,7 +1977,7 @@ MineCartPlayer_DownTrackDamageHaltPhaseAt74.query_vertical:
     beq.w  MineCartPlayer_EnterDownTrackTravelPhaseAt08
     cmpi.w  #0x28, d2
     beq.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
-    bra.ps  MineCartPlayer_DownTrackDamageHaltPhaseAt74.wait_animation
+    bra.opt  MineCartPlayer_DownTrackDamageHaltPhaseAt74.wait_animation
 
 MineCartPlayer_DownTrackDamageHaltPhaseAt74.back_off_y_for_phase34:
     subq.w  #0x1, recScreenY(a5)
@@ -2013,7 +2013,7 @@ MineCartPlayer_EnterDownTrackDamageKnockbackPhaseAt84:
     bsr.w  MineCartPlayer_ArmKnockbackCountdown
 MineCartPlayer_DownTrackDamageKnockbackPhase_SelectPose:
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_DownTrackDamageKnockbackPhase_SelectAlternatePose
+    bne.opt  MineCartPlayer_DownTrackDamageKnockbackPhase_SelectAlternatePose
     move.w  #PlayerPose_CartDownTrackDamageKnockback, playerRequestedPose(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #-0x10000, recMotionX(a5)
@@ -2032,22 +2032,22 @@ MineCartPlayer_DownTrackDamageKnockbackPhase_SelectAlternatePose:
 MineCartPlayer_DownTrackDamageKnockbackPhaseAt84:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    bne.ps  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary28
+    bne.opt  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary28
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary28:
     cmpi.w  #0x28, d2
-    bne.ps  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary10
+    bne.opt  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary10
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary10:
     cmpi.w  #0x10, d2
-    bne.ps  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary14
+    bne.opt  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary14
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary14:
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary14.countdown
+    bne.opt  MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary14.countdown
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 
@@ -2062,7 +2062,7 @@ MineCartPlayer_DownTrackDamageKnockbackPhaseAt84_CheckBoundary14.countdown:
  */
 MineCartPlayer_ArmKnockbackCountdown:
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.ps  MineCartPlayer_UseLongKnockbackCountdown
+    bne.opt  MineCartPlayer_UseLongKnockbackCountdown
     move.w  #0x10, playerActionTimer(a5)
     rts
 MineCartPlayer_UseLongKnockbackCountdown:
@@ -2085,11 +2085,11 @@ MineCartPlayer_EnterDownAndAlongDamageHaltPhaseAt78:
 MineCartPlayer_DownAndAlongDamageHaltPhaseAt78:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.query_vertical
+    beq.opt  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.query_vertical
     cmpi.w  #0x10, d2
-    beq.ps  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.advance_y_for_phase34
+    beq.opt  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.advance_y_for_phase34
     cmpi.w  #0x14, d2
-    beq.ps  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.advance_y_for_phase4c
+    beq.opt  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.advance_y_for_phase4c
 
 MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.query_vertical:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
@@ -2097,7 +2097,7 @@ MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.query_vertical:
     beq.w  MineCartPlayer_EnterDownAndAlongTravelPhaseAt20
     cmpi.w  #0x20, d2
     beq.w  MineCartPlayer_EnterGroundedControlPhaseAt04
-    bra.ps  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.wait_animation
+    bra.opt  MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.wait_animation
 
 MineCartPlayer_DownAndAlongDamageHaltPhaseAt78.advance_y_for_phase34:
     addq.w  #0x1, recScreenY(a5)
@@ -2131,22 +2131,22 @@ MineCartPlayer_EnterDownAndAlongDamageKnockbackPhaseAt88:
 MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    bne.ps  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary28
+    bne.opt  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary28
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary28:
     cmpi.w  #0x28, d2
-    bne.ps  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary10
+    bne.opt  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary10
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary10:
     cmpi.w  #0x10, d2
-    bne.ps  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary14
+    bne.opt  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary14
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary14:
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary14.countdown
+    bne.opt  MineCartPlayer_DownAndAlongDamageKnockbackPhaseAt88_CheckBoundary14.countdown
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 
@@ -2167,7 +2167,7 @@ MineCartPlayer_EnterBackTrackDamageHaltPhaseAt7C:
     clr.w  recMotionX(a5)
     clr.w  recMotionY(a5)
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_BackTrackDamageHaltPhase_SelectAlternatePose
+    bne.opt  MineCartPlayer_BackTrackDamageHaltPhase_SelectAlternatePose
     move.w  #PlayerPose_CartBackTrackDamageHalt, playerRequestedPose(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -2179,11 +2179,11 @@ MineCartPlayer_BackTrackDamageHaltPhase_SelectAlternatePose:
 MineCartPlayer_BackTrackDamageHaltPhaseAt7C:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.query_horizontal
+    beq.opt  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.back_off_x_for_phase04
+    beq.opt  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.back_off_x_for_phase04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.back_off_x_for_phase1c
+    beq.opt  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.back_off_x_for_phase1c
 
 MineCartPlayer_BackTrackDamageHaltPhaseAt7C.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -2191,7 +2191,7 @@ MineCartPlayer_BackTrackDamageHaltPhaseAt7C.query_horizontal:
     beq.w  MineCartPlayer_EnterBackTrackTravelPhaseAt38
     cmpi.w  #0x14, d2
     beq.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
-    bra.ps  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.wait_animation
+    bra.opt  MineCartPlayer_BackTrackDamageHaltPhaseAt7C.wait_animation
 
 MineCartPlayer_BackTrackDamageHaltPhaseAt7C.back_off_x_for_phase04:
     subq.w  #0x1, recScreenX(a5)
@@ -2220,11 +2220,11 @@ MineCartPlayer_EnterBackTrackDamageKnockbackPhaseAt8C:
     clr.w  playerAttackStep(a5)
     move.l  #-0x50000, recMotionX(a5)
     bsr.w  MineCartPlayer_ArmKnockbackCountdown
-    bsr.ps  MineCartPlayer_BackTrackDamageKnockbackPhase_SelectPose
-    bra.ps  MineCartPlayer_BackTrackDamageKnockbackPhase_SelectVerticalMotion
+    bsr.opt  MineCartPlayer_BackTrackDamageKnockbackPhase_SelectPose
+    bra.opt  MineCartPlayer_BackTrackDamageKnockbackPhase_SelectVerticalMotion
 MineCartPlayer_BackTrackDamageKnockbackPhase_SelectPose:
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_BackTrackDamageKnockbackPhase_SelectAlternatePose
+    bne.opt  MineCartPlayer_BackTrackDamageKnockbackPhase_SelectAlternatePose
     move.w  #PlayerPose_CartBackTrackDamageKnockback, playerRequestedPose(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -2234,7 +2234,7 @@ MineCartPlayer_BackTrackDamageKnockbackPhase_SelectAlternatePose:
     rts
 MineCartPlayer_BackTrackDamageKnockbackPhase_SelectVerticalMotion:
     btst  #PlayerLinkedSide_BelowBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_BackTrackDamageKnockbackPhase_MoveDown
+    bne.opt  MineCartPlayer_BackTrackDamageKnockbackPhase_MoveDown
     move.l  #-0x10000, recMotionY(a5)
     rts
 MineCartPlayer_BackTrackDamageKnockbackPhase_MoveDown:
@@ -2244,22 +2244,22 @@ MineCartPlayer_BackTrackDamageKnockbackPhase_MoveDown:
 MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    bne.ps  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary28
+    bne.opt  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary28
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary28:
     cmpi.w  #0x28, d2
-    bne.ps  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary10
+    bne.opt  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary10
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary10:
     cmpi.w  #0x10, d2
-    bne.ps  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary14
+    bne.opt  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary14
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary14:
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary14.countdown
+    bne.opt  MineCartPlayer_BackTrackDamageKnockbackPhaseAt8C_CheckBoundary14.countdown
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 
@@ -2280,7 +2280,7 @@ MineCartPlayer_EnterAlongUpDamageHaltPhaseAt80:
     clr.w  recMotionX(a5)
     clr.w  recMotionY(a5)
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_AlongUpDamageHaltPhase_SelectAlternatePose
+    bne.opt  MineCartPlayer_AlongUpDamageHaltPhase_SelectAlternatePose
     move.w  #PlayerPose_CartAlongUpDamageHalt, playerRequestedPose(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -2292,11 +2292,11 @@ MineCartPlayer_AlongUpDamageHaltPhase_SelectAlternatePose:
 MineCartPlayer_AlongUpDamageHaltPhaseAt80:
     bsr.w  MineCartPlayer_QueryVerticalBoundary
     tst.w  d2
-    beq.ps  MineCartPlayer_AlongUpDamageHaltPhaseAt80.query_horizontal
+    beq.opt  MineCartPlayer_AlongUpDamageHaltPhaseAt80.query_horizontal
     cmpi.w  #0x20, d2
-    beq.ps  MineCartPlayer_AlongUpDamageHaltPhaseAt80.advance_x_for_phase04
+    beq.opt  MineCartPlayer_AlongUpDamageHaltPhaseAt80.advance_x_for_phase04
     cmpi.w  #0x28, d2
-    beq.ps  MineCartPlayer_AlongUpDamageHaltPhaseAt80.advance_x_for_phase1c
+    beq.opt  MineCartPlayer_AlongUpDamageHaltPhaseAt80.advance_x_for_phase1c
 
 MineCartPlayer_AlongUpDamageHaltPhaseAt80.query_horizontal:
     bsr.w  MineCartPlayer_QueryHorizontalBoundary
@@ -2304,7 +2304,7 @@ MineCartPlayer_AlongUpDamageHaltPhaseAt80.query_horizontal:
     beq.w  MineCartPlayer_EnterAlongUpTravelPhaseAt50
     cmpi.w  #0x10, d2
     beq.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
-    bra.ps  MineCartPlayer_AlongUpDamageHaltPhaseAt80.wait_animation
+    bra.opt  MineCartPlayer_AlongUpDamageHaltPhaseAt80.wait_animation
 
 MineCartPlayer_AlongUpDamageHaltPhaseAt80.advance_x_for_phase04:
     addq.w  #0x1, recScreenX(a5)
@@ -2333,11 +2333,11 @@ MineCartPlayer_EnterAlongUpDamageKnockbackPhaseAt90:
     clr.w  playerAttackStep(a5)
     move.l  #0x50000, recMotionX(a5)
     bsr.w  MineCartPlayer_ArmKnockbackCountdown
-    bsr.ps  MineCartPlayer_AlongUpDamageKnockbackPhase_SelectPose
-    bra.ps  MineCartPlayer_AlongUpDamageKnockbackPhase_SelectVerticalMotion
+    bsr.opt  MineCartPlayer_AlongUpDamageKnockbackPhase_SelectPose
+    bra.opt  MineCartPlayer_AlongUpDamageKnockbackPhase_SelectVerticalMotion
 MineCartPlayer_AlongUpDamageKnockbackPhase_SelectPose:
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_AlongUpDamageKnockbackPhase_SelectAlternatePose
+    bne.opt  MineCartPlayer_AlongUpDamageKnockbackPhase_SelectAlternatePose
     move.w  #PlayerPose_CartAlongUpDamageHalt, playerRequestedPose(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -2347,7 +2347,7 @@ MineCartPlayer_AlongUpDamageKnockbackPhase_SelectAlternatePose:
     rts
 MineCartPlayer_AlongUpDamageKnockbackPhase_SelectVerticalMotion:
     btst  #PlayerLinkedSide_BelowBit, playerLinkedRecordSideFlags(a5)
-    bne.ps  MineCartPlayer_AlongUpDamageKnockbackPhase_MoveDown
+    bne.opt  MineCartPlayer_AlongUpDamageKnockbackPhase_MoveDown
     move.l  #-0x10000, recMotionY(a5)
     rts
 MineCartPlayer_AlongUpDamageKnockbackPhase_MoveDown:
@@ -2357,22 +2357,22 @@ MineCartPlayer_AlongUpDamageKnockbackPhase_MoveDown:
 MineCartPlayer_AlongUpDamageKnockbackPhaseAt90:
     bsr.w  MineCartPlayer_QueryBothAxisBoundaries
     cmpi.w  #0x20, d2
-    bne.ps  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary28
+    bne.opt  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary28
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterGroundedControlPhaseAt04
 MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary28:
     cmpi.w  #0x28, d2
-    bne.ps  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary10
+    bne.opt  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary10
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterDownAndAlongTransitionPhaseAt1C
 MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary10:
     cmpi.w  #0x10, d2
-    bne.ps  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary14
+    bne.opt  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary14
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterBackTrackTransitionPhaseAt34
 MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary14:
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary14.countdown
+    bne.opt  MineCartPlayer_AlongUpDamageKnockbackPhaseAt90_CheckBoundary14.countdown
     jsr  PlayerDamage_StartTimedProtection.l
     bra.w  MineCartPlayer_EnterAlongUpTransitionPhaseAt4C
 
@@ -2397,7 +2397,7 @@ MineCartPlayer_EnterDeathCleanupPhaseAt94:
     clr.l  recMotionX(a5)
     move.l  #-0x50000, recMotionY(a5)
     bclr  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    beq.ps  MineCartPlayer_EnterDeathCleanupPhaseAt94Commit
+    beq.opt  MineCartPlayer_EnterDeathCleanupPhaseAt94Commit
     clr.l  recMotionY(a5)
 MineCartPlayer_EnterDeathCleanupPhaseAt94Commit:
     ori.w  #(RecControl_ApplyMotionX|RecControl_ApplyMotionY), recRenderState(a5)
@@ -2418,13 +2418,13 @@ MineCartPlayer_EnterDeathCleanupPhaseAt94Commit:
  */
 MineCartPlayer_DeathCleanupPhaseAt94:
     tst.b  recByteMappingTimer(a5)
-    bpl.ps  MineCartPlayer_DeathCleanupPhaseAt94_Return
+    bpl.opt  MineCartPlayer_DeathCleanupPhaseAt94_Return
     subq.w  #0x1, playerActionTimer(a5)
-    bpl.ps  MineCartPlayer_DeathCleanupPhaseAt94_Return
+    bpl.opt  MineCartPlayer_DeathCleanupPhaseAt94_Return
     move.w  #RecControl_Retire, recRenderState(a5)
     bset  #HudRefresh_RemoveBit, playerHudUpdateFlags(a5)
     cmpa.w  #Player1Record, a5
-    bne.ps  MineCartPlayer_DeathCleanupPhaseAt94_DisablePlayer2
+    bne.opt  MineCartPlayer_DeathCleanupPhaseAt94_DisablePlayer2
     bclr  #ActivePlayer1Bit, ActivePlayerMask.w
     bclr  #VBlankControl_Player1Bit, RuntimeControlFlags.w
     rts
@@ -2537,7 +2537,7 @@ MineCartPlayer_AnimateInitializeRecordPhaseAt00:
 
 MineCartPlayer_AnimateGroundedControlPhaseAt04:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose2EOr3E
+    bsr.opt  MineCartPlayer_SelectPose2EOr3E
     bsr.w  MineCartPlayer_SnapHorizontalVelocityFromPad
 
 MineCartPlayer_AnimateDamageHaltLinkedMotionXPhaseAt74:
@@ -2550,7 +2550,7 @@ MineCartPlayer_AnimateDamageHaltLinkedMotionXPhaseAt74:
  */
 MineCartPlayer_SelectPose2EOr3E:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose2EOr3E.flipped
+    bne.opt  MineCartPlayer_SelectPose2EOr3E.flipped
     move.w  #PlayerPose_CartDownTrackRest, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose2EOr3E.flipped:
@@ -2558,9 +2558,9 @@ MineCartPlayer_SelectPose2EOr3E.flipped:
     rts
 
 MineCartPlayer_AnimateDownTrackAttackPhaseAt0C:
-    bsr.ps  MineCartPlayer_ApplyDownTrackAttackPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyDownTrackAttackPoseDescriptor
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_AnimateDownTrackAttackPhaseAt0C.store_linked_motion
+    bne.opt  MineCartPlayer_AnimateDownTrackAttackPhaseAt0C.store_linked_motion
     bsr.w  MineCartPlayer_SnapHorizontalVelocityFromPad
 MineCartPlayer_AnimateDownTrackAttackPhaseAt0C.store_linked_motion:
     move.l  MineCartLinkedMotionX.w, playerLinkedMotionX(a5)
@@ -2583,7 +2583,7 @@ MineCartPlayer_ApplyDownTrackAttackPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_DownTrackAttackPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyDownTrackAttackPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyDownTrackAttackPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyDownTrackAttackPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -2622,14 +2622,14 @@ MineCartPlayer_DownTrackAttackFrameOffsetX_FixedAim:
 
 MineCartPlayer_AnimateDownTrackGroundedMotionPhaseAt14:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose34Or44
+    bsr.opt  MineCartPlayer_SelectPose34Or44
     bsr.w  MineCartPlayer_SnapHorizontalVelocityFromPad
     move.l  MineCartLinkedMotionX.w, playerLinkedMotionX(a5)
     rts
 
 MineCartPlayer_SelectPose34Or44:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose34Or44.flipped
+    bne.opt  MineCartPlayer_SelectPose34Or44.flipped
     move.w  #PlayerPose_CartDownTrackGroundedMotion, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose34Or44.flipped:
@@ -2637,7 +2637,7 @@ MineCartPlayer_SelectPose34Or44.flipped:
     rts
 
 MineCartPlayer_AnimateDownTrackMovingAttackPhaseAt18:
-    bsr.ps  MineCartPlayer_SelectDownTrackMovingAttackPose
+    bsr.opt  MineCartPlayer_SelectDownTrackMovingAttackPose
     move.l  MineCartLinkedMotionX.w, playerLinkedMotionX(a5)
     rts
 
@@ -2647,10 +2647,10 @@ MineCartPlayer_AnimateDownTrackMovingAttackPhaseAt18:
  */
 MineCartPlayer_SelectDownTrackMovingAttackPose:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectDownTrackMovingAttackPose.flipped
+    bne.opt  MineCartPlayer_SelectDownTrackMovingAttackPose.flipped
     move.w  #PlayerPose_CartDownTrackMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectDownTrackMovingAttackPose.offsets_alt
+    bne.opt  MineCartPlayer_SelectDownTrackMovingAttackPose.offsets_alt
     move.w  #0x1c, playerFrameOffsetX(a5)
     move.w  #0x2, playerFrameOffsetY(a5)
     rts
@@ -2661,7 +2661,7 @@ MineCartPlayer_SelectDownTrackMovingAttackPose.offsets_alt:
 MineCartPlayer_SelectDownTrackMovingAttackPose.flipped:
     move.w  #PlayerPose_CartDownTrackFlippedMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectDownTrackMovingAttackPose.offsets_alt2
+    bne.opt  MineCartPlayer_SelectDownTrackMovingAttackPose.offsets_alt2
     move.w  #0xffe4, playerFrameOffsetX(a5)
     move.w  #0x2, playerFrameOffsetY(a5)
     rts
@@ -2672,7 +2672,7 @@ MineCartPlayer_SelectDownTrackMovingAttackPose.offsets_alt2:
 
 MineCartPlayer_AnimateDownTrackTravelPhaseAt08:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose36Or46
+    bsr.opt  MineCartPlayer_SelectPose36Or46
     bsr.w  MineCartPlayer_AccelerateHorizontalToFixedLimit
     bsr.w  MineCartPlayer_AccelerateVerticalToLoaderLimit
 
@@ -2682,7 +2682,7 @@ MineCartPlayer_AnimateDamageKnockbackVerticalDriftPhaseAt84:
 
 MineCartPlayer_SelectPose36Or46:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose36Or46.flipped
+    bne.opt  MineCartPlayer_SelectPose36Or46.flipped
     move.w  #PlayerPose_CartDownTrackTravel, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose36Or46.flipped:
@@ -2690,7 +2690,7 @@ MineCartPlayer_SelectPose36Or46.flipped:
     rts
 
 MineCartPlayer_AnimateDownTrackAttackTransitionPhaseAt10:
-    bsr.ps  MineCartPlayer_ApplyDownTrackAttackTransitionPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyDownTrackAttackTransitionPoseDescriptor
     addi.l  #0x5000, recMotionY(a5)
     rts
 
@@ -2705,7 +2705,7 @@ MineCartPlayer_ApplyDownTrackAttackTransitionPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_DownTrackAttackTransitionPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyDownTrackAttackTransitionPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyDownTrackAttackTransitionPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyDownTrackAttackTransitionPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -2756,9 +2756,9 @@ MineCartPlayer_AnimateDamageHaltLinkedMotionXPhaseAt78:
     rts
 
 MineCartPlayer_AnimateDownAndAlongAttackPhaseAt24:
-    bsr.ps  MineCartPlayer_ApplyDownAndAlongAttackPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyDownAndAlongAttackPoseDescriptor
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_AnimateDownAndAlongAttackPhaseAt24.store_linked_motion
+    bne.opt  MineCartPlayer_AnimateDownAndAlongAttackPhaseAt24.store_linked_motion
     bsr.w  MineCartPlayer_SnapHorizontalVelocityFromPad
 MineCartPlayer_AnimateDownAndAlongAttackPhaseAt24.store_linked_motion:
     move.l  MineCartLinkedMotionX.w, playerLinkedMotionX(a5)
@@ -2775,7 +2775,7 @@ MineCartPlayer_ApplyDownAndAlongAttackPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_DownAndAlongAttackPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyDownAndAlongAttackPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyDownAndAlongAttackPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyDownAndAlongAttackPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -2820,16 +2820,16 @@ MineCartPlayer_AnimateDownAndAlongGroundedMotionPhaseAt2C:
     rts
 
 MineCartPlayer_AnimateDownAndAlongMovingAttackPhaseAt30:
-    bsr.ps  MineCartPlayer_SelectDownAndAlongMovingAttackPose
+    bsr.opt  MineCartPlayer_SelectDownAndAlongMovingAttackPose
     move.l  MineCartLinkedMotionX.w, playerLinkedMotionX(a5)
     rts
 
 MineCartPlayer_SelectDownAndAlongMovingAttackPose:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectDownAndAlongMovingAttackPose.flipped
+    bne.opt  MineCartPlayer_SelectDownAndAlongMovingAttackPose.flipped
     move.w  #PlayerPose_CartDownTrackMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectDownAndAlongMovingAttackPose.offsets_alt
+    bne.opt  MineCartPlayer_SelectDownAndAlongMovingAttackPose.offsets_alt
     move.w  #0x1c, playerFrameOffsetX(a5)
     move.w  #0xfffe, playerFrameOffsetY(a5)
     rts
@@ -2840,7 +2840,7 @@ MineCartPlayer_SelectDownAndAlongMovingAttackPose.offsets_alt:
 MineCartPlayer_SelectDownAndAlongMovingAttackPose.flipped:
     move.w  #PlayerPose_CartDownTrackFlippedMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectDownAndAlongMovingAttackPose.offsets_alt2
+    bne.opt  MineCartPlayer_SelectDownAndAlongMovingAttackPose.offsets_alt2
     move.w  #0xffe4, playerFrameOffsetX(a5)
     move.w  #0xfffe, playerFrameOffsetY(a5)
     rts
@@ -2860,7 +2860,7 @@ MineCartPlayer_AnimateDamageKnockbackVerticalDriftPhaseAt88:
     rts
 
 MineCartPlayer_AnimateDownAndAlongAttackTransitionPhaseAt28:
-    bsr.ps  MineCartPlayer_ApplyDownAndAlongAttackTransitionPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyDownAndAlongAttackTransitionPoseDescriptor
     subi.l  #0x5000, recMotionY(a5)
     rts
 
@@ -2875,7 +2875,7 @@ MineCartPlayer_ApplyDownAndAlongAttackTransitionPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_DownAndAlongAttackTransitionPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyDownAndAlongAttackTransitionPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyDownAndAlongAttackTransitionPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyDownAndAlongAttackTransitionPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -2917,7 +2917,7 @@ MineCartPlayer_AnimateLowSlideDownAndAlongPhaseAt68:
 
 MineCartPlayer_AnimateBackTrackTransitionPhaseAt34:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose5EOr4E
+    bsr.opt  MineCartPlayer_SelectPose5EOr4E
     bsr.w  MineCartPlayer_SnapVerticalVelocityFromPad
 
 MineCartPlayer_AnimateDamageHaltLinkedMotionYPhaseAt7C:
@@ -2926,7 +2926,7 @@ MineCartPlayer_AnimateDamageHaltLinkedMotionYPhaseAt7C:
 
 MineCartPlayer_SelectPose5EOr4E:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose5EOr4E.flipped
+    bne.opt  MineCartPlayer_SelectPose5EOr4E.flipped
     move.w  #PlayerPose_CartBackTrackRest, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose5EOr4E.flipped:
@@ -2934,9 +2934,9 @@ MineCartPlayer_SelectPose5EOr4E.flipped:
     rts
 
 MineCartPlayer_AnimateBackTrackAttackPhaseAt3C:
-    bsr.ps  MineCartPlayer_ApplyBackTrackAttackPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyBackTrackAttackPoseDescriptor
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_AnimateBackTrackAttackPhaseAt3C.store_linked_motion
+    bne.opt  MineCartPlayer_AnimateBackTrackAttackPhaseAt3C.store_linked_motion
     bsr.w  MineCartPlayer_SnapVerticalVelocityFromPad
 MineCartPlayer_AnimateBackTrackAttackPhaseAt3C.store_linked_motion:
     move.l  MineCartLinkedMotionY.w, playerLinkedMotionY(a5)
@@ -2953,7 +2953,7 @@ MineCartPlayer_ApplyBackTrackAttackPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_BackTrackAttackPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyBackTrackAttackPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyBackTrackAttackPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyBackTrackAttackPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -2992,14 +2992,14 @@ MineCartPlayer_BackTrackAttackFrameOffsetX_FixedAim:
 
 MineCartPlayer_AnimateBackTrackGroundedMotionPhaseAt44:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose64Or54
+    bsr.opt  MineCartPlayer_SelectPose64Or54
     bsr.w  MineCartPlayer_SnapVerticalVelocityFromPad
     move.l  MineCartLinkedMotionY.w, playerLinkedMotionY(a5)
     rts
 
 MineCartPlayer_SelectPose64Or54:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose64Or54.flipped
+    bne.opt  MineCartPlayer_SelectPose64Or54.flipped
     move.w  #PlayerPose_CartBackTrackGroundedMotion, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose64Or54.flipped:
@@ -3007,16 +3007,16 @@ MineCartPlayer_SelectPose64Or54.flipped:
     rts
 
 MineCartPlayer_AnimateBackTrackMovingAttackPhaseAt48:
-    bsr.ps  MineCartPlayer_SelectBackTrackMovingAttackPose
+    bsr.opt  MineCartPlayer_SelectBackTrackMovingAttackPose
     move.l  MineCartLinkedMotionY.w, playerLinkedMotionY(a5)
     rts
 
 MineCartPlayer_SelectBackTrackMovingAttackPose:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectBackTrackMovingAttackPose.flipped
+    bne.opt  MineCartPlayer_SelectBackTrackMovingAttackPose.flipped
     move.w  #PlayerPose_CartDownTrackFlippedMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectBackTrackMovingAttackPose.offsets_alt
+    bne.opt  MineCartPlayer_SelectBackTrackMovingAttackPose.offsets_alt
     move.w  #0x1d, playerFrameOffsetX(a5)
     move.w  #0x3, playerFrameOffsetY(a5)
     rts
@@ -3027,7 +3027,7 @@ MineCartPlayer_SelectBackTrackMovingAttackPose.offsets_alt:
 MineCartPlayer_SelectBackTrackMovingAttackPose.flipped:
     move.w  #PlayerPose_CartDownTrackMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectBackTrackMovingAttackPose.offsets_alt2
+    bne.opt  MineCartPlayer_SelectBackTrackMovingAttackPose.offsets_alt2
     move.w  #0xffe3, playerFrameOffsetX(a5)
     move.w  #0x3, playerFrameOffsetY(a5)
     rts
@@ -3038,7 +3038,7 @@ MineCartPlayer_SelectBackTrackMovingAttackPose.offsets_alt2:
 
 MineCartPlayer_AnimateBackTrackTravelPhaseAt38:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose66Or56
+    bsr.opt  MineCartPlayer_SelectPose66Or56
     bsr.w  MineCartPlayer_AccelerateVerticalToFixedLimit
     bsr.w  MineCartPlayer_AccelerateHorizontalToLoaderLimit
 
@@ -3048,7 +3048,7 @@ MineCartPlayer_AnimateDamageKnockbackHorizontalDriftPhaseAt8C:
 
 MineCartPlayer_SelectPose66Or56:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose66Or56.flipped
+    bne.opt  MineCartPlayer_SelectPose66Or56.flipped
     move.w  #PlayerPose_CartBackTrackTravel, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose66Or56.flipped:
@@ -3056,7 +3056,7 @@ MineCartPlayer_SelectPose66Or56.flipped:
     rts
 
 MineCartPlayer_AnimateBackTrackAttackTransitionPhaseAt40:
-    bsr.ps  MineCartPlayer_ApplyBackTrackAttackTransitionPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyBackTrackAttackTransitionPoseDescriptor
     addi.l  #0x5000, recMotionX(a5)
     rts
 
@@ -3071,7 +3071,7 @@ MineCartPlayer_ApplyBackTrackAttackTransitionPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_BackTrackAttackTransitionPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyBackTrackAttackTransitionPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyBackTrackAttackTransitionPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyBackTrackAttackTransitionPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -3113,7 +3113,7 @@ MineCartPlayer_AnimateReservedNoOpPhaseAt6C:
 
 MineCartPlayer_AnimateAlongUpTransitionPhaseAt4C:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose4EOr5E
+    bsr.opt  MineCartPlayer_SelectPose4EOr5E
     bsr.w  MineCartPlayer_SnapVerticalVelocityFromPad
 
 MineCartPlayer_AnimateDamageHaltLinkedMotionYPhaseAt80:
@@ -3122,7 +3122,7 @@ MineCartPlayer_AnimateDamageHaltLinkedMotionYPhaseAt80:
 
 MineCartPlayer_SelectPose4EOr5E:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose4EOr5E.flipped
+    bne.opt  MineCartPlayer_SelectPose4EOr5E.flipped
     move.w  #PlayerPose_CartAlongUpRest, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose4EOr5E.flipped:
@@ -3130,9 +3130,9 @@ MineCartPlayer_SelectPose4EOr5E.flipped:
     rts
 
 MineCartPlayer_AnimateAlongUpAttackPhaseAt54:
-    bsr.ps  MineCartPlayer_ApplyAlongUpAttackPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyAlongUpAttackPoseDescriptor
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_AnimateAlongUpAttackPhaseAt54.store_linked_motion
+    bne.opt  MineCartPlayer_AnimateAlongUpAttackPhaseAt54.store_linked_motion
     bsr.w  MineCartPlayer_SnapVerticalVelocityFromPad
 MineCartPlayer_AnimateAlongUpAttackPhaseAt54.store_linked_motion:
     move.l  MineCartLinkedMotionY.w, playerLinkedMotionY(a5)
@@ -3149,7 +3149,7 @@ MineCartPlayer_ApplyAlongUpAttackPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_AlongUpAttackPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyAlongUpAttackPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyAlongUpAttackPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyAlongUpAttackPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -3188,14 +3188,14 @@ MineCartPlayer_AlongUpAttackFrameOffsetX_FixedAim:
 
 MineCartPlayer_AnimateAlongUpGroundedMotionPhaseAt5C:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose54Or64
+    bsr.opt  MineCartPlayer_SelectPose54Or64
     bsr.w  MineCartPlayer_SnapVerticalVelocityFromPad
     move.l  MineCartLinkedMotionY.w, playerLinkedMotionY(a5)
     rts
 
 MineCartPlayer_SelectPose54Or64:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose54Or64.flipped
+    bne.opt  MineCartPlayer_SelectPose54Or64.flipped
     move.w  #PlayerPose_CartAlongUpGroundedMotion, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose54Or64.flipped:
@@ -3203,16 +3203,16 @@ MineCartPlayer_SelectPose54Or64.flipped:
     rts
 
 MineCartPlayer_AnimateAlongUpMovingAttackPhaseAt60:
-    bsr.ps  MineCartPlayer_SelectAlongUpMovingAttackPose
+    bsr.opt  MineCartPlayer_SelectAlongUpMovingAttackPose
     move.l  MineCartLinkedMotionY.w, playerLinkedMotionY(a5)
     rts
 
 MineCartPlayer_SelectAlongUpMovingAttackPose:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectAlongUpMovingAttackPose.flipped
+    bne.opt  MineCartPlayer_SelectAlongUpMovingAttackPose.flipped
     move.w  #PlayerPose_CartDownTrackMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectAlongUpMovingAttackPose.offsets_alt
+    bne.opt  MineCartPlayer_SelectAlongUpMovingAttackPose.offsets_alt
     move.w  #0x1d, playerFrameOffsetX(a5)
     move.w  #0x3, playerFrameOffsetY(a5)
     rts
@@ -3223,7 +3223,7 @@ MineCartPlayer_SelectAlongUpMovingAttackPose.offsets_alt:
 MineCartPlayer_SelectAlongUpMovingAttackPose.flipped:
     move.w  #PlayerPose_CartDownTrackFlippedMovingAttack, playerRequestedPose(a5)
     tst.w  playerShotVariant(a5)
-    bne.ps  MineCartPlayer_SelectAlongUpMovingAttackPose.offsets_alt2
+    bne.opt  MineCartPlayer_SelectAlongUpMovingAttackPose.offsets_alt2
     move.w  #0xffe3, playerFrameOffsetX(a5)
     move.w  #0x3, playerFrameOffsetY(a5)
     rts
@@ -3234,7 +3234,7 @@ MineCartPlayer_SelectAlongUpMovingAttackPose.offsets_alt2:
 
 MineCartPlayer_AnimateAlongUpTravelPhaseAt50:
     jsr  PlayerAnimation_SelectFromInput.l
-    bsr.ps  MineCartPlayer_SelectPose56Or66
+    bsr.opt  MineCartPlayer_SelectPose56Or66
     bsr.w  MineCartPlayer_AccelerateVerticalToFixedLimit
     bsr.w  MineCartPlayer_AccelerateHorizontalToLoaderLimit
 
@@ -3244,7 +3244,7 @@ MineCartPlayer_AnimateDamageKnockbackHorizontalDriftPhaseAt90:
 
 MineCartPlayer_SelectPose56Or66:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SelectPose56Or66.flipped
+    bne.opt  MineCartPlayer_SelectPose56Or66.flipped
     move.w  #PlayerPose_CartAlongUpTravel, playerRequestedPose(a5)
     rts
 MineCartPlayer_SelectPose56Or66.flipped:
@@ -3252,7 +3252,7 @@ MineCartPlayer_SelectPose56Or66.flipped:
     rts
 
 MineCartPlayer_AnimateAlongUpAttackTransitionPhaseAt58:
-    bsr.ps  MineCartPlayer_ApplyAlongUpAttackTransitionPoseDescriptor
+    bsr.opt  MineCartPlayer_ApplyAlongUpAttackTransitionPoseDescriptor
     subi.l  #0x5000, recMotionX(a5)
     rts
 
@@ -3267,7 +3267,7 @@ MineCartPlayer_ApplyAlongUpAttackTransitionPoseDescriptor:
     add.w  d0, d1
     move.w  MineCartPlayer_AlongUpAttackTransitionPoseTable(pc, d1.w), playerRequestedPose(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    beq.ps  MineCartPlayer_ApplyAlongUpAttackTransitionPoseDescriptor.apply_offsets
+    beq.opt  MineCartPlayer_ApplyAlongUpAttackTransitionPoseDescriptor.apply_offsets
     jmp  PlayerPost_UpdateFrameGeometry.l
 MineCartPlayer_ApplyAlongUpAttackTransitionPoseDescriptor.apply_offsets:
     move.w  playerShotVariant(a5), d2
@@ -3318,15 +3318,15 @@ MineCartPlayer_AnimateDeathCleanupPhaseAt94:
 MineCartPlayer_SnapHorizontalVelocityFromPad:
     clr.l  recMotionX(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    bne.ps  MineCartPlayer_SnapHorizontalVelocityFromPad.return
+    bne.opt  MineCartPlayer_SnapHorizontalVelocityFromPad.return
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.ps  MineCartPlayer_SnapHorizontalVelocityFromPad.test_other_direction
+    beq.opt  MineCartPlayer_SnapHorizontalVelocityFromPad.test_other_direction
     move.l  #-0x30000, recMotionX(a5)
     rts
 MineCartPlayer_SnapHorizontalVelocityFromPad.test_other_direction:
     btst  #PadButton_RightBit, d0
-    beq.ps  MineCartPlayer_SnapHorizontalVelocityFromPad.return
+    beq.opt  MineCartPlayer_SnapHorizontalVelocityFromPad.return
     move.l  #0x30000, recMotionX(a5)
 MineCartPlayer_SnapHorizontalVelocityFromPad.return:
     rts
@@ -3334,15 +3334,15 @@ MineCartPlayer_SnapHorizontalVelocityFromPad.return:
 MineCartPlayer_SnapVerticalVelocityFromPad:
     clr.l  recMotionY(a5)
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    bne.ps  MineCartPlayer_SnapVerticalVelocityFromPad.return
+    bne.opt  MineCartPlayer_SnapVerticalVelocityFromPad.return
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    beq.ps  MineCartPlayer_SnapVerticalVelocityFromPad.test_other_direction
+    beq.opt  MineCartPlayer_SnapVerticalVelocityFromPad.test_other_direction
     move.l  #-0x30000, recMotionY(a5)
     rts
 MineCartPlayer_SnapVerticalVelocityFromPad.test_other_direction:
     btst  #PadButton_DownBit, d0
-    beq.ps  MineCartPlayer_SnapVerticalVelocityFromPad.return
+    beq.opt  MineCartPlayer_SnapVerticalVelocityFromPad.return
     move.l  #0x30000, recMotionY(a5)
 MineCartPlayer_SnapVerticalVelocityFromPad.return:
     rts
@@ -3355,16 +3355,16 @@ MineCartPlayer_SnapVerticalVelocityFromPad.return:
 MineCartPlayer_SetHorizontalVelocityFromPad:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.ps  MineCartPlayer_SetHorizontalVelocityFromPad.test_other_direction
+    beq.opt  MineCartPlayer_SetHorizontalVelocityFromPad.test_other_direction
     move.l  #-0x30000, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SetHorizontalVelocityFromPad.timer_8
+    bne.opt  MineCartPlayer_SetHorizontalVelocityFromPad.timer_8
 MineCartPlayer_SetHorizontalVelocityFromPad.timer_c:
     move.w  #AirDirection_AgainstFlip, mineCartDirectionSeed(a5)
     rts
 MineCartPlayer_SetHorizontalVelocityFromPad.test_other_direction:
     btst  #PadButton_RightBit, d0
-    beq.ps  MineCartPlayer_SetHorizontalVelocityFromPad.release_horizontal
+    beq.opt  MineCartPlayer_SetHorizontalVelocityFromPad.release_horizontal
     move.l  #0x30000, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     bne.s  MineCartPlayer_SetHorizontalVelocityFromPad.timer_c
@@ -3379,16 +3379,16 @@ MineCartPlayer_SetHorizontalVelocityFromPad.release_horizontal:
 MineCartPlayer_SetVerticalVelocityFromPad:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    beq.ps  MineCartPlayer_SetVerticalVelocityFromPad.test_other_direction
+    beq.opt  MineCartPlayer_SetVerticalVelocityFromPad.test_other_direction
     move.l  #-0x30000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  MineCartPlayer_SetVerticalVelocityFromPad.timer_8
+    bne.opt  MineCartPlayer_SetVerticalVelocityFromPad.timer_8
 MineCartPlayer_SetVerticalVelocityFromPad.timer_c:
     move.w  #AirDirection_AgainstFlip, mineCartDirectionSeed(a5)
     rts
 MineCartPlayer_SetVerticalVelocityFromPad.test_other_direction:
     btst  #PadButton_DownBit, d0
-    beq.ps  MineCartPlayer_SetVerticalVelocityFromPad.release_vertical
+    beq.opt  MineCartPlayer_SetVerticalVelocityFromPad.release_vertical
     move.l  #0x30000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     bne.s  MineCartPlayer_SetVerticalVelocityFromPad.timer_c
@@ -3409,18 +3409,18 @@ MineCartPlayer_SetVerticalVelocityFromPad.release_vertical:
 MineCartPlayer_AccelerateHorizontalToFixedLimit:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.ps  MineCartPlayer_AccelerateHorizontalToFixedLimit.test_other_direction
+    beq.opt  MineCartPlayer_AccelerateHorizontalToFixedLimit.test_other_direction
     addi.l  #-0x2000, recMotionX(a5)
     cmpi.l  #-0x30000, recMotionX(a5)
-    bge.ps  MineCartPlayer_AccelerateHorizontalToFixedLimit.return
+    bge.opt  MineCartPlayer_AccelerateHorizontalToFixedLimit.return
     move.l  #-0x30000, recMotionX(a5)
     rts
 MineCartPlayer_AccelerateHorizontalToFixedLimit.test_other_direction:
     btst  #PadButton_RightBit, d0
-    beq.ps  MineCartPlayer_AccelerateHorizontalToFixedLimit.return
+    beq.opt  MineCartPlayer_AccelerateHorizontalToFixedLimit.return
     addi.l  #0x2000, recMotionX(a5)
     cmpi.l  #0x30000, recMotionX(a5)
-    ble.ps  MineCartPlayer_AccelerateHorizontalToFixedLimit.return
+    ble.opt  MineCartPlayer_AccelerateHorizontalToFixedLimit.return
     move.l  #0x30000, recMotionX(a5)
 MineCartPlayer_AccelerateHorizontalToFixedLimit.return:
     rts
@@ -3431,18 +3431,18 @@ MineCartPlayer_AccelerateVerticalToLoaderLimit:
     neg.l  d3
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    beq.ps  MineCartPlayer_AccelerateVerticalToLoaderLimit.test_other_direction
+    beq.opt  MineCartPlayer_AccelerateVerticalToLoaderLimit.test_other_direction
     addi.l  #-0x1000, recMotionY(a5)
     cmp.l  recMotionY(a5), d3
-    blt.ps  MineCartPlayer_AccelerateVerticalToLoaderLimit.return
+    blt.opt  MineCartPlayer_AccelerateVerticalToLoaderLimit.return
     move.l  d3, recMotionY(a5)
     rts
 MineCartPlayer_AccelerateVerticalToLoaderLimit.test_other_direction:
     btst  #PadButton_DownBit, d0
-    beq.ps  MineCartPlayer_AccelerateVerticalToLoaderLimit.return
+    beq.opt  MineCartPlayer_AccelerateVerticalToLoaderLimit.return
     addi.l  #0x1000, recMotionY(a5)
     cmp.l  recMotionY(a5), d2
-    bgt.ps  MineCartPlayer_AccelerateVerticalToLoaderLimit.return
+    bgt.opt  MineCartPlayer_AccelerateVerticalToLoaderLimit.return
     move.l  d2, recMotionY(a5)
 MineCartPlayer_AccelerateVerticalToLoaderLimit.return:
     rts
@@ -3450,18 +3450,18 @@ MineCartPlayer_AccelerateVerticalToLoaderLimit.return:
 MineCartPlayer_AccelerateVerticalToFixedLimit:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    beq.ps  MineCartPlayer_AccelerateVerticalToFixedLimit.test_other_direction
+    beq.opt  MineCartPlayer_AccelerateVerticalToFixedLimit.test_other_direction
     addi.l  #-0x2000, recMotionY(a5)
     cmpi.l  #-0x30000, recMotionY(a5)
-    bge.ps  MineCartPlayer_AccelerateVerticalToFixedLimit.return
+    bge.opt  MineCartPlayer_AccelerateVerticalToFixedLimit.return
     move.l  #-0x30000, recMotionY(a5)
     rts
 MineCartPlayer_AccelerateVerticalToFixedLimit.test_other_direction:
     btst  #PadButton_DownBit, d0
-    beq.ps  MineCartPlayer_AccelerateVerticalToFixedLimit.return
+    beq.opt  MineCartPlayer_AccelerateVerticalToFixedLimit.return
     addi.l  #0x2000, recMotionY(a5)
     cmpi.l  #0x30000, recMotionY(a5)
-    ble.ps  MineCartPlayer_AccelerateVerticalToFixedLimit.return
+    ble.opt  MineCartPlayer_AccelerateVerticalToFixedLimit.return
     move.l  #0x30000, recMotionY(a5)
 MineCartPlayer_AccelerateVerticalToFixedLimit.return:
     rts
@@ -3472,18 +3472,18 @@ MineCartPlayer_AccelerateHorizontalToLoaderLimit:
     neg.l  d3
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.ps  MineCartPlayer_AccelerateHorizontalToLoaderLimit.test_other_direction
+    beq.opt  MineCartPlayer_AccelerateHorizontalToLoaderLimit.test_other_direction
     addi.l  #-0x1000, recMotionX(a5)
     cmp.l  recMotionX(a5), d3
-    blt.ps  MineCartPlayer_AccelerateHorizontalToLoaderLimit.return
+    blt.opt  MineCartPlayer_AccelerateHorizontalToLoaderLimit.return
     move.l  d3, recMotionX(a5)
     rts
 MineCartPlayer_AccelerateHorizontalToLoaderLimit.test_other_direction:
     btst  #PadButton_RightBit, d0
-    beq.ps  MineCartPlayer_AccelerateHorizontalToLoaderLimit.return
+    beq.opt  MineCartPlayer_AccelerateHorizontalToLoaderLimit.return
     addi.l  #0x1000, recMotionX(a5)
     cmp.l  recMotionX(a5), d2
-    bgt.ps  MineCartPlayer_AccelerateHorizontalToLoaderLimit.return
+    bgt.opt  MineCartPlayer_AccelerateHorizontalToLoaderLimit.return
     move.l  d2, recMotionX(a5)
 MineCartPlayer_AccelerateHorizontalToLoaderLimit.return:
     rts
@@ -3494,10 +3494,10 @@ MineCartPlayer_AccelerateHorizontalToLoaderLimit.return:
  * coordinates; position fractions are retained.
  */
 MineCartPlayer_QueryBothAxisBoundaries:
-    bsr.ps  MineCartPlayer_QueryHorizontalBoundary
+    bsr.opt  MineCartPlayer_QueryHorizontalBoundary
     tst.w  d2
-    bne.ps  MineCartPlayer_QueryBothAxisBoundaries.return
-    bsr.ps  MineCartPlayer_QueryVerticalBoundary
+    bne.opt  MineCartPlayer_QueryBothAxisBoundaries.return
+    bsr.opt  MineCartPlayer_QueryVerticalBoundary
 MineCartPlayer_QueryBothAxisBoundaries.return:
     rts
 
@@ -3510,9 +3510,9 @@ MineCartPlayer_QueryVerticalBoundary:
     add.w  d3, d1
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     move.w  d2, playerSurfaceContact(a5)
-    beq.ps  MineCartPlayer_QueryVerticalBoundary.probe_opposite_side
+    beq.opt  MineCartPlayer_QueryVerticalBoundary.probe_opposite_side
     cmpi.w  #0x20, d2
-    bne.ps  MineCartPlayer_QueryVerticalBoundary.probe_opposite_side
+    bne.opt  MineCartPlayer_QueryVerticalBoundary.probe_opposite_side
     sub.w  d3, d1
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)
@@ -3522,9 +3522,9 @@ MineCartPlayer_QueryVerticalBoundary.probe_opposite_side:
     sub.w  d3, d1
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     move.w  d2, playerSurfaceContact(a5)
-    beq.ps  MineCartPlayer_QueryVerticalBoundary.return
+    beq.opt  MineCartPlayer_QueryVerticalBoundary.return
     cmpi.w  #0x28, d2
-    bne.ps  MineCartPlayer_QueryVerticalBoundary.return
+    bne.opt  MineCartPlayer_QueryVerticalBoundary.return
     add.w  d3, d1
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)
@@ -3544,9 +3544,9 @@ MineCartPlayer_QueryHorizontalBoundary:
     add.w  d3, d0
     jsr  PlayfieldBoundary_QueryHorizontalPriority.l
     move.w  d2, playerSurfaceContact(a5)
-    beq.ps  MineCartPlayer_QueryHorizontalBoundary.probe_opposite_side
+    beq.opt  MineCartPlayer_QueryHorizontalBoundary.probe_opposite_side
     cmpi.w  #0x10, d2
-    bne.ps  MineCartPlayer_QueryHorizontalBoundary.probe_opposite_side
+    bne.opt  MineCartPlayer_QueryHorizontalBoundary.probe_opposite_side
     sub.w  d3, d0
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)
@@ -3559,9 +3559,9 @@ MineCartPlayer_QueryHorizontalBoundary.probe_opposite_side:
     add.w  d3, d0
     jsr  PlayfieldBoundary_QueryHorizontalPriority.l
     move.w  d2, playerSurfaceContact(a5)
-    beq.ps  MineCartPlayer_QueryHorizontalBoundary.return
+    beq.opt  MineCartPlayer_QueryHorizontalBoundary.return
     cmpi.w  #0x14, d2
-    bne.ps  MineCartPlayer_QueryHorizontalBoundary.return
+    bne.opt  MineCartPlayer_QueryHorizontalBoundary.return
     sub.w  d3, d0
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)

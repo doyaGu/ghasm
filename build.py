@@ -48,12 +48,12 @@ def main(argv: list[str] | None = None) -> int:
         "optional enhancements",
         "build and reloc enable every enhancement by default; verify always builds vanilla",
     )
-    enhancements.add_argument("--perf", action=argparse.BooleanOptionalAction, default=True,
-                              help="CPU/DMA optimizations (GH_PERF)")
+    enhancements.add_argument("--optimize", action=argparse.BooleanOptionalAction, default=True,
+                              help="CPU/DMA optimizations (GH_OPTIMIZE)")
     enhancements.add_argument("--hd-pcm", action=argparse.BooleanOptionalAction, default=True,
                               help="2 MiB ROM with the Z80 3-channel HD PCM mixer (GH_HD_PCM)")
-    enhancements.add_argument("--stage-tables", action=argparse.BooleanOptionalAction, default=True,
-                              help="per-stage HD PCM descriptor tables (GH_HD_PCM_STAGE_TABLES; needs --hd-pcm)")
+    enhancements.add_argument("--per-stage-samples", action=argparse.BooleanOptionalAction, default=True,
+                              help="per-stage HD PCM descriptor tables (GH_PER_STAGE_SAMPLES; needs --hd-pcm)")
     enhancements.add_argument("--gfx-mod", action=argparse.BooleanOptionalAction, default=True,
                               help="apply edited PNGs from assets/source/gfx_mod")
     enhancements.add_argument("--vanilla", action="store_true",
@@ -63,9 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     toolchain.add_argument("--sgdk", type=Path, help="explicit SGDK-style tool directory")
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
-        args.perf = args.hd_pcm = args.stage_tables = args.gfx_mod = False
+        args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = False
     if not args.hd_pcm:
-        args.stage_tables = False
+        args.per_stage_samples = False
     if args.sgdk is not None:
         args.sgdk = (ROOT / args.sgdk).resolve()
     args.tool_prefix = project_command(args.tool_prefix)
@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         python(*symbols)
-        defines = {"GH_PERF": args.perf, "GH_HD_PCM": args.hd_pcm, "GH_HD_PCM_STAGE_TABLES": args.stage_tables}
+        defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples}
         print("ENHANCEMENTS: " + ", ".join(f"{name}={int(value)}" for name, value in defines.items())
               + f", gfx_mod={int(args.gfx_mod)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
@@ -128,10 +128,10 @@ def main(argv: list[str] | None = None) -> int:
                   *(f"--define={name}={int(value)}" for name, value in defines.items())]
         expansion = (["--expansion-bank", "assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x100000"]
                      if args.hd_pcm else [])
-        # Vanilla code keeps the original fixed addresses; perf and HD PCM change
+        # Vanilla code keeps the original fixed addresses; optimized code and HD PCM change
         # code size or ROM size and link contiguously instead.
-        relocatable = args.perf or args.hd_pcm
-        if args.hd_pcm and not args.perf:
+        relocatable = args.optimize or args.hd_pcm
+        if args.hd_pcm and not args.optimize:
             # Vanilla-size code leaves no slack before the main DPCM bank, which
             # ends exactly at a Z80 window boundary. The HD PCM driver never
             # streams that bank, so let it straddle the window instead of

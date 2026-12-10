@@ -239,18 +239,18 @@
  * @evidence Observed
  */
 LinkedArenaCombatPhaseController_Update:
-    bsr.ps  LinkedArenaCombatPhaseController_AdvancePhaseAndDispatch
+    bsr.opt  LinkedArenaCombatPhaseController_AdvancePhaseAndDispatch
     jmp  SmashDaisaku_PostUpdate.l
 LinkedArenaCombatPhaseController_AdvancePhaseAndDispatch:
     addq.w  #0x1, LinkedArenaCombatPhaseController_PhaseClock(a5)
     cmpi.w  #ArenaPhase_ClockWrap, LinkedArenaCombatPhaseController_PhaseClock(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_HandleDefeatAndBoundary
+    bmi.opt  LinkedArenaCombatPhaseController_HandleDefeatAndBoundary
     clr.w  LinkedArenaCombatPhaseController_PhaseClock(a5)
 LinkedArenaCombatPhaseController_HandleDefeatAndBoundary:
     btst  #ArenaPhase_StatusDefeat, ArenaPhase_StatusFlags(a5)
-    bne.ps  LinkedArenaCombatPhaseController_ClampHorizontalPosition
+    bne.opt  LinkedArenaCombatPhaseController_ClampHorizontalPosition
     tst.w  recVitality(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_ClampHorizontalPosition
+    bpl.opt  LinkedArenaCombatPhaseController_ClampHorizontalPosition
     move.l  #ArenaPhase_DefeatScore, d0
     jsr  AwardScore.l
     move.w  #ArenaPhase_LaunchStoredY, LinkedArenaCombatPhaseController_CombatPhase(a5)
@@ -267,14 +267,14 @@ LinkedArenaCombatPhaseController_HandleDefeatAndBoundary:
     bra.w  LinkedArenaCombatPhaseController_DispatchCombatPhase
 LinkedArenaCombatPhaseController_ClampHorizontalPosition:
     btst  #ArenaPhase_StatusUnclamp, ArenaPhase_StatusFlags(a5)
-    bne.ps  LinkedArenaCombatPhaseController_CheckCollisionResponse
+    bne.opt  LinkedArenaCombatPhaseController_CheckCollisionResponse
     cmpi.w  #ArenaPhase_LeftBound, recScreenX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_ClampRightBoundary
+    bpl.opt  LinkedArenaCombatPhaseController_ClampRightBoundary
     move.w  #ArenaPhase_LeftClampX, recScreenX(a5)
-    bra.ps  LinkedArenaCombatPhaseController_CheckCollisionResponse
+    bra.opt  LinkedArenaCombatPhaseController_CheckCollisionResponse
 LinkedArenaCombatPhaseController_ClampRightBoundary:
     cmpi.w  #ArenaPhase_RightBound, recScreenX(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_CheckCollisionResponse
+    bmi.opt  LinkedArenaCombatPhaseController_CheckCollisionResponse
     move.w  #ArenaPhase_RightClampX, recScreenX(a5)
 LinkedArenaCombatPhaseController_CheckCollisionResponse:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
@@ -282,15 +282,15 @@ LinkedArenaCombatPhaseController_CheckCollisionResponse:
     btst  #ArenaPhase_StatusHit, ArenaPhase_StatusFlags(a5)
     bne.w  LinkedArenaCombatPhaseController_HandleReleasedLinkedRecord
     tst.w  LinkedArenaCombatPhaseController_CollisionRecoveryTimer(a5)
-    beq.ps  LinkedArenaCombatPhaseController_BeginCollisionRecovery
+    beq.opt  LinkedArenaCombatPhaseController_BeginCollisionRecovery
     bpl.w  LinkedArenaCombatPhaseController_HandleReleasedLinkedRecord
 LinkedArenaCombatPhaseController_BeginCollisionRecovery:
     move.b  #1<<ArenaPhase_StatusHit, ArenaPhase_StatusFlags(a5)
     clr.w  ArenaPhase_AnimTimer(a5)
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.ps  LinkedArenaCombatPhaseController_BeginDescendingAttack
+    bne.opt  LinkedArenaCombatPhaseController_BeginDescendingAttack
     subq.w  #0x1, LinkedArenaCombatPhaseController_CollisionRecoveryBudget(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_BeginDescendingAttack
+    bmi.opt  LinkedArenaCombatPhaseController_BeginDescendingAttack
     move.w  #ArenaPhase_WaitReturn, LinkedArenaCombatPhaseController_CombatPhase(a5)
     move.w  #0x3, LinkedArenaCombatPhaseController_CollisionRecoveryTimer(a5)
     move.l  #ArenaPhase_AnimDefeat, LinkedArenaCombatPhaseController_CurrentAnimationScript(a5)
@@ -307,20 +307,20 @@ LinkedArenaCombatPhaseController_BeginDescendingAttack:
     move.l  #ArenaPhase_AnimDescend, LinkedArenaCombatPhaseController_CurrentAnimationScript(a5)
     move.l  #-0x28000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.ps  LinkedArenaCombatPhaseController_SetLeftwardDescent
+    bne.opt  LinkedArenaCombatPhaseController_SetLeftwardDescent
     move.l  #0xc000, recMotionX(a5)
-    bra.ps  LinkedArenaCombatPhaseController_DispatchCombatPhase
+    bra.opt  LinkedArenaCombatPhaseController_DispatchCombatPhase
 LinkedArenaCombatPhaseController_SetLeftwardDescent:
     move.l  #-0xc000, recMotionX(a5)
-    bra.ps  LinkedArenaCombatPhaseController_DispatchCombatPhase
+    bra.opt  LinkedArenaCombatPhaseController_DispatchCombatPhase
 LinkedArenaCombatPhaseController_HandleReleasedLinkedRecord:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.ps  LinkedArenaCombatPhaseController_DispatchCombatPhase
+    beq.opt  LinkedArenaCombatPhaseController_DispatchCombatPhase
     move.w  recCollisionLink42(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.ps  LinkedArenaCombatPhaseController_BeginLinkedTransition
+    beq.opt  LinkedArenaCombatPhaseController_BeginLinkedTransition
     cmpi.w  #Player2Record, d0
-    bne.ps  LinkedArenaCombatPhaseController_DispatchCombatPhase
+    bne.opt  LinkedArenaCombatPhaseController_DispatchCombatPhase
 LinkedArenaCombatPhaseController_BeginLinkedTransition:
     move.w  #ArenaPhase_WaitCollRel, LinkedArenaCombatPhaseController_CombatPhase(a5)
     clr.w  LinkedArenaCombatPhaseController_CollisionRecoveryTimer(a5)
@@ -402,7 +402,7 @@ LinkedArenaCombatPhaseController_ReturnFromPhase:
 
 LinkedArenaCombatPhaseController_WaitForBanner:
     tst.w  BannerMode.w
-    bne.ps  LinkedArenaCombatPhaseController_ReturnFromPhase
+    bne.opt  LinkedArenaCombatPhaseController_ReturnFromPhase
     addq.w  #0x4, LinkedArenaCombatPhaseController_CombatPhase(a5)
     move.l  #-0x10000, recMotionX(a5)
     move.b  #Sound_FadeOut, d0
@@ -410,7 +410,7 @@ LinkedArenaCombatPhaseController_WaitForBanner:
 
 LinkedArenaCombatPhaseController_EnterTimedPhase:
     cmpi.w  #0x168, recScreenX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_ReturnFromPhase
+    bpl.opt  LinkedArenaCombatPhaseController_ReturnFromPhase
     addq.w  #0x4, LinkedArenaCombatPhaseController_CombatPhase(a5)
     clr.l  recMotionX(a5)
     move.w  #0x80, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
@@ -424,7 +424,7 @@ LinkedArenaCombatPhaseController_EnterTimedPhase:
 
 LinkedArenaCombatPhaseController_WaitForAnimation:
     subq.w  #0x1, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_ReturnFromPhase
+    bpl.opt  LinkedArenaCombatPhaseController_ReturnFromPhase
 LinkedArenaCombatPhaseController_CompleteAnimation:
     move.b  #ArenaPhase_StatusNone, ArenaPhase_StatusFlags(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -438,10 +438,10 @@ LinkedArenaCombatPhaseController_SelectBehaviorPhase:
     bsr.w  LinkedArenaCombatPhaseController_SettleAgainstArenaAtYOffset24
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bpl.ps  LinkedArenaCombatPhaseController_SetFacingTowardTargetRight
+    bpl.opt  LinkedArenaCombatPhaseController_SetFacingTowardTargetRight
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #-0x10000, recMotionX(a5)
-    bra.ps  LinkedArenaCombatPhaseController_EvaluatePhaseSelection
+    bra.opt  LinkedArenaCombatPhaseController_EvaluatePhaseSelection
 LinkedArenaCombatPhaseController_SetFacingTowardTargetRight:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #0x10000, recMotionX(a5)
@@ -456,11 +456,11 @@ LinkedArenaCombatPhaseController_EvaluatePhaseSelection:
     cmpi.w  #ArenaPhase_LateAirClock, LinkedArenaCombatPhaseController_PhaseClock(a5)
     bpl.w  LinkedArenaCombatPhaseController_SelectLateAirbornePhase
     cmpi.w  #ArenaPhase_FloorY, recScreenY(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_SelectGroundedPhaseByFrame
+    bpl.opt  LinkedArenaCombatPhaseController_SelectGroundedPhaseByFrame
     cmpi.w  #ArenaPhase_FloorY, recScreenY(a0)
-    bmi.ps  LinkedArenaCombatPhaseController_CheckCloseTargetVerticalSeparation
+    bmi.opt  LinkedArenaCombatPhaseController_CheckCloseTargetVerticalSeparation
     btst  #0x1, RandomState_Byte1.w
-    beq.ps  LinkedArenaCombatPhaseController_SelectAirborneImpactByHorizontalRange
+    beq.opt  LinkedArenaCombatPhaseController_SelectAirborneImpactByHorizontalRange
     cmpi.w  #0x48, d0
     bmi.w  LinkedArenaCombatPhaseController_EnterAirborneImpactPhase
     move.w  SceneFrameCounter.w, d1
@@ -476,7 +476,7 @@ LinkedArenaCombatPhaseController_SelectGroundedPhaseByFrame:
     andi.w  #0x3ff, d1
     beq.w  LinkedArenaCombatPhaseController_EnterGroundBurstPhase
     cmpi.w  #0xf8, recScreenY(a0)
-    bpl.ps  LinkedArenaCombatPhaseController_SelectTimedSpawnByFrame
+    bpl.opt  LinkedArenaCombatPhaseController_SelectTimedSpawnByFrame
     cmpi.w  #0x20, d0
     bpl.w  LinkedArenaCombatPhaseController_ReturnAfterTargetDecision
     btst  #0x0, RandomState_Byte1.w
@@ -486,12 +486,12 @@ LinkedArenaCombatPhaseController_SelectTimedSpawnByFrame:
     move.w  SceneFrameCounter.w, d1
     andi.w  #0xff, d1
     beq.w  LinkedArenaCombatPhaseController_EnterTimedSpawnPhase
-    bra.ps  LinkedArenaCombatPhaseController_CheckLinkedPhaseRange
+    bra.opt  LinkedArenaCombatPhaseController_CheckLinkedPhaseRange
 LinkedArenaCombatPhaseController_CheckCloseTargetVerticalSeparation:
     cmpi.w  #0x20, d0
-    bpl.ps  LinkedArenaCombatPhaseController_SelectTargetedAttackByThreshold
+    bpl.opt  LinkedArenaCombatPhaseController_SelectTargetedAttackByThreshold
     tst.w  d5
-    bmi.ps  LinkedArenaCombatPhaseController_CheckLinkedPhaseRange
+    bmi.opt  LinkedArenaCombatPhaseController_CheckLinkedPhaseRange
     cmpi.w  #0x20, d5
     bpl.w  LinkedArenaCombatPhaseController_EnterAirborneImpactPhase
 LinkedArenaCombatPhaseController_CheckLinkedPhaseRange:
@@ -503,7 +503,7 @@ LinkedArenaCombatPhaseController_SelectTargetedAttackByThreshold:
     rts
 LinkedArenaCombatPhaseController_SelectLateAirbornePhase:
     cmpi.w  #ArenaPhase_FloorY, recScreenY(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_SelectLateGroundedPhase
+    bpl.opt  LinkedArenaCombatPhaseController_SelectLateGroundedPhase
     cmpi.w  #ArenaPhase_FloorY, recScreenY(a0)
     bpl.w  LinkedArenaCombatPhaseController_EnterTimedSpawnPhase
     cmpi.w  #0x1f, d0
@@ -514,13 +514,13 @@ LinkedArenaCombatPhaseController_SelectLateAirbornePhase:
     bra.w  LinkedArenaCombatPhaseController_EnterAirborneImpactPhase
 LinkedArenaCombatPhaseController_SelectLateGroundedPhase:
     cmpi.w  #0xf8, recScreenY(a0)
-    bmi.ps  LinkedArenaCombatPhaseController_SelectBurstForCloseTarget
+    bmi.opt  LinkedArenaCombatPhaseController_SelectBurstForCloseTarget
     cmpi.w  #0x1f, d0
     bmi.w  LinkedArenaCombatPhaseController_EnterBurstPhase
     cmpi.w  #0x104, recScreenX(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_SetRightwardDrift
+    bmi.opt  LinkedArenaCombatPhaseController_SetRightwardDrift
     cmpi.w  #0x170, recScreenX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_SetLeftwardDrift
+    bpl.opt  LinkedArenaCombatPhaseController_SetLeftwardDrift
     bra.w  LinkedArenaCombatPhaseController_EnterSavedMotionPhase
 LinkedArenaCombatPhaseController_SelectBurstForCloseTarget:
     cmpi.w  #0x20, d0
@@ -536,9 +536,9 @@ LinkedArenaCombatPhaseController_SetLeftwardDrift:
     rts
 LinkedArenaCombatPhaseController_SelectLowVitalityPhase:
     cmpi.w  #ArenaPhase_FloorY, recScreenY(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_SelectLowVitalityGroundedPhase
+    bpl.opt  LinkedArenaCombatPhaseController_SelectLowVitalityGroundedPhase
     cmpi.w  #ArenaPhase_FloorY, recScreenY(a0)
-    bmi.ps  LinkedArenaCombatPhaseController_SelectLowVitalityAirbornePhase
+    bmi.opt  LinkedArenaCombatPhaseController_SelectLowVitalityAirbornePhase
     cmpi.w  #0x32, d0
     bpl.w  LinkedArenaCombatPhaseController_EnterTargetedAttackPhase
     cmpi.w  #0x30, d0
@@ -556,7 +556,7 @@ LinkedArenaCombatPhaseController_SelectLowVitalityGroundedPhase:
     rts
 LinkedArenaCombatPhaseController_SelectLowVitalityAirbornePhase:
     tst.w  d5
-    bmi.ps  LinkedArenaCombatPhaseController_SelectLowVitalityClosePhase
+    bmi.opt  LinkedArenaCombatPhaseController_SelectLowVitalityClosePhase
     cmpi.w  #0x20, d5
     bpl.w  LinkedArenaCombatPhaseController_EnterAirborneImpactPhase
 LinkedArenaCombatPhaseController_SelectLowVitalityClosePhase:
@@ -595,9 +595,9 @@ LinkedArenaCombatPhaseController_WaitForCollisionRelease:
 
 LinkedArenaCombatPhaseController_ApplyBounceImpulse:
     btst  #0x7, recMotionX(a5)
-    beq.ps  LinkedArenaCombatPhaseController_SetBounceOrientationWhenMotionBitClear
+    beq.opt  LinkedArenaCombatPhaseController_SetBounceOrientationWhenMotionBitClear
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.ps  LinkedArenaCombatPhaseController_ApplyBounceGravityAfterOrientation
+    bra.opt  LinkedArenaCombatPhaseController_ApplyBounceGravityAfterOrientation
 LinkedArenaCombatPhaseController_SetBounceOrientationWhenMotionBitClear:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 LinkedArenaCombatPhaseController_ApplyBounceGravityAfterOrientation:
@@ -652,7 +652,7 @@ LinkedArenaCombatPhaseController_DescendToFloor:
     bsr.w  LinkedArenaCombatPhaseController_SettleAgainstArenaAtYOffset24
     beq.w  LinkedArenaCombatPhaseController_ReturnFromPhase
     move.w  #0x6, ScreenShakeXCountdown.w
-    bra.ps  LinkedArenaCombatPhaseController_CompleteFloorLanding
+    bra.opt  LinkedArenaCombatPhaseController_CompleteFloorLanding
 
 LinkedArenaCombatPhaseController_SpawnPairedRecords:
     move.w  #0x2, ScreenShakeXCountdown.w
@@ -664,12 +664,12 @@ LinkedArenaCombatPhaseController_SpawnPairedRecords:
     move.w  #0x40, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     move.w  #0x6380, d1
     clr.w  d2
-    bsr.ps  LinkedArenaCombatPhaseController_SpawnTimedRadialSpawnArcEmitterChild
+    bsr.opt  LinkedArenaCombatPhaseController_SpawnTimedRadialSpawnArcEmitterChild
     move.w  #0x380, d1
     move.w  #0x100, d2
 LinkedArenaCombatPhaseController_SpawnTimedRadialSpawnArcEmitterChild:
     jsr  FindFreeRecord_D400.l
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterTimedRadialSpawnArcEmitterSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterTimedRadialSpawnArcEmitterSpawn
     move.w  #ObjectSelector_TimedRadialSpawnArcEmitter, recType(a0)
     move.w  d1, recTileAttributes(a0)
     move.w  d2, TimedRadialSpawnController_ArcEmitter_PolarAngle(a0)
@@ -681,14 +681,14 @@ LinkedArenaCombatPhaseController_ReturnAfterTimedRadialSpawnArcEmitterSpawn:
 
 LinkedArenaCombatPhaseController_WaitAndAnimateBurst:
     subq.w  #0x1, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameClear
+    bpl.opt  LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameClear
     bsr.w  LinkedArenaCombatPhaseController_EnterTimedAnimation
     move.l  #ArenaPhase_AnimInit, LinkedArenaCombatPhaseController_CurrentAnimationScript(a5)
     move.b  #ArenaPhase_StatusNone, ArenaPhase_StatusFlags(a5)
     rts
 LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameClear:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameSet
+    bne.opt  LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameSet
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameSet:
@@ -697,9 +697,9 @@ LinkedArenaCombatPhaseController_BurstSetOrientationFromFrameSet:
 
 LinkedArenaCombatPhaseController_ReleaseOrLinkRecord:
     btst  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.ps  LinkedArenaCombatPhaseController_ReleaseChildAndChooseFallback
+    beq.opt  LinkedArenaCombatPhaseController_ReleaseChildAndChooseFallback
     move.w  recCollisionLink40(a5), d0
-    bne.ps  LinkedArenaCombatPhaseController_BeginLinkedChildDrive
+    bne.opt  LinkedArenaCombatPhaseController_BeginLinkedChildDrive
 LinkedArenaCombatPhaseController_ReleaseChildAndChooseFallback:
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.b  #ArenaPhase_StatusNone, ArenaPhase_StatusFlags(a5)
@@ -732,16 +732,16 @@ LinkedArenaCombatPhaseController_DriveLinkedRecord:
     addq.w  #0x1,LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     move.w  LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5),d7
     cmpi.w  #0x68,d7
-    bpl.ps  LinkedArenaCombatPhaseController_ReleaseLinkedChildAfterDrive
+    bpl.opt  LinkedArenaCombatPhaseController_ReleaseLinkedChildAfterDrive
     bset  #VDP_TileHFlipHighByteBit,recTileAttributes(a5)
     bclr  #VDP_TileHFlipHighByteBit,recTileAttributes(a0)
     btst  #0x5,d7
-    bne.ps  LinkedArenaCombatPhaseController_UpdateLinkedOrientation
+    bne.opt  LinkedArenaCombatPhaseController_UpdateLinkedOrientation
     bclr  #VDP_TileHFlipHighByteBit,recTileAttributes(a5)
     bset  #VDP_TileHFlipHighByteBit,recTileAttributes(a0)
 LinkedArenaCombatPhaseController_UpdateLinkedOrientation:
     andi.w  #0x1f,d7
-    bne.ps  LinkedArenaCombatPhaseController_UpdateLinkedChildPose
+    bne.opt  LinkedArenaCombatPhaseController_UpdateLinkedChildPose
     move.w  #0xc,ScreenShakeXCountdown.w
     bsr.w  LinkedArenaCombatPhaseController_SpawnMirroredScriptedAppearanceEffects
 LinkedArenaCombatPhaseController_UpdateLinkedChildPose:
@@ -751,7 +751,7 @@ LinkedArenaCombatPhaseController_UpdateLinkedChildPose:
     addq.w  #0x4,d7
     move.w  (a1,d7.w),d1
     btst  #VDP_TileHFlipHighByteBit,recTileAttributes(a5)
-    bne.ps  LinkedArenaCombatPhaseController_ApplyLinkedChildHorizontalOffset
+    bne.opt  LinkedArenaCombatPhaseController_ApplyLinkedChildHorizontalOffset
     neg.w  d1
 LinkedArenaCombatPhaseController_ApplyLinkedChildHorizontalOffset:
     add.w  recScreenX(a5),d1
@@ -777,7 +777,7 @@ LinkedArenaCombatPhaseController_ReleaseLinkedChildAfterDrive:
     move.w  #0x30,LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     move.l  #-0x48000,recMotionY(a0)
     cmpi.w  #0x120,recScreenX(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_LaunchLinkedChildPositiveX
+    bmi.opt  LinkedArenaCombatPhaseController_LaunchLinkedChildPositiveX
     bset  #VDP_TileHFlipHighByteBit,recTileAttributes(a5)
     move.l  #-0x48000,recMotionX(a0)
     rts
@@ -802,13 +802,13 @@ LinkedArenaCombatPhaseController_SpawnTimedRecord:
     move.w  #0x40,LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     move.b  #ArenaPhase_StatusNone, ArenaPhase_StatusFlags(a5)
     jsr  FindFreeRecord_D400.l
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterPolarEmitterSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterPolarEmitterSpawn
     move.w  #ObjectSelector_PolarEmitter,recType(a0)
     move.w  recScreenX(a5),recScreenX(a0)
     move.w  recScreenY(a5),recScreenY(a0)
     addi.w  #0x10,recScreenX(a0)
     btst  #VDP_TileHFlipHighByteBit,recTileAttributes(a5)
-    beq.ps  LinkedArenaCombatPhaseController_ReturnAfterPolarEmitterSpawn
+    beq.opt  LinkedArenaCombatPhaseController_ReturnAfterPolarEmitterSpawn
     move.w  #0x100,PolarEmitter_PolarAngle(a0)
     subi.w  #0x20,recScreenX(a0)
 LinkedArenaCombatPhaseController_ReturnAfterPolarEmitterSpawn:
@@ -834,7 +834,7 @@ LinkedArenaCombatPhaseController_PrepareTargetedAttack:
     move.l  .LLinkedArenaCombatPhaseController_TargetedAttackSpeedByDifficulty(pc,d0.w),recMotionX(a5)
     move.w  recScreenX(a0),d0
     sub.w  recScreenX(a5),d0
-    bpl.ps  LinkedArenaCombatPhaseController_ReturnAfterTargetDecision
+    bpl.opt  LinkedArenaCombatPhaseController_ReturnAfterTargetDecision
     bset  #VDP_TileHFlipHighByteBit,recTileAttributes(a5)
     neg.l  recMotionX(a5)
 LinkedArenaCombatPhaseController_ReturnAfterTargetDecision:
@@ -849,19 +849,19 @@ LinkedArenaCombatPhaseController_TrackTargetAndEmit:
     movea.w  LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5), a0
     move.w  recScreenX(a0), d0
     btst  #0x7, recMotionX(a5)
-    bne.ps  LinkedArenaCombatPhaseController_TrackTargetWithNegativeFacing
+    bne.opt  LinkedArenaCombatPhaseController_TrackTargetWithNegativeFacing
     move.l  #-0x40000, ArenaPhase_SceneDeltaX.w
     cmpi.w  #ArenaPhase_RightBound, recScreenX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_CompleteTargetedAttack
+    bpl.opt  LinkedArenaCombatPhaseController_CompleteTargetedAttack
     sub.w  recScreenX(a5), d0
-    bmi.ps  LinkedArenaCombatPhaseController_CompleteTargetedAttack
+    bmi.opt  LinkedArenaCombatPhaseController_CompleteTargetedAttack
     bra.w  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectNegativeMotion
 LinkedArenaCombatPhaseController_TrackTargetWithNegativeFacing:
     move.l  #0x40000, ArenaPhase_SceneDeltaX.w
     cmpi.w  #ArenaPhase_LeftBound, recScreenX(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_CompleteTargetedAttack
+    bmi.opt  LinkedArenaCombatPhaseController_CompleteTargetedAttack
     sub.w  recScreenX(a5), d0
-    bpl.ps  LinkedArenaCombatPhaseController_CompleteTargetedAttack
+    bpl.opt  LinkedArenaCombatPhaseController_CompleteTargetedAttack
     bra.w  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectPositiveMotion
 LinkedArenaCombatPhaseController_CompleteTargetedAttack:
     move.w  #0xa, ScreenShakeXCountdown.w
@@ -875,13 +875,13 @@ LinkedArenaCombatPhaseController_CompleteTargetedAttack:
 LinkedArenaCombatPhaseController_StartHeavyAttack:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.ps  LinkedArenaCombatPhaseController_HeavyAttackContinue
+    bne.opt  LinkedArenaCombatPhaseController_HeavyAttackContinue
     bsr.w  LinkedArenaCombatPhaseController_SpawnDirectionalScriptedAppearanceEffects
 LinkedArenaCombatPhaseController_HeavyAttackContinue:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  LinkedArenaCombatPhaseController_HeavyAttackSetOrientationFromFrameSet
+    bne.opt  LinkedArenaCombatPhaseController_HeavyAttackSetOrientationFromFrameSet
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.ps  LinkedArenaCombatPhaseController_AdvanceHeavyAttackTimer
+    bra.opt  LinkedArenaCombatPhaseController_AdvanceHeavyAttackTimer
 LinkedArenaCombatPhaseController_HeavyAttackSetOrientationFromFrameSet:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 LinkedArenaCombatPhaseController_AdvanceHeavyAttackTimer:
@@ -907,7 +907,7 @@ LinkedArenaCombatPhaseController_DescendWithTargetedMotion:
     addi.l  #0x4000, recMotionY(a5)
     bmi.w  LinkedArenaCombatPhaseController_ReturnAfterTargetDecision
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bpl.ps  LinkedArenaCombatPhaseController_ComputeHighDifficultyTargetedDescentVector
+    bpl.opt  LinkedArenaCombatPhaseController_ComputeHighDifficultyTargetedDescentVector
     move.w  #ArenaPhase_DescendFloor, LinkedArenaCombatPhaseController_CombatPhase(a5)
     clr.w  ArenaPhase_SceneMode.w
     move.l  #ArenaPhase_AnimTargetDesc, LinkedArenaCombatPhaseController_CurrentAnimationScript(a5)
@@ -917,7 +917,7 @@ LinkedArenaCombatPhaseController_DescendWithTargetedMotion:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.ps  LinkedArenaCombatPhaseController_SetLowDifficultyTargetedMotionPositiveX
+    bpl.opt  LinkedArenaCombatPhaseController_SetLowDifficultyTargetedMotionPositiveX
     move.l  #-0x10000, recMotionX(a5)
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -949,7 +949,7 @@ LinkedArenaCombatPhaseController_ComputeHighDifficultyTargetedDescentVector:
     move.l  d4, recMotionX(a5)
     subi.l  #0x38000, recMotionY(a5)
     tst.w  recMotionX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_SetFacingFromTargetVectorPositiveX
+    bpl.opt  LinkedArenaCombatPhaseController_SetFacingFromTargetVectorPositiveX
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 LinkedArenaCombatPhaseController_SetFacingFromTargetVectorPositiveX:
@@ -959,9 +959,9 @@ LinkedArenaCombatPhaseController_SetFacingFromTargetVectorPositiveX:
 LinkedArenaCombatPhaseController_DescendAndBounce:
     jsr  SpawnSceneMotionFlickerRecordEveryOtherFrame.l
     tst.w  recMotionY(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_AdvanceDescentBeforeBounce
+    bmi.opt  LinkedArenaCombatPhaseController_AdvanceDescentBeforeBounce
     cmpi.l  #0x70000, recMotionY(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_CompleteDescentLanding
+    bpl.opt  LinkedArenaCombatPhaseController_CompleteDescentLanding
 LinkedArenaCombatPhaseController_AdvanceDescentBeforeBounce:
     addi.l  #0x4000, recMotionY(a5)
     bmi.w  LinkedArenaCombatPhaseController_ReturnAfterTargetDecision
@@ -1004,7 +1004,7 @@ LinkedArenaCombatPhaseController_EmitGroundBurst:
 LinkedArenaCombatPhaseController_LaunchFromStoredHeight:
     move.w  LinkedArenaCombatPhaseController_DefeatOriginY(a5), d0
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  LinkedArenaCombatPhaseController_ApplyStoredHeightFrameStep
+    bne.opt  LinkedArenaCombatPhaseController_ApplyStoredHeightFrameStep
     addq.w  #0x4, d0
 LinkedArenaCombatPhaseController_ApplyStoredHeightFrameStep:
     move.w  d0, recScreenY(a5)
@@ -1018,7 +1018,7 @@ LinkedArenaCombatPhaseController_ApplyStoredHeightFrameStep:
     move.b  #0xa3, d0
     jsr  SoundCommandQueue_Enqueue.l
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_SetStoredHeightLaunchNegativeX
+    bpl.opt  LinkedArenaCombatPhaseController_SetStoredHeightLaunchNegativeX
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.w  #0x5, recMotionX(a5)
     rts
@@ -1031,30 +1031,30 @@ LinkedArenaCombatPhaseController_MoveUntilRetirement:
     move.w  #0x8, ScreenShakeXCountdown.w
     jsr  SpawnScriptedAppearanceFallingTrailEveryFourFrames.l
     tst.w  LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_RetireAfterMotionWindow
+    bmi.opt  LinkedArenaCombatPhaseController_RetireAfterMotionWindow
     cmpi.w  #0x80, recScreenY(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_MoveRetirementUpward
+    bpl.opt  LinkedArenaCombatPhaseController_MoveRetirementUpward
     move.w  #0x7, recMotionY(a5)
     bset  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
     subq.w  #0x1, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     rts
 LinkedArenaCombatPhaseController_MoveRetirementUpward:
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_AdjustRetirementHorizontalMotion
+    bmi.opt  LinkedArenaCombatPhaseController_AdjustRetirementHorizontalMotion
     move.w  #0xfff9, recMotionY(a5)
     bclr  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
     subq.w  #0x1, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     rts
 LinkedArenaCombatPhaseController_AdjustRetirementHorizontalMotion:
     cmpi.w  #0x7c, recScreenX(a5)
-    bpl.ps  LinkedArenaCombatPhaseController_MoveRetirementLeftFromRightBoundary
+    bpl.opt  LinkedArenaCombatPhaseController_MoveRetirementLeftFromRightBoundary
     move.w  #0x5, recMotionX(a5)
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     subq.w  #0x1, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
     rts
 LinkedArenaCombatPhaseController_MoveRetirementLeftFromRightBoundary:
     cmpi.w  #0x1c4, recScreenX(a5)
-    bmi.ps  LinkedArenaCombatPhaseController_HoldRetirementMotionInsideArenaCenter
+    bmi.opt  LinkedArenaCombatPhaseController_HoldRetirementMotionInsideArenaCenter
     move.w  #0xfffb, recMotionX(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     subq.w  #0x1, LinkedArenaCombatPhaseController_PhaseTimerOrTargetRecord(a5)
@@ -1070,9 +1070,9 @@ LinkedArenaCombatPhaseController_RetireAfterMotionWindow:
     jmp  FinalStageSceneRecords_RetireExceptSelectorPair.l
 LinkedArenaCombatPhaseController_SpawnImpactParticles:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterImpactParticleSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterImpactParticleSpawn
     jsr  FindFreeRecord_D400.l
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterImpactParticleSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterImpactParticleSpawn
     move.w  #ObjectSelector_OrbitingRing, recType(a0)
     move.w  recScreenX(a5), ArenaPhase_ImpactCenterX(a0)
     move.w  recScreenY(a5), ArenaPhase_ImpactCenterY(a0)
@@ -1144,7 +1144,7 @@ LinkedArenaCombatPhaseController_EnterLinkedRecordPhase:
     rts
 LinkedArenaCombatPhaseController_EnterTargetedAttackPhase:
     move.w  #ArenaPhase_PrepTargetAtk, LinkedArenaCombatPhaseController_CombatPhase(a5)
-    bra.ps  LinkedArenaCombatPhaseController_BeginRankTimedAttackSetup
+    bra.opt  LinkedArenaCombatPhaseController_BeginRankTimedAttackSetup
 LinkedArenaCombatPhaseController_EnterBurstPhase:
     move.w  #ArenaPhase_SpawnPaired, LinkedArenaCombatPhaseController_CombatPhase(a5)
 LinkedArenaCombatPhaseController_BeginRankTimedAttackSetup:
@@ -1181,11 +1181,11 @@ LinkedArenaCombatPhaseController_EnterHeavyAttackPhase:
     rts
 LinkedArenaCombatPhaseController_SpawnDirectionalScriptedAppearanceEffects:
     move.l  #-0xc000, d7
-    bsr.ps  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectWithMotion
+    bsr.opt  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectWithMotion
     move.l  #0xc000, d7
 LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectWithMotion:
     jsr  FindFreeRecord_D400.l
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterScriptedAppearanceEffectSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterScriptedAppearanceEffectSpawn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #ArenaPhase_DirScript, ArenaPhase_ChildScript(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1196,12 +1196,12 @@ LinkedArenaCombatPhaseController_ReturnAfterScriptedAppearanceEffectSpawn:
     rts
 LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectPositiveMotion:
     move.l  #0x20000, d7
-    bra.ps  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectWithMotionD7
+    bra.opt  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectWithMotionD7
 LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectNegativeMotion:
     move.l  #-0x20000, d7
 LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectWithMotionD7:
     jsr  FindFreeRecord_D400.l
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterScriptedAppearanceSmokeSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterScriptedAppearanceSmokeSpawn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #ArenaPhase_SmokeScript, ArenaPhase_ChildScript(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1214,14 +1214,14 @@ LinkedArenaCombatPhaseController_SpawnMirroredScriptedAppearanceEffects:
     movea.w  a0, a1
     movem.l  a0, -(a7)
     move.l  #-0x10000, d7
-    bsr.ps  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectAtLinkedRecord
+    bsr.opt  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectAtLinkedRecord
     move.l  #0x10000, d7
-    bsr.ps  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectAtLinkedRecord
+    bsr.opt  LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectAtLinkedRecord
     movem.l  (a7)+, a0
     rts
 LinkedArenaCombatPhaseController_SpawnScriptedAppearanceEffectAtLinkedRecord:
     jsr  FindFreeRecord_D400.l
-    bne.ps  LinkedArenaCombatPhaseController_ReturnAfterLinkedScriptedAppearanceSpawn
+    bne.opt  LinkedArenaCombatPhaseController_ReturnAfterLinkedScriptedAppearanceSpawn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #ArenaPhase_DirScript, ArenaPhase_ChildScript(a0)
     move.w  recScreenX(a1), recScreenX(a0)

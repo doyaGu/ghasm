@@ -71,13 +71,13 @@
  */
 TrailHistoryFollower_Update:
     tst.w  TrailHistoryFollower_UpdateMode(a5)
-    beq.ps  TrailHistoryFollower_CheckFollowerParentSelector
+    beq.opt  TrailHistoryFollower_CheckFollowerParentSelector
     bsr.w  TrailHistoryFollower_ShiftHistoryAndAppend
-    bra.ps  TrailHistoryFollower_DispatchFollowerPhase
+    bra.opt  TrailHistoryFollower_DispatchFollowerPhase
 TrailHistoryFollower_CheckFollowerParentSelector:
     movea.w  TrailHistoryFollower_ParentRecord(a5), a0
     cmpi.w  #ObjectSelector_TrailHistoryFollower, recType(a0)
-    beq.ps  TrailHistoryFollower_DispatchFollowerPhase
+    beq.opt  TrailHistoryFollower_DispatchFollowerPhase
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 TrailHistoryFollower_DispatchFollowerPhase:
@@ -130,7 +130,7 @@ TrailHistoryFollower_SpawnHistoryFollowerRecord:
     addi.w  #0x10, d5
     dbra  d6, TrailHistoryFollower_SpawnHistoryFollowerRecord
     jsr  OrbitingBank_AllocateFromFixedPool(pc)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bne.s  TrailHistoryFollower_ReturnAfterFollowerAllocation
     .else
     nop
@@ -225,20 +225,20 @@ TrailHistoryFollower_SpeedReloadByDifficulty:
 
 TrailHistoryFollower_RetireWhenOutsideArena:
     cmpi.w  #0x60, recScreenX(a5)
-    bpl.ps  TrailHistoryFollower_TickAnimationTimer
+    bpl.opt  TrailHistoryFollower_TickAnimationTimer
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 TrailHistoryFollower_AnimateAndSteer:
     subq.w  #0x1, TrailHistoryFollower_TrailLifetime(a5)
-    bpl.ps  TrailHistoryFollower_TickAnimationTimer
+    bpl.opt  TrailHistoryFollower_TickAnimationTimer
     addq.w  #0x4, TrailHistoryFollower_FollowerPhase(a5)
 TrailHistoryFollower_TickAnimationTimer:
     subq.w  #0x1, TrailHistoryFollower_AnimationTimer(a5)
-    bpl.ps  TrailHistoryFollower_IntegrateSteeredPosition
+    bpl.opt  TrailHistoryFollower_IntegrateSteeredPosition
     move.w  #0x8, TrailHistoryFollower_AnimationTimer(a5)
     addq.w  #0x6, TrailHistoryFollower_AnimationOffset(a5)
     cmpi.w  #0x13, TrailHistoryFollower_AnimationOffset(a5)
-    bmi.ps  TrailHistoryFollower_LoadAnimationFrame
+    bmi.opt  TrailHistoryFollower_LoadAnimationFrame
     move.w  #0x0, TrailHistoryFollower_AnimationOffset(a5)
 TrailHistoryFollower_LoadAnimationFrame:
     movea.l  #TrailHistoryFollower_AnimationRecords, a0
@@ -264,7 +264,7 @@ TrailHistoryFollower_IntegrateSteeredPosition:
     move.l  (a3, d0.w), d2
     sub.l  d1, TrailHistoryFollower_TravelSpeed(a5)
     cmpi.l  #0x8000, TrailHistoryFollower_TravelSpeed(a5)
-    bpl.ps  TrailHistoryFollower_ApplySteeredPositionDelta
+    bpl.opt  TrailHistoryFollower_ApplySteeredPositionDelta
     move.l  d2, TrailHistoryFollower_TravelSpeed(a5)
 TrailHistoryFollower_ApplySteeredPositionDelta:
     move.w  TrailHistoryFollower_HeadingAngle(a5), d0
@@ -277,23 +277,23 @@ TrailHistoryFollower_ApplySteeredPositionDelta:
     add.l  d1, recScreenY(a5)
     add.l  d2, recScreenX(a5)
     cmpi.w  #TrailHistoryFollower_FollowerPhase_RetireWhenOutsideArena, TrailHistoryFollower_FollowerPhase(a5)
-    bmi.ps  TrailHistoryFollower_AimAtPlayerForHeading
+    bmi.opt  TrailHistoryFollower_AimAtPlayerForHeading
     move.w  #0x100, d7
-    bra.ps  TrailHistoryFollower_AdjustHeadingAngle
+    bra.opt  TrailHistoryFollower_AdjustHeadingAngle
 TrailHistoryFollower_AimAtPlayerForHeading:
     bsr.w  TargetingMath_AimAtPlayerToAngle
 TrailHistoryFollower_AdjustHeadingAngle:
     sub.w  TrailHistoryFollower_HeadingAngle(a5), d7
-    bmi.ps  TrailHistoryFollower_CheckWrappedHeadingAngle
+    bmi.opt  TrailHistoryFollower_CheckWrappedHeadingAngle
     cmpi.w  #0x100, d7
-    bpl.ps  TrailHistoryFollower_RetreatHeadingAngle
+    bpl.opt  TrailHistoryFollower_RetreatHeadingAngle
 TrailHistoryFollower_AdvanceHeadingAngle:
     addq.w  #0x8, TrailHistoryFollower_HeadingAngle(a5)
     andi.w  #TrigWave_OffsetMask, TrailHistoryFollower_HeadingAngle(a5)
     rts
 TrailHistoryFollower_CheckWrappedHeadingAngle:
     cmpi.w  #0xff00, d7
-    bmi.ps  TrailHistoryFollower_AdvanceHeadingAngle
+    bmi.opt  TrailHistoryFollower_AdvanceHeadingAngle
 TrailHistoryFollower_RetreatHeadingAngle:
     subq.w  #0x8, TrailHistoryFollower_HeadingAngle(a5)
     andi.w  #TrigWave_OffsetMask, TrailHistoryFollower_HeadingAngle(a5)
@@ -307,7 +307,7 @@ TrailHistoryFollower_FollowParentAndSetFlip:
     addi.w  #0x80, d0
     andi.w  #0x1fe, d0
     cmpi.w  #0x100, d0
-    bpl.ps  TrailHistoryFollower_ClearFollowerHorizontalFlip
+    bpl.opt  TrailHistoryFollower_ClearFollowerHorizontalFlip
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 TrailHistoryFollower_ClearFollowerHorizontalFlip:

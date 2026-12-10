@@ -53,7 +53,7 @@
     .section .rom.interrupt_system.head,"ax",@progbits
 
     .global VBlank_FlushDmaQueue
-    .if GH_PERF
+    .if GH_OPTIMIZE
     .global VBlank_FlushDmaQueue_KeepBus
     .endif
     .global VdpRegisters_FlushCached
@@ -158,7 +158,7 @@ VBlank_FlushDmaQueue:
 VBlank_ProcessVdpDma:
     move.w  sr, -(a7)
     move.w  #0x2700, sr
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bsr.s  VBlank_FlushDmaQueue_KeepBus
     move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
 VBlankDma_WaitForZ80Release:
@@ -184,7 +184,7 @@ VBlankDma_WaitForZ80Bus:
     bset  #VDP_Mode2_DmaEnabledBit, d0
     move.w  d0, (a0)
     move.w  #VDP_AutoIncrement_2, (a0)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     /* Partial SAT DMA: transfer only emitted entries when SpriteRenderer_EndFrame
      * published a 1..79 count; fall back to full 80 entries (0x0140 words) for
      * direct SAT writers (e.g. Treasure/Sega logos) or skipped render frames. */
@@ -215,7 +215,7 @@ VBlankDma_SatLengthReady:
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
     tst.b  DisplayUpdatesEnabled.w
-    .if GH_PERF
+    .if GH_OPTIMIZE
     bne.s  VBlankDma_UploadPaletteBuffer
     .else
     bne.w  VBlankDma_UploadPaletteBuffer
@@ -231,9 +231,9 @@ VBlankDma_SatLengthReady:
 VBlankDma_FillPaletteLoop:
     move.l  d1, (a1)
     dbra  d0, VBlankDma_FillPaletteLoop
-    bra.ps  VBlankDma_DrainQueuedCommands
+    bra.opt  VBlankDma_DrainQueuedCommands
 VBlankDma_UploadPaletteBuffer:
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     move.w  #VDP_AutoIncrement_2, (a0)
     .endif
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0040), (a0)
@@ -247,7 +247,7 @@ VBlankDma_DrainQueuedCommands:
     lea.l  VdpDmaQueue_EmptyCursor.w, a2
     movea.w  VdpDmaQueue_Cursor.w, a3
     cmpa.w  a2, a3
-    beq.ps  VBlank_CheckPlayerHudWindowDirty
+    beq.opt  VBlank_CheckPlayerHudWindowDirty
 VBlankDma_CommandLoop:
     move.l  (a3)+, (a0)
     move.l  (a3)+, (a0)
@@ -260,7 +260,7 @@ VBlankDma_CommandLoop:
     move.w  a3, VdpDmaQueue_Cursor.w
     move.w  a3, VdpDmaStaging_Cursor.w
 VBlank_CheckPlayerHudWindowDirty:
-    .if GH_PERF
+    .if GH_OPTIMIZE
 /*
  * Split P1/P2 HUD Window DMA: upload only the dirty player's 20-column half
  * (or only the 9-word Row-1 score span when HudRefresh_ScoreBit is the sole
@@ -316,7 +316,7 @@ VBlank_HudP1Dirty:
     tst.b  Player1HudUpdateFlags.w
     .endif
     bne.w  VBlank_UploadPlayerHudWindow
-    .if GH_PERF
+    .if GH_OPTIMIZE
     /* Only P1 dirty: cols 0..19, or 9-word score span (+$0A) if score-only. */
     clr.b  Player1HudUpdateFlags.w
     .else
@@ -328,7 +328,7 @@ VBlank_UploadPlayerHudWindow:
  */
     .endif
     move.w  #VDP_AutoIncrement_2, (a0)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     cmpi.b  #HudRefresh_ScoreMask, d0
     bne.s  VBlank_UploadHudP1Half
     move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_ScoreWords), (a0)
@@ -350,7 +350,7 @@ VBlank_UploadHudP1Half:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow0), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
     .else
 /*
@@ -365,7 +365,7 @@ VBlank_UploadHudP1Half:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_WindowRow1), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_HalfWords), (a0)
     move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow+0xA0), (a0)
     move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow+0xA0), (a0)
@@ -384,7 +384,7 @@ VBlank_UploadPlayerHudWindow:
  */
     .endif
     move.w  #VDP_AutoIncrement_2, (a0)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  #VDP_DmaLengthCommands_LowHigh(HudWindow_FullWords), (a0)
     move.w  #VDP_DmaSourceLowCommand(PlayerHudWindowShadow), (a0)
     move.w  #VDP_DmaSourceMidCommand(PlayerHudWindowShadow), (a0)
@@ -422,7 +422,7 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+10*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     move.w  #VDP_AutoIncrement_2, (a0)
     .endif
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
@@ -432,7 +432,7 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+11*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     move.w  #VDP_AutoIncrement_2, (a0)
     .endif
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
@@ -442,7 +442,7 @@ VBlank_AfterPlayerHudWindow:
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneB+12*GameVram_NameTableRowBytes), VdpControlCommandScratch.w
     move.w  VdpControlCommandScratch.w, (a0)
     move.w  VdpControlCommandScratch_LowWord.w, (a0)
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     move.w  #VDP_AutoIncrement_2, (a0)
     .endif
     move.l  #VDP_DmaLengthCommands_LowHigh(0x0028), (a0)
@@ -455,13 +455,13 @@ VBlank_AfterPlayerHudWindow:
 /* Restore default auto-increment=2 (after optional Cell-mode $8F20 HScroll DMA),
  * disable VDP DMA, clear pending latch, and return with Z80 bus still held. */
 VBlankDma_ReleaseBusAndAcknowledge:
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.w  #VDP_AutoIncrement_2, (a0)
     .endif
     move.w  VdpRegisterCache_Mode2Command.w, d0
     bclr  #VDP_Mode2_DmaEnabledBit, d0
     move.w  d0, (a0)
-    .if GH_PERF == 0
+    .if GH_OPTIMIZE == 0
     move.w  #Z80_BusRequest_Release, Z80_BusRequest.l
 VBlankDma_WaitForZ80Release:
     btst  #Z80_BusRequest_GrantedBit, Z80_BusRequest.l
@@ -489,7 +489,7 @@ VBlankDma_WaitForZ80Release:
 
 VdpRegisters_FlushCached:
     lea  VDP_Control.l, a0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  a1, -(a7)
     lea  VdpRegisterCache_Mode2Command.w, a1
     /* Flush contiguous R1..R18 as 9 longword pairs (-76 cyc/frame vs 18x abs.w);
@@ -537,7 +537,7 @@ VdpRegisters_FlushCached:
 VdpRegister0_ApplyCached:
     move.w  VdpRegisterCache_Mode1Command.w, d0
     tst.b  DisplayUpdatesEnabled.w
-    bne.ps  VdpRegister0_Write
+    bne.opt  VdpRegister0_Write
     bclr  #VDP_Mode1_HIntEnabledBit, d0
 VdpRegister0_Write:
     move.w  d0, VDP_Control.l
@@ -868,7 +868,7 @@ PaletteWhite_ContinueReturn:
  */
 VdpDmaQueue_EnqueueHScrollTable:
     movea.w  VdpDmaQueue_Cursor.w, a0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.b  VdpRegisterCache_ScrollModeValue.w, d0
     btst  #VDP_HScroll_ModeBit1, d0
     beq.w  HScrollDma_WholePlane
@@ -924,7 +924,7 @@ HScrollDma_BuildSingleRecord:
     move.l  HScrollDmaSource.w, d0
     andi.l  #0xFFFFFF, d0
     lsr.l  #0x1, d0
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  d1, -(a7)
     .endif
     move.w  #VDP_RegCommand_DmaSourceLow, d1
@@ -939,7 +939,7 @@ HScrollDma_BuildSingleRecord:
     move.b  d0, d1
     move.w  d1, -(a0)
     move.w  #VDP_AutoIncrement_2, -(a0)
-    .if GH_PERF
+    .if GH_OPTIMIZE
     move.l  (a7)+, -(a0)
     .else
     btst.b  #VDP_HScroll_ModeBit1, VdpRegisterCache_ScrollModeValue.w

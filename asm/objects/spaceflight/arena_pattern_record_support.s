@@ -135,7 +135,7 @@ OrbitingBank_ReturnAfterSpawnAttempt:
  */
 DifficultyProjectile_SpawnAimedShotOnHardOrExpert:
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bpl.ps  DifficultyProjectile_SpawnAimedShotAtPlayer
+    bpl.opt  DifficultyProjectile_SpawnAimedShotAtPlayer
     rts
 /* @input A5.l firing record
  * @note suppressed native 0/2/4 settings preserve GP/X, NZVC=$9;
@@ -145,7 +145,7 @@ DifficultyProjectile_SpawnAimedShotOnHardOrExpert:
  */
 DifficultyProjectile_SpawnAimedShotOnExpert:
     cmpi.w  #Difficulty_Expert, DifficultySetting.w
-    bmi.ps  OrbitingBank_ReturnAfterSpawnAttempt
+    bmi.opt  OrbitingBank_ReturnAfterSpawnAttempt
 /* @input A5.l firing record
  * @note direct entry has no difficulty gate; Z=1 only if a shot spawned.
  *       The rounded short-table angle is divided by four into the orb's
@@ -184,13 +184,13 @@ RadialProjectile_SpawnEightShotRing:
     move.w  recScreenX(a5), d6
     move.w  recScreenY(a5), d7
     bsr.w  RadialProjectile_SpawnAtAngle
-    bne.ps  RadialProjectile_SpawnEightShotRing_Return
+    bne.opt  RadialProjectile_SpawnEightShotRing_Return
     move.w  #0x6, d4
 RadialProjectile_SpawnEightShotRing_Loop:
     addi.w  #0x40, d5
     andi.w  #TrigWave_OffsetMask, d5
     bsr.w  RadialProjectile_SpawnUsingTrigTables
-    bne.ps  RadialProjectile_SpawnEightShotRing_Return
+    bne.opt  RadialProjectile_SpawnEightShotRing_Return
     dbra  d4, RadialProjectile_SpawnEightShotRing_Loop
 RadialProjectile_SpawnEightShotRing_Return:
     rts
@@ -209,13 +209,13 @@ RadialProjectile_SpawnSixteenShotRing:
     move.w  recScreenX(a5), d6
     move.w  recScreenY(a5), d7
     bsr.w  RadialProjectile_SpawnAtAngle
-    bne.ps  RadialProjectile_SpawnSixteenShotRing_Return
+    bne.opt  RadialProjectile_SpawnSixteenShotRing_Return
     move.w  #0xe, d4
 RadialProjectile_SpawnSixteenShotRing_Loop:
     addi.w  #0x20, d5
     andi.w  #TrigWave_OffsetMask, d5
     bsr.w  RadialProjectile_SpawnUsingTrigTables
-    bne.ps  RadialProjectile_SpawnSixteenShotRing_Return
+    bne.opt  RadialProjectile_SpawnSixteenShotRing_Return
     dbra  d4, RadialProjectile_SpawnSixteenShotRing_Loop
 RadialProjectile_SpawnSixteenShotRing_Return:
     rts
@@ -251,7 +251,7 @@ AcceleratingBurstBody_SpawnWithDefaultDelay:
  */
 AcceleratingBurstBody_SpawnFromRegisters:
     jsr  FindFreeRecord_D400.l
-    bne.ps  AcceleratingBurstBody_Spawn_Return
+    bne.opt  AcceleratingBurstBody_Spawn_Return
     move.w  #ObjectSelector_AcceleratingBurstBody, recType(a0)
     move.l  d3, recMotionX(a0)
     move.l  d4, recMotionY(a0)
@@ -296,27 +296,27 @@ ProjectileFan_SpawnAimedByDifficulty:
  * @trash A0 A1 A2 D0 D1 D2 D5
  */
 ProjectileFan_SpawnAtAngleAndPoint:
-    bsr.ps  RadialProjectile_SpawnAtAngle
-    bne.ps  ProjectileFan_SpawnAtAngleAndPoint_Return
+    bsr.opt  RadialProjectile_SpawnAtAngle
+    bne.opt  ProjectileFan_SpawnAtAngleAndPoint_Return
     tst.w  DifficultySetting.w
-    beq.ps  ProjectileFan_SpawnAtAngleAndPoint_Return
+    beq.opt  ProjectileFan_SpawnAtAngleAndPoint_Return
     subi.w  #0x30, d5
     andi.w  #TrigWave_OffsetMask, d5
-    bsr.ps  RadialProjectile_SpawnUsingTrigTables
-    bne.ps  ProjectileFan_SpawnAtAngleAndPoint_Return
+    bsr.opt  RadialProjectile_SpawnUsingTrigTables
+    bne.opt  ProjectileFan_SpawnAtAngleAndPoint_Return
     addi.w  #0x60, d5
     andi.w  #TrigWave_OffsetMask, d5
-    bsr.ps  RadialProjectile_SpawnUsingTrigTables
-    bne.ps  ProjectileFan_SpawnAtAngleAndPoint_Return
+    bsr.opt  RadialProjectile_SpawnUsingTrigTables
+    bne.opt  ProjectileFan_SpawnAtAngleAndPoint_Return
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  ProjectileFan_SpawnAtAngleAndPoint_Return
+    bmi.opt  ProjectileFan_SpawnAtAngleAndPoint_Return
     subi.w  #0x90, d5
     andi.w  #TrigWave_OffsetMask, d5
-    bsr.ps  RadialProjectile_SpawnUsingTrigTables
-    bne.ps  ProjectileFan_SpawnAtAngleAndPoint_Return
+    bsr.opt  RadialProjectile_SpawnUsingTrigTables
+    bne.opt  ProjectileFan_SpawnAtAngleAndPoint_Return
     addi.w  #0xc0, d5
     andi.w  #TrigWave_OffsetMask, d5
-    bsr.ps  RadialProjectile_SpawnUsingTrigTables
+    bsr.opt  RadialProjectile_SpawnUsingTrigTables
 ProjectileFan_SpawnAtAngleAndPoint_Return:
     rts
 /* @input A5.l firing record
@@ -361,7 +361,7 @@ RadialProjectile_SpawnAtAngle:
  */
 RadialProjectile_SpawnUsingTrigTables:
     jsr  FindFreeRecord_D400.l
-    bne.ps  RadialProjectile_Spawn_Return
+    bne.opt  RadialProjectile_Spawn_Return
     move.w  #ObjectSelector_RadialProjectile, recType(a0)
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY), recRenderState(a0)
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a0)
@@ -398,7 +398,7 @@ RadialProjectile_Spawn_Return:
  */
 MovingBody_SpawnAtPointWithVelocity:
     jsr  FindFreeRecord_D400.l
-    bne.ps  MovingBody_Spawn_Return
+    bne.opt  MovingBody_Spawn_Return
 /* @input A0.l caller-owned destination record
  * @input D5.l horizontal 16.16 motion
  * @input D6.w spawn X
@@ -434,7 +434,7 @@ MovingBody_Spawn_Return:
  */
 TwoFrameAnimation_Update:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  TwoFrameAnimation_UseAlternateFrame
+    bne.opt  TwoFrameAnimation_UseAlternateFrame
     move.w  #0x6B5|VDP_TilePriority|VDP_TilePalette1, recTileAttributes(a5)
     rts
 TwoFrameAnimation_UseAlternateFrame:
@@ -451,7 +451,7 @@ TwoFrameAnimation_UseAlternateFrame:
  */
 DefeatTransition_ConvertToAnimationWrapper:
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.ps  DefeatTransition_ApplyAnimationWrapperConversion
+    bmi.opt  DefeatTransition_ApplyAnimationWrapperConversion
     bsr.w  DifficultyProjectile_SpawnAimedShotAtPlayer
 DefeatTransition_ApplyAnimationWrapperConversion:
     move.w  #ObjectSelector_AnimationRetireWrapper, recType(a5)
@@ -471,13 +471,13 @@ DefeatTransition_ApplyAnimationWrapperConversion:
  */
 ArenaBounds_RetireOutside:
     cmpi.w  #ArenaBounds_MinY, recScreenY(a5)
-    bmi.ps  RecordLifecycle_RetireCurrent
+    bmi.opt  RecordLifecycle_RetireCurrent
     cmpi.w  #ArenaBounds_MaxY, recScreenY(a5)
-    bpl.ps  RecordLifecycle_RetireCurrent
+    bpl.opt  RecordLifecycle_RetireCurrent
     cmpi.w  #ArenaBounds_MinX, recScreenX(a5)
-    bmi.ps  RecordLifecycle_RetireCurrent
+    bmi.opt  RecordLifecycle_RetireCurrent
     cmpi.w  #ArenaBounds_MaxX, recScreenX(a5)
-    bpl.ps  RecordLifecycle_RetireCurrent
+    bpl.opt  RecordLifecycle_RetireCurrent
     rts
 /* @input A5.l current record
  * @effect sets render state $1000 for later object-engine retirement
@@ -503,7 +503,7 @@ RecordLifecycle_RetireCurrent:
  */
 AimedProjectile_Allocate:
     jsr  FindFreeRecord_D400.l
-    bne.ps  AimedProjectile_InitializeAtAngle_Return
+    bne.opt  AimedProjectile_InitializeAtAngle_Return
     movea.w  a0, a6
 /* @input A5.l firing record
  * @input A6.l caller-owned destination

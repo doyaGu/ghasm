@@ -112,14 +112,14 @@ class HdPcmPipelineTests(unittest.TestCase):
             _, _, _, chunks30, _, _ = struct.unpack_from("<BBHHBB", desc, 30 * DESCRIPTOR_BYTES)
             self.assertEqual(chunks30, 0)
             self.assertEqual(bank[-16:], b"\xFF" * 16)
-            # Without stage_tables every bank table equals the global one, tagged by index.
+            # Without stages every bank table equals the global one, tagged by index.
             for index in range(STAGE_TABLE_COUNT):
                 table = bank[index * STAGE_TABLE_BYTES:(index + 1) * STAGE_TABLE_BYTES]
                 self.assertEqual(table[STAGE_TABLE_TAG_OFFSET], index)
                 self.assertEqual(table[:STAGE_TABLE_TAG_OFFSET], desc[:STAGE_TABLE_TAG_OFFSET])
             self.assertEqual(desc[STAGE_TABLE_TAG_OFFSET], 0)
 
-    def _stage_manifest(self, src: Path, stage_tables: dict, *, global_slot12: bool = False) -> None:
+    def _stage_manifest(self, src: Path, stages: dict, *, global_slot12: bool = False) -> None:
         sig_a = [0.5 * math.sin(2.0 * math.pi * 440.0 * i / Z80_MIXER_SAMPLE_RATE) for i in range(640)]
         sig_b = [0.5 * math.sin(2.0 * math.pi * 880.0 * i / Z80_MIXER_SAMPLE_RATE) for i in range(960)]
         _write_test_wav(src / "a.wav", sig_a, Z80_MIXER_SAMPLE_RATE)
@@ -133,11 +133,11 @@ class HdPcmPipelineTests(unittest.TestCase):
                 {"slot": 12, "name": "shot", "channel": "sfx", "wav": "a.wav", "gain": 0.8,
                  **({"global": True} if global_slot12 else {})},
             ],
-            "stage_tables": stage_tables,
+            "stages": stages,
         }
         (src / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
-    def test_stage_tables_override_only_their_stage(self) -> None:
+    def test_stages_override_only_their_stage(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             src, out = Path(tmp) / "src", Path(tmp) / "out"
             src.mkdir()
@@ -168,7 +168,7 @@ class HdPcmPipelineTests(unittest.TestCase):
             self.assertEqual([table(i)[STAGE_TABLE_TAG_OFFSET] for i in range(STAGE_TABLE_COUNT)],
                              list(range(STAGE_TABLE_COUNT)))
 
-    def test_stage_tables_reject_invalid_overrides(self) -> None:
+    def test_stages_reject_invalid_overrides(self) -> None:
         cases = [
             ({"moon_base": []}, False),
             ({"dice_palace": [{"slot": 12, "channel": "sfx", "wav": "b.wav"}]}, True),
@@ -176,11 +176,11 @@ class HdPcmPipelineTests(unittest.TestCase):
             ({"dice_palace": [{"slot": 14, "channel": "drum", "wav": "b.wav"}]}, False),
             ({"dice_palace": [{"slot": 31, "channel": "sfx", "wav": "b.wav"}]}, False),
         ]
-        for stage_tables, global_slot12 in cases:
-            with self.subTest(stage_tables=stage_tables), tempfile.TemporaryDirectory() as tmp:
+        for stages, global_slot12 in cases:
+            with self.subTest(stages=stages), tempfile.TemporaryDirectory() as tmp:
                 src, out = Path(tmp) / "src", Path(tmp) / "out"
                 src.mkdir()
-                self._stage_manifest(src, stage_tables, global_slot12=global_slot12)
+                self._stage_manifest(src, stages, global_slot12=global_slot12)
                 with self.assertRaises(HdPcmError):
                     pack_hd_pcm_bank(src, out, auto_generate=False)
 

@@ -207,7 +207,7 @@ MenuVisual_InitializeScrollFade:
  * @note No register inputs. D4/A5/A6 preserved; SP balanced. Final CCR=$04 from the unselected palette-line mask tail, not a result; SR upper byte preserved.
  */
 MenuVisual_Initialize:
-    bsr.ps  MenuVisual_Configure
+    bsr.opt  MenuVisual_Configure
     rts
 
 MenuVisual_Configure:
@@ -225,14 +225,14 @@ MenuVisual_Configure:
     move.w  #MenuVisual_Lane1Scale, OptionsVisualLane1Scale.w
     move.w  #MenuVisual_Lane0Scale, OptionsVisualLane0Scale.w
     cmpi.w  #MenuVisual_PhaseQuarter, OptionsVisualPhase.w
-    bne.ps  MenuVisual_AdjustPhaseFromInput
+    bne.opt  MenuVisual_AdjustPhaseFromInput
     cmpi.w  #0x1600, GameStateCountdown.w
-    bmi.ps  MenuVisual_ComposePhaseLanes
+    bmi.opt  MenuVisual_ComposePhaseLanes
 MenuVisual_AdjustPhaseFromInput:
     subq.w  #0x2, OptionsVisualPhase.w
     andi.w  #MenuVisual_PhaseEvenMask, OptionsVisualPhase.w
     btst  #PadButton_DownBit, Controller1_Held.w
-    beq.ps  MenuVisual_ComposePhaseLanes
+    beq.opt  MenuVisual_ComposePhaseLanes
     addi.w  #0x4, OptionsVisualPhase.w
 MenuVisual_ComposePhaseLanes:
     bsr.w  MenuVisual_CopyScrollBuffer
@@ -241,8 +241,8 @@ MenuVisual_ComposePhaseLanes:
     movea.l  #MenuVisual_NumericCurveTable, a2
     move.w  OptionsVisualPhase.w, d7
     cmpi.w  #MenuVisual_PhaseQuarter, d7
-    bpl.ps  MenuVisual_ComposePhase40To7F
-    bsr.ps  MenuVisual_ComposeLane0
+    bpl.opt  MenuVisual_ComposePhase40To7F
+    bsr.opt  MenuVisual_ComposeLane0
     move.w  OptionsVisualPhase.w, d7
     addi.w  #MenuVisual_PhaseQuarter, d7
     bsr.w  MenuVisual_ComposeLane1
@@ -251,17 +251,17 @@ MenuVisual_ComposePhaseLanes:
 MenuVisual_ComposePhase40To7F:
     move.w  OptionsVisualPhase.w, d7
     cmpi.w  #2*MenuVisual_PhaseQuarter, d7
-    bpl.ps  MenuVisual_ComposePhase80ToBF
+    bpl.opt  MenuVisual_ComposePhase80ToBF
     addi.w  #MenuVisual_PhaseQuarter, d7
     bsr.w  MenuVisual_ComposeLane3
     move.w  OptionsVisualPhase.w, d7
-    bsr.ps  MenuVisual_ComposeLane0
+    bsr.opt  MenuVisual_ComposeLane0
     jsr  PaletteFade_Step.l
     rts
 MenuVisual_ComposePhase80ToBF:
     move.w  OptionsVisualPhase.w, d7
     cmpi.w  #3*MenuVisual_PhaseQuarter, d7
-    bpl.ps  MenuVisual_ComposePhaseC0ToFF
+    bpl.opt  MenuVisual_ComposePhaseC0ToFF
     bsr.w  MenuVisual_ComposeLane2
     move.w  OptionsVisualPhase.w, d7
     addi.w  #MenuVisual_PhaseQuarter, d7
@@ -271,9 +271,9 @@ MenuVisual_ComposePhase80ToBF:
 MenuVisual_ComposePhaseC0ToFF:
     move.w  OptionsVisualPhase.w, d7
     addi.w  #MenuVisual_PhaseQuarter, d7
-    bsr.ps  MenuVisual_ComposeLane1
+    bsr.opt  MenuVisual_ComposeLane1
     move.w  OptionsVisualPhase.w, d7
-    bsr.ps  MenuVisual_ComposeLane2
+    bsr.opt  MenuVisual_ComposeLane2
     jsr  PaletteFade_Step.l
     rts
 
@@ -301,7 +301,7 @@ MenuVisual_ComposeLane1:
     move.w  OptionsVisualLane1Scale.w, d1
     move.w  OptionsVisualLaneOrigin.w, d5
     move.w  #0xa800, d3
-    bsr.ps  MenuVisual_CalculateLanePosition
+    bsr.opt  MenuVisual_CalculateLanePosition
     move.w  d7, d6
     addi.w  #MenuVisual_PhaseQuarter, d6
     move.w  OptionsVisualLane0Scale.w, d7
@@ -317,7 +317,7 @@ MenuVisual_ComposeLane2:
     move.w  OptionsVisualLane0Scale.w, d1
     move.w  OptionsVisualLaneOrigin.w, d5
     move.w  #0x4800, d3
-    bsr.ps  MenuVisual_CalculateLanePosition
+    bsr.opt  MenuVisual_CalculateLanePosition
     move.w  d7, d6
     addi.w  #MenuVisual_PhaseQuarter, d6
     move.w  OptionsVisualLane1Scale.w, d7
@@ -333,13 +333,13 @@ MenuVisual_ComposeLane3:
     move.w  OptionsVisualLane1Scale.w, d1
     move.w  OptionsVisualLaneOrigin.w, d5
     move.w  #0xa800, d3
-    bsr.ps  MenuVisual_CalculateLanePosition
+    bsr.opt  MenuVisual_CalculateLanePosition
     move.w  d7, d6
     addi.w  #MenuVisual_PhaseQuarter, d6
     move.w  OptionsVisualLane0Scale.w, d7
-    bsr.ps  MenuVisual_CalculateScrollStep
+    bsr.opt  MenuVisual_CalculateScrollStep
     move.w  #MenuVisual_UpperLaneSample, d3
-    bsr.ps  MenuVisual_WriteScrollPairs
+    bsr.opt  MenuVisual_WriteScrollPairs
     rts
 
 MenuVisual_CalculateLanePosition:
@@ -358,9 +358,9 @@ MenuVisual_CalculateLanePosition:
     andi.l  #MenuVisual_ScrollWordOffsetMask, d5
     addi.l  #OptionsVisualScrollWorkBuffer, d5
     cmpi.w  #0x80, d6
-    bpl.ps  MenuVisual_AddCurveOffset
+    bpl.opt  MenuVisual_AddCurveOffset
     sub.w  d2, d5
-    bra.ps  MenuVisual_ResolveLaneAddresses
+    bra.opt  MenuVisual_ResolveLaneAddresses
 MenuVisual_AddCurveOffset:
     add.w  d2, d5
 MenuVisual_ResolveLaneAddresses:
@@ -389,7 +389,7 @@ MenuVisual_CalculateScrollStep:
     andi.w  #MenuVisual_PhaseHalfMask, d6
     asl.w  #0x1, d6
     move.w  (a2, d6.w), d5
-    beq.ps  MenuVisual_ClearScrollStep
+    beq.opt  MenuVisual_ClearScrollStep
     move.l  #0x10000, d0
     divu.w  d5, d0
     divu.w  d0, d7
@@ -406,12 +406,12 @@ MenuVisual_WriteScrollPairs:
  * quotient zero skips the loop. The untouched interleaved lane stays intact.
  */
     move.w  d7, d7
-    beq.ps  MenuVisual_WriteScrollPairsReturn
+    beq.opt  MenuVisual_WriteScrollPairsReturn
 MenuVisual_WriteScrollPairLoop:
     suba.w  #0x2, a0
     suba.w  #0x4, a3
     cmpa.w  #OptionsVisualScrollWorkBuffer+2, a0
-    bmi.ps  MenuVisual_WritePositiveSide
+    bmi.opt  MenuVisual_WritePositiveSide
     move.w  d1, d6
     lsr.w  #0x8, d6
     move.w  d6, (a0)
@@ -421,7 +421,7 @@ MenuVisual_WritePositiveSide:
     adda.w  #0x2, a1
     adda.w  #0x4, a4
     cmpa.w  #OptionsVisualScrollPreviousBuffer, a1
-    bpl.ps  MenuVisual_AdvanceScrollPair
+    bpl.opt  MenuVisual_AdvanceScrollPair
     move.w  d2, d6
     lsr.w  #0x8, d6
     move.w  d6, (a1)
@@ -445,7 +445,7 @@ MenuVisual_NormalizePhase:
     move.w  d7, d0
     andi.w  #MenuVisual_PhaseHalfMask, d0
     cmpi.w  #MenuVisual_PhaseQuarter, d0
-    bpl.ps  MenuVisual_NormalizeUpperHalf
+    bpl.opt  MenuVisual_NormalizeUpperHalf
     andi.w  #0x3f, d0
     asr.w  #0x4, d0
     rts
@@ -510,16 +510,16 @@ MenuVisual_UpdateOptionIndex:
     movea.l  MenuVisual_OptionDataPointers(pc, d0.w), a0
     jsr  TilemapDmaQueue_AppendAttributedStream.l
     btst  #PadButton_UpBit, Controller1_Pressed.w
-    beq.ps  MenuVisual_CheckPreviousOption
+    beq.opt  MenuVisual_CheckPreviousOption
     cmpi.w  #Difficulty_Expert, DifficultySetting.w
-    beq.ps  MenuVisual_StoreClampedOption
+    beq.opt  MenuVisual_StoreClampedOption
     addq.w  #0x2, DifficultySetting.w
-    bra.ps  MenuVisual_StoreClampedOption
+    bra.opt  MenuVisual_StoreClampedOption
 MenuVisual_CheckPreviousOption:
     btst  #PadButton_DownBit, Controller1_Pressed.w
-    beq.ps  MenuVisual_StoreClampedOption
+    beq.opt  MenuVisual_StoreClampedOption
     cmpi.w  #Difficulty_Easy, DifficultySetting.w
-    beq.ps  MenuVisual_StoreClampedOption
+    beq.opt  MenuVisual_StoreClampedOption
     subq.w  #0x2, DifficultySetting.w
 MenuVisual_StoreClampedOption:
     andi.w  #Difficulty_IndexMask, DifficultySetting.w
@@ -645,7 +645,7 @@ MenuVisual_WriteNegativeForwardLoop:
     swap  d1
     adda.w  #0x4, a0
     cmpa.w  #VScrollDefaultBuffer+0x5A, a0
-    bmi.ps  MenuVisual_WriteNegativeForwardLoop
+    bmi.opt  MenuVisual_WriteNegativeForwardLoop
     movea.w  #VScrollDefaultBuffer+0x2A, a0
     moveq  #0, d0
     move.w  SceneFrameCounter.w, d0
@@ -659,7 +659,7 @@ MenuVisual_WriteNegativeReverseLoop:
     swap  d1
     suba.w  #0x4, a0
     cmpa.w  #VScrollDefaultBuffer+0x02, a0
-    bpl.ps  MenuVisual_WriteNegativeReverseLoop
+    bpl.opt  MenuVisual_WriteNegativeReverseLoop
     rts
 MenuVisual_UpdateInputVisualParameters:
 /*
@@ -670,35 +670,35 @@ MenuVisual_UpdateInputVisualParameters:
  */
     move.w  OptionsVisualInputParameter.w, d0
     btst  #PadButton_DownBit, Controller1_Held.w
-    beq.ps  MenuVisual_CheckPhaseDecrease
+    beq.opt  MenuVisual_CheckPhaseDecrease
     addq.w  #0x2, OptionsVisualPhase.w
 MenuVisual_CheckPhaseDecrease:
     btst  #PadButton_UpBit, Controller1_Held.w
-    beq.ps  MenuVisual_WrapPhase
+    beq.opt  MenuVisual_WrapPhase
     subq.w  #0x2, OptionsVisualPhase.w
 MenuVisual_WrapPhase:
     andi.w  #MenuVisual_ByteWrapMask, OptionsVisualPhase.w
     btst  #PadButton_ABit, Controller1_Held.w
-    beq.ps  MenuVisual_CheckParameterDecrease
+    beq.opt  MenuVisual_CheckParameterDecrease
     addi.w  #0x2, OptionsVisualInputParameter.w
 MenuVisual_CheckParameterDecrease:
     btst  #PadButton_BBit, Controller1_Held.w
-    beq.ps  MenuVisual_WrapParameter
+    beq.opt  MenuVisual_WrapParameter
     subi.w  #0x2, OptionsVisualInputParameter.w
 MenuVisual_WrapParameter:
     andi.w  #MenuVisual_ByteWrapMask, OptionsVisualInputParameter.w
     btst  #PadButton_ABit, Controller1_Held.w
-    beq.ps  MenuVisual_CheckLane1ScaleIncrease
+    beq.opt  MenuVisual_CheckLane1ScaleIncrease
     addi.w  #0x1, OptionsVisualLane0Scale.w
     cmpi.w  #0x19, OptionsVisualLane0Scale.w
-    bmi.ps  MenuVisual_CheckLane1ScaleIncrease
+    bmi.opt  MenuVisual_CheckLane1ScaleIncrease
     move.w  #0x0, OptionsVisualLane0Scale.w
 MenuVisual_CheckLane1ScaleIncrease:
     btst  #PadButton_BBit, Controller1_Held.w
-    beq.ps  MenuVisual_UpdateInputParametersReturn
+    beq.opt  MenuVisual_UpdateInputParametersReturn
     addi.w  #0x1, OptionsVisualLane1Scale.w
     cmpi.w  #0x49, OptionsVisualLane1Scale.w
-    bmi.ps  MenuVisual_UpdateInputParametersReturn
+    bmi.opt  MenuVisual_UpdateInputParametersReturn
     move.w  #0x0, OptionsVisualLane1Scale.w
 MenuVisual_UpdateInputParametersReturn:
     rts
@@ -756,7 +756,7 @@ OptionsMenu_Setup:
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  OptionsMenu_MainCommandList(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  GameOverContinue_PalettePointers.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -765,7 +765,7 @@ OptionsMenu_Setup:
     move.w  #0x81, OptionsMusicTestCommand.w
     move.w  #0xA0, OptionsSoundEffectTestCommand.w
     lea.l  OptionsMenu_EvenTileSequence(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendAttributedStream.l
     bsr.w  OptionsMenu_RenderMainList
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
@@ -792,28 +792,28 @@ OptionsMenu_HandleMainInput:
  * row/value input and render. Exit initiation also finishes that frame.
  */
     tst.w  PaletteTransitionStep.w
-    bne.ps  OptionsMenu_UpdateMainFrame
+    bne.opt  OptionsMenu_UpdateMainFrame
     tst.w  PaletteTransitionLevel.w
     bne.w  OptionsMenu_CompleteExit
     cmpi.w  #OptionsMenuRow_Exit, MenuSelectionOffset.w
-    beq.ps  OptionsMenu_CheckExitActionButtons
+    beq.opt  OptionsMenu_CheckExitActionButtons
     cmpi.w  #OptionsMenuRow_Config, MenuSelectionOffset.w
-    bne.ps  OptionsMenu_CheckStartButton
+    bne.opt  OptionsMenu_CheckStartButton
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     andi.b  #0x7C, d0
-    bne.ps  OptionsMenu_BeginConfigTransition
-    bra.ps  OptionsMenu_CheckStartButton
+    bne.opt  OptionsMenu_BeginConfigTransition
+    bra.opt  OptionsMenu_CheckStartButton
 OptionsMenu_CheckExitActionButtons:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     andi.b  #0x70, d0
-    bne.ps  OptionsMenu_BeginExit
+    bne.opt  OptionsMenu_BeginExit
 OptionsMenu_CheckStartButton:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    beq.ps  OptionsMenu_UpdateMainFrame
+    beq.opt  OptionsMenu_UpdateMainFrame
 OptionsMenu_BeginExit:
     move.w  #0x200, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
@@ -847,18 +847,18 @@ OptionsMenu_SlideIntoConfig:
     subi.w  #OptionsSlide_Step, d0
     move.w  d0, OptionsMenuHorizontalOffset.w
     cmpi.w  #OptionsSlide_ConfigPosition, d0
-    beq.ps  OptionsMenu_FinishOpenConfig
+    beq.opt  OptionsMenu_FinishOpenConfig
     cmpi.w  #OptionsSlide_Midpoint, d0
-    bgt.ps  OptionsMenu_RenderMainDuringOpen
-    blt.ps  OptionsMenu_RenderConfigDuringOpen
+    bgt.opt  OptionsMenu_RenderMainDuringOpen
+    blt.opt  OptionsMenu_RenderConfigDuringOpen
     jsr  VdpVram_ClearPlaneA.l
     lea.l  OptionsConfig_CommandList(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     clr.w  MenuSelectionOffset.w
     clr.w  OptionsControlConfigSelectionOffset.w
     lea.l  OptionsConfig_EvenTileSequence(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendAttributedStream.l
 OptionsMenu_RenderConfigDuringOpen:
     bsr.w  OptionsConfig_RenderPlayer1
@@ -880,7 +880,7 @@ OptionsMenu_HandleConfigInput:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.ps  OptionsMenu_BeginReturnTransition
+    bne.opt  OptionsMenu_BeginReturnTransition
     bsr.w  OptionsConfig_UpdatePlayers
     bsr.w  OptionsConfig_RenderPlayer1
     bsr.w  OptionsConfig_RenderPlayer2
@@ -901,17 +901,17 @@ OptionsMenu_SlideBackToMain:
     move.w  d0, OptionsMenuHorizontalOffset.w
     beq.w  OptionsMenu_FinishReturnToMainList
     cmpi.w  #OptionsSlide_Midpoint, d0
-    bgt.ps  OptionsMenu_RenderMainDuringReturn
-    blt.ps  OptionsMenu_RenderConfigDuringReturn
+    bgt.opt  OptionsMenu_RenderMainDuringReturn
+    blt.opt  OptionsMenu_RenderConfigDuringReturn
     jsr  VdpVram_ClearPlaneA.l
     lea.l  OptionsMenu_MainCommandList(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     move.w  #OptionsMenuRow_Config, MenuSelectionOffset.w
     move.w  #0x81, OptionsMusicTestCommand.w
     move.w  #0xA0, OptionsSoundEffectTestCommand.w
     lea.l  OptionsMenu_EvenTileSequence(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendAttributedStream.l
 OptionsMenu_RenderMainDuringReturn:
     bsr.w  OptionsMenu_RenderMainList
@@ -938,7 +938,7 @@ OptionsMenu_CompleteExit:
 OptionsMenu_UpdateMainInput:
     move.b  Controller1_Pressed.w, d7
     or.b  Controller2_Pressed.w, d7
-    bsr.ps  OptionsMenu_UpdateSelectedRow
+    bsr.opt  OptionsMenu_UpdateSelectedRow
     move.w  MenuSelectionOffset.w, d0
     movea.l  OptionsMenu_RowHandlerTable(pc, d0.w), a0
     jmp  (a0)
@@ -962,26 +962,26 @@ OptionsMenu_UpdateSelectedRow:
  */
     move.w  #OptionsMenuRow_Exit, d1
     move.w  MenuSelectionOffset.w, d2
-    bsr.ps  OptionsMenu_ApplyVerticalInput
+    bsr.opt  OptionsMenu_ApplyVerticalInput
     move.w  d2, MenuSelectionOffset.w
     rts
 OptionsMenu_ApplyVerticalInput:
     btst  #PadButton_DownBit, d7
-    beq.ps  OptionsMenu_CheckPreviousRow
+    beq.opt  OptionsMenu_CheckPreviousRow
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, d2
     cmp.w  d1, d2
-    ble.ps  OptionsMenu_ApplyVerticalInputReturn
+    ble.opt  OptionsMenu_ApplyVerticalInputReturn
     clr.w  d2
     rts
 OptionsMenu_CheckPreviousRow:
     btst  #PadButton_UpBit, d7
-    beq.ps  OptionsMenu_ApplyVerticalInputReturn
+    beq.opt  OptionsMenu_ApplyVerticalInputReturn
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     subq.w  #0x4, d2
-    bpl.ps  OptionsMenu_ApplyVerticalInputReturn
+    bpl.opt  OptionsMenu_ApplyVerticalInputReturn
     move.w  d1, d2
 OptionsMenu_ApplyVerticalInputReturn:
     rts
@@ -994,27 +994,27 @@ OptionsMenu_AdjustDifficulty:
     move.w  #0xC, d1
     move.w  OptionsDifficultySetting.w, d2
     asl.w  #0x1, d2
-    bsr.ps  OptionsMenu_AdjustDifficultyIndex
+    bsr.opt  OptionsMenu_AdjustDifficultyIndex
     asr.w  #0x1, d2
     move.w  d2, OptionsDifficultySetting.w
     rts
 OptionsMenu_AdjustDifficultyIndex:
     btst  #PadButton_RightBit, d7
-    beq.ps  OptionsMenu_CheckDifficultyDecrease
+    beq.opt  OptionsMenu_CheckDifficultyDecrease
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, d2
     cmp.w  d1, d2
-    ble.ps  OptionsMenu_AdjustDifficultyReturn
+    ble.opt  OptionsMenu_AdjustDifficultyReturn
     clr.w  d2
     rts
 OptionsMenu_CheckDifficultyDecrease:
     btst  #PadButton_LeftBit, d7
-    beq.ps  OptionsMenu_AdjustDifficultyReturn
+    beq.opt  OptionsMenu_AdjustDifficultyReturn
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     subq.w  #0x4, d2
-    bpl.ps  OptionsMenu_AdjustDifficultyReturn
+    bpl.opt  OptionsMenu_AdjustDifficultyReturn
     move.w  d1, d2
 OptionsMenu_AdjustDifficultyReturn:
     rts
@@ -1025,13 +1025,13 @@ OptionsMenu_UpdateSoundTest:
  * Right wins Left. Actions have priority C > B > A: A/C submits the command,
  * while B sends $F9; simultaneous A+B stops, B+C plays.
  */
-    bsr.ps  OptionsMenu_AdjustSoundTestValue
+    bsr.opt  OptionsMenu_AdjustSoundTestValue
     btst  #PadButton_CBit, d7
-    bne.ps  OptionsMenu_PlaySelectedMusic
+    bne.opt  OptionsMenu_PlaySelectedMusic
     btst  #PadButton_BBit, d7
-    bne.ps  OptionsMenu_StopMusic
+    bne.opt  OptionsMenu_StopMusic
     btst  #PadButton_ABit, d7
-    bne.ps  OptionsMenu_PlaySelectedMusic
+    bne.opt  OptionsMenu_PlaySelectedMusic
     rts
 OptionsMenu_PlaySelectedMusic:
     move.b  OptionsMusicTestCommandByte.w, d0
@@ -1042,22 +1042,22 @@ OptionsMenu_StopMusic:
 OptionsMenu_AdjustSoundTestValue:
     move.w  OptionsMusicTestCommand.w, d1
     btst  #PadButton_RightBit, d7
-    beq.ps  OptionsMenu_CheckMusicDecrease
+    beq.opt  OptionsMenu_CheckMusicDecrease
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x1, d1
     cmpi.w  #0x99, d1
-    ble.ps  OptionsMenu_StoreMusicCommand
+    ble.opt  OptionsMenu_StoreMusicCommand
     move.w  #0x81, d1
-    bra.ps  OptionsMenu_StoreMusicCommand
+    bra.opt  OptionsMenu_StoreMusicCommand
 OptionsMenu_CheckMusicDecrease:
     btst  #PadButton_LeftBit, d7
-    beq.ps  OptionsMenu_AdjustMusicReturn
+    beq.opt  OptionsMenu_AdjustMusicReturn
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     subq.w  #0x1, d1
     cmpi.w  #0x81, d1
-    bge.ps  OptionsMenu_StoreMusicCommand
+    bge.opt  OptionsMenu_StoreMusicCommand
     move.w  #0x99, d1
 OptionsMenu_StoreMusicCommand:
     move.w  d1, OptionsMusicTestCommand.w
@@ -1071,21 +1071,21 @@ OptionsMenu_UpdateSoundEffectTest:
  * CMP.B uses the word's base address. Delay $0002 does not meet that check.
  * When it does match, the shortcut preempts C/B/A and leaves the delay alone.
  */
-    bsr.ps  OptionsMenu_AdjustSoundEffectTestValue
+    bsr.opt  OptionsMenu_AdjustSoundEffectTestValue
     move.b  DeferredSoundCommand.w, d0
     cmp.b  OptionsSoundEffectTestCommandByte.w, d0
-    bne.ps  OptionsMenu_CheckSoundEffectButtons
+    bne.opt  OptionsMenu_CheckSoundEffectButtons
     cmpi.b  #0x1, DeferredSoundDelay.w
-    bne.ps  OptionsMenu_CheckSoundEffectButtons
+    bne.opt  OptionsMenu_CheckSoundEffectButtons
     move.b  #0x9B, d0
     jmp  SoundCommandQueue_Enqueue.l
 OptionsMenu_CheckSoundEffectButtons:
     btst  #PadButton_CBit, d7
-    bne.ps  OptionsMenu_QueueSelectedSoundEffect
+    bne.opt  OptionsMenu_QueueSelectedSoundEffect
     btst  #PadButton_BBit, d7
-    bne.ps  OptionsMenu_StopSoundEffect
+    bne.opt  OptionsMenu_StopSoundEffect
     btst  #PadButton_ABit, d7
-    bne.ps  OptionsMenu_QueueSelectedSoundEffect
+    bne.opt  OptionsMenu_QueueSelectedSoundEffect
     rts
 OptionsMenu_QueueSelectedSoundEffect:
 /*
@@ -1100,22 +1100,22 @@ OptionsMenu_StopSoundEffect:
 OptionsMenu_AdjustSoundEffectTestValue:
     move.w  OptionsSoundEffectTestCommand.w, d1
     btst  #PadButton_RightBit, d7
-    beq.ps  OptionsMenu_CheckSoundEffectDecrease
+    beq.opt  OptionsMenu_CheckSoundEffectDecrease
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x1, d1
     cmpi.w  #0xF1, d1
-    ble.ps  OptionsMenu_StoreSoundEffectCommand
+    ble.opt  OptionsMenu_StoreSoundEffectCommand
     move.w  #0xA0, d1
-    bra.ps  OptionsMenu_StoreSoundEffectCommand
+    bra.opt  OptionsMenu_StoreSoundEffectCommand
 OptionsMenu_CheckSoundEffectDecrease:
     btst  #PadButton_LeftBit, d7
-    beq.ps  OptionsMenu_AdjustSoundEffectReturn
+    beq.opt  OptionsMenu_AdjustSoundEffectReturn
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     subq.w  #0x1, d1
     cmpi.w  #0xA0, d1
-    bge.ps  OptionsMenu_StoreSoundEffectCommand
+    bge.opt  OptionsMenu_StoreSoundEffectCommand
     move.w  #0xF1, d1
 OptionsMenu_StoreSoundEffectCommand:
     move.w  d1, OptionsSoundEffectTestCommand.w
@@ -1136,16 +1136,16 @@ OptionsConfig_UpdatePlayers:
  */
     move.b  Controller1_Pressed.w, d7
     move.w  MenuSelectionOffset.w, d2
-    bsr.ps  OptionsConfig_UpdateSelectedAction
+    bsr.opt  OptionsConfig_UpdateSelectedAction
     move.w  d2, MenuSelectionOffset.w
     lea.l  Controller1_SelectSourceBit.w, a0
-    bsr.ps  OptionsConfig_AdjustButtonAssignment
+    bsr.opt  OptionsConfig_AdjustButtonAssignment
     move.b  Controller2_Pressed.w, d7
     move.w  OptionsControlConfigSelectionOffset.w, d2
-    bsr.ps  OptionsConfig_UpdateSelectedAction
+    bsr.opt  OptionsConfig_UpdateSelectedAction
     move.w  d2, OptionsControlConfigSelectionOffset.w
     lea.l  Controller2_SelectSourceBit.w, a0
-    bsr.ps  OptionsConfig_AdjustButtonAssignment
+    bsr.opt  OptionsConfig_AdjustButtonAssignment
     rts
 
 OptionsConfig_UpdateSelectedAction:
@@ -1154,21 +1154,21 @@ OptionsConfig_UpdateSelectedAction:
  */
     move.w  #OptionsConfigRow_Jump, d1
     btst  #PadButton_DownBit, d7
-    beq.ps  OptionsConfig_CheckPreviousAction
+    beq.opt  OptionsConfig_CheckPreviousAction
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, d2
     cmp.w  d1, d2
-    ble.ps  OptionsConfig_UpdateSelectedActionReturn
+    ble.opt  OptionsConfig_UpdateSelectedActionReturn
     clr.w  d2
     rts
 OptionsConfig_CheckPreviousAction:
     btst  #PadButton_UpBit, d7
-    beq.ps  OptionsConfig_UpdateSelectedActionReturn
+    beq.opt  OptionsConfig_UpdateSelectedActionReturn
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     subq.w  #0x4, d2
-    bpl.ps  OptionsConfig_UpdateSelectedActionReturn
+    bpl.opt  OptionsConfig_UpdateSelectedActionReturn
     move.w  d1, d2
 OptionsConfig_UpdateSelectedActionReturn:
     rts
@@ -1183,26 +1183,26 @@ OptionsConfig_AdjustButtonAssignment:
  * loaded; their high bytes are scratch, not normalized binding outputs.
  */
     subq.w  #OptionsConfigRow_Shot, d2
-    beq.ps  OptionsConfig_UpdateShotAction
+    beq.opt  OptionsConfig_UpdateShotAction
     bpl.w  OptionsConfig_UpdateJumpAction
     move.b  ControllerBinding_Select(a0), d2
     move.b  #PadButton_ABit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplySelectButton
+    bne.opt  OptionsConfig_ApplySelectButton
     move.b  #PadButton_BBit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplySelectButton
+    bne.opt  OptionsConfig_ApplySelectButton
     move.b  #PadButton_CBit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplySelectButton
+    bne.opt  OptionsConfig_ApplySelectButton
     btst  #PadButton_RightBit, d7
-    bne.ps  OptionsConfig_SelectNextForSelectAction
+    bne.opt  OptionsConfig_SelectNextForSelectAction
     btst  #PadButton_LeftBit, d7
-    bne.ps  OptionsConfig_SelectPreviousForSelectAction
+    bne.opt  OptionsConfig_SelectPreviousForSelectAction
     rts
 OptionsConfig_SelectNextForSelectAction:
     bsr.w  OptionsConfig_NextButton
-    bra.ps  OptionsConfig_ApplySelectButton
+    bra.opt  OptionsConfig_ApplySelectButton
 OptionsConfig_SelectPreviousForSelectAction:
     bsr.w  OptionsConfig_PreviousButton
 OptionsConfig_ApplySelectButton:
@@ -1210,9 +1210,9 @@ OptionsConfig_ApplySelectButton:
     jsr  SoundCommandQueue_Enqueue.l
     move.b  d1, ControllerBinding_Select(a0)
     cmp.b  ControllerBinding_Shot(a0), d1
-    beq.ps  OptionsConfig_SwapSelectWithShot
+    beq.opt  OptionsConfig_SwapSelectWithShot
     cmp.b  ControllerBinding_Jump(a0), d1
-    bne.ps  OptionsConfig_ApplySelectButtonReturn
+    bne.opt  OptionsConfig_ApplySelectButtonReturn
     move.b  d2, ControllerBinding_Jump(a0)
     rts
 OptionsConfig_SwapSelectWithShot:
@@ -1223,21 +1223,21 @@ OptionsConfig_UpdateShotAction:
     move.b  ControllerBinding_Shot(a0), d2
     move.b  #PadButton_ABit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplyShotButton
+    bne.opt  OptionsConfig_ApplyShotButton
     move.b  #PadButton_BBit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplyShotButton
+    bne.opt  OptionsConfig_ApplyShotButton
     move.b  #PadButton_CBit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplyShotButton
+    bne.opt  OptionsConfig_ApplyShotButton
     btst  #PadButton_RightBit, d7
-    bne.ps  OptionsConfig_SelectNextForShotAction
+    bne.opt  OptionsConfig_SelectNextForShotAction
     btst  #PadButton_LeftBit, d7
-    bne.ps  OptionsConfig_SelectPreviousForShotAction
+    bne.opt  OptionsConfig_SelectPreviousForShotAction
     rts
 OptionsConfig_SelectNextForShotAction:
-    bsr.ps  OptionsConfig_NextButton
-    bra.ps  OptionsConfig_ApplyShotButton
+    bsr.opt  OptionsConfig_NextButton
+    bra.opt  OptionsConfig_ApplyShotButton
 OptionsConfig_SelectPreviousForShotAction:
     bsr.w  OptionsConfig_PreviousButton
 OptionsConfig_ApplyShotButton:
@@ -1245,9 +1245,9 @@ OptionsConfig_ApplyShotButton:
     jsr  SoundCommandQueue_Enqueue.l
     move.b  d1, ControllerBinding_Shot(a0)
     cmp.b  ControllerBinding_Select(a0), d1
-    beq.ps  OptionsConfig_SwapShotWithSelect
+    beq.opt  OptionsConfig_SwapShotWithSelect
     cmp.b  ControllerBinding_Jump(a0), d1
-    bne.ps  OptionsConfig_ApplyShotButtonReturn
+    bne.opt  OptionsConfig_ApplyShotButtonReturn
     move.b  d2, ControllerBinding_Jump(a0)
     rts
 OptionsConfig_SwapShotWithSelect:
@@ -1258,31 +1258,31 @@ OptionsConfig_UpdateJumpAction:
     move.b  ControllerBinding_Jump(a0), d2
     move.b  #PadButton_ABit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplyJumpButton
+    bne.opt  OptionsConfig_ApplyJumpButton
     move.b  #PadButton_BBit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplyJumpButton
+    bne.opt  OptionsConfig_ApplyJumpButton
     move.b  #PadButton_CBit, d1
     btst  d1, d7
-    bne.ps  OptionsConfig_ApplyJumpButton
+    bne.opt  OptionsConfig_ApplyJumpButton
     btst  #PadButton_RightBit, d7
-    bne.ps  OptionsConfig_SelectNextForJumpAction
+    bne.opt  OptionsConfig_SelectNextForJumpAction
     btst  #PadButton_LeftBit, d7
-    bne.ps  OptionsConfig_SelectPreviousForJumpAction
+    bne.opt  OptionsConfig_SelectPreviousForJumpAction
     rts
 OptionsConfig_SelectNextForJumpAction:
-    bsr.ps  OptionsConfig_NextButton
-    bra.ps  OptionsConfig_ApplyJumpButton
+    bsr.opt  OptionsConfig_NextButton
+    bra.opt  OptionsConfig_ApplyJumpButton
 OptionsConfig_SelectPreviousForJumpAction:
-    bsr.ps  OptionsConfig_PreviousButton
+    bsr.opt  OptionsConfig_PreviousButton
 OptionsConfig_ApplyJumpButton:
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.b  d1, ControllerBinding_Jump(a0)
     cmp.b  ControllerBinding_Select(a0), d1
-    beq.ps  OptionsConfig_SwapJumpWithSelect
+    beq.opt  OptionsConfig_SwapJumpWithSelect
     cmp.b  ControllerBinding_Shot(a0), d1
-    bne.ps  OptionsConfig_ApplyJumpButtonReturn
+    bne.opt  OptionsConfig_ApplyJumpButtonReturn
     move.b  d2, ControllerBinding_Shot(a0)
     rts
 OptionsConfig_SwapJumpWithSelect:
@@ -1295,9 +1295,9 @@ OptionsConfig_NextButton:
  * Cycle A(6) -> B(4) -> C(5) -> A(6).
  */
     cmpi.b  #PadButton_ABit, d2
-    beq.ps  OptionsConfig_NextButtonFromA
+    beq.opt  OptionsConfig_NextButtonFromA
     cmpi.b  #PadButton_BBit, d2
-    beq.ps  OptionsConfig_NextButtonFromB
+    beq.opt  OptionsConfig_NextButtonFromB
     move.b  #PadButton_ABit, d1
     rts
 OptionsConfig_NextButtonFromB:
@@ -1312,9 +1312,9 @@ OptionsConfig_PreviousButton:
  * Cycle A(6) -> C(5) -> B(4) -> A(6).
  */
     cmpi.b  #PadButton_ABit, d2
-    beq.ps  OptionsConfig_PreviousButtonFromA
+    beq.opt  OptionsConfig_PreviousButtonFromA
     cmpi.b  #PadButton_BBit, d2
-    beq.ps  OptionsConfig_PreviousButtonFromB
+    beq.opt  OptionsConfig_PreviousButtonFromB
     move.b  #PadButton_BBit, d1
     rts
 OptionsConfig_PreviousButtonFromB:
@@ -1332,9 +1332,9 @@ OptionsConfig_PreviousButtonFromA:
  */
 
 OptionsMenu_RenderMainList:
-    bsr.ps  OptionsMenu_RenderLevelRow
-    bsr.ps  OptionsMenu_RenderConfigRow
-    bsr.ps  OptionsMenu_RenderSoundTestRow
+    bsr.opt  OptionsMenu_RenderLevelRow
+    bsr.opt  OptionsMenu_RenderConfigRow
+    bsr.opt  OptionsMenu_RenderSoundTestRow
     bsr.w  OptionsMenu_RenderSoundEffectTestRow
     bra.w  OptionsMenu_RenderExitRow
 OptionsMenu_RenderLevelRow:
@@ -1344,11 +1344,11 @@ OptionsMenu_RenderLevelRow:
  */
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsMenuRow_Level, MenuSelectionOffset.w
-    bne.ps  OptionsMenu_RenderLevelText
+    bne.opt  OptionsMenu_RenderLevelText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderLevelText:
     lea.l  OptionsMenu_LevelText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.w  OptionsDifficultySetting.w, d1
     asl.w  #0x1, d1
@@ -1364,11 +1364,11 @@ OptionsMenu_DifficultyTextTable:
 OptionsMenu_RenderConfigRow:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsMenuRow_Config, MenuSelectionOffset.w
-    bne.ps  OptionsMenu_RenderConfigText
+    bne.opt  OptionsMenu_RenderConfigText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderConfigText:
     lea.l  OptionsMenu_ConfigText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jmp  TilemapDmaQueue_AppendUniformStream.l
 OptionsMenu_RenderSoundTestRow:
 /*
@@ -1376,11 +1376,11 @@ OptionsMenu_RenderSoundTestRow:
  */
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsMenuRow_Music, MenuSelectionOffset.w
-    bne.ps  OptionsMenu_RenderSoundTestText
+    bne.opt  OptionsMenu_RenderSoundTestText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderSoundTestText:
     lea.l  OptionsMenu_SoundTestText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.w  OptionsMusicTestCommand.w, d1
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x630), d2
@@ -1393,11 +1393,11 @@ OptionsMenu_RenderSoundEffectTestRow:
  */
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsMenuRow_SoundEffect, MenuSelectionOffset.w
-    bne.ps  OptionsMenu_RenderSoundEffectTestText
+    bne.opt  OptionsMenu_RenderSoundEffectTestText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderSoundEffectTestText:
     lea.l  OptionsMenu_SoundEffectTestText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.w  OptionsSoundEffectTestCommand.w, d1
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x730), d2
@@ -1406,11 +1406,11 @@ OptionsMenu_RenderSoundEffectTestText:
 OptionsMenu_RenderExitRow:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsMenuRow_Exit, MenuSelectionOffset.w
-    bne.ps  OptionsMenu_RenderExitText
+    bne.opt  OptionsMenu_RenderExitText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderExitText:
     lea.l  OptionsMenu_ExitText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jmp  TilemapDmaQueue_AppendUniformStream.l
 
 /* @developer_asset assets/source/menu/options_tile_streams.json $01C8AC $01C8C2 */
@@ -1495,21 +1495,21 @@ OptionsMenu_MainCommandList:
     .2byte  CommandList_End
 
 OptionsConfig_RenderPlayer1:
-    bsr.ps  OptionsConfig_RenderPlayer1Select
-    bsr.ps  OptionsConfig_RenderPlayer1Shot
-    bra.ps  OptionsConfig_RenderPlayer1Jump
+    bsr.opt  OptionsConfig_RenderPlayer1Select
+    bsr.opt  OptionsConfig_RenderPlayer1Shot
+    bra.opt  OptionsConfig_RenderPlayer1Jump
 
 OptionsConfig_RenderPlayer1Select:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsConfigRow_Select, MenuSelectionOffset.w
-    bne.ps  OptionsConfig_RenderPlayer1SelectText
+    bne.opt  OptionsConfig_RenderPlayer1SelectText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer1SelectText:
     lea.l  OptionsConfig_Player1SelectText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller1_SelectSourceBit.w, d1
-    bsr.ps  OptionsConfig_ButtonIndexToGlyph
+    bsr.opt  OptionsConfig_ButtonIndexToGlyph
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x59E), d2
     move.w  #0x1, d3
     jmp  TilemapDmaQueue_AppendHexValue.l
@@ -1517,14 +1517,14 @@ OptionsConfig_RenderPlayer1SelectText:
 OptionsConfig_RenderPlayer1Shot:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsConfigRow_Shot, MenuSelectionOffset.w
-    bne.ps  OptionsConfig_RenderPlayer1ShotText
+    bne.opt  OptionsConfig_RenderPlayer1ShotText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer1ShotText:
     lea.l  OptionsConfig_Player1ShotText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller1_ShotSourceBit.w, d1
-    bsr.ps  OptionsConfig_ButtonIndexToGlyph
+    bsr.opt  OptionsConfig_ButtonIndexToGlyph
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x69E), d2
     move.w  #0x1, d3
     jmp  TilemapDmaQueue_AppendHexValue.l
@@ -1532,14 +1532,14 @@ OptionsConfig_RenderPlayer1ShotText:
 OptionsConfig_RenderPlayer1Jump:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsConfigRow_Jump, MenuSelectionOffset.w
-    bne.ps  OptionsConfig_RenderPlayer1JumpText
+    bne.opt  OptionsConfig_RenderPlayer1JumpText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer1JumpText:
     lea.l  OptionsConfig_Player1JumpText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller1_JumpSourceBit.w, d1
-    bsr.ps  OptionsConfig_ButtonIndexToGlyph
+    bsr.opt  OptionsConfig_ButtonIndexToGlyph
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x79E), d2
     move.w  #0x1, d3
     jmp  TilemapDmaQueue_AppendHexValue.l
@@ -1550,9 +1550,9 @@ OptionsConfig_ButtonIndexToGlyph:
  * $0A/$0B/$0C, which the runtime capture displays as A/B/C.
  */
     cmpi.b  #PadButton_ABit, d1
-    beq.ps  OptionsConfig_ButtonGlyphA
+    beq.opt  OptionsConfig_ButtonGlyphA
     cmpi.b  #PadButton_BBit, d1
-    beq.ps  OptionsConfig_ButtonGlyphB
+    beq.opt  OptionsConfig_ButtonGlyphB
     move.b  #0xC, d1
     rts
 OptionsConfig_ButtonGlyphB:
@@ -1563,18 +1563,18 @@ OptionsConfig_ButtonGlyphA:
     rts
 
 OptionsConfig_RenderPlayer2:
-    bsr.ps  OptionsConfig_RenderPlayer2Select
-    bsr.ps  OptionsConfig_RenderPlayer2Shot
-    bra.ps  OptionsConfig_RenderPlayer2Jump
+    bsr.opt  OptionsConfig_RenderPlayer2Select
+    bsr.opt  OptionsConfig_RenderPlayer2Shot
+    bra.opt  OptionsConfig_RenderPlayer2Jump
 
 OptionsConfig_RenderPlayer2Select:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsConfigRow_Select, OptionsControlConfigSelectionOffset.w
-    bne.ps  OptionsConfig_RenderPlayer2SelectText
+    bne.opt  OptionsConfig_RenderPlayer2SelectText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer2SelectText:
     lea.l  OptionsConfig_Player2SelectText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller2_SelectSourceBit.w, d1
     bsr.s  OptionsConfig_ButtonIndexToGlyph
@@ -1585,14 +1585,14 @@ OptionsConfig_RenderPlayer2SelectText:
 OptionsConfig_RenderPlayer2Shot:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsConfigRow_Shot, OptionsControlConfigSelectionOffset.w
-    bne.ps  OptionsConfig_RenderPlayer2ShotText
+    bne.opt  OptionsConfig_RenderPlayer2ShotText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer2ShotText:
     lea.l  OptionsConfig_Player2ShotText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller2_ShotSourceBit.w, d1
-    bsr.ps  OptionsConfig_ButtonIndexToGlyph
+    bsr.opt  OptionsConfig_ButtonIndexToGlyph
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x6BE), d2
     move.w  #0x1, d3
     jmp  TilemapDmaQueue_AppendHexValue.l
@@ -1600,11 +1600,11 @@ OptionsConfig_RenderPlayer2ShotText:
 OptionsConfig_RenderPlayer2Jump:
     move.w  #OptionsText_NormalAttributes, d0
     cmpi.w  #OptionsConfigRow_Jump, OptionsControlConfigSelectionOffset.w
-    bne.ps  OptionsConfig_RenderPlayer2JumpText
+    bne.opt  OptionsConfig_RenderPlayer2JumpText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer2JumpText:
     lea.l  OptionsConfig_Player2JumpText(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller2_JumpSourceBit.w, d1
     bsr.w  OptionsConfig_ButtonIndexToGlyph

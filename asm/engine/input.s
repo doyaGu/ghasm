@@ -18,7 +18,7 @@
     .section .rom.input,"ax",@progbits
     .global ControllerInput_Initialize
     .global ControllerInput_PollBoth
-    .if GH_PERF
+    .if GH_OPTIMIZE
     .global ControllerInput_PollBoth_BusHeld
     .endif
     .global SoundCommandQueue_Enqueue
@@ -57,7 +57,7 @@ ControllerInput_PollBoth:
 ControllerInput_WaitForZ80Bus:
     btst    #Z80_BusRequest_GrantedBit,Z80_BusRequest.l
     bne.s   ControllerInput_WaitForZ80Bus
-    .if GH_PERF
+    .if GH_OPTIMIZE
 /* Entry for callers (VBlankInterrupt) that already hold the Z80 bus; releases on exit. */
 ControllerInput_PollBoth_BusHeld:
     bsr.s   Controller1_Poll
@@ -79,8 +79,8 @@ Controller1_Poll:
     bsr.w   ControllerPort_ReadIdentificationNibble
     move.b  d0,Controller1_DeviceId.w
     cmpi.b  #0xD,d0
-    beq.ps   ControllerPort_ReadButtons
-    bra.ps   ControllerPort_ClearSample
+    beq.opt   ControllerPort_ReadButtons
+    bra.opt   ControllerPort_ClearSample
 
 Controller2_Poll:
     lea     Controller2_Held.w,a1
@@ -89,7 +89,7 @@ Controller2_Poll:
     bsr.w   ControllerPort_ReadIdentificationNibble
     move.b  d0,Controller2_DeviceId.w
     cmpi.b  #0xD,d0
-    beq.ps   ControllerPort_ReadButtons
+    beq.opt   ControllerPort_ReadButtons
 
 /* Unrecognized ID: drop all sample bytes, including release edges. TH remains
  * low from identification. CLR leaves NZVC=$4; X survives the ID reader. */
@@ -118,7 +118,7 @@ ControllerPort_ReadButtons:
     andi.b  #0x3F,d1
     or.b    d1,d0
     not.b   d0
-    bsr.ps   ControllerInput_ApplyButtonRemap
+    bsr.opt   ControllerInput_ApplyButtonRemap
     move.b  (a1),d1
     move.b  d1,d2
     eor.b   d0,d2
@@ -136,20 +136,20 @@ ControllerPort_ReadButtons:
  */
 ControllerInput_ApplyButtonRemap:
     btst    #VBlankControl_EnabledBit,RuntimeControlFlags.w
-    beq.ps   ControllerInput_ApplyButtonRemap_Return
+    beq.opt   ControllerInput_ApplyButtonRemap_Return
     move.b  d0,d1
     move.b  #PadButton_ABit,d2
     move.b  (a3),d3
-    bsr.ps   ControllerInput_RemapOneButton
+    bsr.opt   ControllerInput_RemapOneButton
     move.b  #PadButton_BBit,d2
     move.b  ControllerBinding_Shot(a3),d3
-    bsr.ps   ControllerInput_RemapOneButton
+    bsr.opt   ControllerInput_RemapOneButton
     move.b  #PadButton_CBit,d2
     move.b  ControllerBinding_Jump(a3),d3
 
 ControllerInput_RemapOneButton:
     btst.l  d3,d1
-    beq.ps   ControllerInput_ClearRemappedButton
+    beq.opt   ControllerInput_ClearRemappedButton
     bset    d2,d0
     rts
 ControllerInput_ClearRemappedButton:
@@ -203,33 +203,33 @@ ControllerPort_ReadIdentificationNibble:
  */
 SoundCommandQueue_Enqueue:
     tst.b   SoundCommandQueue_Slot0.w
-    bpl.ps   SoundCommandQueue_StoreSlot0
+    bpl.opt   SoundCommandQueue_StoreSlot0
     cmp.b   SoundCommandQueue_Slot0.w,d0
-    bne.ps   SoundCommandQueue_TrySlot1
+    bne.opt   SoundCommandQueue_TrySlot1
 SoundCommandQueue_StoreSlot0:
     move.b  d0,SoundCommandQueue_Slot0.w
     rts
 SoundCommandQueue_TrySlot1:
     tst.b   SoundCommandQueue_Slot1.w
-    bpl.ps   SoundCommandQueue_StoreSlot1
+    bpl.opt   SoundCommandQueue_StoreSlot1
     cmp.b   SoundCommandQueue_Slot1.w,d0
-    bne.ps   SoundCommandQueue_TrySlot2
+    bne.opt   SoundCommandQueue_TrySlot2
 SoundCommandQueue_StoreSlot1:
     move.b  d0,SoundCommandQueue_Slot1.w
     rts
 SoundCommandQueue_TrySlot2:
     tst.b   SoundCommandQueue_Slot2.w
-    bpl.ps   SoundCommandQueue_StoreSlot2
+    bpl.opt   SoundCommandQueue_StoreSlot2
     cmp.b   SoundCommandQueue_Slot2.w,d0
-    bne.ps   SoundCommandQueue_TrySlot3
+    bne.opt   SoundCommandQueue_TrySlot3
 SoundCommandQueue_StoreSlot2:
     move.b  d0,SoundCommandQueue_Slot2.w
     rts
 SoundCommandQueue_TrySlot3:
     tst.b   SoundCommandQueue_Slot3.w
-    bpl.ps   SoundCommandQueue_StoreSlot3
+    bpl.opt   SoundCommandQueue_StoreSlot3
     cmp.b   SoundCommandQueue_Slot3.w,d0
-    bne.ps   SoundCommandQueue_ReportFull
+    bne.opt   SoundCommandQueue_ReportFull
 SoundCommandQueue_StoreSlot3:
     move.b  d0,SoundCommandQueue_Slot3.w
     rts

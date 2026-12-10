@@ -57,7 +57,7 @@
  */
 ConvertedRadialEmitter_Setup:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    bne.ps  ConvertedRadialEmitter_Setup_Return
+    bne.opt  ConvertedRadialEmitter_Setup_Return
     move.w  #ObjectSelector_PairedRadialEmitter, recType(a5)
     /* Nine requested children, not nine pairs. Phase, render and motion stay
      * unchanged; the shared emitter owns allocation and parent retirement. */

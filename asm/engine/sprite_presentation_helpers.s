@@ -82,12 +82,12 @@ VitalityDigits_Draw:
     move.w  d0, VitalityDigits_Entry3Attributes.w
     movea.w  #VitalityDigits_Entry3Attributes, a0
     move.w  recVitality(a5), d0
-    bmi.ps  VitalityDigits_ReturnForNegativeInput
+    bmi.opt  VitalityDigits_ReturnForNegativeInput
     move.w  #0x3, d1
 VitalityDigits_EmitDigitLoop:
     ext.l  d0
     divu.w  #0xa, d0
-    beq.ps  VitalityDigits_EmitFinalDigit
+    beq.opt  VitalityDigits_EmitFinalDigit
     swap  d0
     addi.w  #0x87b5, d0
     move.w  d0, (a0)
@@ -118,11 +118,11 @@ VitalityDigits_EmitFinalDigit:
  */
 SpriteListAnimation_Advance:
     subq.w  #0x1, SpriteListAnimation_FrameTimer(a5)
-    bpl.ps  SpriteListAnimation_ReturnWhileTimerActive
+    bpl.opt  SpriteListAnimation_ReturnWhileTimerActive
 SpriteListAnimation_LoadNextRecord:
     movea.l  SpriteListAnimation_CurrentCursor(a5), a0
     move.w  (a0)+, SpriteListAnimation_FrameTimer(a5)
-    bmi.ps  SpriteListAnimation_RestartAtLoopCursor
+    bmi.opt  SpriteListAnimation_RestartAtLoopCursor
     move.w  (a0)+, recTileAttributes(a5)
     move.w  (a0)+, recSingleSpriteSizeAndLink(a5)
     move.w  (a0)+, recSingleSpriteOffsets(a5)
@@ -131,7 +131,7 @@ SpriteListAnimation_ReturnWhileTimerActive:
     rts
 SpriteListAnimation_RestartAtLoopCursor:
     move.l  SpriteListAnimation_LoopCursor(a5), SpriteListAnimation_CurrentCursor(a5)
-    bra.ps  SpriteListAnimation_LoadNextRecord
+    bra.opt  SpriteListAnimation_LoadNextRecord
 /*
  * Selector $0174 edits a single sprite at fixed screen position ($120,$100).
  * Held bit 6 enables tile-index repeat; held bit 4 selects palette/flip edits,
@@ -146,7 +146,7 @@ SpriteListAnimation_RestartAtLoopCursor:
  */
 SpriteAttributeEditor_Update:
     btst  #PadButton_StartBit, Controller1_Held.w
-    beq.ps  SpriteAttributeEditor_EditSprite
+    beq.opt  SpriteAttributeEditor_EditSprite
 SpriteAttributeEditor_Retire:
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
@@ -156,37 +156,37 @@ SpriteAttributeEditor_EditSprite:
     move.w  #0x100, recScreenY(a5)
     move.w  recTileAttributes(a5), d0
     btst  #PadButton_ABit, Controller1_Held.w
-    beq.ps  SpriteAttributeEditor_HandlePressedDirection
+    beq.opt  SpriteAttributeEditor_HandlePressedDirection
     btst  #PadButton_UpBit, Controller1_Held.w
-    beq.ps  SpriteAttributeEditor_DecrementTileIndexHeld
+    beq.opt  SpriteAttributeEditor_DecrementTileIndexHeld
     addq.w  #0x1, d0
-    bra.ps  SpriteAttributeEditor_CommitTileAttributes
+    bra.opt  SpriteAttributeEditor_CommitTileAttributes
 SpriteAttributeEditor_DecrementTileIndexHeld:
     btst  #PadButton_DownBit, Controller1_Held.w
-    beq.ps  SpriteAttributeEditor_CommitTileAttributes
+    beq.opt  SpriteAttributeEditor_CommitTileAttributes
     subq.w  #0x1, d0
-    bra.ps  SpriteAttributeEditor_CommitTileAttributes
+    bra.opt  SpriteAttributeEditor_CommitTileAttributes
 SpriteAttributeEditor_HandlePressedDirection:
     btst  #PadButton_BBit, Controller1_Held.w
-    bne.ps  SpriteAttributeEditor_CommitTileAttributes
+    bne.opt  SpriteAttributeEditor_CommitTileAttributes
     btst  #PadButton_CBit, Controller1_Held.w
-    bne.ps  SpriteAttributeEditor_CommitTileAttributes
+    bne.opt  SpriteAttributeEditor_CommitTileAttributes
     btst  #PadButton_UpBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_DecrementTileIndexPressed
+    beq.opt  SpriteAttributeEditor_DecrementTileIndexPressed
     addq.w  #0x1, d0
-    bra.ps  SpriteAttributeEditor_CommitTileAttributes
+    bra.opt  SpriteAttributeEditor_CommitTileAttributes
 SpriteAttributeEditor_DecrementTileIndexPressed:
     btst  #PadButton_DownBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_CommitTileAttributes
+    beq.opt  SpriteAttributeEditor_CommitTileAttributes
     subq.w  #0x1, d0
 SpriteAttributeEditor_CommitTileAttributes:
     andi.w  #VDP_TileIndexMask, d0
     andi.w  #VDP_TileFlipMask, recTileAttributes(a5)
     or.w  d0, recTileAttributes(a5)
     btst  #PadButton_BBit, Controller1_Held.w
-    beq.ps  SpriteAttributeEditor_UpdateMappingFields
+    beq.opt  SpriteAttributeEditor_UpdateMappingFields
     btst  #PadButton_UpBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_ApplyPaletteSelection
+    beq.opt  SpriteAttributeEditor_ApplyPaletteSelection
     addi.w  #0x2000, SpriteAttributeEditor_TileAttributeFlags(a5)
 SpriteAttributeEditor_ApplyPaletteSelection:
     andi.w  #VDP_TilePalette3, SpriteAttributeEditor_TileAttributeFlags(a5)
@@ -195,22 +195,22 @@ SpriteAttributeEditor_ApplyPaletteSelection:
     move.w  (SceneWorkspace8000+0x8A).w, d0
     or.w  d0, recTileAttributes(a5)
     btst  #PadButton_DownBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_HandleHorizontalFlip
+    beq.opt  SpriteAttributeEditor_HandleHorizontalFlip
     eori.w  #VDP_TileVFlip, recTileAttributes(a5)
 SpriteAttributeEditor_HandleHorizontalFlip:
     btst  #PadButton_RightBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_UpdateMappingFields
+    beq.opt  SpriteAttributeEditor_UpdateMappingFields
     eori.w  #VDP_TileHFlip, recTileAttributes(a5)
 SpriteAttributeEditor_UpdateMappingFields:
     btst  #PadButton_CBit, Controller1_Held.w
-    beq.ps  SpriteAttributeEditor_Return
+    beq.opt  SpriteAttributeEditor_Return
     btst  #PadButton_UpBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_CommitSpriteSize
+    beq.opt  SpriteAttributeEditor_CommitSpriteSize
     addi.w  #0x100, recSingleSpriteSizeAndLink(a5)
 SpriteAttributeEditor_CommitSpriteSize:
     andi.w  #SpriteEdit_SizeMask, recSingleSpriteSizeAndLink(a5)
     btst  #PadButton_DownBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_IncrementSpriteYOffset
+    beq.opt  SpriteAttributeEditor_IncrementSpriteYOffset
     move.w  recSingleSpriteOffsets(a5), d0
     andi.w  #SpriteEdit_OffsetYMask, recSingleSpriteOffsets(a5)
     addi.w  #0x100, d0
@@ -218,7 +218,7 @@ SpriteAttributeEditor_CommitSpriteSize:
     or.w  d0, recSingleSpriteOffsets(a5)
 SpriteAttributeEditor_IncrementSpriteYOffset:
     btst  #PadButton_RightBit, Controller1_Pressed.w
-    beq.ps  SpriteAttributeEditor_Return
+    beq.opt  SpriteAttributeEditor_Return
     move.w  recSingleSpriteOffsets(a5), d0
     andi.w  #SpriteEdit_OffsetXMask, recSingleSpriteOffsets(a5)
     addi.w  #0x1, d0

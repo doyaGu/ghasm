@@ -332,7 +332,7 @@
 EndingPlayerFlyer_Dispatch:
     move.w  endingBehaviorSelector(a5), d0
     cmp.w  endingBehaviorSelectorCache(a5), d0
-    beq.ps  EndingPlayerFlyer_DispatchSelector
+    beq.opt  EndingPlayerFlyer_DispatchSelector
     move.w  d0, endingBehaviorSelectorCache(a5)
     clr.w  recState(a5)
 EndingPlayerFlyer_DispatchSelector:
@@ -373,8 +373,8 @@ EndingPlayerFlyer_Initialize:
 
 EndingPlayerFlyer_WaitForScream:
     cmpi.w  #EndingDialoguePhase_DestructorScream, GameStateAuxiliaryState.w
-    bge.ps  EndingPlayerFlyer_BeginDescent
-    bra.ps  EndingPlayerFlyer_Oscillate
+    bge.opt  EndingPlayerFlyer_BeginDescent
+    bra.opt  EndingPlayerFlyer_Oscillate
 EndingPlayerFlyer_BeginDescent:
     addq.w  #0x4, recState(a5)
     move.l  #0x4000, recMotionY(a5)
@@ -383,7 +383,7 @@ EndingPlayerFlyer_BeginDescent:
 
 EndingPlayerFlyer_DescendToY110:
     cmpi.w  #0x110, recScreenY(a5)
-    bge.ps  EndingPlayerFlyer_BeginOscillation
+    bge.opt  EndingPlayerFlyer_BeginOscillation
     rts
 EndingPlayerFlyer_BeginOscillation:
     addq.w  #0x4, recState(a5)
@@ -394,9 +394,9 @@ EndingPlayerFlyer_Oscillate:
     move.w  endingPlayerOscillationCounter(a5), d0
     addq.w  #0x1, d0
     move.w  d0, endingPlayerOscillationCounter(a5)
-    bsr.ps  EndingPlayerFlyer_UpdateVerticalOscillation
+    bsr.opt  EndingPlayerFlyer_UpdateVerticalOscillation
     btst  #0x5, d0
-    bne.ps  EndingPlayerFlyer_MoveLeft
+    bne.opt  EndingPlayerFlyer_MoveLeft
     move.l  #0x4000, recMotionX(a5)
     rts
 EndingPlayerFlyer_MoveLeft:
@@ -410,7 +410,7 @@ EndingPlayerFlyer_MoveLeft:
  */
 EndingPlayerFlyer_UpdateVerticalOscillation:
     btst  #0x7, d0
-    bne.ps  EndingPlayerFlyer_MoveUp
+    bne.opt  EndingPlayerFlyer_MoveUp
     move.l  #0x2000, recMotionY(a5)
     rts
 EndingPlayerFlyer_MoveUp:
@@ -433,7 +433,7 @@ EndingPlayerFlyer_MoveUp:
 EndingPortraitController_Dispatch:
     move.w  endingBehaviorSelector(a5), d0
     cmp.w  endingBehaviorSelectorCache(a5), d0
-    beq.ps  EndingPortraitController_DispatchCachedConfiguration
+    beq.opt  EndingPortraitController_DispatchCachedConfiguration
     move.w  d0, endingBehaviorSelectorCache(a5)
     clr.w  recState(a5)
 EndingPortraitController_DispatchCachedConfiguration:
@@ -451,7 +451,7 @@ EndingPortraitController_PoseConfigurationTable:
 
 EndingPortrait_InitializeStaticSingleSprite:
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeStaticSingleSprite_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeStaticSingleSprite_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_PackedMapping, recRenderState(a5)
     move.w  #0x100|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
@@ -465,7 +465,7 @@ EndingPortrait_InitializeStaticSingleSprite_AlreadyInitialized:
 
 EndingPortrait_InitializeTileBaseE100:
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeTileBaseE100_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeTileBaseE100_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #0x100|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     bsr.w  EndingPortrait_InitializeSharedRecord
@@ -474,7 +474,7 @@ EndingPortrait_InitializeTileBaseE100_AlreadyInitialized:
 
 EndingPortrait_InitializeTileBaseE110:
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeTileBaseE110_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeTileBaseE110_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #0x110|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     bsr.w  EndingPortrait_InitializeSharedRecord
@@ -486,28 +486,28 @@ EndingPortrait_InitializeTileBaseE120:
  * Runtime-confirmed portrait variant used after the ending dialogue begins.
  */
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeTileBaseE120_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeTileBaseE120_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #0x120|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
-    bsr.ps  EndingPortrait_InitializeSharedRecord
+    bsr.opt  EndingPortrait_InitializeSharedRecord
 EndingPortrait_InitializeTileBaseE120_AlreadyInitialized:
     rts
 
 EndingPortrait_InitializeTileBaseE160:
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeTileBaseE160_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeTileBaseE160_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #0x160|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
-    bsr.ps  EndingPortrait_InitializeSharedRecord
+    bsr.opt  EndingPortrait_InitializeSharedRecord
 EndingPortrait_InitializeTileBaseE160_AlreadyInitialized:
     rts
 
 EndingPortrait_InitializeTileBaseE130:
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeTileBaseE130_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeTileBaseE130_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #0x130|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
-    bsr.ps  EndingPortrait_InitializeSharedRecord
+    bsr.opt  EndingPortrait_InitializeSharedRecord
 EndingPortrait_InitializeTileBaseE130_AlreadyInitialized:
     rts
 
@@ -516,13 +516,13 @@ EndingPortrait_InitializeActivePlayerPortrait:
  * Select one of four tile bases from the active player and shot variant.
  */
     move.w  recState(a5), d0
-    bne.ps  EndingPortrait_InitializeActivePlayerPortrait_AlreadyInitialized
+    bne.opt  EndingPortrait_InitializeActivePlayerPortrait_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
-    bsr.ps  EndingPortrait_InitializeSharedRecord
+    bsr.opt  EndingPortrait_InitializeSharedRecord
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.ps  EndingPortrait_InitializeActivePlayerPortrait_UsePlayerTwoDefaultTiles
+    beq.opt  EndingPortrait_InitializeActivePlayerPortrait_UsePlayerTwoDefaultTiles
     tst.w  Player1Record+playerShotVariant.w
-    bne.ps  EndingPortrait_InitializeActivePlayerPortrait_UsePlayerOneAlternateTiles
+    bne.opt  EndingPortrait_InitializeActivePlayerPortrait_UsePlayerOneAlternateTiles
     move.w  #0x150|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a5)
     rts
 EndingPortrait_InitializeActivePlayerPortrait_UsePlayerOneAlternateTiles:
@@ -530,7 +530,7 @@ EndingPortrait_InitializeActivePlayerPortrait_UsePlayerOneAlternateTiles:
     rts
 EndingPortrait_InitializeActivePlayerPortrait_UsePlayerTwoDefaultTiles:
     tst.w  Player2Record+playerShotVariant.w
-    bne.ps  EndingPortrait_InitializeActivePlayerPortrait_UsePlayerTwoAlternateTiles
+    bne.opt  EndingPortrait_InitializeActivePlayerPortrait_UsePlayerTwoAlternateTiles
     move.w  #0x150|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     rts
 EndingPortrait_InitializeActivePlayerPortrait_UsePlayerTwoAlternateTiles:
@@ -572,7 +572,7 @@ EndingPortrait_SingleSpriteMapping:
 EndingCentralFlyer_Dispatch:
     move.w  endingBehaviorSelector(a5), d0
     cmp.w  endingBehaviorSelectorCache(a5), d0
-    beq.ps  EndingCentralFlyer_DispatchSelector
+    beq.opt  EndingCentralFlyer_DispatchSelector
     move.w  d0, endingBehaviorSelectorCache(a5)
     clr.w  recState(a5)
 EndingCentralFlyer_DispatchSelector:
@@ -617,7 +617,7 @@ EndingCentralFlyer_Initialize:
 
 EndingCentralFlyer_MoveOnscreen:
     cmpi.w  #0xC0, recScreenX(a5)
-    bge.ps  EndingCentralFlyer_CompleteMoveOnscreen
+    bge.opt  EndingCentralFlyer_CompleteMoveOnscreen
     bsr.w  EndingCentralFlyer_UpdateOscillation
     bra.w  EndingCentralFlyer_MirrorFollowerNear
 EndingCentralFlyer_CompleteMoveOnscreen:
@@ -626,7 +626,7 @@ EndingCentralFlyer_CompleteMoveOnscreen:
 
 EndingCentralFlyer_WaitForPhase10:
     cmpi.w  #EndingDialoguePhase_ExplosionBeat, GameStateAuxiliaryState.w
-    bge.ps  EndingCentralFlyer_BeginPhase10Pose
+    bge.opt  EndingCentralFlyer_BeginPhase10Pose
     bsr.w  EndingCentralFlyer_UpdateOscillation
     bra.w  EndingCentralFlyer_MirrorFollowerNear
 EndingCentralFlyer_BeginPhase10Pose:
@@ -642,9 +642,9 @@ EndingCentralFlyer_BeginPhase10Pose:
  * Pose setup falls through here and consumes the first delay tick. */
 EndingCentralFlyer_PoseUntilPhase18:
     cmpi.w  #EndingDialoguePhase_AfterEscape, GameStateAuxiliaryState.w
-    bge.ps  EndingCentralFlyer_BeginFlyToPhase24
+    bge.opt  EndingCentralFlyer_BeginFlyToPhase24
     subq.w  #0x1, endingOrbRevealTimer(a5)
-    bne.ps  EndingCentralFlyer_UpdateFarFollower
+    bne.opt  EndingCentralFlyer_UpdateFarFollower
     move.w  #EndingOrbRole_Expanding, EndingEnergyOrbRecord+endingBehaviorSelector.w
 EndingCentralFlyer_UpdateFarFollower:
     bra.w  EndingCentralFlyer_MirrorFollowerFar
@@ -657,9 +657,9 @@ EndingCentralFlyer_BeginFlyToPhase24:
 
 EndingCentralFlyer_FlyUntilPhase24:
     cmpi.w  #EndingDialoguePhase_GreenFarewellLeadIn, GameStateAuxiliaryState.w
-    bge.ps  EndingCentralFlyer_BeginFinalPose
-    bsr.ps  EndingCentralFlyer_UpdateOscillation
-    bra.ps  EndingCentralFlyer_MirrorFollowerNear
+    bge.opt  EndingCentralFlyer_BeginFinalPose
+    bsr.opt  EndingCentralFlyer_UpdateOscillation
+    bra.opt  EndingCentralFlyer_MirrorFollowerNear
 EndingCentralFlyer_BeginFinalPose:
     addq.w  #0x4, recState(a5)
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
@@ -671,10 +671,10 @@ EndingCentralFlyer_BeginFinalPose:
 
 EndingCentralFlyer_FinalPose:
     subq.w  #0x1, endingOrbRevealTimer(a5)
-    bne.ps  EndingCentralFlyer_UpdateFinalFollower
+    bne.opt  EndingCentralFlyer_UpdateFinalFollower
     move.w  #EndingOrbRole_Expanding, EndingEnergyOrbRecord+endingBehaviorSelector.w
 EndingCentralFlyer_UpdateFinalFollower:
-    bra.ps  EndingCentralFlyer_MirrorFollowerFar
+    bra.opt  EndingCentralFlyer_MirrorFollowerFar
 
 /* @input A5 central flyer record
  * @trash D0 D1
@@ -687,7 +687,7 @@ EndingCentralFlyer_UpdateOscillation:
     addq.w  #0x1, d0
     move.w  d0, endingCentralOscillationCounter(a5)
     btst  #0x5, d0
-    bne.ps  EndingCentralFlyer_NegateVerticalOscillation
+    bne.opt  EndingCentralFlyer_NegateVerticalOscillation
     move.l  d1, recMotionY(a5)
     rts
 EndingCentralFlyer_NegateVerticalOscillation:
@@ -738,7 +738,7 @@ EndingCentralFlyer_MirrorFollowerFar:
 EndingEnergyOrb_Dispatch:
     move.w  endingBehaviorSelector(a5), d0
     cmp.w  endingBehaviorSelectorCache(a5), d0
-    beq.ps  EndingEnergyOrb_DispatchCachedConfiguration
+    beq.opt  EndingEnergyOrb_DispatchCachedConfiguration
     move.w  d0, endingBehaviorSelectorCache(a5)
     clr.w  recState(a5)
 EndingEnergyOrb_DispatchCachedConfiguration:
@@ -756,7 +756,7 @@ EndingEnergyOrb_DisableAndStop:
  * Disable drawing and clear motion.
  */
     move.w  recState(a5), d0
-    bne.ps  EndingEnergyOrb_DisableAndStop_AlreadyDisabled
+    bne.opt  EndingEnergyOrb_DisableAndStop_AlreadyDisabled
     move.w  #RecState_Active, recState(a5)
     clr.w  recRenderState(a5)
     clr.l  recMotionX(a5)
@@ -766,7 +766,7 @@ EndingEnergyOrb_DisableAndStop_AlreadyDisabled:
 
 EndingEnergyOrb_InitializeAnimationA:
     move.w  recState(a5), d0
-    bne.ps  EndingEnergyOrb_InitializeAnimationA_AlreadyInitialized
+    bne.opt  EndingEnergyOrb_InitializeAnimationA_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x400|VDP_TilePriority, recTileAttributes(a5)
@@ -783,7 +783,7 @@ EndingEnergyOrb_InitializeAnimationB:
  * Runtime-confirmed variant spawned by the central flyer.
  */
     move.w  recState(a5), d0
-    bne.ps  EndingEnergyOrb_InitializeAnimationB_AlreadyInitialized
+    bne.opt  EndingEnergyOrb_InitializeAnimationB_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x400|VDP_TilePriority, recTileAttributes(a5)
@@ -797,7 +797,7 @@ EndingEnergyOrb_InitializeAnimationB_AlreadyInitialized:
 
 EndingEnergyOrb_InitializeLowPriorityAnimationA:
     move.w  recState(a5), d0
-    bne.ps  EndingEnergyOrb_InitializeLowPriorityAnimationA_AlreadyInitialized
+    bne.opt  EndingEnergyOrb_InitializeLowPriorityAnimationA_AlreadyInitialized
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x400|VDP_TilePriority, recTileAttributes(a5)
@@ -859,7 +859,7 @@ EndingEnergyOrb_FrameLargest:
 EndingFormationLeader_Dispatch:
     move.w  endingBehaviorSelector(a5), d0
     cmp.w  endingBehaviorSelectorCache(a5), d0
-    beq.ps  EndingFormationLeader_DispatchSelector
+    beq.opt  EndingFormationLeader_DispatchSelector
     move.w  d0, endingBehaviorSelectorCache(a5)
     clr.w  recState(a5)
 EndingFormationLeader_DispatchSelector:
@@ -875,7 +875,7 @@ EndingFormationLeader_ConfigureAlternatePose:
  * Static opening-forest pose. Nonzero phase holds all existing fields.
  */
     move.w  recState(a5), d0
-    bne.ps  EndingFormationLeader_ConfigureAlternatePose_Return
+    bne.opt  EndingFormationLeader_ConfigureAlternatePose_Return
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #0x480|VDP_TilePriority|VDP_TileHFlip, recTileAttributes(a5)
@@ -930,7 +930,7 @@ EndingFormationLeader_Initialize:
 
 EndingFormationLeader_WaitForPhase08:
     cmpi.w  #EndingDialoguePhase_DestructorSpeech, GameStateAuxiliaryState.w
-    bge.ps  EndingFormationLeader_BeginMoveToX170
+    bge.opt  EndingFormationLeader_BeginMoveToX170
     rts
 EndingFormationLeader_BeginMoveToX170:
     addq.w  #0x4, recState(a5)
@@ -938,7 +938,7 @@ EndingFormationLeader_BeginMoveToX170:
 
 EndingFormationLeader_MoveToX170:
     cmpi.w  #0x170, recScreenX(a5)
-    ble.ps  EndingFormationLeader_ReachX170
+    ble.opt  EndingFormationLeader_ReachX170
     rts
 EndingFormationLeader_ReachX170:
     addq.w  #0x4, recState(a5)
@@ -946,7 +946,7 @@ EndingFormationLeader_ReachX170:
 
 EndingFormationLeader_WaitForPhase0C:
     cmpi.w  #EndingDialoguePhase_DestructorScream, GameStateAuxiliaryState.w
-    bge.ps  EndingFormationLeader_BeginPhase0CMove
+    bge.opt  EndingFormationLeader_BeginPhase0CMove
     rts
 EndingFormationLeader_BeginPhase0CMove:
     addq.w  #0x4, recState(a5)
@@ -954,7 +954,7 @@ EndingFormationLeader_BeginPhase0CMove:
 
 EndingFormationLeader_MoveUntilPhase14:
     cmpi.w  #EndingDialoguePhase_EscapeBeat, GameStateAuxiliaryState.w
-    bge.ps  EndingFormationLeader_CompletePhase14Move
+    bge.opt  EndingFormationLeader_CompletePhase14Move
     rts
 EndingFormationLeader_CompletePhase14Move:
     addq.w  #0x4, recState(a5)
@@ -964,13 +964,13 @@ EndingFormationLeader_FlickerUntilPhase18:
  * Slow the horizontal motion and alternate X-flip until the release phase.
  */
     cmpi.w  #EndingDialoguePhase_AfterEscape, GameStateAuxiliaryState.w
-    bge.ps  EndingFormationLeader_RequestRemoval
+    bge.opt  EndingFormationLeader_RequestRemoval
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a5)
     clr.l  recMotionY(a5)
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.ps  EndingFormationLeader_ShowFlippedFrame
+    bne.opt  EndingFormationLeader_ShowFlippedFrame
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 EndingFormationLeader_ShowFlippedFrame:
@@ -999,7 +999,7 @@ EndingFormationLeader_RequestRemoval:
 EndingFlyerFormation_Dispatch:
     move.w  endingBehaviorSelector(a5), d0
     cmp.w  endingBehaviorSelectorCache(a5), d0
-    beq.ps  EndingFlyerFormation_DispatchSelectedVariant
+    beq.opt  EndingFlyerFormation_DispatchSelectedVariant
     move.w  d0, endingBehaviorSelectorCache(a5)
     clr.w  recState(a5)
 EndingFlyerFormation_DispatchSelectedVariant:
@@ -1052,13 +1052,13 @@ EndingFlyerFormation_Variant0_FollowInitial:
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant0_FollowScream:
     cmpi.w  #EndingDialoguePhase_EscapeBeat, GameStateAuxiliaryState.w
-    blt.ps  EndingFlyerFormation_Variant0_FollowLeader
+    blt.opt  EndingFlyerFormation_Variant0_FollowLeader
     addq.w  #0x4, recState(a5)
     move.l  #EndingFlyerFormation_Phase14Pose, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant0_SlowUntilRelease:
     cmpi.w  #EndingDialoguePhase_AfterEscape, GameStateAuxiliaryState.w
-    bge.ps  EndingFlyerFormation_Variant0_Release
+    bge.opt  EndingFlyerFormation_Variant0_Release
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a5)
@@ -1076,7 +1076,7 @@ EndingFlyerFormation_Variant0_Release:
     move.w  #EndingFormationFlipPeriod_Variant0, endingFormationFlipTimer(a5)
 EndingFlyerFormation_Variant0_UpdateReleased:
     subq.w  #0x1, endingFormationFlipTimer(a5)
-    bne.ps  EndingFlyerFormation_Variant0_ReleasedReturn
+    bne.opt  EndingFlyerFormation_Variant0_ReleasedReturn
     move.w  #EndingFormationFlipPeriod_Variant0, endingFormationFlipTimer(a5)
     bchg  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 EndingFlyerFormation_Variant0_ReleasedReturn:
@@ -1134,13 +1134,13 @@ EndingFlyerFormation_Variant1_FollowInitial:
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant1_FollowScream:
     cmpi.w  #EndingDialoguePhase_EscapeBeat, GameStateAuxiliaryState.w
-    blt.ps  EndingFlyerFormation_Variant1_FollowLeader
+    blt.opt  EndingFlyerFormation_Variant1_FollowLeader
     addq.w  #0x4, recState(a5)
     move.l  #EndingFlyerFormation_Phase14Pose, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant1_SlowUntilRelease:
     cmpi.w  #EndingDialoguePhase_AfterEscape, GameStateAuxiliaryState.w
-    bge.ps  EndingFlyerFormation_Variant1_Release
+    bge.opt  EndingFlyerFormation_Variant1_Release
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a5)
@@ -1158,7 +1158,7 @@ EndingFlyerFormation_Variant1_Release:
     move.w  #EndingFormationFlipPeriod_Variant1, endingFormationFlipTimer(a5)
 EndingFlyerFormation_Variant1_UpdateReleased:
     subq.w  #0x1, endingFormationFlipTimer(a5)
-    bne.ps  EndingFlyerFormation_Variant1_ReleasedReturn
+    bne.opt  EndingFlyerFormation_Variant1_ReleasedReturn
     move.w  #EndingFormationFlipPeriod_Variant1, endingFormationFlipTimer(a5)
     bchg  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 EndingFlyerFormation_Variant1_ReleasedReturn:
@@ -1216,13 +1216,13 @@ EndingFlyerFormation_Variant2_FollowInitial:
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant2_FollowScream:
     cmpi.w  #EndingDialoguePhase_EscapeBeat, GameStateAuxiliaryState.w
-    blt.ps  EndingFlyerFormation_Variant2_FollowLeader
+    blt.opt  EndingFlyerFormation_Variant2_FollowLeader
     addq.w  #0x4, recState(a5)
     move.l  #EndingFlyerFormation_Phase14Pose, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant2_SlowUntilRelease:
     cmpi.w  #EndingDialoguePhase_AfterEscape, GameStateAuxiliaryState.w
-    bge.ps  EndingFlyerFormation_Variant2_Release
+    bge.opt  EndingFlyerFormation_Variant2_Release
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a5)
@@ -1240,7 +1240,7 @@ EndingFlyerFormation_Variant2_Release:
     move.w  #EndingFormationFlipPeriod_Variant2, endingFormationFlipTimer(a5)
 EndingFlyerFormation_Variant2_UpdateReleased:
     subq.w  #0x1, endingFormationFlipTimer(a5)
-    bne.ps  EndingFlyerFormation_Variant2_ReleasedReturn
+    bne.opt  EndingFlyerFormation_Variant2_ReleasedReturn
     move.w  #EndingFormationFlipPeriod_Variant2, endingFormationFlipTimer(a5)
     bchg  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 EndingFlyerFormation_Variant2_ReleasedReturn:
@@ -1292,19 +1292,19 @@ EndingFlyerFormation_Variant3_Initialize:
     clr.l  recMotionY(a5)
 EndingFlyerFormation_Variant3_FollowInitial:
     cmpi.w  #EndingDialoguePhase_DestructorScream, GameStateAuxiliaryState.w
-    blt.ps  EndingFlyerFormation_Variant3_FollowLeader
+    blt.opt  EndingFlyerFormation_Variant3_FollowLeader
     addq.w  #0x4, recState(a5)
     move.l  #EndingFlyerFormation_Phase0CPose, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant3_FollowScream:
     cmpi.w  #EndingDialoguePhase_EscapeBeat, GameStateAuxiliaryState.w
-    blt.ps  EndingFlyerFormation_Variant3_FollowLeader
+    blt.opt  EndingFlyerFormation_Variant3_FollowLeader
     addq.w  #0x4, recState(a5)
     move.l  #EndingFlyerFormation_Phase14Pose, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
 EndingFlyerFormation_Variant3_SlowUntilRelease:
     cmpi.w  #EndingDialoguePhase_AfterEscape, GameStateAuxiliaryState.w
-    bge.ps  EndingFlyerFormation_Variant3_Release
+    bge.opt  EndingFlyerFormation_Variant3_Release
     move.l  recMotionX(a5), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a5)
@@ -1373,7 +1373,7 @@ EndingFlyerFormation_ReleasedPose:
 StageSelectCompletionMarker_Update:
     move.w  StageSelectCompletionMarkerRole(a5), d0
     cmp.w  StageSelectCompletionMarkerRoleCache(a5), d0
-    beq.ps  StageSelectCompletionMarker_UpdateCachedConfiguration
+    beq.opt  StageSelectCompletionMarker_UpdateCachedConfiguration
     move.w  d0, StageSelectCompletionMarkerRoleCache(a5)
     clr.w  recState(a5)
 StageSelectCompletionMarker_UpdateCachedConfiguration:
@@ -1393,13 +1393,13 @@ StageSelectCompletionMarker_ConfigurationTable:
 
 StageSelectCompletionMarker_Hide:
     move.w  recState(a5), d0
-    bne.ps  StageSelectCompletionMarker_Hide_AlreadyApplied
+    bne.opt  StageSelectCompletionMarker_Hide_AlreadyApplied
     clr.w  recRenderState(a5)
 StageSelectCompletionMarker_Hide_AlreadyApplied:
     rts
 StageSelectCompletionMarker_InitializeAtScreenX_B4:
     move.w  recState(a5), d0
-    bne.ps  StageSelectCompletionMarker_UpdateAtScreenX_B4
+    bne.opt  StageSelectCompletionMarker_UpdateAtScreenX_B4
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.w  #0x687|VDP_TilePalette3, recTileAttributes(a5)
@@ -1416,7 +1416,7 @@ StageSelectCompletionMarker_UpdateAtScreenX_B4:
     bra.w  StageSelectCompletionMarker_RefillAppearanceSlot
 StageSelectCompletionMarker_InitializeAtScreenX_FC:
     move.w  recState(a5), d0
-    bne.ps  StageSelectCompletionMarker_UpdateAtScreenX_FC
+    bne.opt  StageSelectCompletionMarker_UpdateAtScreenX_FC
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.w  #0x53b, recTileAttributes(a5)
@@ -1433,7 +1433,7 @@ StageSelectCompletionMarker_UpdateAtScreenX_FC:
     bra.w  StageSelectCompletionMarker_RefillAppearanceSlot
 StageSelectCompletionMarker_InitializeAtScreenX_144:
     move.w  recState(a5), d0
-    bne.ps  StageSelectCompletionMarker_UpdateAtScreenX_144
+    bne.opt  StageSelectCompletionMarker_UpdateAtScreenX_144
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.w  #0x68B|VDP_TilePalette2, recTileAttributes(a5)
@@ -1447,10 +1447,10 @@ StageSelectCompletionMarker_InitializeAtScreenX_144:
     move.w  #0x3, StageSelectCompletionMarkerBobCounter(a5)
 StageSelectCompletionMarker_UpdateAtScreenX_144:
     bsr.w  StageSelectCompletionMarker_UpdateVerticalMotion
-    bra.ps  StageSelectCompletionMarker_RefillAppearanceSlot
+    bra.opt  StageSelectCompletionMarker_RefillAppearanceSlot
 StageSelectCompletionMarker_InitializeAtScreenX_18C:
     move.w  recState(a5), d0
-    bne.ps  StageSelectCompletionMarker_UpdateAtScreenX_18C
+    bne.opt  StageSelectCompletionMarker_UpdateAtScreenX_18C
     move.w  #RecState_Active, recState(a5)
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.w  #0x683|VDP_TilePalette2, recTileAttributes(a5)
@@ -1463,7 +1463,7 @@ StageSelectCompletionMarker_InitializeAtScreenX_18C:
     clr.l  recMotionY(a5)
     move.w  #0x2, StageSelectCompletionMarkerBobCounter(a5)
 StageSelectCompletionMarker_UpdateAtScreenX_18C:
-    bsr.ps  StageSelectCompletionMarker_UpdateVerticalMotion
+    bsr.opt  StageSelectCompletionMarker_UpdateVerticalMotion
 /* A nonzero child selector blocks all construction, even a retired record
  * not yet cleared by the scheduler. Only the listed fields are overwritten;
  * child subpixels, velocities and other bytes survive. First draw offsets Y,
@@ -1480,7 +1480,7 @@ StageSelectCompletionMarker_UpdateAtScreenX_18C:
 StageSelectCompletionMarker_RefillAppearanceSlot:
     lea.l  ObjectRecordSize(a5), a0
     tst.w  recType(a0)
-    bne.ps  StageSelectCompletionMarker_AppearanceSlotOccupied
+    bne.opt  StageSelectCompletionMarker_AppearanceSlotOccupied
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_FontSparkleLoop, AppearanceRecord_ScriptCursor(a0)
     clr.w  recState(a0)
@@ -1509,7 +1509,7 @@ StageSelectCompletionMarker_AppearanceSlotOccupied:
 StageSelectCompletionMarker_UpdateVerticalMotion:
     addq.w  #0x1, StageSelectCompletionMarkerBobCounter(a5)
     btst  #CompletionMarker_BobUpBit, StageSelectCompletionMarkerBobCounterLowByte(a5)
-    bne.ps  StageSelectCompletionMarker_MoveUp
+    bne.opt  StageSelectCompletionMarker_MoveUp
     move.l  #0x2000, recMotionY(a5)
     rts
 StageSelectCompletionMarker_MoveUp:
@@ -1543,7 +1543,7 @@ StageSelectCompletionMarker_PackedFrame:
  */
 EndingSequence_Update:
     move.w  GameStateSubstate.w, d0
-    bne.ps  EndingSequence_RunFrame
+    bne.opt  EndingSequence_RunFrame
 /*
  * One-time state-wide setup; the outer dispatcher starts at phase $04.
  */
@@ -1573,7 +1573,7 @@ EndingSequence_RunFrame:
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  AuxiliaryRecordPools_Update.l
-    bsr.ps  EndingSequence_DispatchOuterPhase
+    bsr.opt  EndingSequence_DispatchOuterPhase
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     jsr  Gameplay_UpdateAlternatingScreenOffsets.l
@@ -1613,10 +1613,10 @@ EndingSequence_InitializeFirstScene:
  */
     jsr  PlayerAndAuxiliaryRecords_ClearAll.l
     lea.l  EndingEscape_CommandList(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  EndingEscape_PalettePointers(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x0, d0
     move.w  #0x0, d1
@@ -1669,15 +1669,15 @@ EndingSequence_InitializeFirstScene:
  */
 EndingSequence_RunEscapeAndDialogue:
     tst.w  PaletteTransitionStep.w
-    bne.ps  EndingSequence_UpdateEscapeAndDialogue
+    bne.opt  EndingSequence_UpdateEscapeAndDialogue
     tst.w  EndingSceneComplete.w
-    beq.ps  EndingSequence_UpdateEscapeAndDialogue
+    beq.opt  EndingSequence_UpdateEscapeAndDialogue
     addq.w  #0x4, GameStateSubstate.w
     rts
 EndingSequence_UpdateEscapeAndDialogue:
     bsr.w  EndingSequence_UpdateStarfieldPalette
     jsr  EndingSequence_ApplyLayerDeltas(pc)
-    pcrel_pad
+    vanilla_nop
     move.w  GameStateAuxiliaryState.w, d0
     movea.l  EndingDialogue_PhaseTable(pc, d0.w), a0
     jmp  (a0)
@@ -1718,7 +1718,7 @@ EndingDialogue_BeginOpeningDelay:
  */
 EndingDialogue_WaitOpeningDelay:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginDestructorSpeech
+    bmi.opt  EndingDialogue_BeginDestructorSpeech
     rts
 EndingDialogue_BeginDestructorSpeech:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -1730,9 +1730,9 @@ EndingDialogue_BeginDestructorSpeech:
  */
 EndingDialogue_WaitDestructorSpeech:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginDestructorScream
+    bmi.opt  EndingDialogue_BeginDestructorScream
     cmpi.w  #0x200, EndingSceneTimer.w
-    bne.ps  EndingDialogue_WaitDestructorSpeechReturn
+    bne.opt  EndingDialogue_WaitDestructorSpeechReturn
     bsr.w  SceneText_ClearLowVram
 /*
  * Selector $94: Destructor's first ending line.
@@ -1751,7 +1751,7 @@ EndingDialogue_BeginDestructorScream:
  */
 EndingDialogue_WaitDestructorScream:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginExplosionBeat
+    bmi.opt  EndingDialogue_BeginExplosionBeat
     rts
 EndingDialogue_BeginExplosionBeat:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -1769,12 +1769,12 @@ EndingDialogue_BeginExplosionBeat:
  */
 EndingDialogue_RunExplosionBeat:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginEscapeBeat
+    bmi.opt  EndingDialogue_BeginEscapeBeat
     move.w  EndingSceneTimer.w, d0
     cmpi.w  #0x20, d0
-    bgt.ps  EndingDialogue_RunExplosionBeatReturn
+    bgt.opt  EndingDialogue_RunExplosionBeatReturn
     andi.w  #0x3, d0
-    bne.ps  EndingDialogue_RunExplosionBeatReturn
+    bne.opt  EndingDialogue_RunExplosionBeatReturn
     move.b  #0xB2, d0
     jsr  SoundCommandQueue_Enqueue.l
 EndingDialogue_RunExplosionBeatReturn:
@@ -1790,11 +1790,11 @@ EndingDialogue_BeginEscapeBeat:
  */
 EndingDialogue_RunEscapeBeat:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginPostEscapeWait
+    bmi.opt  EndingDialogue_BeginPostEscapeWait
     cmpi.w  #0x120, EndingSceneTimer.w
-    beq.ps  EndingDialogue_ApplyEscapeFlash
+    beq.opt  EndingDialogue_ApplyEscapeFlash
     cmpi.w  #0xE0, EndingSceneTimer.w
-    bne.ps  EndingDialogue_RunEscapeBeatReturn
+    bne.opt  EndingDialogue_RunEscapeBeatReturn
     move.b  #0xB2, d0
     jmp  SoundCommandQueue_Enqueue.l
 EndingDialogue_ApplyEscapeFlash:
@@ -1819,7 +1819,7 @@ EndingDialogue_BeginPostEscapeWait:
  */
 EndingDialogue_WaitAfterEscape:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginNoWeaponsSpeech
+    bmi.opt  EndingDialogue_BeginNoWeaponsSpeech
     rts
 EndingDialogue_BeginNoWeaponsSpeech:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -1831,9 +1831,9 @@ EndingDialogue_BeginNoWeaponsSpeech:
  */
 EndingDialogue_RunNoWeaponsSpeech:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginGreenAmendsSpeech
+    bmi.opt  EndingDialogue_BeginGreenAmendsSpeech
     cmpi.w  #0x180, EndingSceneTimer.w
-    bne.ps  EndingDialogue_RunNoWeaponsSpeechReturn
+    bne.opt  EndingDialogue_RunNoWeaponsSpeechReturn
 /*
  * Selector $9C: the heroes report that their weapons are gone.
  */
@@ -1854,9 +1854,9 @@ EndingDialogue_BeginGreenAmendsSpeech:
  */
 EndingDialogue_RunGreenAmendsSpeech:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginGreenFarewellLeadIn
+    bmi.opt  EndingDialogue_BeginGreenFarewellLeadIn
     cmpi.w  #0x380, EndingSceneTimer.w
-    bne.ps  EndingDialogue_CheckSecondAmendsLine
+    bne.opt  EndingDialogue_CheckSecondAmendsLine
     bsr.w  SceneText_ClearLowVram
 /*
  * Selectors $A0/$A4/$A8 are Professor Green's apology and amends.
@@ -1866,7 +1866,7 @@ EndingDialogue_RunGreenAmendsSpeech:
     rts
 EndingDialogue_CheckSecondAmendsLine:
     cmpi.w  #0x200, EndingSceneTimer.w
-    bne.ps  EndingDialogue_RunGreenAmendsSpeechReturn
+    bne.opt  EndingDialogue_RunGreenAmendsSpeechReturn
     bsr.w  SceneText_ClearLowVram
     move.w  #0xA4, EndingTextRecord+TextScriptRecord_ScriptRequest.w
 EndingDialogue_RunGreenAmendsSpeechReturn:
@@ -1885,10 +1885,10 @@ EndingDialogue_BeginGreenFarewellLeadIn:
  */
 EndingDialogue_RunGreenFarewellLeadIn:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginGreenFarewell
+    bmi.opt  EndingDialogue_BeginGreenFarewell
     move.w  EndingSceneTimer.w, d0
     andi.w  #0x3, d0
-    bne.ps  EndingDialogue_RunGreenFarewellLeadInReturn
+    bne.opt  EndingDialogue_RunGreenFarewellLeadInReturn
     move.b  #0xA9, d0
     jsr  SoundCommandQueue_Enqueue.l
 EndingDialogue_RunGreenFarewellLeadInReturn:
@@ -1909,17 +1909,17 @@ EndingDialogue_BeginGreenFarewell:
  */
 EndingDialogue_RunGreenFarewell:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_BeginCompletionWait
+    bmi.opt  EndingDialogue_BeginCompletionWait
     move.w  EndingSceneTimer.w, d0
     cmpi.w  #0x8, d0
-    bgt.ps  EndingDialogue_PlayFarewellLeadInPulse
+    bgt.opt  EndingDialogue_PlayFarewellLeadInPulse
     andi.w  #0x3, d0
-    bne.ps  EndingDialogue_RunGreenFarewellReturn
+    bne.opt  EndingDialogue_RunGreenFarewellReturn
     move.b  #0xBD, d0
     jmp  SoundCommandQueue_Enqueue.l
 EndingDialogue_PlayFarewellLeadInPulse:
     andi.w  #0x3, d0
-    bne.ps  EndingDialogue_RunGreenFarewellReturn
+    bne.opt  EndingDialogue_RunGreenFarewellReturn
     move.b  #0xA9, d0
     jmp  SoundCommandQueue_Enqueue.l
 EndingDialogue_RunGreenFarewellReturn:
@@ -1936,7 +1936,7 @@ EndingDialogue_BeginCompletionWait:
  */
 EndingDialogue_WaitForCompletion:
     subq.w  #0x1, EndingSceneTimer.w
-    bmi.ps  EndingDialogue_MarkComplete
+    bmi.opt  EndingDialogue_MarkComplete
     rts
 EndingDialogue_MarkComplete:
     move.w  #0x1, EndingSceneComplete.w
@@ -2011,10 +2011,10 @@ EndingCredits_Initialize:
     clr.w  HIntSetupPhase.w
     jsr  PlayerAndAuxiliaryRecords_ClearAll.l
     lea.l  EndingCredits_CommandList(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  EndingCredits_PalettePointers(pc), a0
-    pcrel_pad
+    vanilla_nop
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x200, d0
     move.w  #0x0, d1
@@ -2045,21 +2045,21 @@ EndingCredits_Initialize:
  */
 EndingCredits_Run:
     tst.w  PaletteTransitionStep.w
-    bne.ps  EndingCredits_DispatchScrollPhase
+    bne.opt  EndingCredits_DispatchScrollPhase
     tst.w  PaletteTransitionLevel.w
-    beq.ps  EndingCredits_CheckSceneCompletion
+    beq.opt  EndingCredits_CheckSceneCompletion
     addq.w  #0x4, GameStateSubstate.w
     rts
 EndingCredits_CheckSceneCompletion:
     clr.w  PaletteFadeColor.w
     tst.w  EndingSceneComplete.w
-    beq.ps  EndingCredits_DispatchScrollPhase
+    beq.opt  EndingCredits_DispatchScrollPhase
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.ps  EndingCredits_BeginFadeOut
+    bne.opt  EndingCredits_BeginFadeOut
     move.w  GameStateCountdown.w, d0
-    bne.ps  EndingCredits_DispatchScrollPhase
+    bne.opt  EndingCredits_DispatchScrollPhase
 EndingCredits_BeginFadeOut:
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -2098,7 +2098,7 @@ EndingCredits_BeginScroll:
  */
 EndingCredits_WaitForScrollBottom:
     cmpi.w  #EndingCredits_BottomY, MapCamera_PlaneA_Y.w
-    bge.ps  EndingCredits_StopAtScrollBottom
+    bge.opt  EndingCredits_StopAtScrollBottom
     rts
 EndingCredits_StopAtScrollBottom:
     addq.w  #0x4, GameStateAuxiliaryState.w
@@ -2113,9 +2113,9 @@ EndingCredits_StopAtScrollBottom:
  */
 EndingCredits_WaitAfterScroll:
     tst.w  EndingSceneComplete.w
-    bne.ps  EndingCredits_WaitAfterScrollReturn
+    bne.opt  EndingCredits_WaitAfterScrollReturn
     subq.w  #0x1, EndingSceneTimer.w
-    bne.ps  EndingCredits_WaitAfterScrollReturn
+    bne.opt  EndingCredits_WaitAfterScrollReturn
     move.w  #0x1, EndingSceneComplete.w
     move.b  #Sound_FadeOut, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -2140,7 +2140,7 @@ EndingSequence_BeginIntermission:
  */
 EndingSequence_WaitIntermission:
     subq.w  #0x1, EndingSceneTimer.w
-    bpl.ps  EndingSequence_WaitIntermissionReturn
+    bpl.opt  EndingSequence_WaitIntermissionReturn
     addq.w  #0x4, GameStateSubstate.w
 EndingSequence_WaitIntermissionReturn:
     rts

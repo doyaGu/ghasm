@@ -52,7 +52,7 @@
  */
 CircularProjectileEmitter_Update:
     tst.w  CircularProjectileEmitter_LifecyclePhase(a5)
-    bne.ps  CircularProjectileEmitter_EmitOnEllipse
+    bne.opt  CircularProjectileEmitter_EmitOnEllipse
     addq.w  #0x4, CircularProjectileEmitter_LifecyclePhase(a5)
     move.w  #RecControl_ApplyMotionX|RecControl_CullOutsideExtendedBounds, recRenderState(a5)
     moveq  #0, d1
@@ -63,7 +63,7 @@ CircularProjectileEmitter_Update:
     move.b  (a0, d0.w), d1
     move.b  (a1, d0.w), d2
     btst  #0x7, recMotionX(a5)
-    beq.ps  CircularProjectileEmitter_MergeInitialSpeedAndDamage
+    beq.opt  CircularProjectileEmitter_MergeInitialSpeedAndDamage
     eori.w  #0xffff, d1
     addq.w  #0x1, d1
 CircularProjectileEmitter_MergeInitialSpeedAndDamage:
@@ -81,9 +81,9 @@ CircularProjectileEmitter_DamageByVariant:
 
 CircularProjectileEmitter_EmitOnEllipse:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.ps  CircularProjectileEmitter_ReturnAfterProjectilePlacement
+    beq.opt  CircularProjectileEmitter_ReturnAfterProjectilePlacement
     jsr  FindFreeRecord_D400.l
-    bne.ps  CircularProjectileEmitter_ReturnAfterProjectilePlacement
+    bne.opt  CircularProjectileEmitter_ReturnAfterProjectilePlacement
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #CircularProjectileEmitter_ProjectileAnimationScriptData, AppearanceRecord_ScriptCursor(a0)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a0)
@@ -109,7 +109,7 @@ CircularProjectileEmitter_EmitOnEllipse:
     move.w  d1, recScreenY(a0)
     move.w  d2, recScreenX(a0)
     btst  #0x7, recMotionX(a5)
-    beq.ps  CircularProjectileEmitter_AdvanceCircleAngleForward
+    beq.opt  CircularProjectileEmitter_AdvanceCircleAngleForward
     subi.w  #0x22, CircularProjectileEmitter_CircleAngle(a5)
     rts
 CircularProjectileEmitter_AdvanceCircleAngleForward:

@@ -52,7 +52,7 @@
  */
 StageEntry_Transition:
     move.w  GameStateSubstate.w, d0
-    bne.ps  StageEntry_LoadSelectedStage
+    bne.opt  StageEntry_LoadSelectedStage
 
 /*
  * One-time transition setup.  Preserve the current hardware/configuration
@@ -73,7 +73,7 @@ StageEntry_LoadSelectedStage:
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  StageEntry_FinalizePlayerSetup.l
     bset  #VBlankControl_EnabledBit, RuntimeControlFlags.w
-    bsr.ps  StageEntry_LoadSelectionDelay
+    bsr.opt  StageEntry_LoadSelectionDelay
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
     move.b  #0x80, DisplayUpdatesEnabled.w
     move.w  #GameplayFadeInStep, PaletteTransitionStep.w

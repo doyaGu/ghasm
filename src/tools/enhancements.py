@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-SWITCHES = ("GH_PERF", "GH_HD_PCM", "GH_HD_PCM_STAGE_TABLES")
+SWITCHES = ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES")
 VANILLA = {name: 0 for name in SWITCHES}
 ALL_ENABLED = {name: 1 for name in SWITCHES}
 

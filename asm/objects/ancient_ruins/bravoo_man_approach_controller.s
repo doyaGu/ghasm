@@ -152,7 +152,7 @@ BravooManApproachController_InitializeLinkedFormation:
     move.w  #BravooAppr_ChildLastIdx, d7
 BravooManApproachController_SpawnLinkedRecordsLoop:
     jsr  FindFreeRecord_D400.l
-    bne.ps  BravooManApproachController_ReturnFromInitialization
+    bne.opt  BravooManApproachController_ReturnFromInitialization
     move.w  #BravooAppr_ChildType, recType(a0)
     move.w  d5, BravooAppr_ChildExitCnt(a0)
     move.w  (a1, d4.w), d0
@@ -183,7 +183,7 @@ BravooManApproachController_WaitForHorizontalCameraThreshold:
     move.w  #0xFFF0, d3
     bsr.w  LinkedCarrier_PositionCompanionFromOffsets
     cmpi.w  #BravooAppr_CamXThresh, SceneCamera_PlaneA_X.w
-    bmi.ps  BravooManApproachController_ReturnFromHorizontalCameraWait
+    bmi.opt  BravooManApproachController_ReturnFromHorizontalCameraWait
     addq.w  #BravooAppr_PhaseStride, BravooManApproachController_Phase(a5)
     move.w  #BravooAppr_MotionStep, BravooAppr_MotionXFrac(a5)
 BravooManApproachController_ReturnFromHorizontalCameraWait:
@@ -197,19 +197,19 @@ BravooManApproachController_UpdateLinkedMotion:
     move.w  #0xFFF0, d3
     bsr.w  LinkedCarrier_PositionCompanionFromOffsets
     cmpi.l  #BravooAppr_MotionLimit, recMotionY(a5)
-    bmi.ps  BravooManApproachController_CheckLinkedVerticalThreshold
+    bmi.opt  BravooManApproachController_CheckLinkedVerticalThreshold
     subi.l  #BravooAppr_MotionStep, recMotionY(a5)
     cmpi.l  #BravooAppr_AltMapThresh, recMotionY(a5)
-    bmi.ps  BravooManApproachController_InstallAlternateMapping
+    bmi.opt  BravooManApproachController_InstallAlternateMapping
     bsr.w  LinkedCarrier_SpawnScriptedAppearanceFallingTrailOnEvenFrame
-    bra.ps  BravooManApproachController_CheckLinkedVerticalThreshold
+    bra.opt  BravooManApproachController_CheckLinkedVerticalThreshold
 BravooManApproachController_InstallAlternateMapping:
     move.w  #0x0, BravooAppr_AnimTimer(a5)
     andi.w  #RecControl_TimedMappingClearMask, recRenderState(a5)
     move.l  #BravooAppr_AltAnim, BravooAppr_AnimScript(a5)
 BravooManApproachController_CheckLinkedVerticalThreshold:
     cmpi.w  #BravooAppr_LinkYThresh, recScreenY(a5)
-    bpl.ps  BravooManApproachController_ReturnFromLinkedMotionUpdate
+    bpl.opt  BravooManApproachController_ReturnFromLinkedMotionUpdate
     movea.w  BravooAppr_LinkedRec(a5), a0
     move.w  #BravooAppr_ChildRender, recRenderState(a0)
     addq.w  #BravooAppr_PhaseStride, BravooManApproachController_Phase(a5)
@@ -219,7 +219,7 @@ BravooManApproachController_ReturnFromLinkedMotionUpdate:
 
 BravooManApproachController_WaitForVerticalCameraThreshold:
     cmpi.w  #BravooAppr_CamYThresh, SceneCamera_PlaneA_Y.w
-    bpl.ps  BravooManApproachController_ReturnFromVerticalCameraWait
+    bpl.opt  BravooManApproachController_ReturnFromVerticalCameraWait
     addq.w  #BravooAppr_PhaseStride, BravooManApproachController_Phase(a5)
 BravooManApproachController_ReturnFromVerticalCameraWait:
     rts
@@ -227,27 +227,27 @@ BravooManApproachController_ReturnFromVerticalCameraWait:
 BravooManApproachController_SpawnTimedChaseAimRecord:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3F, d0
-    bne.ps  BravooManApproachController_CheckTimedSpawnCameraThreshold
+    bne.opt  BravooManApproachController_CheckTimedSpawnCameraThreshold
 /*
  * First free CC80/CCE0/CD40/CDA0. ONLY the selector is written; every other
  * child field survives reuse. Cadence frames always return without a Y test.
  */
     movea.w  #BravooAppr_ChasePool, a0
     jsr  PlacementSpawnCycleController_FindFreeRecordFromPoolCursor.l
-    bne.ps  BravooManApproachController_ReturnFromTimedSpawn
+    bne.opt  BravooManApproachController_ReturnFromTimedSpawn
     move.w  #BravooAppr_TimedChild, recType(a0)
 BravooManApproachController_ReturnFromTimedSpawn:
     rts
 BravooManApproachController_CheckTimedSpawnCameraThreshold:
     cmpi.w  #BravooAppr_SpawnCamY, SceneCamera_PlaneA_Y.w
-    bpl.ps  BravooManApproachController_ReturnFromTimedSpawn
+    bpl.opt  BravooManApproachController_ReturnFromTimedSpawn
     move.w  #0x8, ObjectPoolRetirementCountdown.w
     addq.w  #BravooAppr_PhaseStride, BravooManApproachController_Phase(a5)
     rts
 
 BravooManApproachController_WaitForSceneEvent:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.ps  BravooManApproachController_ReturnFromSceneEventWait
+    beq.opt  BravooManApproachController_ReturnFromSceneEventWait
     addq.w  #BravooAppr_PhaseStride, BravooManApproachController_Phase(a5)
 /*
  * Publish the FIRST compressed upload; MainLoop advances to the second and

@@ -230,16 +230,16 @@
 PolarFormation_TransientFlash_Update:
 PolarFormation_TransientFlash_Dispatch:
     move.w  PolarFlash_Phase(a5), d0
-    bne.ps  PolarFormation_TransientFlash_UpdateFlashingPhase
+    bne.opt  PolarFormation_TransientFlash_UpdateFlashingPhase
 PolarFormation_TransientFlash_InitializeFlashPhase:
     addq.w  #PolarFlash_PhaseActive, PolarFlash_Phase(a5)
     move.w  #PolarFlash_Duration, PolarFlash_Timer(a5)
     rts
 PolarFormation_TransientFlash_UpdateFlashingPhase:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  PolarFormation_TransientFlash_ShowOnOddFrame
+    bne.opt  PolarFormation_TransientFlash_ShowOnOddFrame
     subq.w  #0x1, PolarFlash_Timer(a5)
-    bpl.ps  PolarFormation_TransientFlash_HideOnEvenFrame
+    bpl.opt  PolarFormation_TransientFlash_HideOnEvenFrame
 PolarFormation_TransientFlash_RetireAfterFlashDuration:
     move.w  #PolarFlash_RetireState, recRenderState(a5)
     rts
@@ -262,7 +262,7 @@ PolarFormation_TransientFlash_ShowOnOddFrame:
 PolarFormation_AnimatedDrift_Update:
 PolarFormation_AnimatedDrift_Dispatch:
     move.w  PolarDrift_Phase(a5), d0
-    bne.ps  PolarFormation_AnimatedDrift_AdvanceAnimationAndDrift
+    bne.opt  PolarFormation_AnimatedDrift_AdvanceAnimationAndDrift
     addq.w  #PolarDrift_PhaseActive, PolarDrift_Phase(a5)
     move.w  RandomState.w, d0
     andi.w  #0xC, d0
@@ -288,7 +288,7 @@ PolarFormation_AnimatedDrift_Dispatch:
 PolarFormation_AnimatedDrift_AdvanceAnimationAndDrift:
     move.w  #PolarDrift_ActiveRender, recRenderState(a5)
     move.w  PolarDrift_FrameDelay(a5), d0
-    bne.ps  PolarFormation_AnimatedDrift_ApplyHorizontalDeceleration
+    bne.opt  PolarFormation_AnimatedDrift_ApplyHorizontalDeceleration
     movea.l  PolarDrift_MapTablePtr(a5), a0
     move.w  PolarDrift_FrameIndex(a5), d0
     add.w  PolarDrift_FrameTimer(a5), d0
@@ -298,7 +298,7 @@ PolarFormation_AnimatedDrift_AdvanceAnimationAndDrift:
 
 PolarFormation_AnimatedDrift_ApplyHorizontalDeceleration:
     btst  #0x7, recMotionX(a5)
-    bne.ps  PolarFormation_AnimatedDrift_AcceleratePositiveHorizontalMotion
+    bne.opt  PolarFormation_AnimatedDrift_AcceleratePositiveHorizontalMotion
     subi.l  #PolarDrift_AccelX, recMotionX(a5)
     rts
 
@@ -327,7 +327,7 @@ PolarFormation_AnimatedDrift_FrameDelayTable:
 PolarFormation_RadialEmitter_Update:
 PolarFormation_RadialEmitter_Dispatch:
     move.w  PolarEmit_Phase(a5), d0
-    bne.ps  PolarFormation_RadialEmitter_AdvanceLifetime
+    bne.opt  PolarFormation_RadialEmitter_AdvanceLifetime
     addq.w  #PolarEmit_PhaseActive, PolarEmit_Phase(a5)
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
     move.w  #PolarEmit_TileAttr, recTileAttributes(a5)
@@ -342,7 +342,7 @@ PolarFormation_RadialEmitter_Dispatch:
  * available to the D400 allocator on the next scheduler pass. */
 PolarFormation_RadialEmitter_AdvanceLifetime:
     subq.w  #0x1, PolarEmit_LifeTimer(a5)
-    bpl.ps  PolarFormation_RadialEmitter_AnimateAndSpawnProjectile
+    bpl.opt  PolarFormation_RadialEmitter_AnimateAndSpawnProjectile
     move.w  #PolarEmit_RetireState, recRenderState(a5)
     rts
 
@@ -363,11 +363,11 @@ PolarFormation_RadialEmitter_AnimateAndSpawnProjectile:
     move.w  (a0, d0.w), recSingleSpriteXOffset(a5)
     move.w  SceneFrameCounter.w, d0
     andi.w  #PolarEmit_SpawnMask, d0
-    bne.ps  PolarFormation_RadialEmitter_ReturnAfterOptionalSpawn
+    bne.opt  PolarFormation_RadialEmitter_ReturnAfterOptionalSpawn
     move.b  #PolarEmit_SpawnSound, d0
     jsr  SoundCommandQueue_Enqueue.l
     jsr  FindFreeRecord_D400.l
-    bne.ps  PolarFormation_RadialEmitter_ReturnAfterOptionalSpawn
+    bne.opt  PolarFormation_RadialEmitter_ReturnAfterOptionalSpawn
     move.w  #PolarEmit_ChildType, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -432,7 +432,7 @@ PolarFormation_RadialEmitter_PositionFromSpawnAngle:
 PolarFormation_BouncingProjectile_Update:
 PolarFormation_BouncingProjectile_Dispatch:
     move.w  PolarBounce_Phase(a5), d0
-    bne.ps  PolarFormation_BouncingProjectile_AdvanceBoundaryReflections
+    bne.opt  PolarFormation_BouncingProjectile_AdvanceBoundaryReflections
     addq.w  #PolarBounce_PhaseMove, PolarBounce_Phase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.b  #0x0, recRenderPriorityBucket(a5)
@@ -451,27 +451,27 @@ PolarFormation_BouncingProjectile_AdvanceBoundaryReflections:
     cmpi.w  #PolarBounce_PhaseRetire, PolarBounce_Phase(a5)
     beq.w  PolarFormation_BouncingProjectile_AdvanceRetirementAnimation
     btst  #0x7, recMotionY(a5)
-    beq.ps  PolarFormation_BouncingProjectile_CheckVerticalBoundary
+    beq.opt  PolarFormation_BouncingProjectile_CheckVerticalBoundary
     cmpi.w  #PolarBounce_TopBound, recScreenY(a5)
-    bmi.ps  PolarFormation_BouncingProjectile_ReflectFromVerticalBoundary
+    bmi.opt  PolarFormation_BouncingProjectile_ReflectFromVerticalBoundary
     btst  #0x7, recMotionY(a5)
-    bne.ps  PolarFormation_BouncingProjectile_CheckHorizontalBoundary
+    bne.opt  PolarFormation_BouncingProjectile_CheckHorizontalBoundary
 
 PolarFormation_BouncingProjectile_CheckVerticalBoundary:
     cmpi.w  #PolarBounce_BotBound, recScreenY(a5)
-    bpl.ps  PolarFormation_BouncingProjectile_ReflectFromVerticalBoundary
+    bpl.opt  PolarFormation_BouncingProjectile_ReflectFromVerticalBoundary
 
 PolarFormation_BouncingProjectile_CheckHorizontalBoundary:
     btst  #0x7, recMotionX(a5)
-    beq.ps  PolarFormation_BouncingProjectile_CheckRightBoundary
+    beq.opt  PolarFormation_BouncingProjectile_CheckRightBoundary
     cmpi.w  #PolarBounce_LeftBound, recScreenX(a5)
-    bmi.ps  PolarFormation_BouncingProjectile_ReflectFromHorizontalBoundary
+    bmi.opt  PolarFormation_BouncingProjectile_ReflectFromHorizontalBoundary
     btst  #0x7, recMotionX(a5)
     bne.w  PolarFormation_BouncingProjectile_ReturnFromUpdate
 
 PolarFormation_BouncingProjectile_CheckRightBoundary:
     cmpi.w  #PolarBounce_RightBound, recScreenX(a5)
-    bpl.ps  PolarFormation_BouncingProjectile_ReflectFromHorizontalBoundary
+    bpl.opt  PolarFormation_BouncingProjectile_ReflectFromHorizontalBoundary
     rts
 
 PolarFormation_BouncingProjectile_ReflectFromVerticalBoundary:
@@ -481,8 +481,8 @@ PolarFormation_BouncingProjectile_ReflectFromVerticalBoundary:
     eori.l  #0xFFFFFFFF, recMotionY(a5)
     addq.l  #0x1, recMotionY(a5)
     subq.w  #0x1, PolarBounce_LifeTimer(a5)
-    bpl.ps  PolarFormation_BouncingProjectile_CheckHorizontalBoundary
-    bra.ps  PolarFormation_BouncingProjectile_BeginRetirementAnimation
+    bpl.opt  PolarFormation_BouncingProjectile_CheckHorizontalBoundary
+    bra.opt  PolarFormation_BouncingProjectile_BeginRetirementAnimation
 
 PolarFormation_BouncingProjectile_ReflectFromHorizontalBoundary:
     move.l  recMotionY(a5), d0
@@ -491,7 +491,7 @@ PolarFormation_BouncingProjectile_ReflectFromHorizontalBoundary:
     eori.l  #0xFFFFFFFF, recMotionX(a5)
     addq.l  #0x1, recMotionX(a5)
     subq.w  #0x1, PolarBounce_LifeTimer(a5)
-    bmi.ps  PolarFormation_BouncingProjectile_BeginRetirementAnimation
+    bmi.opt  PolarFormation_BouncingProjectile_BeginRetirementAnimation
     rts
 
 PolarFormation_BouncingProjectile_BeginRetirementAnimation:
@@ -512,7 +512,7 @@ PolarFormation_BouncingProjectile_AdvanceRetirementAnimation:
     movea.l  #PolarFormation_RadialEmitter_AnimationAttributeTables+0x10, a0
     move.w  (a0, d0.w), recSingleSpriteXOffset(a5)
     subq.w  #0x1, PolarBounce_LifeTimer(a5)
-    bpl.ps  PolarFormation_BouncingProjectile_ReturnFromUpdate
+    bpl.opt  PolarFormation_BouncingProjectile_ReturnFromUpdate
     move.w  #PolarBounce_RetireState, recRenderState(a5)
 
 PolarFormation_BouncingProjectile_ReturnFromUpdate:
@@ -581,7 +581,7 @@ PolarFormation_RingController_InitializeMemberRecord:
     addq.w  #PolarRing_PhaseTrack, PolarRing_Phase(a5)
     move.w  #0x12, PolarRing_CurrRadius(a5)
     ror.w  PolarRing_RadiusMask(a5)
-    bcs.ps  PolarFormation_RingController_SelectExtendedBurstRadius
+    bcs.opt  PolarFormation_RingController_SelectExtendedBurstRadius
     move.w  #0x12, PolarRing_TargetRadius(a5)
     rts
 PolarFormation_RingController_SelectExtendedBurstRadius:
@@ -602,7 +602,7 @@ PolarFormation_RingController_TargetTrackingPhase:
 PolarFormation_RingController_TrackTargetAndAnimateRing:
     bsr.w  PolarFormation_RingController_AdjustHorizontalMotionTowardTarget
     subq.w  #0x1, PolarRing_PhaseTimer(a5)
-    bpl.ps  PolarFormation_RingController_ContinueTargetTracking
+    bpl.opt  PolarFormation_RingController_ContinueTargetTracking
     addq.w  #PolarRing_StepTrackToVis, PolarRing_Phase(a5)
     move.w  #0x10, PolarRing_PhaseTimer(a5)
     move.l  #0x0, recMotionX(a5)
@@ -617,10 +617,10 @@ PolarFormation_RingController_ToggleRingAndWaitForBurst:
     bsr.w  PolarFormation_RingController_ApproachTargetRadius
     bsr.w  PolarFormation_RingController_UpdateInnerMemberAttributesByFrameBit
     subq.w  #0x1, PolarRing_PhaseTimer(a5)
-    bne.ps  PolarFormation_RingController_ContinueVisibleBurst
+    bne.opt  PolarFormation_RingController_ContinueVisibleBurst
     move.w  #0x20, PolarRing_PhaseTimer(a5)
     cmpi.w  #0x38, PolarRing_TargetRadius(a5)
-    beq.ps  PolarFormation_RingController_SpawnExtendedBurstAndQueueSound
+    beq.opt  PolarFormation_RingController_SpawnExtendedBurstAndQueueSound
     addq.w  #PolarRing_StepVisToStd, PolarRing_Phase(a5)
     move.b  #0xC3, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -636,7 +636,7 @@ PolarFormation_RingController_ContinueVisibleBurst:
 PolarFormation_RingController_AlternateRadiusBurstPhase:
 PolarFormation_RingController_PrepareAlternateRadiusBurst:
     subq.w  #0x1, PolarRing_PhaseTimer(a5)
-    bpl.ps  PolarFormation_RingController_ContinueAlternateBurst
+    bpl.opt  PolarFormation_RingController_ContinueAlternateBurst
     addq.w  #PolarRing_StepAltToNext, PolarRing_Phase(a5)
     move.w  #0x0, PolarRing_TargetRadius(a5)
 PolarFormation_RingController_ContinueAlternateBurst:
@@ -647,7 +647,7 @@ PolarFormation_RingController_ContinueAlternateBurst:
 PolarFormation_RingController_StandardBurstPhase:
 PolarFormation_RingController_SpawnStandardBurstProjectiles:
     subq.w  #0x1, PolarRing_PhaseTimer(a5)
-    bpl.ps  PolarFormation_RingController_ContinueStandardBurstProjectileSpawn
+    bpl.opt  PolarFormation_RingController_ContinueStandardBurstProjectileSpawn
     addq.w  #PolarRing_StepStdToNext, PolarRing_Phase(a5)
     move.w  #0x0, PolarRing_TargetRadius(a5)
 PolarFormation_RingController_ContinueStandardBurstProjectileSpawn:
@@ -660,19 +660,19 @@ PolarFormation_RingController_AdvanceBurstCyclePhase:
 PolarFormation_RingController_AdvanceBurstCycle:
     move.w  PolarRing_CurrRadius(a5), d0
     cmp.w  PolarRing_TargetRadius(a5), d0
-    bne.ps  PolarFormation_RingController_ContinueBurstCycle
+    bne.opt  PolarFormation_RingController_ContinueBurstCycle
     subq.w  #0x1, PolarRing_BurstsLeft(a5)
     bmi.w  PolarFormation_RingController_RetireRingAndMembers
     move.w  #PolarRing_PhaseTrack, PolarRing_Phase(a5)
-    bsr.ps  PolarFormation_RingController_LoadBurstCountdown
+    bsr.opt  PolarFormation_RingController_LoadBurstCountdown
     ror.w  PolarRing_RadiusMask(a5)
-    bcs.ps  PolarFormation_RingController_SelectExtendedRadiusAfterCycle
+    bcs.opt  PolarFormation_RingController_SelectExtendedRadiusAfterCycle
     move.w  #0x12, PolarRing_TargetRadius(a5)
-    bra.ps  PolarFormation_RingController_ContinueBurstCycle
+    bra.opt  PolarFormation_RingController_ContinueBurstCycle
 PolarFormation_RingController_SelectExtendedRadiusAfterCycle:
     move.w  #0x38, PolarRing_TargetRadius(a5)
 PolarFormation_RingController_ContinueBurstCycle:
-    bsr.ps  PolarFormation_RingController_AdjustHorizontalMotionTowardTarget
+    bsr.opt  PolarFormation_RingController_AdjustHorizontalMotionTowardTarget
     bsr.w  PolarFormation_RingController_ApproachTargetRadius
     bsr.w  PolarFormation_RingController_UpdateInnerMemberAttributesByFrameBit
     bra.w  PolarFormation_RingController_PublishAimAngle
@@ -693,9 +693,9 @@ PolarFormation_RingController_BurstIntervalByRank:
 
 PolarFormation_RingController_AdjustHorizontalMotionTowardTarget:
     cmpi.w  #0x88, recScreenX(a5)
-    bmi.ps  PolarFormation_RingController_AccelerateRightTowardTarget
+    bmi.opt  PolarFormation_RingController_AccelerateRightTowardTarget
     cmpi.w  #0x1B8, recScreenX(a5)
-    bpl.ps  PolarFormation_RingController_AccelerateLeftTowardTarget
+    bpl.opt  PolarFormation_RingController_AccelerateLeftTowardTarget
     jsr  PickTargetPlayerByFrameBit.l
     movea.l  #PolarFormation_RingController_TargetMotionThresholdByDifficulty, a1
     move.w  DifficultySetting.w, d0
@@ -703,13 +703,13 @@ PolarFormation_RingController_AdjustHorizontalMotionTowardTarget:
     move.l  (a1, d0.w), d1
     move.w  recScreenX(a0), d0
     cmp.w  recScreenX(a5), d0
-    bpl.ps  PolarFormation_RingController_CompareTargetMotionTowardRight
-    bmi.ps  PolarFormation_RingController_CompareTargetMotionTowardLeft
+    bpl.opt  PolarFormation_RingController_CompareTargetMotionTowardRight
+    bmi.opt  PolarFormation_RingController_CompareTargetMotionTowardLeft
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1F, d0
-    bne.ps  PolarFormation_RingController_KeepTargetMotion
+    bne.opt  PolarFormation_RingController_KeepTargetMotion
     btst  #0x0, RandomState_Byte1.w
-    bne.ps  PolarFormation_RingController_SetTargetMotionLeft
+    bne.opt  PolarFormation_RingController_SetTargetMotionLeft
     move.l  #0x40000, recMotionX(a5)
     rts
 PolarFormation_RingController_SetTargetMotionLeft:
@@ -717,14 +717,14 @@ PolarFormation_RingController_SetTargetMotionLeft:
     rts
 PolarFormation_RingController_CompareTargetMotionTowardRight:
     cmp.l  recMotionX(a5), d1
-    bmi.ps  PolarFormation_RingController_KeepTargetMotion
+    bmi.opt  PolarFormation_RingController_KeepTargetMotion
 PolarFormation_RingController_AccelerateRightTowardTarget:
     addi.l  #0x8000, recMotionX(a5)
     rts
 PolarFormation_RingController_CompareTargetMotionTowardLeft:
     eori.l  #0xFFFFFFFF, d1
     cmp.l  recMotionX(a5), d1
-    bpl.ps  PolarFormation_RingController_KeepTargetMotion
+    bpl.opt  PolarFormation_RingController_KeepTargetMotion
 PolarFormation_RingController_AccelerateLeftTowardTarget:
     subi.l  #0x8000, recMotionX(a5)
 PolarFormation_RingController_KeepTargetMotion:
@@ -737,10 +737,10 @@ PolarFormation_RingController_TargetMotionThresholdByDifficulty:
 PolarFormation_RingController_ApproachTargetRadius:
     move.w  PolarRing_CurrRadius(a5), d0
     cmp.w  PolarRing_TargetRadius(a5), d0
-    beq.ps  PolarFormation_RingController_ApplyRingMemberPositions
-    bpl.ps  PolarFormation_RingController_DecreaseRingRadius
+    beq.opt  PolarFormation_RingController_ApplyRingMemberPositions
+    bpl.opt  PolarFormation_RingController_DecreaseRingRadius
     addq.w  #0x2, PolarRing_CurrRadius(a5)
-    bra.ps  PolarFormation_RingController_ApplyRingMemberPositions
+    bra.opt  PolarFormation_RingController_ApplyRingMemberPositions
 PolarFormation_RingController_DecreaseRingRadius:
     subq.w  #0x2, PolarRing_CurrRadius(a5)
 PolarFormation_RingController_ApplyRingMemberPositions:
@@ -823,7 +823,7 @@ PolarFormation_RingController_UpdateMemberVisibility:
     move.w  #0x7, d7
     move.w  PolarRing_PhaseTimer(a5), d0
     andi.w  #0x2, d0
-    bne.ps  PolarFormation_RingController_DisableMemberVisibility
+    bne.opt  PolarFormation_RingController_DisableMemberVisibility
 PolarFormation_RingController_EnableMemberVisibility:
     lea.l  ObjectRecordSize(a0), a0
     ori.w  #RecControl_RenderEnabled, recRenderState(a0)
@@ -845,7 +845,7 @@ PolarFormation_RingController_UpdateInnerMemberAttributesByFrameBit:
     movea.l  #PolarFormation_RingController_MemberPulseSizeAndLinkTable, a2
     movea.l  #PolarFormation_RingController_MemberPulseOffsetTable, a3
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  PolarFormation_RingController_ApplyMemberAttributeRow
+    bne.opt  PolarFormation_RingController_ApplyMemberAttributeRow
     adda.l  #0x8, a1
     adda.l  #0x8, a2
     adda.l  #0x8, a3
@@ -879,7 +879,7 @@ PolarFormation_RingController_RetireMemberRecord:
  */
 PolarFormation_RingController_AllocateExtendedBurstChild:
     moveq  #2, d7
-    bra.ps  PolarFormation_RingController_AllocateBurstChildRecord
+    bra.opt  PolarFormation_RingController_AllocateBurstChildRecord
 /*
  * Alternate spawn entry with child variant 0.
  */
@@ -887,7 +887,7 @@ PolarFormation_RingController_AllocateStandardBurstChild:
     moveq  #0, d7
 PolarFormation_RingController_AllocateBurstChildRecord:
     jsr  FindFreeRecordAndClearOne_D400.l
-    bne.ps  PolarFormation_RingController_BurstChildAllocationFailed
+    bne.opt  PolarFormation_RingController_BurstChildAllocationFailed
     move.w  #ObjectSelector_PolarFormationRingBurst, recType(a0)
     move.w  (ObjectPoolCE00Start+0x250).w, recScreenX(a0)
     move.w  (ObjectPoolCE00Start+0x254).w, recScreenY(a0)
@@ -954,7 +954,7 @@ PolarFormation_RingBurst_ApproachBurstTriggerHeight:
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     move.l  #0xF40CF40C, PolarBurst_OffXOrBounds(a5)
     move.w  PolarBurst_Variant(a5), d0
-    bne.ps  PolarFormation_RingBurst_StartExtendedBurstVariant
+    bne.opt  PolarFormation_RingBurst_StartExtendedBurstVariant
     addq.w  #PolarBurst_StepApprCont, PolarBurst_Phase(a5)
     move.w  #0xC0, recScreenY(a5)
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
@@ -971,7 +971,7 @@ PolarFormation_RingBurst_StartExtendedBurstVariant:
     move.w  #PolarBurst_StepStart, PolarBurst_Step(a5)
     move.w  #0x14, recDamage(a5)
     jsr  FindFreeRecord_D400.l
-    bne.ps  PolarFormation_RingBurst_EntryAppearanceSpawnFailed
+    bne.opt  PolarFormation_RingBurst_EntryAppearanceSpawnFailed
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, PolarBurstApp_Script(a0)
     move.w  #RecControl_RenderEnabled, PolarBurstApp_Render(a0)
@@ -995,12 +995,12 @@ PolarFormation_RingBurst_EmitBurstMembersAndRetire:
     subq.w  #0x1, PolarBurst_PhaseTimer(a5)
     bpl.w  PolarFormation_RingBurst_ReturnAfterBurstStep
     subq.w  #0x2, PolarBurst_Step(a5)
-    bpl.ps  PolarFormation_RingBurst_AdvanceBurstStep
+    bpl.opt  PolarFormation_RingBurst_AdvanceBurstStep
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 PolarFormation_RingBurst_AdvanceBurstStep:
     cmpi.w  #PolarBurst_StepCue, PolarBurst_Step(a5)
-    bne.ps  PolarFormation_RingBurst_SelectOffsetPattern
+    bne.opt  PolarFormation_RingBurst_SelectOffsetPattern
     move.b  #0xD2, d0
     jsr  SoundCommandQueue_Enqueue.l
 PolarFormation_RingBurst_SelectOffsetPattern:
@@ -1036,7 +1036,7 @@ PolarFormation_RingBurst_SelectOffsetPattern:
     add.w  d1, d6
     move.w  d6, recScreenX(a0)
     jsr  FindFreeRecord_D400.l
-    bne.ps  PolarFormation_RingBurst_ReturnAfterBurstStep
+    bne.opt  PolarFormation_RingBurst_ReturnAfterBurstStep
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  d3, PolarBurstApp_Script(a0)
     move.w  #RecControl_RenderEnabled, PolarBurstApp_Render(a0)
@@ -1045,7 +1045,7 @@ PolarFormation_RingBurst_SelectOffsetPattern:
     sub.w  d1, d6
     move.w  d6, recScreenY(a0)
     jsr  FindFreeRecord_D400.l
-    bne.ps  PolarFormation_RingBurst_ReturnAfterBurstStep
+    bne.opt  PolarFormation_RingBurst_ReturnAfterBurstStep
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  d3, PolarBurstApp_Script(a0)
     move.w  #RecControl_RenderEnabled, PolarBurstApp_Render(a0)
@@ -1055,16 +1055,16 @@ PolarFormation_RingBurst_SelectOffsetPattern:
     move.w  d6, recScreenX(a0)
     rts
 PolarFormation_RingBurst_EmitDiagonalBurstMembers:
-    bsr.ps  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
+    bsr.opt  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
     eori.w  #0xFFFF, d1
     addq.w  #0x1, d1
-    bsr.ps  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
+    bsr.opt  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
     eori.w  #0xFFFF, d2
     addq.w  #0x1, d2
-    bsr.ps  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
+    bsr.opt  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
     eori.w  #0xFFFF, d1
     addq.w  #0x1, d2
-    bsr.ps  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
+    bsr.opt  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset
 PolarFormation_RingBurst_ReturnAfterBurstStep:
     rts
 
@@ -1076,7 +1076,7 @@ PolarFormation_RingBurst_BurstCollisionBoundsTable:
 
 PolarFormation_RingBurst_EmitAppearanceRecordAtOffset:
     jsr  FindFreeRecord_D400.l
-    bne.ps  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset_Return
+    bne.opt  PolarFormation_RingBurst_EmitAppearanceRecordAtOffset_Return
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.l  d3, PolarBurstApp_Script(a0)
     move.w  #RecControl_RenderEnabled, PolarBurstApp_Render(a0)
@@ -1092,7 +1092,7 @@ PolarFormation_RingBurst_EmitAppearanceRecordAtOffset_Return:
     asl.w  #0x3, d0
     andi.l  #0x18, d0
     adda.l  d0, a0
-    bra.ps  PolarFormation_RingBurst_ApplyAnimationFrameFromTable
+    bra.opt  PolarFormation_RingBurst_ApplyAnimationFrameFromTable
     move.w  SceneFrameCounter.w, d0
     asl.w  #0x3, d0
     andi.l  #0x38, d0
@@ -1146,9 +1146,9 @@ PolarFormation_LinkedFollower_InitializeLinkedAppearance:
 PolarFormation_LinkedFollower_FollowLinkedRecordPhase:
 PolarFormation_LinkedFollower_FollowLinkedRecord:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.ps  PolarFormation_LinkedFollower_SelectAlternatePriority
+    bne.opt  PolarFormation_LinkedFollower_SelectAlternatePriority
     move.b  #0x0, recRenderPriorityBucket(a5)
-    bra.ps  PolarFormation_LinkedFollower_CopyLinkedPosition
+    bra.opt  PolarFormation_LinkedFollower_CopyLinkedPosition
 PolarFormation_LinkedFollower_SelectAlternatePriority:
     move.b  #0x70, recRenderPriorityBucket(a5)
 PolarFormation_LinkedFollower_CopyLinkedPosition:
@@ -1156,10 +1156,10 @@ PolarFormation_LinkedFollower_CopyLinkedPosition:
     move.w  recScreenX(a0), recScreenX(a5)
     move.w  recScreenY(a0), recScreenY(a5)
     subq.w  #0x1, PolarFollow_ExitTimer(a5)
-    bpl.ps  PolarFormation_LinkedFollower_StepLinkedAppearanceAnimation
+    bpl.opt  PolarFormation_LinkedFollower_StepLinkedAppearanceAnimation
     addq.w  #PolarFollow_StepFolBnd, PolarFollow_Phase(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
-    bsr.ps  PolarFormation_LinkedFollower_SetMotionFromLinkedAngle
+    bsr.opt  PolarFormation_LinkedFollower_SetMotionFromLinkedAngle
     move.b  #0xC3, d0
     jsr  SoundCommandQueue_Enqueue.l
 PolarFormation_LinkedFollower_StepLinkedAppearanceAnimation:
@@ -1168,19 +1168,19 @@ PolarFormation_LinkedFollower_StepLinkedAppearanceAnimation:
 PolarFormation_LinkedFollower_BoundsCheckPhase:
 PolarFormation_LinkedFollower_CheckBoundsAndAnimate:
     cmpi.w  #0xC0, recScreenX(a5)
-    bmi.ps  PolarFormation_LinkedFollower_EnterTimedExit
+    bmi.opt  PolarFormation_LinkedFollower_EnterTimedExit
     cmpi.w  #0x180, recScreenX(a5)
-    bpl.ps  PolarFormation_LinkedFollower_EnterTimedExit
+    bpl.opt  PolarFormation_LinkedFollower_EnterTimedExit
     cmpi.w  #0xA0, recScreenY(a5)
-    bmi.ps  PolarFormation_LinkedFollower_Retire
+    bmi.opt  PolarFormation_LinkedFollower_Retire
     cmpi.w  #0x170, recScreenY(a5)
-    bpl.ps  PolarFormation_LinkedFollower_Retire
+    bpl.opt  PolarFormation_LinkedFollower_Retire
     jmp  AppearanceScript_StepLooping.l
 
 PolarFormation_LinkedFollower_RetirementCountdownPhase:
 PolarFormation_LinkedFollower_CountDownToRetirement:
     subq.w  #0x1, PolarFollow_ExitTimer(a5)
-    bpl.ps  PolarFormation_LinkedFollower_StepExitAppearance
+    bpl.opt  PolarFormation_LinkedFollower_StepExitAppearance
 PolarFormation_LinkedFollower_Retire:
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
