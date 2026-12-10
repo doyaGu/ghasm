@@ -210,8 +210,8 @@
  * @note partial births retain private fields, mapping timer and motion fractions
  */
 PinkLobster_Update:
-    bsr.s  PinkLobster_ClampAndDispatch
-    bsr.s  PinkLobster_UpdateCollisionFlash
+    bsr.ps  PinkLobster_ClampAndDispatch
+    bsr.ps  PinkLobster_UpdateCollisionFlash
     movea.w  #PinkLobster_PoseOffset, a0
     move.w  recTileAttributes(a5), d0
     andi.w  #VDP_TilePalette3|VDP_TileHFlip, d0
@@ -222,16 +222,16 @@ PinkLobster_Update:
     rts
 PinkLobster_UpdateCollisionFlash:
     tst.w  PinkLobster_CollisionFlashTimer(a5)
-    bmi.s  PinkLobster_BeginCollisionHold
+    bmi.ps  PinkLobster_BeginCollisionHold
     subq.w  #0x1, PinkLobster_CollisionFlashTimer(a5)
-    bra.s  PinkLobster_ClearCollisionHold
+    bra.ps  PinkLobster_ClearCollisionHold
 /* CollisionStatus bit 5 is tested, not consumed. A negative flash countdown
  * can retrigger; nonnegative values decrement and clear both palette bits. */
 PinkLobster_BeginCollisionHold:
     btst  #PinkLobster_Event_CollisionHoldBit, PinkLobster_EventFlags(a5)
-    beq.s  PinkLobster_ClearCollisionHold
+    beq.ps  PinkLobster_ClearCollisionHold
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  PinkLobster_ClearCollisionHold
+    beq.ps  PinkLobster_ClearCollisionHold
     move.w  #0x3, PinkLobster_CollisionFlashTimer(a5)
     ori.w  #VDP_TilePalette3, recTileAttributes(a5)
     rts
@@ -250,14 +250,14 @@ PinkLobster_ClampAndDispatch:
     movea.w  #PinkLobster_PoseOffset, a3
     movea.w  #PinkLobster_AttackHitboxOffset, a4
     btst  #PinkLobster_Event_ArenaClampBit, PinkLobster_EventFlags(a5)
-    beq.s  PinkLobster_ProcessDefeatEvent
+    beq.ps  PinkLobster_ProcessDefeatEvent
     cmpi.w  #0xb0, recScreenX(a5)
-    bpl.s  PinkLobster_CheckArenaRightBoundary
+    bpl.ps  PinkLobster_CheckArenaRightBoundary
     move.w  #0xb2, recScreenX(a5)
-    bra.s  PinkLobster_StopAfterBoundaryClamp
+    bra.ps  PinkLobster_StopAfterBoundaryClamp
 PinkLobster_CheckArenaRightBoundary:
     cmpi.w  #0x190, recScreenX(a5)
-    bmi.s  PinkLobster_ProcessDefeatEvent
+    bmi.ps  PinkLobster_ProcessDefeatEvent
     move.w  #0x18e, recScreenX(a5)
 PinkLobster_StopAfterBoundaryClamp:
     clr.l  recMotionX(a5)
@@ -265,9 +265,9 @@ PinkLobster_StopAfterBoundaryClamp:
  * retirement; DE80 is kept through the following resource/particle finale. */
 PinkLobster_ProcessDefeatEvent:
     btst  #PinkLobster_Event_DefeatBit, PinkLobster_EventFlags(a5)
-    beq.s  PinkLobster_DispatchLifecyclePhase
+    beq.ps  PinkLobster_DispatchLifecyclePhase
     tst.w  recVitality(a5)
-    bpl.s  PinkLobster_DispatchLifecyclePhase
+    bpl.ps  PinkLobster_DispatchLifecyclePhase
     move.l  #0x47909, d0 /* 47,909 pts (BCD) */
     jsr  AwardScore.l
     move.w  #PinkLobster_Phase_DefeatShk, PinkLobster_LifecyclePhase(a5)
@@ -366,9 +366,9 @@ PinkLobster_TileLoadCommandList:
 
 PinkLobster_EnterArenaFromBanner:
     subq.w  #0x1, PinkLobster_Timer(a5)
-    bpl.s  PinkLobster_ReturnWithoutPhaseTransition
+    bpl.ps  PinkLobster_ReturnWithoutPhaseTransition
     tst.w  BannerMode.w
-    bne.s  PinkLobster_ReturnWithoutPhaseTransition
+    bne.ps  PinkLobster_ReturnWithoutPhaseTransition
     move.w  #PinkLobster_Phase_AdvanceIntoArena, PinkLobster_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a3)
@@ -380,7 +380,7 @@ PinkLobster_EnterArenaFromBanner:
     jmp  SoundCommandQueue_Enqueue.l
 PinkLobster_AdvanceIntoArena:
     cmpi.w  #0x190, recScreenX(a5)
-    bpl.s  PinkLobster_ReturnWithoutPhaseTransition
+    bpl.ps  PinkLobster_ReturnWithoutPhaseTransition
     addq.w  #0x4, PinkLobster_LifecyclePhase(a5)
     move.l  #FixedPairArena_ArenaAdvanceOwnerAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -404,10 +404,10 @@ PinkLobster_BeginEncounter:
  * The helper's scan begins at CBC0 and therefore excludes root CB60. */
 PinkLobster_ShakeAndEmitDefeatParticles:
     jsr  RequestSoundCAEveryEighthFrame.l
-    bsr.s  PinkLobster_SpawnBodyEveryOtherFrame
+    bsr.ps  PinkLobster_SpawnBodyEveryOtherFrame
     move.w  #0x8, ScreenShakeXCountdown.w
     subq.w  #0x1, PinkLobster_Timer(a5)
-    bpl.s  PinkLobster_UpdateRoarHeightPulse
+    bpl.ps  PinkLobster_UpdateRoarHeightPulse
     addq.w  #0x4, PinkLobster_LifecyclePhase(a5)
     clr.w  recRenderState(a5)
     move.w  #0x10, ScreenShakeXCountdown.w
@@ -418,7 +418,7 @@ PinkLobster_ShakeAndEmitDefeatParticles:
     jmp  SoundCommandQueue_Enqueue.l
 PinkLobster_UpdateRoarHeightPulse:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  PinkLobster_SetRoarRaisedHeight
+    bne.ps  PinkLobster_SetRoarRaisedHeight
     move.w  PinkLobster_DefeatReturnY(a5), recScreenY(a5)
     move.w  #0x8, PinkLobster_CollisionFlashTimer(a5)
     rts
@@ -430,9 +430,9 @@ PinkLobster_SetRoarRaisedHeight:
     rts
 PinkLobster_SpawnBodyEveryOtherFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  PinkLobster_ReturnFromBodySpawn
+    bne.ps  PinkLobster_ReturnFromBodySpawn
     jsr  FindFreeRecord_D400.l
-    bne.s  PinkLobster_ReturnFromBodySpawn
+    bne.ps  PinkLobster_ReturnFromBodySpawn
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState_Byte1.w, d0
@@ -479,9 +479,9 @@ PinkLobster_EmitDefeatColumns:
     addi.w  #0x20, d5
     move.w  recScreenX(a5), d6
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PinkLobster_SetVerticalFanMotionPositive
+    bne.ps  PinkLobster_SetVerticalFanMotionPositive
     move.l  #-0xc000, recMotionX(a0)
-    bra.s  PinkLobster_EmitVerticalFan
+    bra.ps  PinkLobster_EmitVerticalFan
 PinkLobster_SetVerticalFanMotionPositive:
     move.l  #0xc000, recMotionX(a0)
 /* Three six-child columns. Failure ends only the current column; callers
@@ -489,17 +489,17 @@ PinkLobster_SetVerticalFanMotionPositive:
 PinkLobster_EmitVerticalFan:
     moveq  #5, d7
     move.l  #-0x8000, d4
-    bsr.s  PinkLobster_SpawnRecordAtPoint
+    bsr.ps  PinkLobster_SpawnRecordAtPoint
     subi.w  #0x10, d6
     moveq  #5, d7
     move.l  #0x10000, d4
-    bsr.s  PinkLobster_SpawnRecordAtPoint
+    bsr.ps  PinkLobster_SpawnRecordAtPoint
     addi.w  #0x20, d6
     moveq  #5, d7
     move.l  #0x10000, d4
 PinkLobster_SpawnRecordAtPoint:
     jsr  FindFreeRecord_D400.l
-    bne.s  PinkLobster_ReturnFromVerticalFanSpawn
+    bne.ps  PinkLobster_ReturnFromVerticalFanSpawn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScriptStep_BurstPal0FlickerMediumTail, AppearanceRecord_ScriptCursor(a0)
     move.w  d6, recScreenX(a0)
@@ -511,7 +511,7 @@ PinkLobster_ReturnFromVerticalFanSpawn:
     rts
 PinkLobster_PrepareExit:
     subq.w  #0x1, PinkLobster_Timer(a5)
-    bpl.s  PinkLobster_ReturnFromExitPreparation
+    bpl.ps  PinkLobster_ReturnFromExitPreparation
     addq.w  #0x4, PinkLobster_LifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY, recRenderState(a5)
     move.w  #0x59C|VDP_TilePalette3, recTileAttributes(a5)
@@ -544,10 +544,13 @@ PinkLobster_SelectAttackPattern:
  * phase and mapping updates synchronized. */
 PinkLobster_EvaluateTargetAttackPattern:
     jsr  PinkLobster_AimAtTarget(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     cmpi.w  #0x960, recVitality(a5)
-    bmi.s  PinkLobster_SelectLowVitalityAttack
+    bmi.ps  PinkLobster_SelectLowVitalityAttack
     cmpi.w  #0x40, d0
-    bpl.s  PinkLobster_SelectLongRangeAttack
+    bpl.ps  PinkLobster_SelectLongRangeAttack
     move.w  SceneFrameCounter.w, d7
     andi.w  #0x3, d7
     beq.w  PinkLobster_BeginFallingArcLaunch
@@ -565,7 +568,7 @@ PinkLobster_SelectLongRangeAttack:
     andi.w  #0xff, d7
     beq.w  PinkLobster_BeginTimedArcRecovery
     cmpi.w  #PinkLobster_Phase_SteerTowardTarget, PinkLobster_LifecyclePhase(a5)
-    beq.s  PinkLobster_ReturnFromExistingSteeringPhase
+    beq.ps  PinkLobster_ReturnFromExistingSteeringPhase
     move.w  #PinkLobster_Phase_SteerTowardTarget, PinkLobster_LifecyclePhase(a5)
     move.l  #FixedPairArena_EntrySteeringOwnerAnimation, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -575,12 +578,12 @@ PinkLobster_ReturnFromExistingSteeringPhase:
     rts
 PinkLobster_SelectLowVitalityAttack:
     cmpi.w  #RunningRank_Level3, RunningRank.w
-    bmi.s  PinkLobster_CheckLowVitalityRange
+    bmi.ps  PinkLobster_CheckLowVitalityRange
     cmpi.w  #0xc0, d0
     bpl.w  PinkLobster_BeginLongRangeStrike
 PinkLobster_CheckLowVitalityRange:
     cmpi.w  #0x5c, d0
-    bmi.s  PinkLobster_SelectCloseRangeAttack
+    bmi.ps  PinkLobster_SelectCloseRangeAttack
     cmpi.w  #0xb3, recScreenX(a5)
     bmi.w  PinkLobster_BeginTimedArcRecovery
     cmpi.w  #0x18d, recScreenX(a5)
@@ -594,18 +597,18 @@ PinkLobster_CheckLowVitalityRange:
 PinkLobster_SteerTowardTarget:
     move.l  #0xc000, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  PinkLobster_EvaluateTargetWithFacingMotion
+    beq.ps  PinkLobster_EvaluateTargetWithFacingMotion
     neg.l  recMotionX(a5)
 PinkLobster_EvaluateTargetWithFacingMotion:
     bra.w  PinkLobster_EvaluateTargetAttackPattern
 PinkLobster_BoundaryTurnaround:
     cmpi.w  #0xb3, recScreenX(a5)
-    bmi.s  PinkLobster_ReenterAttackSelectionAtBoundary
+    bmi.ps  PinkLobster_ReenterAttackSelectionAtBoundary
     cmpi.w  #0x18d, recScreenX(a5)
-    bpl.s  PinkLobster_ReenterAttackSelectionAtBoundary
+    bpl.ps  PinkLobster_ReenterAttackSelectionAtBoundary
     move.l  #-0xb000, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  PinkLobster_ReturnAfterBoundaryTurn
+    beq.ps  PinkLobster_ReturnAfterBoundaryTurn
     neg.l  recMotionX(a5)
 PinkLobster_ReturnAfterBoundaryTurn:
     rts
@@ -683,6 +686,9 @@ PinkLobster_ExecuteStrike:
     rts
 PinkLobster_AimAndResume:
     jsr  PinkLobster_AimAtTarget(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     cmpi.w  #0xc0, d0
     bpl.w  PinkLobster_ReturnWithoutPhaseTransition
     move.w  #PinkLobster_Phase_SelectAttackPattern, PinkLobster_LifecyclePhase(a5)
@@ -801,7 +807,7 @@ PinkLobster_BeginArcLaunch:
     clr.w  recWordMappingTimer(a3)
     move.w  #0x14, PinkLobster_Timer(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  PinkLobster_FinishArcVelocitySetup
+    beq.ps  PinkLobster_FinishArcVelocitySetup
     neg.l  PinkLobster_ArcMotionX(a5)
 PinkLobster_FinishArcVelocitySetup:
     rts
@@ -814,11 +820,11 @@ PinkLobster_FinishArcVelocitySetup:
 PinkLobster_BeginRisingArcLaunch:
     move.l  #0x33000, PinkLobster_ArcMotionX(a5)
     move.l  #-0x38000, PinkLobster_ArcMotionY(a5)
-    bra.s  PinkLobster_BeginArcLaunch
+    bra.ps  PinkLobster_BeginArcLaunch
 PinkLobster_BeginFallingArcLaunch:
     move.l  #-0x20000, PinkLobster_ArcMotionX(a5)
     move.l  #-0x44000, PinkLobster_ArcMotionY(a5)
-    bra.s  PinkLobster_BeginArcLaunch
+    bra.ps  PinkLobster_BeginArcLaunch
 PinkLobster_BeginTimedArcRecovery:
     move.w  #PinkLobster_Phase_FaceTargetPause, PinkLobster_ResumePhase(a5)
     bra.w  PinkLobster_BeginArcRecovery

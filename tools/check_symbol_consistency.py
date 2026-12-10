@@ -22,6 +22,7 @@ from tools.symbol_consistency import (  # noqa: E402
     load_ram_aliases,
     load_ram_symbols,
 )
+from tools.enhancements import ALL_ENABLED, VANILLA  # noqa: E402
 from tools.manifest import ManifestError, load_manifest  # noqa: E402
 from tools.rom import RomError, load_rom_config  # noqa: E402
 
@@ -58,7 +59,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="also list literal work-RAM references, which need review rather than repair",
     )
+    parser.add_argument(
+        "--define",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="check the sources as this enhancement mode assembles them; "
+        "without it, both the vanilla and the all-enabled modes are checked",
+    )
     args = parser.parse_args(argv)
+    if args.define:
+        modes = [{name: int(value, 0) for name, _, value in (item.partition("=") for item in args.define)}]
+    else:
+        modes = [VANILLA, ALL_ENABLED]
     try:
         config = load_rom_config(args.config)
         if config.rom_size is None:
@@ -70,7 +83,11 @@ def main(argv: list[str] | None = None) -> int:
             for segment in segments
             if segment.emit
         ]
-        problems = check_symbol_consistency(args.asm_root, source_paths)
+        problems = sorted({
+            problem
+            for defines in modes
+            for problem in check_symbol_consistency(args.asm_root, source_paths, defines)
+        })
         rom_literals = []
         ram_literals = []
         if args.map is not None:
@@ -82,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
                 load_ram_symbols(args.game_ram),
                 load_numeric_addresses(args.numeric_addresses),
                 load_ram_aliases(args.game_ram),
+                modes[0],
             )
             rom_literals = [item for item in references if item.kind == "rom"]
             ram_literals = [item for item in references if item.kind != "rom"]

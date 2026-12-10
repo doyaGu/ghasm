@@ -33,6 +33,7 @@
  * @note Handlers must preserve A5 and return with balanced stack; no CCR result.
  *       Negative RuntimeControlFlags skips the pass and preserves all registers.
  */
+    .if GH_PERF
     .equ AuxCull_MinX, 0x70
     .equ AuxCull_Width, 0x160
     .equ AuxCull_MinY, 0x40
@@ -40,42 +41,70 @@
     .equ AuxPool_QuadBytes, ObjectRecordSize*4
     .equ AuxPool_QuadLimit, MainObjectPoolStart-AuxPool_QuadBytes
 
+    .endif
 AuxiliaryRecordPools_Update:
     tst.b  RuntimeControlFlags.w
-    bmi.s  AuxiliaryRecordPool_Return
+    bmi.ps  AuxiliaryRecordPool_Return
     lea.l  AuxiliaryObjectPoolsStart.w, a5
 AuxiliaryRecordPool_Loop:
     move.w  recType(a5), d0
+    .if GH_PERF
     beq.s  AuxiliaryRecordPool_SkipEmpty
 AuxiliaryRecordPool_DispatchActive:
+    .else
+    beq.w  AuxiliaryRecordPool_NextSlot
+    .endif
     movea.w  d0, a0
     movea.l  RecordHandlerDispatchTable(a0), a0
     jsr  (a0)
     clr.b  recCollisionStatus(a5)
     clr.b  recSolidContactFlags(a5)
+    .if GH_PERF
 /* A later handler may reuse a culled slot through its published address. */
     move.b  recRenderState(a5), d0
     btst  #RecControl_RetireBit, d0
     bne.s  AuxiliaryRecordPool_ClearSlot
+    .else
+    btst  #RecControl_RetireBit, recRenderState(a5)
+    bne.w  AuxiliaryRecordPool_ClearSlot
+    .endif
     movea.w  ActiveRecordListCursor.w, a0
     move.w  a5, (a0)+
     move.w  a0, ActiveRecordListCursor.w
+    .if GH_PERF
     btst  #RecControl_CullOutsideExtendedBoundsBit, d0
-    beq.s  AuxiliaryRecordPool_NextSlot
+    .else
+    btst  #RecControl_CullOutsideExtendedBoundsBit, recRenderState(a5)
+    .endif
+    beq.ps  AuxiliaryRecordPool_NextSlot
     move.w  recScreenX(a5), d0
+    .if GH_PERF
     subi.w  #AuxCull_MinX, d0
     cmpi.w  #AuxCull_Width, d0
-    bhi.s  AuxiliaryRecordPool_ClearSlot
+    .else
+    subi.w  #0x70, d0
+    cmpi.w  #0x160, d0
+    .endif
+    bhi.ps  AuxiliaryRecordPool_ClearSlot
     move.w  recScreenY(a5), d0
+    .if GH_PERF
     subi.w  #AuxCull_MinY, d0
     cmpi.w  #AuxCull_Height, d0
     bhi.s  AuxiliaryRecordPool_ClearSlot
+    .else
+    subi.w  #0x40, d0
+    cmpi.w  #0x130, d0
+    bls.w  AuxiliaryRecordPool_NextSlot
+AuxiliaryRecordPool_ClearSlot:
+    jsr  ObjectRecord_ClearBaseFields.l
+    .endif
 AuxiliaryRecordPool_NextSlot:
     lea.l  ObjectRecordSize(a5), a5
     cmpa.w  #MainObjectPoolStart, a5
     bcs.s  AuxiliaryRecordPool_Loop
 AuxiliaryRecordPool_Return:
     rts
+    .if GH_PERF
 AuxiliaryRecordPool_ClearSlot:
     jsr  ObjectRecord_ClearBaseFields.l
     bra.s  AuxiliaryRecordPool_NextSlot
@@ -109,3 +138,4 @@ AuxiliaryRecordPool_SkipFindInQuad:
     lea.l  ObjectRecordSize(a5), a5
     move.w  recType(a5), d0
     bra.w  AuxiliaryRecordPool_DispatchActive
+    .endif

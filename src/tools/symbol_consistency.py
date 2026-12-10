@@ -28,8 +28,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 import tomllib
-from typing import Iterable
+from typing import Iterable, Mapping
 
+from .enhancements import select_source
 from .modules import EXTERNAL_RE as MODULE_EXTERNAL_RE
 from .modules import RANGE_RE as MODULE_RANGE_RE
 
@@ -44,6 +45,13 @@ GLOBAL_RE = re.compile(
     r"^[ \t]*\.global[ \t]+(?P<name>[A-Za-z_][A-Za-z0-9_]*)[ \t]*$",
     re.MULTILINE,
 )
+
+
+def _read(source: Path, defines: Mapping[str, int] | None) -> str:
+    """Source text as one build mode assembles it (all of it when defines is None)."""
+
+    text = source.read_text(encoding="utf-8")
+    return text if defines is None else select_source(text, defines)
 
 
 class SymbolConsistencyError(ValueError):
@@ -102,13 +110,14 @@ def _module_annotation(text: str) -> tuple[str, int, int] | None:
 def collect_declarations(
     asm_root: Path,
     source_paths: Iterable[Path] | None = None,
+    defines: Mapping[str, int] | None = None,
 ) -> tuple[list[Declaration], dict[str, list[LabelDefinition]]]:
     """Read every address-valued symbol declaration and label definition."""
 
     declarations: list[Declaration] = []
     labels: dict[str, list[LabelDefinition]] = {}
     for source in _assembly_sources(asm_root, source_paths):
-        text = source.read_text(encoding="utf-8")
+        text = _read(source, defines)
         module_annotation = _module_annotation(text)
         module = module_annotation[0] if module_annotation else None
         for line_number, line in enumerate(text.splitlines(), 1):
@@ -149,12 +158,13 @@ def collect_declarations(
 def collect_global_names(
     asm_root: Path,
     source_paths: Iterable[Path] | None = None,
+    defines: Mapping[str, int] | None = None,
 ) -> dict[Path, set[str]]:
     """Return GNU symbols deliberately exported by each authoritative source."""
 
     globals_by_source: dict[Path, set[str]] = {}
     for source in _assembly_sources(asm_root, source_paths):
-        text = source.read_text(encoding="utf-8")
+        text = _read(source, defines)
         globals_by_source[source] = {
             match.group("name") for match in GLOBAL_RE.finditer(text)
         }
@@ -172,10 +182,11 @@ class ModuleInterval:
 def _module_intervals(
     asm_root: Path,
     source_paths: Iterable[Path] | None = None,
+    defines: Mapping[str, int] | None = None,
 ) -> list[ModuleInterval]:
     intervals: list[ModuleInterval] = []
     for source in _assembly_sources(asm_root, source_paths):
-        annotation = _module_annotation(source.read_text(encoding="utf-8"))
+        annotation = _module_annotation(_read(source, defines))
         if annotation is not None:
             name, start, end = annotation
             intervals.append(
@@ -238,18 +249,19 @@ def duplicate_definitions(
 def check_symbol_consistency(
     asm_root: Path,
     source_paths: Iterable[Path] | None = None,
+    defines: Mapping[str, int] | None = None,
 ) -> list[str]:
     """Return one problem description per naming inconsistency, in stable order."""
 
     selected_sources = (
         None if source_paths is None else tuple(source_paths)
     )
-    declarations, labels = collect_declarations(asm_root, selected_sources)
-    globals_by_source = collect_global_names(asm_root, selected_sources)
+    declarations, labels = collect_declarations(asm_root, selected_sources, defines)
+    globals_by_source = collect_global_names(asm_root, selected_sources, defines)
     # Duplicate definitions come first: they break the build outright, whereas
     # everything below is a policy violation in a tree that still assembles.
     problems: list[str] = duplicate_definitions(declarations, labels)
-    owning_modules = _module_intervals(asm_root, selected_sources)
+    owning_modules = _module_intervals(asm_root, selected_sources, defines)
 
     by_address: dict[int, dict[str, list[Declaration]]] = {}
     by_name: dict[str, dict[int, list[Declaration]]] = {}
@@ -520,6 +532,7 @@ def find_literal_references(
     ram_symbols: dict[int, str],
     numeric_addresses: dict[int, str] | None = None,
     ram_aliases: dict[int, list[str]] | None = None,
+    defines: Mapping[str, int] | None = None,
 ) -> list[LiteralReference]:
     """Report literal pointers that duplicate a name the project already owns."""
 
@@ -528,7 +541,7 @@ def find_literal_references(
     for source in sorted(set(source_paths), key=lambda path: path.as_posix()):
         if source.suffix.lower() != ".s":
             continue
-        text = source.read_text(encoding="utf-8")
+        text = _read(source, defines)
         reviewed = {
             number
             for number, raw in enumerate(text.splitlines(), 1)

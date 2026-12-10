@@ -130,7 +130,7 @@
  */
 Stage5ExplodingBarrel_Update:
     tst.w  Stage5ExplodingBarrel_LifecyclePhase(a5)
-    bne.s  Stage5ExplodingBarrel_UpdateActive
+    bne.ps  Stage5ExplodingBarrel_UpdateActive
     addq.w  #Stage5ExplodingBarrel_PhaseStep, Stage5ExplodingBarrel_LifecyclePhase(a5)
     move.w  #Stage5ExplodingBarrel_RenderState, recRenderState(a5)
     move.w  #Stage5Barrel_TileAttributes, recTileAttributes(a5)
@@ -150,7 +150,7 @@ Stage5ExplodingBarrel_Update:
  */
 Stage5ExplodingBarrel_UpdateActive:
     cmpi.w  #Stage5ExplodingBarrel_PhaseBlast, Stage5ExplodingBarrel_LifecyclePhase(a5)
-    beq.s  Stage5ExplodingBarrel_UpdateBlast
+    beq.ps  Stage5ExplodingBarrel_UpdateBlast
     cmpi.w  #Stage5ExplodingBarrel_LeftRetireBoundaryX, recScreenX(a5)
     bmi.w  ObjectRecord_MarkForRetirement
     tst.w  recVitality(a5)
@@ -174,9 +174,9 @@ Stage5ExplodingBarrel_UpdateBlast:
  */
 Stage5BarrelDisguiseSoldier_Update:
     tst.w  Stage5BarrelDisguiseSoldier_LifecyclePhase(a5)
-    beq.s  Stage5BarrelDisguiseSoldier_DispatchLifecyclePhase
+    beq.ps  Stage5BarrelDisguiseSoldier_DispatchLifecyclePhase
     cmpi.w  #BarrelSold_RetireLeftX, recScreenX(a5)
-    bpl.s  Stage5BarrelDisguiseSoldier_DispatchLifecyclePhase
+    bpl.ps  Stage5BarrelDisguiseSoldier_DispatchLifecyclePhase
 Stage5BarrelDisguiseSoldier_RetirePair:
     move.w  #RecControl_Retire, recRenderState(a5)
     move.w  #RecControl_Retire, BarrelSold_BarrelRender.w
@@ -218,16 +218,16 @@ Stage5BarrelDisguiseSoldier_InitializePair:
 Stage5BarrelDisguiseSoldier_WaitForRightEdgeEntry:
     bsr.w  Stage5BarrelDisguiseSoldier_SyncBarrelShell
     cmpi.w  #Stage5BarrelDisguiseSoldier_RightEdgeEntryX, recScreenX(a5)
-    bpl.s  Stage5BarrelDisguiseSoldier_WaitForRightEdgeEntry_Return
+    bpl.ps  Stage5BarrelDisguiseSoldier_WaitForRightEdgeEntry_Return
     addq.w  #Stage5BarrelDisguiseSoldier_PhaseStep, Stage5BarrelDisguiseSoldier_LifecyclePhase(a5)
 Stage5BarrelDisguiseSoldier_WaitForRightEdgeEntry_Return:
     rts
 Stage5BarrelDisguiseSoldier_RaiseBarrel:
     /* Copy old offset first: the shell reaches -18 on the following call. */
-    bsr.s  Stage5BarrelDisguiseSoldier_SyncBarrelShell
+    bsr.ps  Stage5BarrelDisguiseSoldier_SyncBarrelShell
     subq.w  #0x1, Stage5BarrelDisguiseSoldier_BarrelYOffset(a5)
     cmpi.w  #BarrelSold_RaisedOffY, Stage5BarrelDisguiseSoldier_BarrelYOffset(a5)
-    bne.s  Stage5BarrelDisguiseSoldier_RaiseBarrel_Return
+    bne.ps  Stage5BarrelDisguiseSoldier_RaiseBarrel_Return
     addq.w  #Stage5BarrelDisguiseSoldier_PhaseStep, Stage5BarrelDisguiseSoldier_LifecyclePhase(a5)
     move.l  #Stage5BarrelDisguiseSoldier_WalkAnimation, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -238,9 +238,9 @@ Stage5BarrelDisguiseSoldier_RaiseBarrel_Return:
 Stage5BarrelDisguiseSoldier_WalkLeftExposed:
     /* $60 survives 96 decrements; the 97th changes phase and stops motion.
      * The shell keeps the pre-stop velocity for the next collision pass. */
-    bsr.s  Stage5BarrelDisguiseSoldier_SyncBarrelShell
+    bsr.ps  Stage5BarrelDisguiseSoldier_SyncBarrelShell
     subq.w  #0x1, Stage5BarrelDisguiseSoldier_ActionTimer(a5)
-    bpl.s  Stage5BarrelDisguiseSoldier_WalkLeftExposed_Return
+    bpl.ps  Stage5BarrelDisguiseSoldier_WalkLeftExposed_Return
     addq.w  #Stage5BarrelDisguiseSoldier_PhaseStep, Stage5BarrelDisguiseSoldier_LifecyclePhase(a5)
     move.l  #0x0, recMotionX(a5)
     move.l  #BarrelSoldAnim_Hidden, recMappingFrame(a5)
@@ -250,18 +250,18 @@ Stage5BarrelDisguiseSoldier_WalkLeftExposed_Return:
     rts
 Stage5BarrelDisguiseSoldier_LowerBarrel:
     /* Lowering takes 14 calls and does not tick the already-installed wait. */
-    bsr.s  Stage5BarrelDisguiseSoldier_SyncBarrelShell
+    bsr.ps  Stage5BarrelDisguiseSoldier_SyncBarrelShell
     addq.w  #0x1, Stage5BarrelDisguiseSoldier_BarrelYOffset(a5)
     cmpi.w  #BarrelSold_HiddenOffY, Stage5BarrelDisguiseSoldier_BarrelYOffset(a5)
-    bne.s  Stage5BarrelDisguiseSoldier_LowerBarrel_Return
+    bne.ps  Stage5BarrelDisguiseSoldier_LowerBarrel_Return
     addq.w  #Stage5BarrelDisguiseSoldier_PhaseStep, Stage5BarrelDisguiseSoldier_LifecyclePhase(a5)
 Stage5BarrelDisguiseSoldier_LowerBarrel_Return:
     rts
 Stage5BarrelDisguiseSoldier_WaitConcealed:
     /* $100 gives 257 calls before the next raise. */
-    bsr.s  Stage5BarrelDisguiseSoldier_SyncBarrelShell
+    bsr.ps  Stage5BarrelDisguiseSoldier_SyncBarrelShell
     subq.w  #0x1, Stage5BarrelDisguiseSoldier_ActionTimer(a5)
-    bpl.s  Stage5BarrelDisguiseSoldier_WaitConcealed_Return
+    bpl.ps  Stage5BarrelDisguiseSoldier_WaitConcealed_Return
     move.w  #Stage5BarrelDisguiseSoldier_PhaseRaiseBarrel, Stage5BarrelDisguiseSoldier_LifecyclePhase(a5)
 Stage5BarrelDisguiseSoldier_WaitConcealed_Return:
     rts

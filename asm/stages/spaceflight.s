@@ -138,10 +138,19 @@ Spaceflight_Load:
     move.w  d0, StageEntryOption.w
     bne.w  Spaceflight_LoadAlternateEntry
     lea.l  Spaceflight_DefaultEntryResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_PrimaryResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_PrimaryPaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_LinkedPair, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -177,18 +186,27 @@ Spaceflight_Load:
     move.w  #ObjectSelector_SceneEventTimelineController, FixedRecordC980.w
     clr.w  Spaceflight_TimelinePhase.w
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  Spaceflight_LoadDone
+    beq.ps  Spaceflight_LoadDone
     move.b  #Song_Spaceflight, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 Spaceflight_LoadDone:
     rts
 Spaceflight_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  Spaceflight_AlternateEntryResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_AlternatePaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -222,7 +240,7 @@ Spaceflight_LoadAlternateEntry:
     move.w  #ObjectSelector_SpaceflightPlaneBScrollController, FixedRecordC980.w
     clr.w  (FixedRecordC980+PlaneBScrollController_LineScrollPhase).w
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  Spaceflight_LoadAlternateDone
+    beq.ps  Spaceflight_LoadAlternateDone
     move.b  #0x93, DeferredSoundCommand.w
     move.w  #0x28, DeferredSoundDelay.w
 Spaceflight_LoadAlternateDone:
@@ -245,7 +263,7 @@ Spaceflight_LoadAlternateDone:
  *       Integer-only late rebasing retains coordinate fractions. No CCR result.
  */
 Spaceflight_Update:
-    bsr.s  Spaceflight_DispatchPrimaryStep
+    bsr.ps  Spaceflight_DispatchPrimaryStep
     bra.w  Spaceflight_DispatchSecondaryScenePhase
 Spaceflight_DispatchPrimaryStep:
     move.w  ScenePrimarySequenceStep.w, d0
@@ -275,7 +293,7 @@ Spaceflight_PrimaryPhaseTable:
 
 Spaceflight_WaitForFlightStart:
     tst.b  Spaceflight_FlightStartLatch.w
-    bne.s  Spaceflight_BeginFlightPath
+    bne.ps  Spaceflight_BeginFlightPath
     /* Cancel the prior camera integration using a quarter of line 8 delta. */
     move.l  (SceneLineScrollDeltas+8*4).w, d0
     neg.l  d0
@@ -299,6 +317,9 @@ Spaceflight_InstallForegroundSetBBeforeUpperTurn:
     move.l  #0xA800000, SceneCamera_PlaneA_X.w
     move.l  #0xA400000, MapCamera_PlaneA_X.w
     lea.l  Spaceflight_InstallForegroundSetBCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  CommandStream_Setup.l
     move.b  #1<<SceneEvent_RequestBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -329,7 +350,7 @@ Spaceflight_ReachUpperPathTurn:
     move.l  #0x8000, Spaceflight_VerticalTargetVelocityY.w
 Spaceflight_ClimbUpperPath:
     cmpi.l  #0x7000000, SceneCamera_PlaneA_Y.w
-    bge.s  Spaceflight_BeginUpperReturnLeg
+    bge.ps  Spaceflight_BeginUpperReturnLeg
     bsr.w  Spaceflight_TrackVerticalTarget
     move.l  SceneCamera_PlaneA_VelocityY.w, MapCamera_PlaneA_VelocityY.w
     addi.l  #0x8000, Spaceflight_VerticalTargetY.w
@@ -352,6 +373,9 @@ Spaceflight_RestoreForegroundSetABeforeReturn:
     move.l  #0xAC00000, SceneCamera_PlaneA_X.w
     move.l  #0xB200000, MapCamera_PlaneA_X.w
     lea.l  Spaceflight_RestoreForegroundSetACommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  CommandStream_Setup.l
     move.b  #1<<SceneEvent_RequestBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -382,7 +406,7 @@ Spaceflight_ReachLowerPathTurn:
     move.l  #-0x8000, Spaceflight_VerticalTargetVelocityY.w
 Spaceflight_DescendLowerPath:
     cmpi.l  #0x6100000, MapCamera_PlaneA_Y.w
-    ble.s  Spaceflight_BeginLowerFinalLeg
+    ble.ps  Spaceflight_BeginLowerFinalLeg
     bsr.w  Spaceflight_TrackVerticalTarget
     move.l  SceneCamera_PlaneA_VelocityY.w, MapCamera_PlaneA_VelocityY.w
     subi.l  #0x8000, Spaceflight_VerticalTargetY.w
@@ -405,6 +429,9 @@ Spaceflight_InstallForegroundSetBBeforeFinalLeg:
     move.l  #0xA800000, SceneCamera_PlaneA_X.w
     move.l  #0xA400000, MapCamera_PlaneA_X.w
     lea.l  Spaceflight_InstallForegroundSetBCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  CommandStream_Setup.l
     move.b  #1<<SceneEvent_RequestBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -431,7 +458,7 @@ Spaceflight_BeginGroundSectionTransition:
     tst.w  PaletteTransitionStep.w
     bne.w  Spaceflight_TrackVerticalTarget
     tst.w  PaletteTransitionLevel.w
-    bne.s  Spaceflight_LoadGroundSection
+    bne.ps  Spaceflight_LoadGroundSection
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x200, PaletteTransitionStep.w
@@ -446,8 +473,14 @@ Spaceflight_LoadGroundSection:
     move.b  #0x1, Spaceflight_PlaneBTransitionLatch.w
     jsr  AuxiliaryRecordPools_Clear.l
     lea.l  Spaceflight_GroundSectionResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_AlternatePaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -499,14 +532,17 @@ Spaceflight_AlignGroundSectionCamera:
     bsr.w  SceneCamera_ClearPlaneAVelocities
 Spaceflight_WaitForLateSequenceTrigger:
     tst.w  PaletteTransitionStep.w
-    bne.s  Spaceflight_WaitForGroundSectionTransition
+    bne.ps  Spaceflight_WaitForGroundSectionTransition
     tst.w  PaletteTransitionLevel.w
-    bne.s  Spaceflight_LoadLateSequence
+    bne.ps  Spaceflight_LoadLateSequence
     jsr  SceneCamera_GetActivePlayerCenter(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     cmpi.w  #0x1A0, d0
-    blt.s  Spaceflight_WaitForGroundSectionTransition
+    blt.ps  Spaceflight_WaitForGroundSectionTransition
     cmpi.w  #0xE0, d1
-    blt.s  Spaceflight_WaitForGroundSectionTransition
+    blt.ps  Spaceflight_WaitForGroundSectionTransition
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x100, PaletteTransitionStep.w
@@ -528,6 +564,9 @@ Spaceflight_LateSequenceDelayInnerLoop:
     dbra  d1, Spaceflight_LateSequenceDelayInnerLoop
     dbra  d0, Spaceflight_LateSequenceDelayOuterLoop
     lea.l  Spaceflight_LateSequencePaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0xC00, SceneCamera_PlaneA_X.w
     move.w  #0xC80, MapCamera_PlaneA_X.w
@@ -563,15 +602,15 @@ Spaceflight_PrimarySequenceTerminalHold:
  */
 Spaceflight_TrackVerticalTarget:
     move.w  Spaceflight_VerticalTrackingDirection.w, d0
-    bne.s  Spaceflight_TrackTargetBelowCamera
+    bne.ps  Spaceflight_TrackTargetBelowCamera
 Spaceflight_TrackTargetAboveCamera:
     clr.w  Spaceflight_VerticalTrackingDirection.w
     move.w  SceneCamera_PlaneA_Y.w, d0
     sub.w  Spaceflight_VerticalTargetY.w, d0
     cmpi.w  #0x10, d0
-    bge.s  Spaceflight_SelectDownwardTracking
+    bge.ps  Spaceflight_SelectDownwardTracking
     addi.w  #0x10, d0
-    bpl.s  Spaceflight_SelectUpwardStep
+    bpl.ps  Spaceflight_SelectUpwardStep
     clr.w  d0
 Spaceflight_SelectUpwardStep:
     andi.w  #0x1C, d0
@@ -597,7 +636,7 @@ Spaceflight_TrackTargetBelowCamera:
     cmpi.w  #0x10, d0
     bge.s  Spaceflight_TrackTargetAboveCamera
     addi.w  #0x10, d0
-    bpl.s  Spaceflight_SelectDownwardStep
+    bpl.ps  Spaceflight_SelectDownwardStep
     clr.w  d0
 Spaceflight_SelectDownwardStep:
     andi.w  #0x1C, d0
@@ -621,17 +660,17 @@ Spaceflight_TrackPlayersMovingLeft:
     move.w  d1, SceneCamera_PlaneA_VelocityY.w
     move.l  #-0x40000, d0
     cmp.l  SceneCamera_PlaneA_VelocityX.w, d0
-    blt.s  Spaceflight_ClampLeftwardSceneSpeed
+    blt.ps  Spaceflight_ClampLeftwardSceneSpeed
     move.l  d0, SceneCamera_PlaneA_VelocityX.w
 Spaceflight_ClampLeftwardSceneSpeed:
-    bsr.s  Spaceflight_ClampVerticalStep
+    bsr.ps  Spaceflight_ClampVerticalStep
     move.l  SceneCamera_PlaneA_X.w, d0
     subi.l  #0x400000, d0
     cmp.l  MapCamera_PlaneA_X.w, d0
-    bge.s  Spaceflight_SnapLeftwardMapCamera
+    bge.ps  Spaceflight_SnapLeftwardMapCamera
     sub.l  MapCamera_PlaneA_X.w, d0
     cmpi.l  #-0x60000, d0
-    bge.s  Spaceflight_StoreLeftwardMapSpeed
+    bge.ps  Spaceflight_StoreLeftwardMapSpeed
     move.l  #-0x60000, d0
 Spaceflight_StoreLeftwardMapSpeed:
     move.l  d0, MapCamera_PlaneA_VelocityX.w
@@ -642,13 +681,13 @@ Spaceflight_SnapLeftwardMapCamera:
 Spaceflight_ClampVerticalStep:
     move.l  #0x40000, d0
     cmp.l  SceneCamera_PlaneA_VelocityY.w, d0
-    bgt.s  Spaceflight_ClampNegativeVerticalSpeed
+    bgt.ps  Spaceflight_ClampNegativeVerticalSpeed
     move.l  d0, SceneCamera_PlaneA_VelocityY.w
     move.l  d0, MapCamera_PlaneA_VelocityY.w
 Spaceflight_ClampNegativeVerticalSpeed:
     neg.l  d0
     cmp.l  SceneCamera_PlaneA_VelocityY.w, d0
-    blt.s  Spaceflight_ClampVerticalStepReturn
+    blt.ps  Spaceflight_ClampVerticalStepReturn
     move.l  d0, SceneCamera_PlaneA_VelocityY.w
     move.l  d0, MapCamera_PlaneA_VelocityY.w
 Spaceflight_ClampVerticalStepReturn:
@@ -668,17 +707,17 @@ Spaceflight_TrackPlayersMovingRight:
     move.w  d1, SceneCamera_PlaneA_VelocityY.w
     move.l  #0x40000, d0
     cmp.l  SceneCamera_PlaneA_VelocityX.w, d0
-    bgt.s  Spaceflight_ClampRightwardSceneSpeed
+    bgt.ps  Spaceflight_ClampRightwardSceneSpeed
     move.l  d0, SceneCamera_PlaneA_VelocityX.w
 Spaceflight_ClampRightwardSceneSpeed:
     bsr.s  Spaceflight_ClampVerticalStep
     move.l  SceneCamera_PlaneA_X.w, d0
     addi.l  #0x600000, d0
     cmp.l  MapCamera_PlaneA_X.w, d0
-    ble.s  Spaceflight_SnapRightwardMapCamera
+    ble.ps  Spaceflight_SnapRightwardMapCamera
     sub.l  MapCamera_PlaneA_X.w, d0
     cmpi.l  #0x60000, d0
-    ble.s  Spaceflight_StoreRightwardMapSpeed
+    ble.ps  Spaceflight_StoreRightwardMapSpeed
     move.l  #0x60000, d0
 Spaceflight_StoreRightwardMapSpeed:
     move.l  d0, MapCamera_PlaneA_VelocityX.w
@@ -739,7 +778,7 @@ Spaceflight_SecondaryPhase_DrainInitialLineScrollDelay:
 Spaceflight_SecondaryPhase_RampFlatLineScroll:
     move.w  Spaceflight_LineScrollCounter.w, d0
     cmpi.w  #0x100, d0
-    bge.s  Spaceflight_CompleteFlatLineScrollRamp
+    bge.ps  Spaceflight_CompleteFlatLineScrollRamp
     addq.w  #0x1, d0
     move.w  d0, Spaceflight_LineScrollCounter.w
     bra.w  SceneLineScroll_AdvanceFlat
@@ -749,7 +788,7 @@ Spaceflight_CompleteFlatLineScrollRamp:
     move.w  #0xC, SpaceflightLinkedPlayerHandoff.w
 Spaceflight_SecondaryPhase_RampBandedLineScroll:
     cmpi.w  #0x80, Spaceflight_LineScrollCounter.w
-    bge.s  Spaceflight_CompleteBandedLineScrollRamp
+    bge.ps  Spaceflight_CompleteBandedLineScrollRamp
     addq.w  #0x1, Spaceflight_LineScrollCounter.w
     bra.w  SceneLineScroll_AdvanceBanded
 Spaceflight_CompleteBandedLineScrollRamp:
@@ -758,13 +797,13 @@ Spaceflight_CompleteBandedLineScrollRamp:
     clr.b  Spaceflight_PlaneBTransitionLatch.w
 Spaceflight_SecondaryPhase_AwaitLineScrollCompletion:
     tst.b  Spaceflight_PlaneBTransitionLatch.w
-    beq.s  Spaceflight_AccumulateLineScroll
+    beq.ps  Spaceflight_AccumulateLineScroll
     addq.w  #Spaceflight_PhaseStride, SceneSecondarySequenceStep.w
     clr.b  PlaneB_ScrollControlFlags.w
     clr.b  Spaceflight_PlaneBTransitionLatch.w
 Spaceflight_SecondaryPhase_AwaitLateBackgroundTrigger:
     tst.b  Spaceflight_PlaneBTransitionLatch.w
-    bne.s  Spaceflight_ConfigureLateBackground
+    bne.ps  Spaceflight_ConfigureLateBackground
     rts
 Spaceflight_ConfigureLateBackground:
     addq.w  #Spaceflight_PhaseStride, SceneSecondarySequenceStep.w

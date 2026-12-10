@@ -990,6 +990,7 @@ _CACHED_SPRITE_TILE_BANKS = {
 }
 
 # Upper-ROM expansion banks pinned at fixed Mega Drive addresses above 1 MiB.
+_BASE_ROM_TAIL_PADDING = ".rom.resource.rom_tail_padding"
 _PINNED_EXPANSION_SECTIONS = {
     ".rom.hd_pcm_bank",
 }
@@ -1001,6 +1002,7 @@ def _group_linker_script(
     allow_external_provide: bool = True,
     relocatable: bool = False,
     section_padding: dict[str, int] | None = None,
+    dpcm_window_alignment: bool = True,
 ) -> str:
     if not specs:
         raise GnuToolchainError("at least one GNU module is required")
@@ -1091,7 +1093,16 @@ def _group_linker_script(
     if relocatable:
         prev_section: str | None = None
         pad_index = 0
+        # With a bank pinned at 1 MiB, the base ROM's trailing $FF fill is
+        # redundant (the gap up to the bank is gap-filled with $FF) and would
+        # only cost the base ROM room for code.
+        has_pinned_expansion = any(
+            item.section in _PINNED_EXPANSION_SECTIONS for item in ordered_placements
+        )
         for placement in ordered_placements:
+            if has_pinned_expansion and placement.section == _BASE_ROM_TAIL_PADDING:
+                rendered_placements.append(f"  /DISCARD/ : {{ *({placement.section}) }}")
+                continue
             lma_expr = (
                 f"0x{ordered_placements[0].lma:08X}"
                 if prev_section is None
@@ -1107,6 +1118,7 @@ def _group_linker_script(
             if (
                 placement.section == ".rom.resource.main_rom_dpcm_sample_bank"
                 and placement.size <= 0x8000
+                and dpcm_window_alignment
             ):
                 if any(
                     item.section == ".rom.final_stage_golden_silver_combat_family"
@@ -1341,8 +1353,18 @@ def build_modules(
     relocatable: bool = False,
     section_padding: dict[str, int] | None = None,
     extract_module_binaries: bool = True,
+    defines: dict[str, int] | None = None,
+    force_include: Path | None = None,
+    dpcm_window_alignment: bool = True,
 ) -> tuple[GnuModuleResult, ...]:
-    """Link modules together so ELF relocations cross sections."""
+    """Link modules together so ELF relocations cross sections.
+
+    ``defines`` become ``--defsym NAME=VALUE`` assembler symbols and
+    ``force_include`` is preprocessed ahead of every module (the optional
+    enhancement switches and their helper macros). ``dpcm_window_alignment``
+    keeps a relocated main DPCM sample bank inside one 32 KiB Z80 window; only
+    builds whose Z80 driver never streams that bank may turn it off.
+    """
 
     if not specs:
         raise GnuToolchainError("at least one GNU module is required")
@@ -1376,6 +1398,7 @@ def build_modules(
             allow_external_provide=allow_external_provide,
             relocatable=relocatable,
             section_padding=section_padding,
+            dpcm_window_alignment=dpcm_window_alignment,
         ),
         encoding="ascii",
         newline="\n",
@@ -1392,6 +1415,8 @@ def build_modules(
                 "-m68000",
                 f"-B{tools.gcc.parent}",
                 "-Wa,--register-prefix-optional,--bitwise-or",
+                *(("-include", str(force_include.resolve())) if force_include else ()),
+                *(f"-Wa,--defsym,{name}={value}" for name, value in sorted((defines or {}).items())),
                 "-c",
                 str(spec.source),
                 "-o",

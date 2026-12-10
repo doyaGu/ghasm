@@ -149,14 +149,14 @@ SceneEventTimelineController_InitializeSceneBanner:
     rts
 SceneEventTimelineController_WaitForSecondarySequenceStep4:
     cmpi.w  #0x4, SceneSecondarySequenceStep.w
-    bmi.s  SceneEventTimelineController_WaitForSecondarySequenceStep4_StillWaiting
+    bmi.ps  SceneEventTimelineController_WaitForSecondarySequenceStep4_StillWaiting
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
 SceneEventTimelineController_WaitForSecondarySequenceStep4_StillWaiting:
     rts
 SceneEventTimelineController_WaitForSecondarySequenceStep8:
     bsr.w  SceneEventTimelineController_LoadPaletteRunE382
     cmpi.w  #0x8, SceneSecondarySequenceStep.w
-    bmi.s  SceneEventTimelineController_WaitForSecondarySequenceStep8_StillWaiting
+    bmi.ps  SceneEventTimelineController_WaitForSecondarySequenceStep8_StillWaiting
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -166,11 +166,11 @@ SceneEventTimelineController_WaitForSecondarySequenceStep8_StillWaiting:
     rts
 SceneEventTimelineController_RunForwardSceneEvents:
     tst.w  BannerMode.w
-    bne.s  SceneEventTimelineController_RunForwardSceneEvents_CheckCompletion
+    bne.ps  SceneEventTimelineController_RunForwardSceneEvents_CheckCompletion
     clr.w  BannerInputInhibit.w
 SceneEventTimelineController_RunForwardSceneEvents_CheckCompletion:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.s  SceneEventTimelineController_RunForwardSceneEvents_DispatchScript
+    beq.ps  SceneEventTimelineController_RunForwardSceneEvents_DispatchScript
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -189,7 +189,7 @@ SceneEventTimelineController_SpawnCountdownController:
 SceneEventTimelineController_WaitForCountdownControllerCompletion:
     movea.w  #FixedRecordC9E0, a0
     tst.w  recType(a0)
-    bne.s  SceneEventTimelineController_WaitForCountdownControllerCompletion_StillActive
+    bne.ps  SceneEventTimelineController_WaitForCountdownControllerCompletion_StillActive
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
     moveq  #4, d0
@@ -198,7 +198,7 @@ SceneEventTimelineController_WaitForCountdownControllerCompletion_StillActive:
     rts
 SceneEventTimelineController_WaitForPrimarySequenceStep10:
     cmpi.w  #0x10, ScenePrimarySequenceStep.w
-    bmi.s  SceneEventTimelineController_WaitForPrimarySequenceStep10_RunScript
+    bmi.ps  SceneEventTimelineController_WaitForPrimarySequenceStep10_RunScript
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -208,7 +208,7 @@ SceneEventTimelineController_WaitForPrimarySequenceStep10_RunScript:
     bra.w  SceneEventTimelineController_RunEventScriptForward
 SceneEventTimelineController_WaitForPrimarySequenceStep14:
     cmpi.w  #0x14, ScenePrimarySequenceStep.w
-    bmi.s  SceneEventTimelineController_WaitForPrimarySequenceStep14_StillWaiting
+    bmi.ps  SceneEventTimelineController_WaitForPrimarySequenceStep14_StillWaiting
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -217,7 +217,7 @@ SceneEventTimelineController_WaitForPrimarySequenceStep14_StillWaiting:
     rts
 SceneEventTimelineController_RunBackwardSceneEvents:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.s  SceneEventTimelineController_RunBackwardSceneEvents_DispatchScript
+    beq.ps  SceneEventTimelineController_RunBackwardSceneEvents_DispatchScript
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -236,7 +236,7 @@ SceneEventTimelineController_LoadPaletteAfterBackwardEvents:
     rts
 SceneEventTimelineController_RunBackwardMidSceneEvents:
     cmpi.w  #0x20, ScenePrimarySequenceStep.w
-    bmi.s  SceneEventTimelineController_RunBackwardMidSceneEvents_DispatchScript
+    bmi.ps  SceneEventTimelineController_RunBackwardMidSceneEvents_DispatchScript
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -246,7 +246,7 @@ SceneEventTimelineController_RunBackwardMidSceneEvents_DispatchScript:
     bra.w  SceneEventTimelineController_RunEventScriptBackward
 SceneEventTimelineController_WaitForPrimarySequenceStep32:
     cmpi.w  #0x20, ScenePrimarySequenceStep.w
-    bmi.s  SceneEventTimelineController_WaitForPrimarySequenceStep32_StillWaiting
+    bmi.ps  SceneEventTimelineController_WaitForPrimarySequenceStep32_StillWaiting
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -255,7 +255,7 @@ SceneEventTimelineController_WaitForPrimarySequenceStep32_StillWaiting:
     rts
 SceneEventTimelineController_RunForwardFinalEvents:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.s  SceneEventTimelineController_RunForwardFinalEvents_DispatchScript
+    beq.ps  SceneEventTimelineController_RunForwardFinalEvents_DispatchScript
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -273,7 +273,7 @@ SceneEventTimelineController_LoadFinalPalette:
     jmp  Palette_LoadPrimaryTripleFromOffsetD0.l
 SceneEventTimelineController_RunForwardCleanupEvents:
     btst  #SceneEvent_RequestBit, SceneEventFlags.w
-    beq.s  SceneEventTimelineController_RunForwardCleanupEvents_DispatchScript
+    beq.ps  SceneEventTimelineController_RunForwardCleanupEvents_DispatchScript
     addq.w  #0x4, SceneEventTimelineController_LifecyclePhase(a5)
     clr.w  SceneEventTimelineController_PhaseWork(a5)
     clr.w  SceneEventTimelineController_EventScriptCursor(a5)
@@ -352,30 +352,30 @@ SceneEventTimelineController_PulsePaletteRuns:
 SceneEventTimelineController_PulseTwoRunsFromFrame:
     move.w  SceneFrameCounter.w, d0
     asl.w  #0x1, d0
-    bsr.s  SceneEventTimelineController_PulseRunForFrame
+    bsr.ps  SceneEventTimelineController_PulseRunForFrame
     movea.w  #Timeline_TargetPairColors, a1
     moveq  #1, d7
-    bsr.s  SceneEventTimelineController_CopyPaletteRun
+    bsr.ps  SceneEventTimelineController_CopyPaletteRun
     move.w  SceneFrameCounter.w, d0
     asl.w  #0x3, d0
-    bsr.s  SceneEventTimelineController_PulseRunForFrame
+    bsr.ps  SceneEventTimelineController_PulseRunForFrame
     adda.l  #0x4, a0
     movea.w  #Timeline_TargetPairTail, a1
     moveq  #1, d7
-    bra.s  SceneEventTimelineController_CopyPaletteRun
+    bra.ps  SceneEventTimelineController_CopyPaletteRun
 SceneEventTimelineController_LoadPaletteRunE382:
     movea.l  #SceneEventTimelineController_PulsePaletteRunPair, a0
     movea.w  #Timeline_TargetPairColors, a1
     moveq  #3, d7
-    bra.s  SceneEventTimelineController_CopyPaletteRun
+    bra.ps  SceneEventTimelineController_CopyPaletteRun
 /* No source-rooted caller; retained as code, not a normal palette route. */
 SceneEventTimelineController_LoadPaletteRunE388:
     move.w  SceneFrameCounter.w, d0
     asl.w  #0x2, d0
-    bsr.s  SceneEventTimelineController_PulseRunForFrame
+    bsr.ps  SceneEventTimelineController_PulseRunForFrame
     movea.w  #Timeline_TargetExtraColor, a1
     moveq  #0, d7
-    bra.s  SceneEventTimelineController_CopyPaletteRun
+    bra.ps  SceneEventTimelineController_CopyPaletteRun
 SceneEventTimelineController_PulseRunForFrame:
     andi.w  #0x8, d0
     ext.l  d0
@@ -411,7 +411,7 @@ SceneEventTimelineController_RunEventScriptForward:
     move.w  SceneEventTimelineController_EventScriptCursor(a5), d1
     cmp.w  (a0, d1.w), d0
     bmi.w  SceneEventTimelineController_EventNoOp
-    bra.s  SceneEventTimelineController_DispatchSceneEventHandler
+    bra.ps  SceneEventTimelineController_DispatchSceneEventHandler
 SceneEventTimelineController_RunEventScriptBackward:
     move.w  MapCamera_PlaneA_X.w, d0
     move.w  SceneEventTimelineController_EventScriptCursor(a5), d1
@@ -623,28 +623,28 @@ SceneEventTimelineController_EventSatellite:
 SceneEventTimelineController_EventAimedLower:
     move.w  #ObjectSelector_AimedBurstAttacker, d4
     move.w  #0x14e, d6
-    bra.s  SceneEventTimelineController_SpawnAtCenterX
+    bra.ps  SceneEventTimelineController_SpawnAtCenterX
 SceneEventTimelineController_EventAimedOuterPair:
     move.w  #ObjectSelector_AimedBurstAttacker, d4
     move.w  #0xc0, d6
-    bsr.s  SceneEventTimelineController_SpawnAtCenterX
+    bsr.ps  SceneEventTimelineController_SpawnAtCenterX
     move.w  #ObjectSelector_AimedBurstAttacker, d4
     move.w  #0x150, d6
-    bra.s  SceneEventTimelineController_SpawnAtCenterX
+    bra.ps  SceneEventTimelineController_SpawnAtCenterX
 SceneEventTimelineController_EventAimedUpper:
     move.w  #ObjectSelector_AimedBurstAttacker, d4
     move.w  #0xd8, d6
-    bra.s  SceneEventTimelineController_SpawnAtCenterX
+    bra.ps  SceneEventTimelineController_SpawnAtCenterX
 SceneEventTimelineController_EventAimedMiddlePair:
     move.w  #ObjectSelector_AimedBurstAttacker, d4
     move.w  #0xe0, d6
-    bsr.s  SceneEventTimelineController_SpawnAtCenterX
+    bsr.ps  SceneEventTimelineController_SpawnAtCenterX
     move.w  #ObjectSelector_AimedBurstAttacker, d4
     move.w  #0x130, d6
-    bra.s  SceneEventTimelineController_SpawnAtCenterX
+    bra.ps  SceneEventTimelineController_SpawnAtCenterX
 SceneEventTimelineController_EventOrbitingEncounter:
     tst.w  DifficultySetting.w
-    beq.s  SceneEventTimelineController_EventOrbitingEncounter_SpawnStandardVariant
+    beq.ps  SceneEventTimelineController_EventOrbitingEncounter_SpawnStandardVariant
     move.w  #ObjectSelector_OrbitingSatelliteAuxiliaryVariant, d4
     move.w  #0x400, d3
     move.w  #0xf8, d6
@@ -655,10 +655,10 @@ SceneEventTimelineController_EventOrbitingEncounter:
 SceneEventTimelineController_EventOrbitingEncounter_SpawnStandardVariant:
     move.w  #ObjectSelector_OrbitingEncounter, d4
     move.w  #0x110, d6
-    bra.s  SceneEventTimelineController_SpawnAtCenterX
+    bra.ps  SceneEventTimelineController_SpawnAtCenterX
 SceneEventTimelineController_EventWanderingParticle:
     jsr  OrbitingBank_AllocateFromFixedPool.l
-    bne.s  SceneEventTimelineController_EventWanderingParticle_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventWanderingParticle_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_WanderingEntryParticle, recType(a0)
     addi.w  #0xd9, d5
     move.w  d5, recScreenY(a0)
@@ -667,13 +667,13 @@ SceneEventTimelineController_EventWanderingParticle_ReturnAfterAllocationFailure
     rts
 SceneEventTimelineController_SpawnAtCenterX:
     move.w  #0x1cf, d7
-    bra.s  SceneEventTimelineController_SpawnRecordAtCoordinates
+    bra.ps  SceneEventTimelineController_SpawnRecordAtCoordinates
 /* No source-rooted caller; preserve this alternate entry as code. */
 SceneEventTimelineController_SpawnAtAlternateX:
     move.w  #0x72, d7
 SceneEventTimelineController_SpawnRecordAtCoordinates:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventNoOp
+    bne.ps  SceneEventTimelineController_EventNoOp
     move.w  d4, recType(a0)
     add.w  d5, d6
     move.w  d6, recScreenY(a0)
@@ -682,21 +682,21 @@ SceneEventTimelineController_EventNoOp:
     rts
 SceneEventTimelineController_EventBurstPairShort:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventBurstPairShort_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventBurstPairShort_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_BurstPairScheduler, recType(a0)
     move.w  #BurstPairScheduler_Phase_SpawnShort, BurstPairScheduler_InitialLifecyclePhase(a0)
 SceneEventTimelineController_EventBurstPairShort_ReturnAfterAllocationFailure:
     rts
 SceneEventTimelineController_EventBurstPairMedium:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventBurstPairMedium_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventBurstPairMedium_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_BurstPairScheduler, recType(a0)
     move.w  #BurstPairScheduler_Phase_SpawnMedium, BurstPairScheduler_InitialLifecyclePhase(a0)
 SceneEventTimelineController_EventBurstPairMedium_ReturnAfterAllocationFailure:
     rts
 SceneEventTimelineController_EventBurstPairLong:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventBurstPairLong_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventBurstPairLong_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_BurstPairScheduler, recType(a0)
     move.w  #BurstPairScheduler_Phase_SpawnLong, BurstPairScheduler_InitialLifecyclePhase(a0)
 SceneEventTimelineController_EventBurstPairLong_ReturnAfterAllocationFailure:
@@ -709,35 +709,35 @@ SceneEventTimelineController_EventFixedExtendedBurstPair:
     rts
 SceneEventTimelineController_EventBurstPairSingle:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventBurstPairSingle_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventBurstPairSingle_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_BurstPairScheduler, recType(a0)
     move.w  #BurstPairScheduler_Phase_SpawnFinal, BurstPairScheduler_InitialLifecyclePhase(a0)
 SceneEventTimelineController_EventBurstPairSingle_ReturnAfterAllocationFailure:
     rts
 SceneEventTimelineController_EventFormationLeftColumn:
     moveq  #4, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationCenterColumn:
     moveq  #8, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationRightColumn:
     moveq  #12, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationShortColumn:
     moveq  #16, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationTargetedRing:
     moveq  #20, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationRandomRing:
     moveq  #24, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationFixedRing:
     moveq  #28, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationTimedSide:
     moveq  #32, d7
-    bra.s  SceneEventTimelineController_SpawnFormationWithInitialPhase
+    bra.ps  SceneEventTimelineController_SpawnFormationWithInitialPhase
 SceneEventTimelineController_EventFormationTimedSideAlternate:
     moveq  #36, d7
 /* Select a formation through +$06 only; retain the allocated slot's +$04.
@@ -746,7 +746,7 @@ SceneEventTimelineController_EventFormationTimedSideAlternate:
  */
 SceneEventTimelineController_SpawnFormationWithInitialPhase:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_SpawnFormation_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_SpawnFormation_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_FormationPatternSpawner, recType(a0)
     move.w  d7, FormationPatternSpawner_InitialLifecyclePhase(a0)
 SceneEventTimelineController_SpawnFormation_ReturnAfterAllocationFailure:
@@ -754,7 +754,7 @@ SceneEventTimelineController_SpawnFormation_ReturnAfterAllocationFailure:
 SceneEventTimelineController_EventPeriodicLinkedLong:
     moveq  #4, d7
     move.w  #0x4f0, d6
-    bra.s  SceneEventTimelineController_SpawnPeriodicLinkedWithLifetime
+    bra.ps  SceneEventTimelineController_SpawnPeriodicLinkedWithLifetime
 SceneEventTimelineController_EventPeriodicLinkedShort:
     moveq  #4, d7
     move.w  #0x140, d6
@@ -764,20 +764,20 @@ SceneEventTimelineController_EventPeriodicLinkedShort:
  */
 SceneEventTimelineController_SpawnPeriodicLinkedWithLifetime:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_SpawnPeriodicLinked_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_SpawnPeriodicLinked_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_LinkedBodyPeriodicSpawner, recType(a0)
     move.w  d7, LinkedBodyPeriodicSpawner_InitialLifecyclePhase(a0)
     move.w  d6, LinkedBodyPeriodicSpawner_LifetimeTimer(a0)
 SceneEventTimelineController_SpawnPeriodicLinked_ReturnAfterAllocationFailure:
     rts
 SceneEventTimelineController_EventTimedBurstRight:
-    bsr.s  SceneEventTimelineController_OverwriteTimedBurstEmitter
+    bsr.ps  SceneEventTimelineController_OverwriteTimedBurstEmitter
     move.w  #0x400, TimedBurstEmitter_SpawnTimer(a0)
     clr.w  TimedBurstEmitter_SpawnSide(a0)
     clr.w  TimedBurstEmitter_ChildSpawnGate(a0)
     rts
 SceneEventTimelineController_EventTimedBurstLeftWithChild:
-    bsr.s  SceneEventTimelineController_OverwriteTimedBurstEmitter
+    bsr.ps  SceneEventTimelineController_OverwriteTimedBurstEmitter
     move.w  #0x800, TimedBurstEmitter_SpawnTimer(a0)
     move.w  #0xffff, TimedBurstEmitter_SpawnSide(a0)
     move.w  #0x1, TimedBurstEmitter_ChildSpawnGate(a0)
@@ -791,7 +791,7 @@ SceneEventTimelineController_OverwriteTimedBurstEmitter:
     rts
 SceneEventTimelineController_EventDifficultyProjectiles:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventDifficultyProjectiles_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventDifficultyProjectiles_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_DifficultyProjectileEmitter, recType(a0)
     move.w  #0x400, DifficultyProjectileEmitter_StartupTimer(a0)
     clr.w  DifficultyProjectileEmitter_SpawnCooldown(a0)
@@ -862,7 +862,7 @@ SceneEventTimelineController_LifetimeAimedLowerLeftSpawnRecord:
 SceneEventTimelineController_EventLifetimeSixteenShot:
     movea.l  #SceneEventTimelineController_LifetimeAimedCenterSpawnRecord, a1
     bsr.w  SceneEventTimelineController_SpawnFromRecordD400
-    bne.s  SceneEventTimelineController_EventLifetimeSixteenShot_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventLifetimeSixteenShot_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_LifetimeBurstEmitter, recType(a0)
     move.l  #-0x20000, recMotionX(a0)
     move.w  #0x50, LifetimeBurstEmitter_Lifetime(a0)
@@ -875,8 +875,8 @@ SceneEventTimelineController_LifetimeAimedCenterSpawnRecord:
 SceneEventTimelineController_EventLifetimeAimedUpper:
     movea.l  #SceneEventTimelineController_LifetimeAimedUpperSpawnRecord, a1
 SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward:
-    bsr.s  SceneEventTimelineController_SpawnFromRecordD400
-    bne.s  SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward_ReturnAfterAllocationFailure
+    bsr.ps  SceneEventTimelineController_SpawnFromRecordD400
+    bne.ps  SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward_ReturnAfterAllocationFailure
     move.l  #-0x68000, recMotionX(a0)
     move.w  #0x20, LifetimeBurstEmitter_Lifetime(a0)
 SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward_ReturnAfterAllocationFailure:
@@ -887,19 +887,19 @@ SceneEventTimelineController_LifetimeAimedUpperSpawnRecord:
 
 SceneEventTimelineController_EventLifetimeAimedLower:
     movea.l  #SceneEventTimelineController_LifetimeAimedLowerSpawnRecord, a1
-    bra.s  SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward
+    bra.ps  SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward
 
 SceneEventTimelineController_LifetimeAimedLowerSpawnRecord:
     .2byte  ObjectSelector_LifetimeBurstEmitterAimedFanVariant,0x01CF,0x0130,0x0000
 
 SceneEventTimelineController_EventLifetimeAimedCenter:
     movea.l  #SceneEventTimelineController_LifetimeAimedCenterSpawnRecord, a1
-    bra.s  SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward
+    bra.ps  SceneEventTimelineController_SpawnLifetimeBurstEmitterLeftward
 SceneEventTimelineController_EventLifetimeEightShotUpper:
     movea.l  #SceneEventTimelineController_LifetimeEightShotUpperSpawnRecord, a1
 SceneEventTimelineController_SpawnLifetimeBurstEmitterRightward:
-    bsr.s  SceneEventTimelineController_SpawnFromRecordD400
-    bne.s  SceneEventTimelineController_SpawnLifetimeBurstEmitterRightward_ReturnAfterAllocationFailure
+    bsr.ps  SceneEventTimelineController_SpawnFromRecordD400
+    bne.ps  SceneEventTimelineController_SpawnLifetimeBurstEmitterRightward_ReturnAfterAllocationFailure
     move.l  #0x58000, recMotionX(a0)
     move.w  #0x1c, LifetimeBurstEmitter_Lifetime(a0)
 SceneEventTimelineController_SpawnLifetimeBurstEmitterRightward_ReturnAfterAllocationFailure:
@@ -910,7 +910,7 @@ SceneEventTimelineController_LifetimeEightShotUpperSpawnRecord:
 
 SceneEventTimelineController_EventLifetimeEightShotLower:
     movea.l  #SceneEventTimelineController_LifetimeEightShotLowerSpawnRecord, a1
-    bra.s  SceneEventTimelineController_SpawnLifetimeBurstEmitterRightward
+    bra.ps  SceneEventTimelineController_SpawnLifetimeBurstEmitterRightward
 
 SceneEventTimelineController_LifetimeEightShotLowerSpawnRecord:
     .2byte  ObjectSelector_LifetimeBurstEmitterEightShotVariant,0x0071,0x0130,0x0000
@@ -922,7 +922,7 @@ SceneEventTimelineController_LifetimeEightShotLowerSpawnRecord:
  */
 SceneEventTimelineController_SpawnFromRecordD400:
     jsr  FindFreeRecord_D400.l
-    beq.s  SceneEventTimelineController_WriteSpawnRecord
+    beq.ps  SceneEventTimelineController_WriteSpawnRecord
     rts
 /*
  * @input A1.l eight-byte native descriptor: selector, integer X/Y, +$06 parameter.
@@ -936,7 +936,7 @@ SceneEventTimelineController_SpawnFromRecordD400:
  */
 SceneEventTimelineController_SpawnFromRecordCB00:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_SpawnRecord_Return
+    bne.ps  SceneEventTimelineController_SpawnRecord_Return
 SceneEventTimelineController_WriteSpawnRecord:
     move.w  (a1)+, recType(a0)
     move.w  (a1)+, recScreenX(a0)
@@ -950,7 +950,7 @@ SceneEventTimelineController_EventArenaWithLinkedChildren:
      * children later validate both the parent word pointer and selector.
      */
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventArenaWithLinkedChildren_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventArenaWithLinkedChildren_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_ArenaPatternDirector, recType(a0)
     move.w  #ArenaPatternDirector_Entry_LeftFan, ArenaPatternDirector_InitialLifecyclePhase(a0)
     move.w  #0x1cf, recScreenX(a0)
@@ -960,7 +960,7 @@ SceneEventTimelineController_EventArenaWithLinkedChildren:
     moveq  #1, d7
 SceneEventTimelineController_EventArenaWithLinkedChildren_SpawnLinkedChildrenLoop:
     jsr  FindFreeRecord_D400.l
-    bne.s  SceneEventTimelineController_EventArenaWithLinkedChildren_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventArenaWithLinkedChildren_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_LinkedAttackBody, recType(a0)
     move.w  #LinkedAttackBody_Phase_FollowAndFire, LinkedAttackBody_InitialLifecyclePhase(a0)
     move.w  #0x1cf, recScreenX(a0)
@@ -975,7 +975,7 @@ SceneEventTimelineController_EventArenaWithLinkedChildren_ReturnAfterAllocationF
     rts
 SceneEventTimelineController_EventAlternatingProjectiles:
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventAlternatingProjectiles_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventAlternatingProjectiles_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_AlternatingProjectileEmitter, recType(a0)
     move.w  #0x40, recScreenX(a0)
     clr.w  AlternatingProjectileEmitter_SpawnCooldown(a0)
@@ -985,7 +985,7 @@ SceneEventTimelineController_EventAlternatingProjectiles_ReturnAfterAllocationFa
 SceneEventTimelineController_SpawnAtCenterXWithParameter:
     move.w  #0x1cf, d7
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_SpawnAtCenterXWithParameter_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_SpawnAtCenterXWithParameter_ReturnAfterAllocationFailure
     move.w  d4, recType(a0)
     add.w  d5, d6
     move.w  d6, recScreenY(a0)
@@ -999,19 +999,19 @@ SceneEventTimelineController_EventTrailHistory:
      * The default-flight scratch profile preserves the boundary frame word.
      */
     jsr  PlacementSpawnCycleController_FindFreeRecord.l
-    bne.s  SceneEventTimelineController_EventTrailHistory_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_EventTrailHistory_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_TrailHistoryFollower, recType(a0)
     move.w  #0x1, TrailHistoryFollower_UpdateMode(a0)
 SceneEventTimelineController_EventTrailHistory_ReturnAfterAllocationFailure:
     rts
 SceneEventTimelineController_EventLinkedBodyPhase3C:
     moveq  #60, d7
-    bra.s  SceneEventTimelineController_SpawnLinkedAttackBodyAtFixedRightPosition
+    bra.ps  SceneEventTimelineController_SpawnLinkedAttackBodyAtFixedRightPosition
 SceneEventTimelineController_EventLinkedBodyPhase34:
     moveq  #52, d7
 SceneEventTimelineController_SpawnLinkedAttackBodyAtFixedRightPosition:
     jsr  FindFreeRecord_D400.l
-    bne.s  SceneEventTimelineController_SpawnLinkedAttackBodyAtFixedRightPosition_ReturnAfterAllocationFailure
+    bne.ps  SceneEventTimelineController_SpawnLinkedAttackBodyAtFixedRightPosition_ReturnAfterAllocationFailure
     move.w  #ObjectSelector_LinkedAttackBody, recType(a0)
     move.w  d7, LinkedAttackBody_InitialLifecyclePhase(a0)
     move.w  #0x170, recScreenY(a0)

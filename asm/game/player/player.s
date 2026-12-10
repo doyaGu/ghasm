@@ -187,18 +187,18 @@
  */
 PlayerAPressModeCycle_Update:
     btst  #PadButton_ABit, playerPressedInput(a5)
-    beq.s  PlayerAPressModeCycle_Return
+    beq.ps  PlayerAPressModeCycle_Return
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
     tst.b  playerWeaponSelectionMode(a5)
-    beq.s  PlayerAPressModeCycle_Return
+    beq.ps  PlayerAPressModeCycle_Return
     tst.w  playerPrimaryWeapon(a5)
-    beq.s  PlayerWeaponSelection_UseBothSlots
+    beq.ps  PlayerWeaponSelection_UseBothSlots
     tst.w  playerSecondaryWeapon(a5)
-    beq.s  PlayerWeaponSelection_UseBothSlots
+    beq.ps  PlayerWeaponSelection_UseBothSlots
     addi.b  #0x1, playerWeaponSelectionMode(a5)
     cmpi.b  #PlayerWeaponMode_Both, playerWeaponSelectionMode(a5)
-    bls.s  PlayerAPressModeCycle_Return
+    bls.ps  PlayerAPressModeCycle_Return
     move.b  #PlayerWeaponMode_Primary, playerWeaponSelectionMode(a5)
     rts
 PlayerWeaponSelection_UseBothSlots:
@@ -214,27 +214,27 @@ PlayerAPressModeCycle_Return:
  */
 DebugDirectionHoldCounters_Update:
     move.b  RuntimeControlFlags.w, d0
-    bpl.s  DebugDirectionHoldCounters_Return
+    bpl.ps  DebugDirectionHoldCounters_Return
     btst  #VBlankControl_EnabledBit, d0
-    beq.s  DebugDirectionHoldCounters_Return
+    beq.ps  DebugDirectionHoldCounters_Return
     btst  #PadButton_ABit, playerPressedInput(a5)
-    beq.s  DebugDirectionHoldCounters_Return
+    beq.ps  DebugDirectionHoldCounters_Return
     btst  #PadButton_LeftBit, playerHeldInput(a5)
-    beq.s  DebugDirectionHoldCounters_CheckRight
+    beq.ps  DebugDirectionHoldCounters_CheckRight
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
     addq.w  #0x4, playerPrimaryWeapon(a5)
     cmpi.w  #0x14, playerPrimaryWeapon(a5)
-    bcs.s  DebugDirectionHoldCounters_CheckRight
+    bcs.ps  DebugDirectionHoldCounters_CheckRight
     clr.w  playerPrimaryWeapon(a5)
 DebugDirectionHoldCounters_CheckRight:
     btst  #PadButton_RightBit, playerHeldInput(a5)
-    beq.s  DebugDirectionHoldCounters_Return
+    beq.ps  DebugDirectionHoldCounters_Return
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
     addq.w  #0x4, playerSecondaryWeapon(a5)
     cmpi.w  #0x14, playerSecondaryWeapon(a5)
-    bcs.s  DebugDirectionHoldCounters_Return
+    bcs.ps  DebugDirectionHoldCounters_Return
     clr.w  playerSecondaryWeapon(a5)
 DebugDirectionHoldCounters_Return:
     rts
@@ -245,11 +245,11 @@ DebugRefillPlayerHealth999:
  * control with bit 6 and a fresh B press writes decimal 999 to recVitality.
  */
     move.b  RuntimeControlFlags.w, d0
-    bpl.s  DebugRefillPlayerHealth_Return
+    bpl.ps  DebugRefillPlayerHealth_Return
     btst  #VBlankControl_EnabledBit, d0
-    beq.s  DebugRefillPlayerHealth_Return
+    beq.ps  DebugRefillPlayerHealth_Return
     btst  #PadButton_BBit, playerPressedInput(a5)
-    beq.s  DebugRefillPlayerHealth_Return
+    beq.ps  DebugRefillPlayerHealth_Return
     move.w  #0x3E7, recVitality(a5)
 DebugRefillPlayerHealth_Return:
     rts
@@ -265,16 +265,16 @@ DebugRefillPlayerHealth_Return:
  */
 PlayerSurfaceContact_UpdateClass:
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerSurfaceClass_Clear
+    beq.ps  PlayerSurfaceClass_Clear
     clr.w  playerAirDirectionSelector(a5)
     clr.b  playerAirborneAttackLatch(a5)
     cmpi.w  #PlayerSurface_Platform, d0
-    bcs.s  PlayerSurfaceClass_Select04
+    bcs.ps  PlayerSurfaceClass_Select04
     andi.w  #PlayerSurface_SlopeMask, d0
     cmpi.w  #PlayerSurface_SlopeNegate, d0
-    beq.s  PlayerSurfaceClass_Select08
+    beq.ps  PlayerSurfaceClass_Select08
     cmpi.w  #PlayerSurface_SlopeCopy, d0
-    beq.s  PlayerSurfaceClass_Select0C
+    beq.ps  PlayerSurfaceClass_Select0C
 PlayerSurfaceClass_Select04:
     move.w  #0x4, playerSurfaceSideClass(a5)
     rts
@@ -300,9 +300,9 @@ PlayerSurfaceClass_Clear:
  */
 PlayerTimer7C_UpdateFlags:
     tst.w  playerTimedEffectTimer(a5)
-    beq.s  PlayerTimer7C_Return
+    beq.ps  PlayerTimer7C_Return
     subq.w  #0x1, playerTimedEffectTimer(a5)
-    beq.s  PlayerTimer7C_Expire
+    beq.ps  PlayerTimer7C_Expire
     bset  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
     lsl.w  recRenderState(a5)
     move.w  GameStateFrameCounter.w, d0
@@ -329,7 +329,7 @@ PlayerTimer7C_Return:
 PlayerHealthDamageAndStateDispatch:
     move.w  recVitality(a5), d0
     cmp.w  playerHealthMirror(a5), d0
-    beq.s  PlayerHealthDamage_HealthUnchanged
+    beq.ps  PlayerHealthDamage_HealthUnchanged
     move.w  d0, playerHealthMirror(a5)
     bset  #HudRefresh_VitalityBit, playerHudUpdateFlags(a5)
 PlayerHealthDamage_HealthUnchanged:
@@ -339,11 +339,11 @@ PlayerHealthDamage_HealthUnchanged:
  */
     move.w  playerState(a5), d0
     cmpi.w  #PlayerState_FallRespawnDelay, d0
-    beq.s  PlayerHealthDamage_CheckContact
+    beq.ps  PlayerHealthDamage_CheckContact
     cmpi.w  #PlayerState_Death, d0
-    beq.s  PlayerHealthDamage_CheckContact
+    beq.ps  PlayerHealthDamage_CheckContact
     move.w  PlayerLowerFallBoundaryY.w, d1
-    beq.s  PlayerHealthDamage_CheckContact
+    beq.ps  PlayerHealthDamage_CheckContact
     move.b  recPrimaryBoundsLocalBottom(a5), d2
     ext.w  d2
     add.w  recScreenY(a5), d2
@@ -356,13 +356,13 @@ PlayerHealthDamage_CheckContact:
  * the landing animation, not this test, chooses death.
  */
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
-    bne.s  PlayerHealthDamage_ConsumeEvents
+    bne.ps  PlayerHealthDamage_ConsumeEvents
     btst  #CollisionList0Bit, recCollisionMembership(a5)
-    beq.s  PlayerHealthDamage_ConsumeEvents
+    beq.ps  PlayerHealthDamage_ConsumeEvents
     btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
-    beq.s  PlayerHealthDamage_CheckAlternateContactPair
+    beq.ps  PlayerHealthDamage_CheckAlternateContactPair
     btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
-    beq.s  PlayerHealthDamage_CheckAlternateContactPair
+    beq.ps  PlayerHealthDamage_CheckAlternateContactPair
 PlayerHealthDamage_ApplyContactHit:
     bset  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
     subi.w  #0x14, recVitality(a5)
@@ -371,7 +371,7 @@ PlayerHealthDamage_ApplyContactHit:
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerHealthDamage_CheckAlternateContactPair:
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    beq.s  PlayerHealthDamage_ConsumeEvents
+    beq.ps  PlayerHealthDamage_ConsumeEvents
     btst  #SolidContact_SubjectBelowBit, recSolidContactFlags(a5)
     bne.s  PlayerHealthDamage_ApplyContactHit
 PlayerHealthDamage_ConsumeEvents:
@@ -387,12 +387,12 @@ PlayerHealthDamage_ConsumeEvents:
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
     bne.w  PlayerEnterAttachedRecordControlPhase
     btst  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerHealthDamage_CheckPickup
-    bsr.s  PlayerProcessDamageEventFlags
-    bra.s  PlayerHealthDamage_DispatchPhase
+    beq.ps  PlayerHealthDamage_CheckPickup
+    bsr.ps  PlayerProcessDamageEventFlags
+    bra.ps  PlayerHealthDamage_DispatchPhase
 PlayerHealthDamage_CheckPickup:
     bclr  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
-    beq.s  PlayerHealthDamage_DispatchPhase
+    beq.ps  PlayerHealthDamage_DispatchPhase
     bsr.w  PlayerHandlePickupInteraction
 PlayerHealthDamage_DispatchPhase:
     move.w  playerState(a5), d0
@@ -458,23 +458,23 @@ PlayerProcessDamageEventFlags:
  * Relative-side bits use linked integer velocity first, then positions.
  */
     tst.w  recVitality(a5)
-    bmi.s  PlayerDamageEvent_MarkTerminal
-    bne.s  PlayerDamageEvent_TickGraceTimer
+    bmi.ps  PlayerDamageEvent_MarkTerminal
+    bne.ps  PlayerDamageEvent_TickGraceTimer
 PlayerDamageEvent_MarkTerminal:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bra.s  PlayerDamageEvent_UpdateRelativeSide
+    bra.ps  PlayerDamageEvent_UpdateRelativeSide
 PlayerDamageEvent_TickGraceTimer:
     subq.w  #0x1, playerDamageEventTimer(a5)
-    bpl.s  PlayerDamageEvent_UpdateRelativeSide
+    bpl.ps  PlayerDamageEvent_UpdateRelativeSide
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
 PlayerDamageEvent_UpdateRelativeSide:
     movea.w  playerEventRecord(a5), a0
-    bsr.s  PlayerUpdateLinkedRecordHorizontalSide
+    bsr.ps  PlayerUpdateLinkedRecordHorizontalSide
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.s  PlayerDamageEvent_ClearBelowObjectFlag
+    beq.ps  PlayerDamageEvent_ClearBelowObjectFlag
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a0), d0
-    bgt.s  PlayerDamageEvent_SetBelowObjectFlag
+    bgt.ps  PlayerDamageEvent_SetBelowObjectFlag
 PlayerDamageEvent_ClearBelowObjectFlag:
     bclr  #PlayerLinkedSide_BelowBit, playerLinkedRecordSideFlags(a5)
     rts
@@ -488,26 +488,26 @@ PlayerUpdateLinkedRecordHorizontalSide:
  * The fallback comparison uses the two records' X positions.
  */
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerLinkedRecord_CheckMirroredSide
+    bne.ps  PlayerLinkedRecord_CheckMirroredSide
     tst.w  recMotionX(a0)
-    bmi.s  PlayerLinkedRecord_ClearHorizontalSideFlag
-    bne.s  PlayerLinkedRecord_SetHorizontalSideFlag
+    bmi.ps  PlayerLinkedRecord_ClearHorizontalSideFlag
+    bne.ps  PlayerLinkedRecord_SetHorizontalSideFlag
     tst.w  recMotionY(a0)
-    bmi.s  PlayerLinkedRecord_ClearHorizontalSideFlag
-    bne.s  PlayerLinkedRecord_SetHorizontalSideFlag
+    bmi.ps  PlayerLinkedRecord_ClearHorizontalSideFlag
+    bne.ps  PlayerLinkedRecord_SetHorizontalSideFlag
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a0), d0
-    bgt.s  PlayerLinkedRecord_SetHorizontalSideFlag
+    bgt.ps  PlayerLinkedRecord_SetHorizontalSideFlag
 PlayerLinkedRecord_ClearHorizontalSideFlag:
     bclr  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
     rts
 PlayerLinkedRecord_CheckMirroredSide:
     tst.w  recMotionX(a0)
-    bmi.s  PlayerLinkedRecord_SetHorizontalSideFlag
+    bmi.ps  PlayerLinkedRecord_SetHorizontalSideFlag
     bne.s  PlayerLinkedRecord_ClearHorizontalSideFlag
     tst.w  recMotionY(a0)
     bmi.s  PlayerLinkedRecord_ClearHorizontalSideFlag
-    bne.s  PlayerLinkedRecord_SetHorizontalSideFlag
+    bne.ps  PlayerLinkedRecord_SetHorizontalSideFlag
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a0), d0
     bge.s  PlayerLinkedRecord_ClearHorizontalSideFlag
@@ -563,22 +563,22 @@ PlayerHandlePickupInteraction:
     clr.w  playerAttackStep(a5)
     move.b  playerWeaponSelectionMode(a5), d0
     cmpi.b  #PlayerWeaponMode_Both, d0
-    beq.s  PlayerPickup_RotateWeaponComponents
+    beq.ps  PlayerPickup_RotateWeaponComponents
     btst  #PlayerWeaponMode_SecondaryBit, playerWeaponSelectionMode(a5)
-    bne.s  PlayerPickup_ReplaceSecondWeapon
+    bne.ps  PlayerPickup_ReplaceSecondWeapon
     btst  #PlayerWeaponMode_PrimaryBit, playerWeaponSelectionMode(a5)
-    beq.s  PlayerPickup_RotateWeaponComponents
+    beq.ps  PlayerPickup_RotateWeaponComponents
     move.w  playerPrimaryWeapon(a5), d2
     move.w  recType(a2), d1
     subi.w  #0x54, d1
     move.w  d1, playerPrimaryWeapon(a5)
-    bra.s  PlayerPickup_DropReplacedWeapon
+    bra.ps  PlayerPickup_DropReplacedWeapon
 PlayerPickup_ReplaceSecondWeapon:
     move.w  playerSecondaryWeapon(a5), d2
     move.w  recType(a2), d1
     subi.w  #0x54, d1
     move.w  d1, playerSecondaryWeapon(a5)
-    bra.s  PlayerPickup_DropReplacedWeapon
+    bra.ps  PlayerPickup_DropReplacedWeapon
 PlayerPickup_RotateWeaponComponents:
 /*
  * Preserve the old second component for a possible dropped pickup, shift
@@ -590,7 +590,7 @@ PlayerPickup_RotateWeaponComponents:
     subi.w  #0x54, d1
     move.w  d1, playerPrimaryWeapon(a5)
     tst.w  d2
-    beq.s  PlayerPickup_ConsumePickupRecord
+    beq.ps  PlayerPickup_ConsumePickupRecord
 PlayerPickup_DropReplacedWeapon:
 /*
  * Weapon values are 4/8/12/16. Halving produces byte offsets 2/4/6/8,
@@ -609,7 +609,7 @@ PlayerPickup_AddRecordHealth:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  PlayerHealthPickup_RecoveryAmount(a2), d0
     add.w  d0, recVitality(a5)
-    bra.s  PlayerPickup_ConsumePickupRecord
+    bra.ps  PlayerPickup_ConsumePickupRecord
 PlayerPickup_AddFixedHealth:
     addi.w  #0x32, recVitality(a5)
 PlayerPickup_ConsumePickupRecord:
@@ -674,9 +674,9 @@ PlayerGroundControlPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerGroundControl_CheckSideAttack
+    beq.ps  PlayerGroundControl_CheckSideAttack
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerGroundControl_ChooseHighSideContactPhase
+    bge.ps  PlayerGroundControl_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -686,14 +686,14 @@ PlayerGroundControl_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerGroundControl_CheckSideAttack:
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
-    bne.s  PlayerGroundControl_CheckJump
+    bne.ps  PlayerGroundControl_CheckJump
     btst  #PadButton_BBit, playerPressedInput(a5)
-    beq.s  PlayerGroundControl_CheckJump
+    beq.ps  PlayerGroundControl_CheckJump
     btst  #PadButton_CBit, playerHeldInput(a5)
     bne.w  PlayerEnterSurfaceInputProtocol
 PlayerGroundControl_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerGroundControl_CheckFire
+    beq.ps  PlayerGroundControl_CheckFire
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterJumpAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -704,27 +704,27 @@ PlayerGroundControl_CheckJump:
     bra.w  PlayerEnterLowSlidePhase
 PlayerGroundControl_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerGroundControl_CheckCrouch
+    beq.ps  PlayerGroundControl_CheckCrouch
     cmpi.w  #PlayerDirectionSequence_Ready, playerDirectionSequenceState(a5)
     beq.w  PlayerEnterDirectionReversalBurst
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerGroundControl_CheckCrouch
+    bne.ps  PlayerGroundControl_CheckCrouch
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerGroundControl_TestWeaponAvailable
+    beq.ps  PlayerGroundControl_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerGroundControl_TestWeaponAvailable:
     beq.w  PlayerEnterPhase_78_TimedAttackContact
-    bra.s  PlayerEnterGroundFiringPhase
+    bra.ps  PlayerEnterGroundFiringPhase
 PlayerGroundControl_CheckCrouch:
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerGroundControl_SelectMovementPose
+    beq.ps  PlayerGroundControl_SelectMovementPose
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
     beq.w  PlayerEnterCrouchControlPhase
 PlayerGroundControl_SelectMovementPose:
     bsr.w  PlayerAnimation_SelectFromInput
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
-    bne.s  PlayerGroundControl_CheckHorizontalMovement
+    bne.ps  PlayerGroundControl_CheckHorizontalMovement
     tst.b  playerFacingTransitionFlags(a5)
     bmi.w  PlayerEnterTimedGroundControlPhase
 PlayerGroundControl_CheckHorizontalMovement:
@@ -755,9 +755,9 @@ PlayerGroundFiringPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirFireDescentPhase_Stationary
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerFreeShot_CheckJump
+    beq.ps  PlayerFreeShot_CheckJump
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerFreeShot_ChooseHighSideContactPhase
+    bge.ps  PlayerFreeShot_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -767,7 +767,7 @@ PlayerFreeShot_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerFreeShot_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerFreeShot_CheckCrouch
+    beq.ps  PlayerFreeShot_CheckCrouch
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterAirFireAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -778,12 +778,12 @@ PlayerFreeShot_CheckJump:
     bra.w  PlayerEnterLowSlidePhase
 PlayerFreeShot_CheckCrouch:
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerFreeShot_CheckHorizontalMovement
+    beq.ps  PlayerFreeShot_CheckHorizontalMovement
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
     beq.w  PlayerEnterCrouchFiringPhase
 PlayerFreeShot_CheckHorizontalMovement:
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
-    bne.s  PlayerFreeShot_UpdateAttack
+    bne.ps  PlayerFreeShot_UpdateAttack
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_HorizontalMask, d0
     bne.w  PlayerEnterMovingGroundFirePhase
@@ -797,9 +797,9 @@ PlayerFixedShot_Update:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirFireDescentPhase_Stationary
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerFixedShot_CheckJump
+    beq.ps  PlayerFixedShot_CheckJump
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerFixedShot_ChooseHighSideContactPhase
+    bge.ps  PlayerFixedShot_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -809,7 +809,7 @@ PlayerFixedShot_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerFixedShot_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerFixedShot_UpdateAttack
+    beq.ps  PlayerFixedShot_UpdateAttack
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterAirFireAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -854,9 +854,9 @@ PlayerTimedGroundControlPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerTimedGround_CheckSideAttack
+    beq.ps  PlayerTimedGround_CheckSideAttack
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerTimedGround_ChooseHighSideContactPhase
+    bge.ps  PlayerTimedGround_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -866,14 +866,14 @@ PlayerTimedGround_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerTimedGround_CheckSideAttack:
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
-    bne.s  PlayerTimedGround_CheckJump
+    bne.ps  PlayerTimedGround_CheckJump
     btst  #PadButton_BBit, playerPressedInput(a5)
-    beq.s  PlayerTimedGround_CheckJump
+    beq.ps  PlayerTimedGround_CheckJump
     btst  #PadButton_CBit, playerHeldInput(a5)
     bne.w  PlayerEnterSurfaceInputProtocol
 PlayerTimedGround_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerTimedGround_CheckFire
+    beq.ps  PlayerTimedGround_CheckFire
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterJumpAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -884,13 +884,13 @@ PlayerTimedGround_CheckJump:
     bra.w  PlayerEnterLowSlidePhase
 PlayerTimedGround_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerTimedGround_CheckCrouch
+    beq.ps  PlayerTimedGround_CheckCrouch
     cmpi.w  #PlayerDirectionSequence_Ready, playerDirectionSequenceState(a5)
     beq.w  PlayerEnterDirectionReversalBurst
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerTimedGround_CheckCrouch
+    bne.ps  PlayerTimedGround_CheckCrouch
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerTimedGround_TestWeaponAvailable
+    beq.ps  PlayerTimedGround_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerTimedGround_TestWeaponAvailable:
@@ -898,7 +898,7 @@ PlayerTimedGround_TestWeaponAvailable:
     bra.w  PlayerEnterGroundFiringPhase
 PlayerTimedGround_CheckCrouch:
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerTimedGround_Return
+    beq.ps  PlayerTimedGround_Return
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
     beq.w  PlayerReuseTimedCrouchControlPhase
 PlayerTimedGround_Return:
@@ -922,9 +922,9 @@ PlayerCrouchControlPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerCrouch_CheckInput
+    beq.ps  PlayerCrouch_CheckInput
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerCrouch_ChooseHighSideContactPhase
+    bge.ps  PlayerCrouch_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -936,7 +936,7 @@ PlayerCrouch_CheckInput:
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterGroundControlPhase
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerCrouch_CheckFire
+    beq.ps  PlayerCrouch_CheckFire
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterJumpAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -947,16 +947,16 @@ PlayerCrouch_CheckInput:
     bra.w  PlayerEnterLowSlidePhase
 PlayerCrouch_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerCrouch_UpdatePose
+    beq.ps  PlayerCrouch_UpdatePose
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerCrouch_UpdatePose
+    bne.ps  PlayerCrouch_UpdatePose
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerCrouch_TestWeaponAvailable
+    beq.ps  PlayerCrouch_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerCrouch_TestWeaponAvailable:
     beq.w  PlayerEnterLowSlidePhase
-    bra.s  PlayerEnterCrouchFiringPhase
+    bra.ps  PlayerEnterCrouchFiringPhase
 PlayerCrouch_UpdatePose:
     bsr.w  PlayerAnimation_SelectFromInput
     tst.b  playerFacingTransitionFlags(a5)
@@ -983,9 +983,9 @@ PlayerCrouchFiringPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirFireDescentPhase_Stationary
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerCrouchFreeShot_CheckJump
+    beq.ps  PlayerCrouchFreeShot_CheckJump
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerCrouchFreeShot_ChooseHighSideContactPhase
+    bge.ps  PlayerCrouchFreeShot_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -995,7 +995,7 @@ PlayerCrouchFreeShot_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerCrouchFreeShot_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerCrouchFreeShot_UpdateAttack
+    beq.ps  PlayerCrouchFreeShot_UpdateAttack
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterAirFireAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -1017,9 +1017,9 @@ PlayerCrouchFixedShot_Update:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirFireDescentPhase_Stationary
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerCrouchFixedShot_CheckJump
+    beq.ps  PlayerCrouchFixedShot_CheckJump
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerCrouchFixedShot_ChooseHighSideContactPhase
+    bge.ps  PlayerCrouchFixedShot_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -1029,7 +1029,7 @@ PlayerCrouchFixedShot_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerCrouchFixedShot_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerCrouchFixedShot_UpdateAttack
+    beq.ps  PlayerCrouchFixedShot_UpdateAttack
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterAirFireAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -1075,9 +1075,9 @@ PlayerTimedCrouchControlPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerTimedCrouch_CheckInput
+    beq.ps  PlayerTimedCrouch_CheckInput
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerTimedCrouch_ChooseHighSideContactPhase
+    bge.ps  PlayerTimedCrouch_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -1089,7 +1089,7 @@ PlayerTimedCrouch_CheckInput:
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerReuseTimedGroundControlPhase
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerTimedCrouch_CheckFire
+    beq.ps  PlayerTimedCrouch_CheckFire
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterJumpAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -1100,11 +1100,11 @@ PlayerTimedCrouch_CheckInput:
     bra.w  PlayerEnterLowSlidePhase
 PlayerTimedCrouch_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerTimedCrouch_Return
+    beq.ps  PlayerTimedCrouch_Return
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerTimedCrouch_Return
+    bne.ps  PlayerTimedCrouch_Return
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerTimedCrouch_TestWeaponAvailable
+    beq.ps  PlayerTimedCrouch_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerTimedCrouch_TestWeaponAvailable:
@@ -1133,9 +1133,9 @@ PlayerGroundMovementPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerGroundMovement_CheckSideAttack
+    beq.ps  PlayerGroundMovement_CheckSideAttack
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerGroundMovement_ChooseHighSideContactPhase
+    bge.ps  PlayerGroundMovement_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -1145,14 +1145,14 @@ PlayerGroundMovement_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerGroundMovement_CheckSideAttack:
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
-    bne.s  PlayerGroundMovement_CheckJump
+    bne.ps  PlayerGroundMovement_CheckJump
     btst  #PadButton_BBit, playerPressedInput(a5)
-    beq.s  PlayerGroundMovement_CheckJump
+    beq.ps  PlayerGroundMovement_CheckJump
     btst  #PadButton_CBit, playerHeldInput(a5)
     bne.w  PlayerEnterSurfaceInputProtocol
 PlayerGroundMovement_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerGroundMovement_CheckFire
+    beq.ps  PlayerGroundMovement_CheckFire
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterJumpAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -1163,13 +1163,13 @@ PlayerGroundMovement_CheckJump:
     bra.w  PlayerEnterLowSlidePhase
 PlayerGroundMovement_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerGroundMovement_CheckCrouch
+    beq.ps  PlayerGroundMovement_CheckCrouch
     cmpi.w  #PlayerDirectionSequence_Ready, playerDirectionSequenceState(a5)
     beq.w  PlayerEnterDirectionReversalBurst
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerGroundMovement_CheckCrouch
+    bne.ps  PlayerGroundMovement_CheckCrouch
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerGroundMovement_TestWeaponAvailable
+    beq.ps  PlayerGroundMovement_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerGroundMovement_TestWeaponAvailable:
@@ -1177,7 +1177,7 @@ PlayerGroundMovement_TestWeaponAvailable:
     bra.w  PlayerEnterGroundFiringPhase
 PlayerGroundMovement_CheckCrouch:
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerGroundMovement_Continue
+    beq.ps  PlayerGroundMovement_Continue
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
     beq.w  PlayerEnterCrouchControlPhase
 PlayerGroundMovement_Continue:
@@ -1186,14 +1186,14 @@ PlayerGroundMovement_Continue:
     beq.w  PlayerEnterGroundControlPhase
     bsr.w  PlayerAnimation_SelectFromInput
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
-    bne.s  PlayerGroundMovement_Return
+    bne.ps  PlayerGroundMovement_Return
     tst.b  playerFacingTransitionFlags(a5)
     bmi.w  PlayerEnterTimedGroundControlPhase
 PlayerGroundMovement_Return:
     rts
 PlayerSetGroundMovementVelocity:
     btst  #PadButton_LeftBit, playerHeldInput(a5)
-    beq.s  PlayerSetGroundMovementVelocity_Right
+    beq.ps  PlayerSetGroundMovementVelocity_Right
     move.l  #-0x1C000, recMotionX(a5)
     rts
 PlayerSetGroundMovementVelocity_Right:
@@ -1219,9 +1219,9 @@ PlayerMovingGroundFirePhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerMovingGroundFirePhase_CheckJump
+    beq.ps  PlayerMovingGroundFirePhase_CheckJump
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerMovingGroundFirePhase_ChooseHighSideContactPhase
+    bge.ps  PlayerMovingGroundFirePhase_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -1231,7 +1231,7 @@ PlayerMovingGroundFirePhase_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerMovingGroundFirePhase_CheckJump:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerMovingGroundFirePhase_CheckCrouch
+    beq.ps  PlayerMovingGroundFirePhase_CheckCrouch
     btst  #PadButton_DownBit, playerHeldInput(a5)
     beq.w  PlayerEnterAirFireAscentPhase
     move.b  playerHeldInput(a5), d0
@@ -1242,7 +1242,7 @@ PlayerMovingGroundFirePhase_CheckJump:
     bra.w  PlayerEnterLowSlidePhase
 PlayerMovingGroundFirePhase_CheckCrouch:
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerMovingGroundFirePhase_UpdateAttackOrMovement
+    beq.ps  PlayerMovingGroundFirePhase_UpdateAttackOrMovement
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
     beq.w  PlayerEnterCrouchFiringPhase
 PlayerMovingGroundFirePhase_UpdateAttackOrMovement:
@@ -1272,7 +1272,7 @@ PlayerEnterDirectionReversalBurst:
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
-    bsr.s  PlayerDirectionReversalBurst_SetHorizontalVelocityFromFacing
+    bsr.ps  PlayerDirectionReversalBurst_SetHorizontalVelocityFromFacing
     clr.l  recMotionY(a5)
     clr.w  playerContactTimer(a5)
     clr.b  playerFacingTransitionFlags(a5)
@@ -1287,9 +1287,9 @@ PlayerDirectionReversalBurst:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerDirectionReversalBurst_TickActionTimer
+    beq.ps  PlayerDirectionReversalBurst_TickActionTimer
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerDirectionReversalBurst_ChooseHighSideContactPhase
+    bge.ps  PlayerDirectionReversalBurst_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -1299,8 +1299,8 @@ PlayerDirectionReversalBurst_ChooseHighSideContactPhase:
     bra.w  PlayerEnterDamageReactionLaunchPhase
 PlayerDirectionReversalBurst_TickActionTimer:
     subq.w  #0x1, playerActionTimer(a5)
-    bmi.s  PlayerDirectionReversalBurst_UpdateContactDeceleration
-    beq.s  PlayerDirectionReversalBurst_InstallFinishPose
+    bmi.ps  PlayerDirectionReversalBurst_UpdateContactDeceleration
+    beq.ps  PlayerDirectionReversalBurst_InstallFinishPose
     bsr.w  PlayerPost_SelectGroundPose
     andi.b  #~(1<<CollisionList0Bit|1<<CollisionList6Bit)&0xFF, recCollisionMembership(a5)
     bra.w  PlayerJumpKick_UpdateContactTimer
@@ -1319,7 +1319,7 @@ PlayerDirectionReversalBurst_SetHorizontalVelocityFromFacing:
  * orientation bit $0E.3 in sync with that direction.
  */
     btst  #PadButton_LeftBit, playerDirectionSequenceAcceptedInput(a5)
-    beq.s  PlayerDirectionReversalBurst_MoveRight
+    beq.ps  PlayerDirectionReversalBurst_MoveRight
     move.l  #-0x40000, recMotionX(a5)
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -1347,22 +1347,22 @@ PlayerSurfaceInputProtocol:
  * signed recByteMappingTimer(a5) drives a small three-value protocol in byte $CC.
  */
     move.w  playerSurfaceContact(a5), d0
-    bne.s  PlayerSurfaceInputProtocol_ValidateSurfaceSide
+    bne.ps  PlayerSurfaceInputProtocol_ValidateSurfaceSide
     clr.b  playerSurfaceInputProtocol(a5)
     bra.w  PlayerEnterAirborneSpawnPhase
 PlayerSurfaceInputProtocol_ValidateSurfaceSide:
     cmpi.w  #0x4, playerSurfaceSideClass(a5)
-    beq.s  PlayerSurfaceInputProtocol_ProcessContact
+    beq.ps  PlayerSurfaceInputProtocol_ProcessContact
     clr.b  playerSurfaceInputProtocol(a5)
     bra.w  PlayerEnterGroundControlPhase
 PlayerSurfaceInputProtocol_ProcessContact:
     btst  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerSurfaceInputProtocol_UpdateControlProtocol
+    beq.ps  PlayerSurfaceInputProtocol_UpdateControlProtocol
     tst.w  recVitality(a5)
-    bmi.s  PlayerSurfaceInputProtocol_ChooseDamageTransition
-    beq.s  PlayerSurfaceInputProtocol_ChooseDamageTransition
+    bmi.ps  PlayerSurfaceInputProtocol_ChooseDamageTransition
+    beq.ps  PlayerSurfaceInputProtocol_ChooseDamageTransition
     tst.b  playerSurfaceInputProtocol(a5)
-    bmi.s  PlayerSurfaceInputProtocol_StartContactTimer
+    bmi.ps  PlayerSurfaceInputProtocol_StartContactTimer
 PlayerSurfaceInputProtocol_ChooseDamageTransition:
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
@@ -1371,14 +1371,14 @@ PlayerSurfaceInputProtocol_StartContactTimer:
     move.w  #0x10, playerTimedEffectTimer(a5)
 PlayerSurfaceInputProtocol_UpdateControlProtocol:
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerSurfaceInputProtocol_Return
+    bpl.ps  PlayerSurfaceInputProtocol_Return
     tst.b  playerSurfaceInputProtocol(a5)
     beq.w  PlayerEnterGroundControlPhase
-    bpl.s  PlayerSurfaceInputProtocol_ArmControlProtocol
+    bpl.ps  PlayerSurfaceInputProtocol_ArmControlProtocol
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_BMask+PadButton_CMask, d0
     cmpi.b  #PadButton_BMask+PadButton_CMask, d0
-    beq.s  PlayerSurfaceInputProtocol_Return
+    beq.ps  PlayerSurfaceInputProtocol_Return
     move.w  #PlayerPose_SurfaceRelease, playerRequestedPose(a5)
     clr.b  playerSurfaceInputProtocol(a5)
     rts
@@ -1417,9 +1417,9 @@ PlayerPhase_78_TimedAttackContact:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerPhase_78_TimedAttackContact_TickActionTimer
+    beq.ps  PlayerPhase_78_TimedAttackContact_TickActionTimer
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerPhase_78_TimedAttackContact_ChooseHighSideContactPhase
+    bge.ps  PlayerPhase_78_TimedAttackContact_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -1431,7 +1431,7 @@ PlayerPhase_78_TimedAttackContact_TickActionTimer:
     subq.w  #0x1, playerActionTimer(a5)
     bmi.w  PlayerEnterGroundControlPhase
     tst.b  recByteMappingCursor(a5)
-    beq.s  PlayerPhase_78_TimedAttackContact_AnimationComplete
+    beq.ps  PlayerPhase_78_TimedAttackContact_AnimationComplete
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.b  recCollisionMembership(a5), d0
     ori.b  #(1<<CollisionList0Bit|1<<CollisionList6Bit), d0
@@ -1467,25 +1467,25 @@ PlayerPhase_7C_AirborneAttackContact:
  * recByteMappingTimer(a5) and vertical motion choose airborne descent or display cleanup.
  */
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerPhase_7C_AirborneAttackContact_CheckAirborneDamage
+    beq.ps  PlayerPhase_7C_AirborneAttackContact_CheckAirborneDamage
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bra.w  PlayerEnterHangingControlPhase
 PlayerPhase_7C_AirborneAttackContact_CheckAirborneDamage:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerPhase_7C_AirborneAttackContact_ChooseVerticalExit
+    beq.ps  PlayerPhase_7C_AirborneAttackContact_ChooseVerticalExit
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerPhase_7C_AirborneAttackContact_ChooseVerticalExit:
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerPhase_7C_AirborneAttackContact_UpdateAnimation
+    bpl.ps  PlayerPhase_7C_AirborneAttackContact_UpdateAnimation
     tst.w  recMotionY(a5)
-    bmi.s  PlayerEnterJumpAscentPhase
+    bmi.ps  PlayerEnterJumpAscentPhase
     bra.w  PlayerEnterAirborneControlPhase
 PlayerPhase_7C_AirborneAttackContact_UpdateAnimation:
     cmpi.b  #0x8, recByteMappingCursor(a5)
-    beq.s  PlayerPhase_7C_AirborneAttackContact_AnimationComplete
+    beq.ps  PlayerPhase_7C_AirborneAttackContact_AnimationComplete
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.b  recCollisionMembership(a5), d0
     ori.b  #(1<<CollisionList0Bit|1<<CollisionList6Bit), d0
@@ -1505,7 +1505,7 @@ PlayerEnterJumpAscentPhase:
  * then enter phase $18. Runtime reaches this path directly from C.
  */
     move.w  playerAirDirectionSelector(a5), d0
-    bne.s  PlayerCommitJumpAscentPhase
+    bne.ps  PlayerCommitJumpAscentPhase
     move.b  #Sfx_PlayerJump, d0
     jsr  SoundCommandQueue_Enqueue.l
     bsr.w  PlayerAirInputDirectionHelper
@@ -1513,10 +1513,10 @@ PlayerEnterJumpAscentPhase:
     clr.b  playerAirPoseTransitionLatch(a5)
 PlayerCommitJumpAscentPhase:
     move.w  #PlayerState_JumpAscent, playerState(a5)
-    bsr.s  PlayerApplyAirPoseFlag
+    bsr.ps  PlayerApplyAirPoseFlag
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     bsr.w  PlayerPost_SelectJumpPoseFromDirection
-    bra.s  PlayerJumpAscent_CheckFire
+    bra.ps  PlayerJumpAscent_CheckFire
 
 PlayerJumpAscentPhase:
 /*
@@ -1524,7 +1524,7 @@ PlayerJumpAscentPhase:
  * Nonnegative motion transfers to PlayerEnterAirborneControlPhase.
  */
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerJumpAscent_CheckActions
+    beq.ps  PlayerJumpAscent_CheckActions
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
@@ -1532,18 +1532,18 @@ PlayerJumpAscent_CheckActions:
     tst.w  recMotionY(a5)
     bpl.w  PlayerEnterAirborneControlPhase
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerJumpAscent_CheckFire
+    beq.ps  PlayerJumpAscent_CheckFire
     tst.w  playerHorizontalContactCode(a5)
     bne.w  PlayerEnterPhase_74_JumpKickRestart
     tst.b  playerAirborneAttackLatch(a5)
     beq.w  PlayerEnterJumpKickPhase
 PlayerJumpAscent_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerJumpAscent_Return
+    beq.ps  PlayerJumpAscent_Return
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerJumpAscent_Return
+    bne.ps  PlayerJumpAscent_Return
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerJumpAscent_TestWeaponAvailable
+    beq.ps  PlayerJumpAscent_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerJumpAscent_TestWeaponAvailable:
@@ -1575,16 +1575,16 @@ PlayerAirInputDirectionHelper:
  */
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.s  PlayerAirInput_CheckRight
+    beq.ps  PlayerAirInput_CheckRight
     move.l  #-0x10000, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerAirInput_SelectRightFacingPose
+    bne.ps  PlayerAirInput_SelectRightFacingPose
 PlayerAirInput_SelectLeftFacingPose:
     move.w  #AirDirection_AgainstFlip, playerAirDirectionSelector(a5)
     rts
 PlayerAirInput_CheckRight:
     btst  #PadButton_RightBit, d0
-    beq.s  PlayerAirInput_SelectNeutralPose
+    beq.ps  PlayerAirInput_SelectNeutralPose
     move.l  #0x10000, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     bne.s  PlayerAirInput_SelectLeftFacingPose
@@ -1607,7 +1607,7 @@ PlayerEnterAirborneSpawnPhase:
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     bsr.w  PlayerConfigureAirPose
-    bra.s  PlayerAirborne_CheckFire
+    bra.ps  PlayerAirborne_CheckFire
 
 PlayerEnterAirborneControlPhase:
 /*
@@ -1616,8 +1616,8 @@ PlayerEnterAirborneControlPhase:
     move.w  #PlayerState_AirborneControl, playerState(a5)
     move.b  #(1<<CollisionList0Bit|1<<CollisionList4Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
-    bsr.s  PlayerConfigureAirPose
-    bra.s  PlayerAirborne_CheckFire
+    bsr.ps  PlayerConfigureAirPose
+    bra.ps  PlayerAirborne_CheckFire
 
 PlayerAirborneControlPhase:
 /*
@@ -1625,30 +1625,30 @@ PlayerAirborneControlPhase:
  * field $82/$47 can return to grounded phase $04; air B/C gates remain live.
  */
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerAirborne_CheckDamage
+    beq.ps  PlayerAirborne_CheckDamage
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bra.w  PlayerEnterHangingControlPhase
 PlayerAirborne_CheckDamage:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAirborne_CheckJumpKick
+    beq.ps  PlayerAirborne_CheckJumpKick
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerAirborne_CheckJumpKick:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerAirborne_CheckFire
+    beq.ps  PlayerAirborne_CheckFire
     tst.w  playerHorizontalContactCode(a5)
     bne.w  PlayerEnterPhase_74_JumpKickRestart
     tst.b  playerAirborneAttackLatch(a5)
     beq.w  PlayerEnterJumpKickPhase
 PlayerAirborne_CheckFire:
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerAirborne_Return
+    beq.ps  PlayerAirborne_Return
     bsr.w  PlayerContact_TryArmDirectionalAttempt
-    bne.s  PlayerAirborne_Return
+    bne.ps  PlayerAirborne_Return
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerAirborne_TestWeaponAvailable
+    beq.ps  PlayerAirborne_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerAirborne_TestWeaponAvailable:
@@ -1664,9 +1664,9 @@ PlayerConfigureAirPose:
  */
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.s  PlayerConfigureAirPose_CheckRight
+    beq.ps  PlayerConfigureAirPose_CheckRight
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerConfigureAirPose_RightFacing
+    bne.ps  PlayerConfigureAirPose_RightFacing
 PlayerConfigureAirPose_LeftFacing:
     move.w  #AirDirection_AgainstFlip, playerAirDirectionSelector(a5)
     move.w  #PlayerPose_JumpBackward, playerRequestedPose(a5)
@@ -1674,7 +1674,7 @@ PlayerConfigureAirPose_LeftFacing:
     rts
 PlayerConfigureAirPose_CheckRight:
     btst  #PadButton_RightBit, d0
-    beq.s  PlayerConfigureAirPose_Neutral
+    beq.ps  PlayerConfigureAirPose_Neutral
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     bne.s  PlayerConfigureAirPose_LeftFacing
 PlayerConfigureAirPose_RightFacing:
@@ -1693,7 +1693,7 @@ PlayerEnterAirFireAscentPhase:
  * Both Free and Fixed Shot use this state and update the weapon owner immediately.
  */
     move.w  playerAirDirectionSelector(a5), d0
-    bne.s  PlayerCommitAirFireAscentPhase
+    bne.ps  PlayerCommitAirFireAscentPhase
     move.b  #Sfx_PlayerJump, d0
     jsr  SoundCommandQueue_Enqueue.l
     bsr.w  PlayerAirInputDirectionHelper
@@ -1704,7 +1704,7 @@ PlayerCommitAirFireAscentPhase:
     move.b  #(1<<CollisionList0Bit|1<<CollisionList4Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     bclr  #PlayerAttack_FacingAimBit, playerAttackFlags(a5)
-    bra.s  PlayerAirFireAscentPhase_UpdateFire
+    bra.ps  PlayerAirFireAscentPhase_UpdateFire
 
 PlayerAirFireAscentPhase:
 /*
@@ -1712,15 +1712,15 @@ PlayerAirFireAscentPhase:
  * $24; attack-step completion returns to $18 without necessarily relaunching.
  */
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAirFireAscent_CheckActions
+    beq.ps  PlayerAirFireAscent_CheckActions
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerAirFireAscent_CheckActions:
     tst.w  recMotionY(a5)
-    bpl.s  PlayerEnterAirFireDescentPhase
+    bpl.ps  PlayerEnterAirFireDescentPhase
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerAirFireAscentPhase_UpdateFire
+    beq.ps  PlayerAirFireAscentPhase_UpdateFire
     tst.w  playerHorizontalContactCode(a5)
     bne.w  PlayerEnterPhase_74_JumpKickRestart
     tst.b  playerAirborneAttackLatch(a5)
@@ -1745,7 +1745,7 @@ PlayerEnterAirFireDescentPhase_Stationary:
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     move.w  #AirDirection_Neutral, playerAirDirectionSelector(a5)
-    bra.s  PlayerAirFire_UpdateAttack
+    bra.ps  PlayerAirFire_UpdateAttack
 PlayerEnterAirFireDescentPhase:
 /*
  * Normal transition from phase $20 when signed vertical motion becomes
@@ -1755,7 +1755,7 @@ PlayerEnterAirFireDescentPhase:
     move.b  #(1<<CollisionList0Bit|1<<CollisionList4Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     bclr  #PlayerAttack_FacingAimBit, playerAttackFlags(a5)
-    bra.s  PlayerAirFire_UpdateAttack
+    bra.ps  PlayerAirFire_UpdateAttack
 
 PlayerAirFireDescentPhase:
 /*
@@ -1763,23 +1763,23 @@ PlayerAirFireDescentPhase:
  * return to the shared phase-$1C descent setup.
  */
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerAirFireDescent_CheckDamage
+    beq.ps  PlayerAirFireDescent_CheckDamage
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundFiringPhase
     bra.w  PlayerEnterHangingFirePhase
 PlayerAirFireDescent_CheckDamage:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAirFireDescent_CheckJumpKick
+    beq.ps  PlayerAirFireDescent_CheckJumpKick
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerAirFireDescent_CheckJumpKick:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerAirFire_UpdateAttack
+    beq.ps  PlayerAirFire_UpdateAttack
     tst.w  playerHorizontalContactCode(a5)
     bne.w  PlayerEnterPhase_74_JumpKickRestart
     tst.b  playerAirborneAttackLatch(a5)
-    beq.s  PlayerEnterJumpKickPhase
+    beq.ps  PlayerEnterJumpKickPhase
 PlayerAirFire_UpdateAttack:
     jsr  PlayerShot_UpdateAndSelectHitbox.l
     bsr.w  PlayerContact_TryArmDirectionalAttempt
@@ -1833,19 +1833,19 @@ PlayerJumpKickPhase:
  * the signed motion field selects the normal ascent/descent handlers.
  */
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerJumpKick_CheckDamage
+    beq.ps  PlayerJumpKick_CheckDamage
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bra.w  PlayerEnterHangingControlPhase
 PlayerJumpKick_CheckDamage:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerJumpKick_ChooseVerticalExit
+    beq.ps  PlayerJumpKick_ChooseVerticalExit
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerJumpKick_ChooseVerticalExit:
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerJumpKick_CheckRestart
+    bpl.ps  PlayerJumpKick_CheckRestart
     tst.w  recMotionY(a5)
     bmi.w  PlayerEnterJumpAscentPhase
     bra.w  PlayerEnterAirborneControlPhase
@@ -1855,7 +1855,7 @@ PlayerJumpKick_CheckRestart:
  * playerHorizontalContactCode(a5) diverts to phase $74.
  */
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerJumpKick_UpdateDisplay
+    beq.ps  PlayerJumpKick_UpdateDisplay
     tst.w  playerHorizontalContactCode(a5)
     bne.w  PlayerEnterPhase_74_JumpKickRestart
     tst.b  playerAirborneAttackLatch(a5)
@@ -1866,7 +1866,7 @@ PlayerJumpKick_UpdateDisplay:
  * collision/render flags; these are animation positions, not object selectors.
  */
     cmpi.b  #0x4, recByteMappingCursor(a5)
-    beq.s  PlayerJumpKick_AnimationComplete
+    beq.ps  PlayerJumpKick_AnimationComplete
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.b  recCollisionMembership(a5), d0
     ori.b  #(1<<CollisionList0Bit|1<<CollisionList6Bit), d0
@@ -1881,14 +1881,14 @@ PlayerJumpKick_UpdateContactTimer:
  * without first changing the object's display flags.
  */
     move.w  playerContactTimer(a5), d0
-    bne.s  PlayerJumpKick_TickContactTimer
+    bne.ps  PlayerJumpKick_TickContactTimer
     bclr  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
-    bne.s  PlayerJumpKick_RegisterContact
+    bne.ps  PlayerJumpKick_RegisterContact
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     bset  #CollisionList1Bit, recCollisionMembership(a5)
     rts
 PlayerJumpKick_RegisterContact:
-    bsr.s  PlayerJumpKick_HandleContact
+    bsr.ps  PlayerJumpKick_HandleContact
     move.w  #PlayerAttackContact_HoldUpdates, d0
 PlayerJumpKick_TickContactTimer:
     subq.w  #0x1, d0
@@ -1920,18 +1920,18 @@ PlayerJumpKick_ConfigureAttackBox:
  * Down, then integer Y motion. Packed bounds are signed top/bottom/left/right.
  */
     tst.w  playerShotVariant(a5)
-    bne.s  PlayerJumpKick_ConfigureDirectionalAttackBox
+    bne.ps  PlayerJumpKick_ConfigureDirectionalAttackBox
     move.w  #PlayerPose_JumpKickRising, playerRequestedPose(a5)
     move.l  #RecBounds(-8, 8, -24, 32), recSecondaryBoundsLocalTop(a5)
     rts
 PlayerJumpKick_ConfigureDirectionalAttackBox:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    bne.s  PlayerJumpKick_UseRisingAttackBox
+    bne.ps  PlayerJumpKick_UseRisingAttackBox
     btst  #PadButton_DownBit, d0
-    bne.s  PlayerJumpKick_UseFallingAttackBox
+    bne.ps  PlayerJumpKick_UseFallingAttackBox
     tst.w  recMotionY(a5)
-    bpl.s  PlayerJumpKick_UseFallingAttackBox
+    bpl.ps  PlayerJumpKick_UseFallingAttackBox
 PlayerJumpKick_UseRisingAttackBox:
     move.w  #PlayerPose_JumpKickRising, playerRequestedPose(a5)
     move.l  #RecBounds(-16, 8, -8, 28), recSecondaryBoundsLocalTop(a5)
@@ -1947,12 +1947,12 @@ PlayerJumpKick_SetHorizontalVelocityFromInput:
  */
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.s  PlayerJumpKickVelocity_CheckRight
+    beq.ps  PlayerJumpKickVelocity_CheckRight
     move.l  #-0x30000, recMotionX(a5)
     rts
 PlayerJumpKickVelocity_CheckRight:
     btst  #PadButton_RightBit, d0
-    beq.s  PlayerJumpKickVelocity_Return
+    beq.ps  PlayerJumpKickVelocity_Return
     move.l  #0x30000, recMotionX(a5)
 PlayerJumpKickVelocity_Return:
     rts
@@ -1962,7 +1962,7 @@ PlayerJumpKick_SetHorizontalVelocityFromFacing:
  * Facing bit $0E.3 selects the same speed without reading current input.
  */
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerJumpKickVelocity_MoveLeft
+    bne.ps  PlayerJumpKickVelocity_MoveLeft
     move.l  #0x30000, recMotionX(a5)
     rts
 PlayerJumpKickVelocity_MoveLeft:
@@ -1974,7 +1974,7 @@ PlayerJumpKick_AdjustHorizontalVelocity:
  * Apply a signed $20000 horizontal impulse according to facing.
  */
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerJumpKickVelocity_ImpulseRight
+    bne.ps  PlayerJumpKickVelocity_ImpulseRight
     subi.l  #0x20000, recMotionX(a5)
     rts
 PlayerJumpKickVelocity_ImpulseRight:
@@ -1993,7 +1993,7 @@ PlayerEnterPhase_74_JumpKickRestart:
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
     move.w  #PlayerPose_JumpKickRestart, playerRequestedPose(a5)
-    bsr.s  PlayerPhase_74_JumpKickRestart_UpdateFacing
+    bsr.ps  PlayerPhase_74_JumpKickRestart_UpdateFacing
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     rts
@@ -2004,13 +2004,13 @@ PlayerPhase_74_JumpKickRestart:
  * recByteMappingTimer(a5) re-enters the alternate jump-kick setup.
  */
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerPhase_74_JumpKickRestart_CheckDamage
+    beq.ps  PlayerPhase_74_JumpKickRestart_CheckDamage
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bra.w  PlayerEnterHangingControlPhase
 PlayerPhase_74_JumpKickRestart_CheckDamage:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerPhase_74_JumpKickRestart_CheckJumpKickRestart
+    beq.ps  PlayerPhase_74_JumpKickRestart_CheckJumpKickRestart
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
@@ -2021,7 +2021,7 @@ PlayerPhase_74_JumpKickRestart_CheckJumpKickRestart:
 
 PlayerPhase_74_JumpKickRestart_UpdateFacing:
     btst  #HorizContact_FaceRightBit, playerHorizontalContactCodeLowByte(a5)
-    beq.s  PlayerPhase_74_JumpKickRestart_FaceLeft
+    beq.ps  PlayerPhase_74_JumpKickRestart_FaceLeft
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 PlayerPhase_74_JumpKickRestart_FaceLeft:
@@ -2056,7 +2056,7 @@ PlayerEnterLowSlidePhase:
  */
 PlayerLowSlide_LaunchHorizontally:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  PlayerLowSlide_LaunchRight
+    beq.ps  PlayerLowSlide_LaunchRight
     move.l  #-0x50000, recMotionX(a5)
     rts
 PlayerLowSlide_LaunchRight:
@@ -2071,9 +2071,9 @@ PlayerLowSlidePhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerLowSlide_CheckTermination
+    beq.ps  PlayerLowSlide_CheckTermination
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerLowSlide_ChooseHighSideContactPhase
+    bge.ps  PlayerLowSlide_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -2087,7 +2087,7 @@ PlayerLowSlide_CheckTermination:
  * control according to the sign of playerBoundarySurfaceFlags(a5).
  */
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerLowSlide_UpdateContact
+    bpl.ps  PlayerLowSlide_UpdateContact
     tst.b  playerBoundarySurfaceFlags(a5)
     bpl.w  PlayerEnterCrouchControlPhase
     bmi.w  PlayerEnterGroundControlPhase
@@ -2097,10 +2097,10 @@ PlayerLowSlide_UpdateContact:
  * and greater values additionally widen the attack box before contact hold.
  */
     cmpi.b  #0x4, recByteMappingCursor(a5)
-    blt.s  PlayerLowSlide_SetActiveFlags
-    beq.s  PlayerGroundAttack_HandleContactTimer
+    blt.ps  PlayerLowSlide_SetActiveFlags
+    beq.ps  PlayerGroundAttack_HandleContactTimer
     move.l  #RecBounds(-16, 16, -8, 16), recSecondaryBoundsLocalTop(a5)
-    bra.s  PlayerGroundAttack_HandleContactTimer
+    bra.ps  PlayerGroundAttack_HandleContactTimer
 PlayerLowSlide_SetActiveFlags:
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     bclr  #CollisionList1Bit, recCollisionMembership(a5)
@@ -2115,9 +2115,9 @@ PlayerLowSlide_SetActiveFlags:
  */
 PlayerGroundAttack_HandleContactTimer:
     move.w  playerContactTimer(a5), d0
-    bne.s  PlayerGroundAttack_TickContactTimer
+    bne.ps  PlayerGroundAttack_TickContactTimer
     bclr  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
-    bne.s  PlayerGroundAttack_RegisterContact
+    bne.ps  PlayerGroundAttack_RegisterContact
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     bset  #CollisionList1Bit, recCollisionMembership(a5)
     rts
@@ -2154,7 +2154,7 @@ PlayerHangingControlPhase:
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerHanging_CheckInput
+    beq.ps  PlayerHanging_CheckInput
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_8C_HangingReaction
     bra.w  PlayerEnterDamageKnockbackPhase
@@ -2164,13 +2164,13 @@ PlayerHanging_CheckInput:
  * selects the attacking climb flip; other combinations jump or detach.
  */
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerHanging_CheckFire
+    beq.ps  PlayerHanging_CheckFire
     btst  #PadButton_DownBit, playerHeldInput(a5)
     bne.w  PlayerEnterAirborneControlPhase
     move.w  playerSurfaceContact(a5), d0
     andi.w  #PlayerSurface_KindMask, d0
     cmpi.w  #PlayerSurface_Platform, d0
-    bne.s  PlayerHanging_CheckGenericAttachmentUp
+    bne.ps  PlayerHanging_CheckGenericAttachmentUp
     btst  #PadButton_UpBit, playerHeldInput(a5)
     bne.w  PlayerEnterHangingClimbFlipPhase
     bra.w  PlayerEnterJumpAscentPhase
@@ -2182,13 +2182,13 @@ PlayerHanging_CheckFire:
  * B enters hanging fire when the selected weapon fields allow it.
  */
     btst  #PadButton_BBit, playerHeldInput(a5)
-    beq.s  PlayerHanging_UpdatePose
+    beq.ps  PlayerHanging_UpdatePose
     tst.w  playerWeaponSelectionMode(a5)
-    beq.s  PlayerHanging_TestWeaponAvailable
+    beq.ps  PlayerHanging_TestWeaponAvailable
     move.w  playerPrimaryWeapon(a5), d0
     or.w  playerSecondaryWeapon(a5), d0
 PlayerHanging_TestWeaponAvailable:
-    bne.s  PlayerEnterHangingFirePhase
+    bne.ps  PlayerEnterHangingFirePhase
     tst.b  playerAirborneAttackLatch(a5)
     beq.w  PlayerEnterPhase_7C_AirborneAttackContact
 PlayerHanging_UpdatePose:
@@ -2214,21 +2214,21 @@ PlayerHangingFirePhase:
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundFiringPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerHangingFire_CheckInput
+    beq.ps  PlayerHangingFire_CheckInput
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_8C_HangingReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerHangingFire_CheckInput:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  PlayerHangingFire_UpdateAttack
+    beq.ps  PlayerHangingFire_UpdateAttack
     btst  #PadButton_DownBit, playerHeldInput(a5)
     bne.w  PlayerEnterAirFireDescentPhase
     move.w  playerSurfaceContact(a5), d0
     andi.w  #PlayerSurface_KindMask, d0
     cmpi.w  #PlayerSurface_Platform, d0
-    bne.s  PlayerHangingFire_CheckGenericAttachmentUp
+    bne.ps  PlayerHangingFire_CheckGenericAttachmentUp
     btst  #PadButton_UpBit, playerHeldInput(a5)
-    bne.s  PlayerEnterHangingClimbFlipPhase
+    bne.ps  PlayerEnterHangingClimbFlipPhase
     bra.w  PlayerEnterAirFireAscentPhase
 PlayerHangingFire_CheckGenericAttachmentUp:
     btst  #PadButton_UpBit, playerHeldInput(a5)
@@ -2269,24 +2269,24 @@ PlayerHangingClimbFlipPhase:
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerHangingClimbFlip_UpdateContact
+    bpl.ps  PlayerHangingClimbFlip_UpdateContact
     subi.w  #0x2A, recScreenY(a5)
     bra.w  PlayerEnterGroundControlPhase
 PlayerHangingClimbFlip_UpdateContact:
     move.b  recByteMappingCursor(a5), d0
     cmpi.b  #0x8, d0
-    beq.s  PlayerHangingClimbFlip_UseDefaultCollisionBox
+    beq.ps  PlayerHangingClimbFlip_UseDefaultCollisionBox
     cmpi.b  #0xC, d0
-    bne.s  PlayerHangingClimbFlip_Return
+    bne.ps  PlayerHangingClimbFlip_Return
     move.l  #RecBounds(-40, 0, -16, 48), recSecondaryBoundsLocalTop(a5)
-    bra.s  PlayerHangingClimbFlip_UpdateContactTimer
+    bra.ps  PlayerHangingClimbFlip_UpdateContactTimer
 PlayerHangingClimbFlip_UseDefaultCollisionBox:
     move.l  #RecBounds(0, 40, -16, 48), recSecondaryBoundsLocalTop(a5)
 PlayerHangingClimbFlip_UpdateContactTimer:
     move.w  playerContactTimer(a5), d0
-    bne.s  PlayerHangingClimbFlip_TickContactTimer
+    bne.ps  PlayerHangingClimbFlip_TickContactTimer
     bclr  #CollisionStatus_Damage1TargetBit, recCollisionStatus(a5)
-    bne.s  PlayerHangingClimbFlip_RegisterContact
+    bne.ps  PlayerHangingClimbFlip_RegisterContact
     bset  #CollisionList1Bit, recCollisionMembership(a5)
     rts
 PlayerHangingClimbFlip_RegisterContact:
@@ -2324,7 +2324,7 @@ PlayerHangingDropFlipPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerHangingDropFlip_Return
+    bpl.ps  PlayerHangingDropFlip_Return
     addi.w  #0x2A, recScreenY(a5)
     bclr  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bra.w  PlayerEnterHangingControlPhase
@@ -2347,7 +2347,7 @@ PlayerEnterPhase_6C_StationaryReaction:
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.s  PlayerEnterPhase_6C_StationaryReaction_UseAlternatePose
+    bne.ps  PlayerEnterPhase_6C_StationaryReaction_UseAlternatePose
     move.w  #PlayerPose_ContactReaction, playerRequestedPose(a5)
     rts
 PlayerEnterPhase_6C_StationaryReaction_UseAlternatePose:
@@ -2385,7 +2385,7 @@ PlayerEnterPhase_90_StationaryReaction:
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.s  PlayerEnterPhase_90_StationaryReaction_UseAlternatePose
+    bne.ps  PlayerEnterPhase_90_StationaryReaction_UseAlternatePose
     move.w  #PlayerPose_HighSideContactReaction, playerRequestedPose(a5)
     rts
 PlayerEnterPhase_90_StationaryReaction_UseAlternatePose:
@@ -2445,7 +2445,7 @@ PlayerEnterDamageReactionLaunchPhase:
     ori.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY, recRenderState(a5)
     move.b  #(1<<CollisionList4Bit), recCollisionMembership(a5)
     clr.b  recCollisionStatus(a5)
-    bsr.s  PlayerDamage_SetHorizontalKnockback
+    bsr.ps  PlayerDamage_SetHorizontalKnockback
     move.l  #-0x50000, recMotionY(a5)
     move.b  playerLinkedRecordSideFlags(a5), d0
     andi.w  #(1<<PlayerLinkedSide_FromBehindBit|1<<PlayerLinkedSide_BelowBit), d0
@@ -2464,7 +2464,7 @@ PlayerDamageReactionLaunchPhase:
  * common damage-recovery landing phase.
  */
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerDamageReactionLaunchPhase_Return
+    beq.ps  PlayerDamageReactionLaunchPhase_Return
     tst.w  recVitality(a5)
     bmi.w  PlayerEnterDeathPhase
     beq.w  PlayerEnterDeathPhase
@@ -2477,9 +2477,9 @@ PlayerDamage_SetHorizontalKnockback:
  * Facing and playerLinkedRecordSideFlags ($97).1 select signed 16.16 horizontal speed `$10000`.
  */
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerDamageKnockback_CheckMirroredSide
+    bne.ps  PlayerDamageKnockback_CheckMirroredSide
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    beq.s  PlayerDamageKnockback_MoveLeft
+    beq.ps  PlayerDamageKnockback_MoveLeft
 PlayerDamageKnockback_MoveRight:
     move.l  #0x10000, recMotionX(a5)
     rts
@@ -2505,7 +2505,7 @@ PlayerEnterPhase_A4_TimedAirReaction:
     clr.b  recCollisionStatus(a5)
     move.l  #-0x50000, recMotionY(a5)
     move.w  #0x10, playerActionTimer(a5)
-    bra.s  PlayerDamage_ConfigureAirborneKnockback
+    bra.ps  PlayerDamage_ConfigureAirborneKnockback
 
 PlayerPhase_A4_TimedAirReaction:
 /*
@@ -2513,12 +2513,12 @@ PlayerPhase_A4_TimedAirReaction:
  * ascent/descent handler; ground contact enters damage landing.
  */
     tst.w  playerSurfaceContact(a5)
-    beq.s  PlayerPhase_A4_TimedAirReaction_TickTimer
+    beq.ps  PlayerPhase_A4_TimedAirReaction_TickTimer
     tst.w  recMotionY(a5)
     bpl.w  PlayerEnterDamageLandingPhase
 PlayerPhase_A4_TimedAirReaction_TickTimer:
     subq.w  #0x1, playerActionTimer(a5)
-    bpl.s  PlayerPhase_A4_TimedAirReaction_Return
+    bpl.ps  PlayerPhase_A4_TimedAirReaction_Return
     tst.w  recMotionY(a5)
     bmi.w  PlayerEnterJumpAscentPhase
     bra.w  PlayerEnterAirborneControlPhase
@@ -2546,10 +2546,10 @@ PlayerDamage_ConfigureAirborneKnockback:
  * linked-record side bit $97.1 and facing bit $0E.3.
  */
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.s  PlayerDamageKnockback_UseAlternatePose
+    bne.ps  PlayerDamageKnockback_UseAlternatePose
     move.w  #PlayerPose_DamageKnockback, playerRequestedPose(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  PlayerDamageKnockback_ConfigureMoveLeft
+    beq.ps  PlayerDamageKnockback_ConfigureMoveLeft
 PlayerDamageKnockback_ConfigureMoveRight:
     move.l  #0x10000, recMotionX(a5)
     rts
@@ -2567,9 +2567,9 @@ PlayerDamageKnockbackPhase:
  * enter the damage-landing phase.
  */
     tst.w  playerSurfaceContact(a5)
-    beq.s  PlayerDamageKnockback_Return
+    beq.ps  PlayerDamageKnockback_Return
     tst.w  recMotionY(a5)
-    bpl.s  PlayerEnterDamageLandingPhase
+    bpl.ps  PlayerEnterDamageLandingPhase
 PlayerDamageKnockback_Return:
     rts
 
@@ -2596,11 +2596,11 @@ PlayerDamageLandingPhase:
  * the authoritative recVitality word.
  */
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerDamageLanding_Return
+    bpl.ps  PlayerDamageLanding_Return
     tst.w  recVitality(a5)
-    bmi.s  PlayerEnterDeathPhase
-    beq.s  PlayerEnterDeathPhase
-    bra.s  PlayerEnterDamageRecoveryPhase
+    bmi.ps  PlayerEnterDeathPhase
+    beq.ps  PlayerEnterDeathPhase
+    bra.ps  PlayerEnterDamageRecoveryPhase
 PlayerDamageLanding_Return:
     rts
 
@@ -2617,7 +2617,7 @@ PlayerEnterDamageRecoveryPhase:
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     btst  #PlayerLinkedSide_FromBehindBit, playerLinkedRecordSideFlags(a5)
-    bne.s  PlayerDamageRecovery_UseAlternatePose
+    bne.ps  PlayerDamageRecovery_UseAlternatePose
     move.w  #PlayerPose_DamageRecovery, playerRequestedPose(a5)
     rts
 PlayerDamageRecovery_UseAlternatePose:
@@ -2630,7 +2630,7 @@ PlayerDamageRecoveryPhase:
  * control. The main frame's final timer pass consumes its first tick immediately.
  */
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerDamageRecovery_Return
+    bpl.ps  PlayerDamageRecovery_Return
     bsr.w  PlayerDamage_StartTimedProtection
     bra.w  PlayerEnterGroundControlPhase
 PlayerDamageRecovery_Return:
@@ -2671,11 +2671,11 @@ PlayerDeathPhase:
  * control bit 0 for P1, bit 1 for every other address (valid domain is P1/P2).
  */
     subq.w  #0x1, playerActionTimer(a5)
-    bpl.s  PlayerDeathPhase.deathCountdownActive
+    bpl.ps  PlayerDeathPhase.deathCountdownActive
     move.w  #RecControl_Retire, recRenderState(a5)
     bset  #HudRefresh_RemoveBit, playerHudUpdateFlags(a5)
     cmpa.w  #Player1Record, a5
-    bne.s  PlayerDeathPhase.disablePlayer2
+    bne.ps  PlayerDeathPhase.disablePlayer2
     bclr  #ActivePlayer1Bit, ActivePlayerMask.w
     bclr  #VBlankControl_Player1Bit, RuntimeControlFlags.w
     rts
@@ -2715,7 +2715,7 @@ PlayerFallRespawnDelayPhase:
  * Timer 32 reaches negative N on the 33rd primary update and starts relaunch.
  */
     subq.w  #0x1, playerActionTimer(a5)
-    bmi.s  PlayerEnterRespawnJumpPhase
+    bmi.ps  PlayerEnterRespawnJumpPhase
     rts
 
 PlayerEnterRespawnJumpPhase:
@@ -2758,7 +2758,7 @@ PlayerEnterAttachedGroundPhase:
  */
     move.b  #Dpcm_PlayerGrabFree, d0
     tst.w  playerShotVariant(a5)
-    beq.s  PlayerEnterAttachedGroundPhase.selectSound
+    beq.ps  PlayerEnterAttachedGroundPhase.selectSound
     move.b  #Dpcm_PlayerFixedShotVoice, d0
 PlayerEnterAttachedGroundPhase.selectSound:
     jsr  SoundCommandQueue_Enqueue.l
@@ -2795,9 +2795,9 @@ PlayerAttachedGroundPhase:
     move.w  playerSurfaceContact(a5), d0
     beq.w  PlayerEnterAirborneSpawnPhase
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAttachedGroundPhase_CheckAnimationComplete
+    beq.ps  PlayerAttachedGroundPhase_CheckAnimationComplete
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bge.s  PlayerAttachedGroundPhase_ChooseHighSideContactPhase
+    bge.ps  PlayerAttachedGroundPhase_ChooseHighSideContactPhase
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_6C_StationaryReaction
     bra.w  PlayerEnterDamageReactionLaunchPhase
@@ -2817,7 +2817,7 @@ PlayerEnterAttachedAirbornePhase:
  */
     move.b  #Dpcm_PlayerGrabFree, d0
     tst.w  playerShotVariant(a5)
-    beq.s  PlayerEnterAttachedAirbornePhase_PlaySelectedSound
+    beq.ps  PlayerEnterAttachedAirbornePhase_PlaySelectedSound
     move.b  #Dpcm_PlayerFixedShotVoice, d0
 PlayerEnterAttachedAirbornePhase_PlaySelectedSound:
     jsr  SoundCommandQueue_Enqueue.l
@@ -2839,13 +2839,13 @@ PlayerEnterAttachedAirbornePhase_PlaySelectedSound:
 
 PlayerAttachedAirbornePhase:
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerAttachedAirbornePhase_CheckDamage
+    beq.ps  PlayerAttachedAirbornePhase_CheckDamage
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bra.w  PlayerEnterHangingControlPhase
 PlayerAttachedAirbornePhase_CheckDamage:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAttachedAirbornePhase_CheckAnimationComplete
+    beq.ps  PlayerAttachedAirbornePhase_CheckAnimationComplete
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
@@ -2860,9 +2860,9 @@ PlayerEnterAttachedRecordControlPhase:
  * player record; all other linked objects use phase $54.
  */
     cmpi.w  #Player1Record, playerEventRecord(a5)
-    beq.s  PlayerEnterLinkedPlayerControlPhase
+    beq.ps  PlayerEnterLinkedPlayerControlPhase
     cmpi.w  #Player2Record, playerEventRecord(a5)
-    beq.s  PlayerEnterLinkedPlayerControlPhase
+    beq.ps  PlayerEnterLinkedPlayerControlPhase
     move.w  #PlayerState_AttachedRecordControl, playerState(a5)
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
@@ -2874,18 +2874,18 @@ PlayerEnterAttachedRecordControlPhase:
 
 PlayerAttachedRecordControlPhase:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAttachedRecordControlPhase_ProcessAttachedRecord
+    beq.ps  PlayerAttachedRecordControlPhase_ProcessAttachedRecord
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerAttachedRecordControlPhase_ProcessAttachedRecord:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.s  PlayerAttachedRecordControlPhase_CheckRelease
+    beq.ps  PlayerAttachedRecordControlPhase_CheckRelease
     move.b  playerPressedInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
-    beq.s  PlayerAttachedRecordControlPhase_Return
+    beq.ps  PlayerAttachedRecordControlPhase_Return
     cmpi.w  #PlayerPose_AttachedControl, playerInstalledPose(a5)
-    beq.s  PlayerAttachedRecordControlPhase_UseAlternatePose
+    beq.ps  PlayerAttachedRecordControlPhase_UseAlternatePose
     move.w  #PlayerPose_AttachedControl, playerRequestedPose(a5)
     rts
 PlayerAttachedRecordControlPhase_UseAlternatePose:
@@ -2913,18 +2913,18 @@ PlayerLinkedPlayerControlPhase:
  * bound-control policy bit 1 is clear and received-attack bit 4 is set.
  */
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerLinkedPlayerControlPhase_ProcessLinkedPlayer
+    beq.ps  PlayerLinkedPlayerControlPhase_ProcessLinkedPlayer
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
 PlayerLinkedPlayerControlPhase_ProcessLinkedPlayer:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.s  PlayerLinkedPlayerControlPhase_CheckRelease
+    beq.ps  PlayerLinkedPlayerControlPhase_CheckRelease
     move.b  playerPressedInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
-    beq.s  PlayerLinkedPlayerControlPhase_Return
+    beq.ps  PlayerLinkedPlayerControlPhase_Return
     cmpi.w  #PlayerPose_AttachedControl, playerInstalledPose(a5)
-    beq.s  PlayerLinkedPlayerControlPhase_UseAlternatePose
+    beq.ps  PlayerLinkedPlayerControlPhase_UseAlternatePose
     move.w  #PlayerPose_AttachedControl, playerRequestedPose(a5)
     rts
 PlayerLinkedPlayerControlPhase_UseAlternatePose:
@@ -2933,7 +2933,7 @@ PlayerLinkedPlayerControlPhase_UseAlternatePose:
 PlayerLinkedPlayerControlPhase_CheckRelease:
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterGroundControlPhase
-    bra.s  PlayerEnterLinkedPlayerReleasePhase
+    bra.ps  PlayerEnterLinkedPlayerReleasePhase
 PlayerLinkedPlayerControlPhase_Return:
     rts
 PlayerEnterLinkedPlayerReleasePhase:
@@ -2950,7 +2950,7 @@ PlayerEnterLinkedPlayerReleasePhase:
 
 PlayerLinkedPlayerReleasePhase:
     move.w  playerSurfaceContact(a5), d0
-    beq.s  PlayerLinkedPlayerReleasePhase_Return
+    beq.ps  PlayerLinkedPlayerReleasePhase_Return
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  PlayerEnterGroundControlPhase
     bra.w  PlayerEnterHangingControlPhase
@@ -2972,7 +2972,7 @@ PlayerEnterAttachedRecordReleasePhase:
     move.w  #0x4, recDamage(a5)
     move.w  #PlayerPose_DamageKnockback, playerRequestedPose(a5)
     tst.w  recMotionX(a5)
-    bmi.s  PlayerEnterAttachedRecordReleasePhase_FaceLeft
+    bmi.ps  PlayerEnterAttachedRecordReleasePhase_FaceLeft
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 PlayerEnterAttachedRecordReleasePhase_FaceLeft:
@@ -2985,9 +2985,9 @@ PlayerAttachedRecordReleasePhase:
  * damage-landing entry. Otherwise only the ordinary hit flags are handled.
  */
     tst.w  playerSurfaceContact(a5)
-    bne.s  PlayerAttachedRecordReleasePhase_ApplyContactPenalty
+    bne.ps  PlayerAttachedRecordReleasePhase_ApplyContactPenalty
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  PlayerAttachedRecordReleasePhase_Return
+    beq.ps  PlayerAttachedRecordReleasePhase_Return
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  PlayerEnterPhase_A4_TimedAirReaction
     bra.w  PlayerEnterDamageKnockbackPhase
@@ -3008,7 +3008,7 @@ PlayerAttachedRecordReleasePhase_ApplyContactPenalty:
  *       No pause or index/link validation; hardware submission belongs elsewhere.
  */
 PlayerPostStateDispatch:
-    bsr.s  PlayerPostState_ApplyMotion
+    bsr.ps  PlayerPostState_ApplyMotion
     bsr.w  PlayerEffect_TrySpawnSharedImpactMark
     move.w  playerState(a5), d0
     asr.w  #0x1, d0
@@ -3083,7 +3083,7 @@ PlayerPostPhase_NoUpdate:
     rts
 
 PlayerPostGroundControlPhase:
-    bsr.s  PlayerPost_SelectSurfaceMotion
+    bsr.ps  PlayerPost_SelectSurfaceMotion
     bsr.w  PlayerEffect_TrySpawnAlternateImpactMarkForPose
 
 PlayerPost_SelectPoseFromSurfaceAndFacing:
@@ -3111,7 +3111,7 @@ PlayerPost_SelectSurfaceMotion:
     move.w  playerSurfaceSideClass(a5), d0
     move.l  PlayerPostMotionTable(pc, d0.w), recMotionX(a5)
     tst.w  playerBoundarySurfaceFlags(a5)
-    bpl.s  PlayerPost_ProjectSelectedMotion
+    bpl.ps  PlayerPost_ProjectSelectedMotion
     clr.l  recMotionX(a5)
 PlayerPost_ProjectSelectedMotion:
     bra.w  PlayerPost_ProjectMotionForSurface
@@ -3161,7 +3161,7 @@ PlayerPostAnimationVariant0_1_4:
  * uses the fixed fallback pose instead.
  */
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostVariant0_UpdateAnimation
+    bpl.ps  PlayerPostVariant0_UpdateAnimation
     move.w  #PlayerPose_StandWeaponTransition, playerRequestedPose(a5)
     rts
 PlayerPostVariant0_UpdateAnimation:
@@ -3169,7 +3169,7 @@ PlayerPostVariant0_UpdateAnimation:
     addi.b  #0x10, d0
     andi.w  #0xE0, d0
     asr.w  #0x4, d0
-    bsr.s  PlayerPostVariant0_SelectPose
+    bsr.ps  PlayerPostVariant0_SelectPose
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     bne.w  PlayerPost_UpdateFrameGeometry
     move.w  playerShotVariant(a5), d2
@@ -3184,7 +3184,7 @@ PlayerPostVariant0_UpdateAnimation:
     rts
 PlayerPostVariant0_SelectPose:
     tst.w  playerShotHitboxTimer(a5)
-    bne.s  PlayerPostVariant0_SelectAlternatePose
+    bne.ps  PlayerPostVariant0_SelectAlternatePose
     move.w  PlayerPostVariant0PoseTables(pc, d0.w), playerRequestedPose(a5)
     rts
 PlayerPostVariant0_SelectAlternatePose:
@@ -3221,9 +3221,9 @@ PlayerPostAnimationVariant2:
  * Variant 2 also updates flag word $0E from an eight-word phase table.
  */
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostVariant2_UpdateAnimation
+    bpl.ps  PlayerPostVariant2_UpdateAnimation
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerPostVariant2_FallbackFacingLeft
+    bne.ps  PlayerPostVariant2_FallbackFacingLeft
     move.w  #PlayerPose_SteepUphillWeaponTransition, playerRequestedPose(a5)
     rts
 PlayerPostVariant2_FallbackFacingLeft:
@@ -3238,7 +3238,7 @@ PlayerPostVariant2_UpdateAnimation:
     bclr  #VDP_TileHFlipBit, d1
     or.w  PlayerPostVariant2FacingFlags(pc, d0.w), d1
     move.w  d1, recTileAttributes(a5)
-    bsr.s  PlayerPostVariant2_SelectPose
+    bsr.ps  PlayerPostVariant2_SelectPose
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     bne.w  PlayerPost_UpdateFrameGeometry
     move.w  playerShotVariant(a5), d2
@@ -3249,7 +3249,7 @@ PlayerPostVariant2_UpdateAnimation:
     rts
 PlayerPostVariant2_SelectPose:
     tst.w  playerShotHitboxTimer(a5)
-    bne.s  PlayerPostVariant2_SelectAlternatePose
+    bne.ps  PlayerPostVariant2_SelectAlternatePose
     move.w  PlayerPostVariant2PoseTables(pc, d0.w), playerRequestedPose(a5)
     rts
 PlayerPostVariant2_SelectAlternatePose:
@@ -3285,9 +3285,9 @@ PlayerPostAnimationVariant3:
  * Variant 3 mirrors variant 2 with its phase/facing tables reversed.
  */
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostVariant3_UpdateAnimation
+    bpl.ps  PlayerPostVariant3_UpdateAnimation
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerPostVariant3_FallbackFacingRight
+    bne.ps  PlayerPostVariant3_FallbackFacingRight
     move.w  #PlayerPose_SteepDownhillWeaponTransition, playerRequestedPose(a5)
     rts
 PlayerPostVariant3_FallbackFacingRight:
@@ -3302,7 +3302,7 @@ PlayerPostVariant3_UpdateAnimation:
     bclr  #VDP_TileHFlipBit, d1
     or.w  PlayerPostVariant3FacingFlags(pc, d0.w), d1
     move.w  d1, recTileAttributes(a5)
-    bsr.s  PlayerPostVariant3_SelectPose
+    bsr.ps  PlayerPostVariant3_SelectPose
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     bne.w  PlayerPost_UpdateFrameGeometry
     move.w  playerShotVariant(a5), d2
@@ -3313,7 +3313,7 @@ PlayerPostVariant3_UpdateAnimation:
     rts
 PlayerPostVariant3_SelectPose:
     tst.w  playerShotHitboxTimer(a5)
-    bne.s  PlayerPostVariant3_SelectAlternatePose
+    bne.ps  PlayerPostVariant3_SelectAlternatePose
     move.w  PlayerPostVariant3PoseTables(pc, d0.w), playerRequestedPose(a5)
     rts
 PlayerPostVariant3_SelectAlternatePose:
@@ -3373,7 +3373,7 @@ PlayerPost_UpdateFrameGeometry:
     muls.w  #0x60, d3
     swap  d3
     btst  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerPostGeometry_ApplyMirroredHorizontalOffset
+    bne.ps  PlayerPostGeometry_ApplyMirroredHorizontalOffset
     subq.w  #0x8, d3
     move.w  d3, playerFrameOffsetY(a5)
     rts
@@ -3387,15 +3387,15 @@ PlayerPostCrouchControlPhase:
 
 PlayerPostCrouchFiringPhase:
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostCrouchFiringPhase_SelectNormalPose
+    bpl.ps  PlayerPostCrouchFiringPhase_SelectNormalPose
     move.w  #PlayerPose_CrouchWeaponTransition, playerRequestedPose(a5)
     rts
 PlayerPostCrouchFiringPhase_SelectNormalPose:
     move.w  #PlayerPose_CrouchFire, playerRequestedPose(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerPostCrouchFiringPhase_SelectFacingLeftGeometry
+    bne.ps  PlayerPostCrouchFiringPhase_SelectFacingLeftGeometry
     tst.w  playerShotVariant(a5)
-    bne.s  PlayerPostCrouchFiringPhase_FacingRightFixedShot
+    bne.ps  PlayerPostCrouchFiringPhase_FacingRightFixedShot
     move.w  #0x2A, playerFrameOffsetX(a5)
     move.w  #0x7, playerFrameOffsetY(a5)
     rts
@@ -3405,7 +3405,7 @@ PlayerPostCrouchFiringPhase_FacingRightFixedShot:
     rts
 PlayerPostCrouchFiringPhase_SelectFacingLeftGeometry:
     tst.w  playerShotVariant(a5)
-    bne.s  PlayerPostCrouchFiringPhase_FacingLeftFixedShot
+    bne.ps  PlayerPostCrouchFiringPhase_FacingLeftFixedShot
     move.w  #0xFFD6, playerFrameOffsetX(a5)
     move.w  #0x7, playerFrameOffsetY(a5)
     rts
@@ -3419,9 +3419,9 @@ PlayerPostTimedGroundCrouchPhase:
  * Timer $92 and playerFacingTransitionFlags ($87).3 determine facing bit $0E.3.
  */
     cmpi.w  #0x2, playerActionTimer(a5)
-    ble.s  PlayerPostTimedControlPhase_CheckLateFacing
+    ble.ps  PlayerPostTimedControlPhase_CheckLateFacing
     btst  #PlayerFacingTransition_PriorHFlipBit, playerFacingTransitionFlags(a5)
-    bne.s  PlayerPostTimedControlPhase_SetFacing
+    bne.ps  PlayerPostTimedControlPhase_SetFacing
 PlayerPostTimedControlPhase_ClearFacing:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -3434,11 +3434,11 @@ PlayerPostTimedControlPhase_SetFacing:
 
 PlayerPostDirectionReversalBurst:
     tst.w  playerActionTimer(a5)
-    bpl.s  PlayerPostDirectionReversalBurst_ProjectMotion
-    bsr.s  PlayerPost_DecelerateHorizontalMotion
+    bpl.ps  PlayerPostDirectionReversalBurst_ProjectMotion
+    bsr.ps  PlayerPost_DecelerateHorizontalMotion
     bsr.w  PlayerEffect_TrySpawnAlternateImpactMarkEvery4Frames
 PlayerPostDirectionReversalBurst_ProjectMotion:
-    bra.s  PlayerPost_ProjectMotionForSurface
+    bra.ps  PlayerPost_ProjectMotionForSurface
 
 PlayerPost_DecelerateHorizontalMotion:
 /*
@@ -3446,14 +3446,14 @@ PlayerPost_DecelerateHorizontalMotion:
  */
     move.l  #0x2000, d1
     move.l  recMotionX(a5), d0
-    beq.s  PlayerPostDeceleration_Return
-    bmi.s  PlayerPostDeceleration_Negative
+    beq.ps  PlayerPostDeceleration_Return
+    bmi.ps  PlayerPostDeceleration_Negative
     sub.l  d1, d0
-    bpl.s  PlayerPostDeceleration_Store
-    bra.s  PlayerPostDeceleration_ClampZero
+    bpl.ps  PlayerPostDeceleration_Store
+    bra.ps  PlayerPostDeceleration_ClampZero
 PlayerPostDeceleration_Negative:
     add.l  d1, d0
-    bmi.s  PlayerPostDeceleration_Store
+    bmi.ps  PlayerPostDeceleration_Store
 PlayerPostDeceleration_ClampZero:
     moveq  #0, d0
 PlayerPostDeceleration_Store:
@@ -3462,7 +3462,7 @@ PlayerPostDeceleration_Return:
     rts
 
 PlayerPostGroundMovementPhase:
-    bsr.s  PlayerPost_SelectGroundPose
+    bsr.ps  PlayerPost_SelectGroundPose
 
 PlayerPost_ProjectMotionForSurface:
 /*
@@ -3516,9 +3516,9 @@ PlayerPostMotionProjection_Half:
 PlayerPost_SelectGroundPose:
     move.w  playerSurfaceSideClass(a5), d1
     cmpi.w  #0x4, d1
-    bne.s  PlayerPostGroundPose_UseTable
+    bne.ps  PlayerPostGroundPose_UseTable
     tst.b  playerFacingTransitionFlags(a5)
-    beq.s  PlayerPostGroundPose_UseTable
+    beq.ps  PlayerPostGroundPose_UseTable
     move.w  #PlayerPose_Turn, playerRequestedPose(a5)
     rts
 PlayerPostGroundPose_UseTable:
@@ -3527,7 +3527,7 @@ PlayerPostGroundPose_UseTable:
     andi.w  #0x2, d0
     add.w  d1, d0
     tst.b  playerBoundarySurfaceFlags(a5)
-    bpl.s  PlayerPostGroundPose_ReadTable
+    bpl.ps  PlayerPostGroundPose_ReadTable
     addi.w  #0x10, d0
 PlayerPostGroundPose_ReadTable:
     move.w  PlayerPostGroundPoseTable(pc, d0.w), playerRequestedPose(a5)
@@ -3538,7 +3538,7 @@ PlayerPostGroundPoseTable:
     .2byte  0x0000,0x0000,0x0007,0x0007,0x001D,0x0073,0x0073,0x001D
 
 PlayerPostMovingGroundFirePhase:
-    bsr.s  PlayerPostMovingGroundFirePhase_DispatchPoseVariant
+    bsr.ps  PlayerPostMovingGroundFirePhase_DispatchPoseVariant
     bsr.w  PlayerSetGroundMovementVelocity
     bra.w  PlayerPost_ProjectMotionForSurface
 
@@ -3554,7 +3554,7 @@ PlayerPostMovingGroundFirePhase_DispatchPoseVariant:
     andi.w  #0x4, d0
     add.w  d1, d0
     tst.b  playerBoundarySurfaceFlags(a5)
-    bpl.s  PlayerPostMovingGroundFirePhase_DispatchPose
+    bpl.ps  PlayerPostMovingGroundFirePhase_DispatchPose
     addi.w  #0x20, d0
 PlayerPostMovingGroundFirePhase_DispatchPose:
     asr.w  #0x1, d0
@@ -3585,7 +3585,7 @@ PlayerPostPoseVariant_NoUpdate:
 
 PlayerPostPoseVariant_Animated:
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostPoseVariant_UpdateAnimation
+    bpl.ps  PlayerPostPoseVariant_UpdateAnimation
     move.w  #PlayerPose_Run, playerRequestedPose(a5)
     rts
 PlayerPostPoseVariant_UpdateAnimation:
@@ -3593,7 +3593,7 @@ PlayerPostPoseVariant_UpdateAnimation:
     addi.b  #0x10, d0
     andi.w  #0xE0, d0
     asr.w  #0x4, d0
-    bsr.s  PlayerPostMovingGroundFirePhase_SelectPose
+    bsr.ps  PlayerPostMovingGroundFirePhase_SelectPose
     bsr.w  PlayerPostMovingGroundFirePhase_SynchronizePose
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     bne.w  PlayerPost_UpdateFrameGeometry
@@ -3609,7 +3609,7 @@ PlayerPostPoseVariant_UpdateAnimation:
     rts
 PlayerPostMovingGroundFirePhase_SelectPose:
     tst.w  playerShotHitboxTimer(a5)
-    bne.s  PlayerPostMovingGroundFirePhase_SelectAlternatePose
+    bne.ps  PlayerPostMovingGroundFirePhase_SelectAlternatePose
     move.w  PlayerPostMovingGroundFirePhasePoseTables(pc, d0.w), playerRequestedPose(a5)
     rts
 PlayerPostMovingGroundFirePhase_SelectAlternatePose:
@@ -3643,9 +3643,9 @@ PlayerPostMovingGroundFirePhaseShotOffsetX_Fixed:
 
 PlayerPostMovingGroundFirePhase_SynchronizePose:
     cmpi.w  #PlayerPose_RunAimHorizontal, playerRequestedPose(a5)
-    beq.s  PlayerPostMovingGroundFirePhase_SyncPose8F
+    beq.ps  PlayerPostMovingGroundFirePhase_SyncPose8F
     cmpi.w  #PlayerPose_RunAimUpDiagonal, playerRequestedPose(a5)
-    beq.s  PlayerPostMovingGroundFirePhase_SyncPose90
+    beq.ps  PlayerPostMovingGroundFirePhase_SyncPose90
 PlayerPostMovingGroundFirePhase_PoseSyncReturn:
     rts
 PlayerPostMovingGroundFirePhase_SyncPose8F:
@@ -3660,15 +3660,15 @@ PlayerPostMovingGroundFirePhase_SyncPose90:
     rts
 
 PlayerPostPhase_7C_AirborneAttackContact:
-    bra.s  PlayerPostAirborneDescentPhase
+    bra.ps  PlayerPostAirborneDescentPhase
 
 PlayerPostRespawnJumpPhase:
-    bsr.s  PlayerPost_ApplyHorizontalAirInput
+    bsr.ps  PlayerPost_ApplyHorizontalAirInput
     addi.l  #PlayerAir_GravityStep, recMotionY(a5)
     rts
 
 PlayerPostJumpAscentPhase:
-    bsr.s  PlayerPostAirborneDescentPhase
+    bsr.ps  PlayerPostAirborneDescentPhase
 
 PlayerPost_SelectJumpPoseFromDirection:
 /*
@@ -3683,11 +3683,11 @@ PlayerPostJumpAscentPoseTable:
     .2byte  0x0000,0x0008,0x000A,0x008A
 
 PlayerPostAirborneControlPhase:
-    bsr.s  PlayerPostAirborneDescentPhase
+    bsr.ps  PlayerPostAirborneDescentPhase
     tst.b  recByteMappingTimer(a5)
-    bpl.s  PlayerPostAirborneControlPhase_Return
+    bpl.ps  PlayerPostAirborneControlPhase_Return
     tst.b  playerAirPoseTransitionLatch(a5)
-    beq.s  PlayerPostAirborneControlPhase_Return
+    beq.ps  PlayerPostAirborneControlPhase_Return
     clr.b  playerAirPoseTransitionLatch(a5)
     move.w  playerAirDirectionSelector(a5), d0
     asr.w  #0x1, d0
@@ -3699,7 +3699,7 @@ PlayerPostAirborneControlPoseTable:
     .2byte  0x0000,0x0009,0x000B,0x008B
 
 PlayerPostAirborneDescentPhase:
-    bsr.s  PlayerPost_ApplyHorizontalAirInput
+    bsr.ps  PlayerPost_ApplyHorizontalAirInput
 
 PlayerPost_ApplyVerticalAirInput:
 /*
@@ -3709,12 +3709,12 @@ PlayerPost_ApplyVerticalAirInput:
     addi.l  #PlayerAir_GravityStep, recMotionY(a5)
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    beq.s  PlayerPostVerticalAir_CheckDown
+    beq.ps  PlayerPostVerticalAir_CheckDown
     addi.l  #-PlayerAir_VerticalInputBias, recMotionY(a5)
-    bra.s  PlayerPostVerticalAir_Return
+    bra.ps  PlayerPostVerticalAir_Return
 PlayerPostVerticalAir_CheckDown:
     btst  #PadButton_DownBit, d0
-    beq.s  PlayerPostVerticalAir_Return
+    beq.ps  PlayerPostVerticalAir_Return
     addi.l  #PlayerAir_VerticalInputBias, recMotionY(a5)
 PlayerPostVerticalAir_Return:
     rts
@@ -3727,16 +3727,16 @@ PlayerPost_ApplyHorizontalAirInput:
  */
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.s  PlayerPostHorizontalAir_CheckRight
+    beq.ps  PlayerPostHorizontalAir_CheckRight
     cmpi.l  #-PlayerAir_HorizontalThreshold, recMotionX(a5)
-    blt.s  PlayerPostHorizontalAir_Return
+    blt.ps  PlayerPostHorizontalAir_Return
     addi.l  #-PlayerAir_HorizontalStep, recMotionX(a5)
-    bra.s  PlayerPostHorizontalAir_Return
+    bra.ps  PlayerPostHorizontalAir_Return
 PlayerPostHorizontalAir_CheckRight:
     btst  #PadButton_RightBit, d0
-    beq.s  PlayerPostHorizontalAir_Return
+    beq.ps  PlayerPostHorizontalAir_Return
     cmpi.l  #PlayerAir_HorizontalThreshold, recMotionX(a5)
-    bgt.s  PlayerPostHorizontalAir_Return
+    bgt.ps  PlayerPostHorizontalAir_Return
     addi.l  #PlayerAir_HorizontalStep, recMotionX(a5)
 PlayerPostHorizontalAir_Return:
     rts
@@ -3744,7 +3744,7 @@ PlayerPostHorizontalAir_Return:
 PlayerPostAirFirePhase:
     bsr.s  PlayerPost_ApplyVerticalAirInput
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostAirFire_UpdateAnimation
+    bpl.ps  PlayerPostAirFire_UpdateAnimation
     move.w  #PlayerPose_AirWeaponTransition, playerRequestedPose(a5)
     rts
 PlayerPostAirFire_UpdateAnimation:
@@ -3752,7 +3752,7 @@ PlayerPostAirFire_UpdateAnimation:
     addi.b  #0x10, d0
     andi.w  #0xE0, d0
     asr.w  #0x4, d0
-    bsr.s  PlayerPostAirFire_SelectPose
+    bsr.ps  PlayerPostAirFire_SelectPose
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     bne.w  PlayerPost_UpdateFrameGeometry
     move.w  playerShotVariant(a5), d2
@@ -3767,7 +3767,7 @@ PlayerPostAirFire_UpdateAnimation:
     rts
 PlayerPostAirFire_SelectPose:
     tst.w  playerShotHitboxTimer(a5)
-    bne.s  PlayerPostAirFire_SelectAlternatePose
+    bne.ps  PlayerPostAirFire_SelectAlternatePose
     move.w  PlayerPostAirFirePoseTables(pc, d0.w), playerRequestedPose(a5)
     rts
 PlayerPostAirFire_SelectAlternatePose:
@@ -3805,6 +3805,9 @@ PlayerPostJumpKickPhase:
 
 PlayerPostLowSlidePhase:
     jsr  PlayerPost_DecelerateHorizontalMotionFast(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     bsr.w  PlayerPost_ProjectMotionForSurface
     bra.w  PlayerEffect_TrySpawnAlternateImpactMarkEvery4Frames
 
@@ -3817,9 +3820,9 @@ PlayerPostLowSlidePhase:
  */
 PlayerPost_DecelerateHorizontalMotionFast:
     tst.w  recMotionX(a5)
-    bmi.s  PlayerPostFastDeceleration_Negative
+    bmi.ps  PlayerPostFastDeceleration_Negative
     subi.l  #0x2000, recMotionX(a5)
-    bpl.s  PlayerPostFastDeceleration_Return
+    bpl.ps  PlayerPostFastDeceleration_Return
 PlayerPostFastDeceleration_Clear:
     clr.l  recMotionX(a5)
     rts
@@ -3830,21 +3833,21 @@ PlayerPostFastDeceleration_Return:
     rts
 
 PlayerPostHangingControlPhase:
-    bsr.s  PlayerPost_SelectHangingPose
-    bsr.s  PlayerPost_ApplyHangingHorizontalInput
+    bsr.ps  PlayerPost_SelectHangingPose
+    bsr.ps  PlayerPost_ApplyHangingHorizontalInput
     bra.w  PlayerPost_ProjectMotionForSurface
 
 PlayerPost_SelectHangingPose:
     move.b  playerHeldInput(a5), d0
     andi.w  #PadButton_HorizontalMask, d0
-    beq.s  PlayerPostHangingPose_CheckStopped
+    beq.ps  PlayerPostHangingPose_CheckStopped
     tst.l  recMotionX(a5)
-    bne.s  PlayerPostHangingPose_Return
+    bne.ps  PlayerPostHangingPose_Return
     move.w  #PlayerPose_HangMove, playerRequestedPose(a5)
     rts
 PlayerPostHangingPose_CheckStopped:
     tst.l  recMotionX(a5)
-    beq.s  PlayerPostHangingPose_Return
+    beq.ps  PlayerPostHangingPose_Return
     move.w  #PlayerPose_Hang, playerRequestedPose(a5)
 PlayerPostHangingPose_Return:
     rts
@@ -3857,19 +3860,19 @@ PlayerPost_ApplyHangingHorizontalInput:
     clr.l  recMotionX(a5)
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_LeftBit, d0
-    beq.s  PlayerPostHangingInput_CheckRight
+    beq.ps  PlayerPostHangingInput_CheckRight
     move.l  #-0x10000, recMotionX(a5)
-    bra.s  PlayerPostHangingInput_Return
+    bra.ps  PlayerPostHangingInput_Return
 PlayerPostHangingInput_CheckRight:
     btst  #PadButton_RightBit, d0
-    beq.s  PlayerPostHangingInput_Return
+    beq.ps  PlayerPostHangingInput_Return
     move.l  #0x10000, recMotionX(a5)
 PlayerPostHangingInput_Return:
     rts
 
 PlayerPostHangingFirePhase:
     tst.b  playerAttackFlags(a5)
-    bpl.s  PlayerPostHangingFire_UpdateAnimation
+    bpl.ps  PlayerPostHangingFire_UpdateAnimation
     move.w  #PlayerPose_HangWeaponTransition, playerRequestedPose(a5)
     rts
 PlayerPostHangingFire_UpdateAnimation:
@@ -3877,7 +3880,7 @@ PlayerPostHangingFire_UpdateAnimation:
     addi.b  #0x10, d0
     andi.w  #0xE0, d0
     asr.w  #0x4, d0
-    bsr.s  PlayerPostHangingFire_SelectPose
+    bsr.ps  PlayerPostHangingFire_SelectPose
     btst  #PlayerAttack_AimMovedBit, playerAttackFlags(a5)
     bne.w  PlayerPost_UpdateFrameGeometry
     move.w  playerShotVariant(a5), d2
@@ -3892,7 +3895,7 @@ PlayerPostHangingFire_UpdateAnimation:
     rts
 PlayerPostHangingFire_SelectPose:
     tst.w  playerShotHitboxTimer(a5)
-    bne.s  PlayerPostHangingFire_SelectAlternatePose
+    bne.ps  PlayerPostHangingFire_SelectAlternatePose
     move.w  PlayerPostHangingPoseTables(pc, d0.w), playerRequestedPose(a5)
     rts
 PlayerPostHangingFire_SelectAlternatePose:
@@ -3944,10 +3947,10 @@ PlayerPostAttachedPhase:
  */
     movea.w  playerBoundRecord(a5), a2
     subq.w  #0x1, playerActionTimer(a5)
-    bmi.s  PlayerPostLinkedRecord_Return
-    bne.s  PlayerPostLinkedRecord_FollowPlayer
+    bmi.ps  PlayerPostLinkedRecord_Return
+    bne.ps  PlayerPostLinkedRecord_FollowPlayer
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a2)
-    bsr.s  PlayerPostLinkedRecordPosition
+    bsr.ps  PlayerPostLinkedRecordPosition
     move.b  playerAttackDirectionAngle(a5), d0
     asr.w  #0x3, d0
     andi.w  #0x1C, d0
@@ -3956,7 +3959,7 @@ PlayerPostAttachedPhase:
 PlayerPostLinkedRecord_Return:
     rts
 PlayerPostLinkedRecord_FollowPlayer:
-    bsr.s  PlayerPostLinkedRecordPosition
+    bsr.ps  PlayerPostLinkedRecordPosition
     clr.l  recMotionX(a2)
     clr.l  recMotionY(a2)
     bset  #CollisionPolicy_HeldBit, recCollisionPolicy(a2)
@@ -3974,12 +3977,12 @@ PlayerPostLinkedRecordPosition:
     move.w  recScreenX(a5), recScreenX(a2)
     move.w  recScreenY(a5), recScreenY(a2)
     move.w  playerActionTimer(a5), d0
-    beq.s  PlayerPostLinkedPosition_FinalFrame
+    beq.ps  PlayerPostLinkedPosition_FinalFrame
     cmpi.w  #0x7, d0
-    ble.s  PlayerPostLinkedPosition_LatePhase
+    ble.ps  PlayerPostLinkedPosition_LatePhase
     addi.w  #0x8, recScreenY(a2)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerPostLinkedPosition_UpperRight
+    bne.ps  PlayerPostLinkedPosition_UpperRight
     subi.w  #0x1C, recScreenX(a2)
     rts
 PlayerPostLinkedPosition_UpperRight:
@@ -3988,7 +3991,7 @@ PlayerPostLinkedPosition_UpperRight:
 PlayerPostLinkedPosition_LatePhase:
     subi.w  #0x6, recScreenY(a2)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerPostLinkedPosition_LowerRight
+    bne.ps  PlayerPostLinkedPosition_LowerRight
     subi.w  #0x10, recScreenX(a2)
     rts
 PlayerPostLinkedPosition_LowerRight:
@@ -4076,7 +4079,7 @@ PlayerCollisionPolicy_FullSurface:
 /*
  * Horizontal contact, lower support, then upper/vertical obstruction.
  */
-    bsr.s  PlayerCollision_CheckHorizontalTwoPoint
+    bsr.ps  PlayerCollision_CheckHorizontalTwoPoint
     bsr.w  PlayerCollision_CheckSupportThreePoint
     bra.w  PlayerCollision_CheckVerticalObstruction
 
@@ -4088,9 +4091,9 @@ PlayerCollisionPolicy_Airborne:
     bmi.w  PlayerCollision_CheckVerticalObstruction
     bsr.w  PlayerCollision_CheckSupportTwoPoint
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionAirborne_Return
+    bne.ps  PlayerCollisionAirborne_Return
     btst  #PadButton_UpBit, playerHeldInput(a5)
-    beq.s  PlayerCollisionAirborne_Return
+    beq.ps  PlayerCollisionAirborne_Return
     bra.w  PlayerCollision_CheckAirborneVerticalOnePoint
 PlayerCollisionAirborne_Return:
     rts
@@ -4116,7 +4119,7 @@ PlayerCollision_ResolveCurrentPoint:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPointPreserveCoordinates
-    beq.s  PlayerCollisionResolvePoint_Return
+    beq.ps  PlayerCollisionResolvePoint_Return
     jsr  MapCollision_ResolveSurfaceOffset
     move.w  d0, recScreenX(a5)
     move.w  d1, recScreenY(a5)
@@ -4136,22 +4139,22 @@ PlayerCollision_CheckHorizontalTwoPoint:
     subq.w  #0x4, d1
     move.w  recScreenX(a5), d0
     tst.l  recMotionX(a5)
-    bne.s  PlayerCollisionHorizontal_ChooseDirection
+    bne.ps  PlayerCollisionHorizontal_ChooseDirection
     btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionHorizontal_ProbeLeft
+    bne.ps  PlayerCollisionHorizontal_ProbeLeft
     btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionHorizontal_ProbeRight
+    bne.ps  PlayerCollisionHorizontal_ProbeRight
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerCollisionHorizontal_ProbeLeft
+    bne.ps  PlayerCollisionHorizontal_ProbeLeft
 PlayerCollisionHorizontal_ChooseDirection:
-    bpl.s  PlayerCollisionHorizontal_ProbeRight
+    bpl.ps  PlayerCollisionHorizontal_ProbeRight
 PlayerCollisionHorizontal_ProbeLeft:
     move.w  #0xFFF8, d3
     jsr  MapCollision_QueryPreserve_KeepLowBit2Set
-    bne.s  PlayerCollisionHorizontal_LeftContact
+    bne.ps  PlayerCollisionHorizontal_LeftContact
     add.w  d3, d0
     jsr  MapCollision_QueryPreserve_KeepLowBit2Set
-    beq.s  PlayerCollisionHorizontal_Return
+    beq.ps  PlayerCollisionHorizontal_Return
 PlayerCollisionHorizontal_LeftContact:
     bset  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
 PlayerCollisionHorizontal_ResolveContact:
@@ -4164,10 +4167,10 @@ PlayerCollisionHorizontal_ResolveContact:
 PlayerCollisionHorizontal_ProbeRight:
     move.w  #0x8, d3
     jsr  MapCollision_QueryPreserve_KeepLowBit2Clear
-    bne.s  PlayerCollisionHorizontal_RightContact
+    bne.ps  PlayerCollisionHorizontal_RightContact
     add.w  d3, d0
     jsr  MapCollision_QueryPreserve_KeepLowBit2Clear
-    beq.s  PlayerCollisionHorizontal_Return
+    beq.ps  PlayerCollisionHorizontal_Return
 PlayerCollisionHorizontal_RightContact:
     bset  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
     bra.s  PlayerCollisionHorizontal_ResolveContact
@@ -4184,20 +4187,20 @@ PlayerCollision_CheckHorizontalSinglePoint:
     subq.w  #0x4, d1
     move.w  recScreenX(a5), d0
     tst.l  recMotionX(a5)
-    bne.s  PlayerCollisionSingleHorizontal_ChooseDirection
+    bne.ps  PlayerCollisionSingleHorizontal_ChooseDirection
     btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionSingleHorizontal_ProbeLeft
+    bne.ps  PlayerCollisionSingleHorizontal_ProbeLeft
     btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionSingleHorizontal_ProbeRight
+    bne.ps  PlayerCollisionSingleHorizontal_ProbeRight
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerCollisionSingleHorizontal_ProbeLeft
+    bne.ps  PlayerCollisionSingleHorizontal_ProbeLeft
 PlayerCollisionSingleHorizontal_ChooseDirection:
-    bpl.s  PlayerCollisionSingleHorizontal_ProbeRight
+    bpl.ps  PlayerCollisionSingleHorizontal_ProbeRight
 PlayerCollisionSingleHorizontal_ProbeLeft:
     move.w  #0xFFF8, d3
     add.w  d3, d0
     jsr  MapCollision_QueryPreserve_KeepLowBit2Set
-    beq.s  PlayerCollisionSingleHorizontal_Return
+    beq.ps  PlayerCollisionSingleHorizontal_Return
     bset  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
 PlayerCollisionSingleHorizontal_ResolveContact:
     move.w  d2, playerHorizontalContactCode(a5)
@@ -4210,7 +4213,7 @@ PlayerCollisionSingleHorizontal_ProbeRight:
     move.w  #0x8, d3
     add.w  d3, d0
     jsr  MapCollision_QueryPreserve_KeepLowBit2Clear
-    beq.s  PlayerCollisionSingleHorizontal_Return
+    beq.ps  PlayerCollisionSingleHorizontal_Return
     bset  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
     bra.s  PlayerCollisionSingleHorizontal_ResolveContact
 PlayerCollisionSingleHorizontal_Return:
@@ -4227,23 +4230,23 @@ PlayerCollision_CheckLinkedHorizontal:
     subi.w  #0xA, d1
     move.w  recScreenX(a5), d0
     tst.l  recMotionX(a5)
-    bne.s  PlayerCollisionLinkedHorizontal_ChooseDirection
+    bne.ps  PlayerCollisionLinkedHorizontal_ChooseDirection
     btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionLinkedHorizontal_ProbeLeft
+    bne.ps  PlayerCollisionLinkedHorizontal_ProbeLeft
     btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
-    bne.s  PlayerCollisionLinkedHorizontal_ProbeRight
+    bne.ps  PlayerCollisionLinkedHorizontal_ProbeRight
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerCollisionLinkedHorizontal_ProbeLeft
+    bne.ps  PlayerCollisionLinkedHorizontal_ProbeLeft
 PlayerCollisionLinkedHorizontal_ChooseDirection:
-    bpl.s  PlayerCollisionLinkedHorizontal_ProbeRight
+    bpl.ps  PlayerCollisionLinkedHorizontal_ProbeRight
 PlayerCollisionLinkedHorizontal_ProbeLeft:
     move.w  #0xFFF8, d3
     add.w  d3, d0
     jsr  MapCollision_QueryPreserve_KeepLowBit2Set
-    bne.s  PlayerCollisionLinkedHorizontal_LeftContact
+    bne.ps  PlayerCollisionLinkedHorizontal_LeftContact
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_KeepLowBit2Set
-    beq.s  PlayerCollisionLinkedHorizontal_Return
+    beq.ps  PlayerCollisionLinkedHorizontal_Return
 PlayerCollisionLinkedHorizontal_LeftContact:
     bset  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
 PlayerCollisionLinkedHorizontal_ResolveContact:
@@ -4260,7 +4263,7 @@ PlayerCollisionLinkedHorizontal_ProbeRight:
     bne.s  PlayerCollisionLinkedHorizontal_ResolveContact
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_KeepLowBit2Clear
-    beq.s  PlayerCollisionLinkedHorizontal_Return
+    beq.ps  PlayerCollisionLinkedHorizontal_Return
     bset  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
     bra.s  PlayerCollisionLinkedHorizontal_ResolveContact
 PlayerCollisionLinkedHorizontal_Return:
@@ -4278,18 +4281,18 @@ PlayerCollision_CheckSupportThreePoint:
     add.w  d3, d1
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus
-    bne.s  PlayerCollisionSupportThreePoint_Hit
+    bne.ps  PlayerCollisionSupportThreePoint_Hit
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus
-    bne.s  PlayerCollisionSupportThreePoint_Hit
+    bne.ps  PlayerCollisionSupportThreePoint_Hit
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus
-    beq.s  PlayerCollisionSupportThreePoint_Return
+    beq.ps  PlayerCollisionSupportThreePoint_Return
 PlayerCollisionSupportThreePoint_Hit:
     bset  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     move.w  d2, playerSurfaceContact(a5)
     cmpi.w  #0x60, d2
-    beq.s  PlayerCollision_NudgeDown
+    beq.ps  PlayerCollision_NudgeDown
     jsr  MapCollision_ResolveSurfaceOffset
     sub.w  d3, d1
     move.w  d1, recScreenY(a5)
@@ -4311,10 +4314,10 @@ PlayerCollision_CheckSupportTwoPoint:
     add.w  d3, d1
     subq.w  #0x4, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus
-    bne.s  PlayerCollisionSupportTwoPoint_Hit
+    bne.ps  PlayerCollisionSupportTwoPoint_Hit
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus
-    beq.s  PlayerCollisionSupportTwoPoint_Return
+    beq.ps  PlayerCollisionSupportTwoPoint_Return
 PlayerCollisionSupportTwoPoint_Hit:
     bset  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     move.w  d2, playerSurfaceContact(a5)
@@ -4336,7 +4339,7 @@ PlayerCollision_CheckSupportOnePoint:
     ext.w  d3
     add.w  d3, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus
-    beq.s  PlayerCollisionSupportOnePoint_Return
+    beq.ps  PlayerCollisionSupportOnePoint_Return
     bset  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     move.w  d2, playerSurfaceContact(a5)
     cmpi.w  #0x60, d2
@@ -4357,7 +4360,7 @@ PlayerCollision_CheckVerticalObstruction:
     ext.w  d3
     add.w  d3, d1
     jsr  MapCollision_QueryPreserve_Keep28To2F
-    beq.s  PlayerCollisionVerticalObstruction_Return
+    beq.ps  PlayerCollisionVerticalObstruction_Return
     bset  #SolidContact_SubjectBelowBit, recSolidContactFlags(a5)
     jsr  MapCollision_ResolveSurfaceOffset
     sub.w  d3, d1
@@ -4380,13 +4383,13 @@ PlayerCollision_CheckLinkedVerticalThreePoint:
     add.w  d3, d1
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20To37
-    bne.s  PlayerCollisionLinkedVertical_Hit
+    bne.ps  PlayerCollisionLinkedVertical_Hit
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20To37
-    bne.s  PlayerCollisionLinkedVertical_Hit
+    bne.ps  PlayerCollisionLinkedVertical_Hit
     subq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20To37
-    beq.s  PlayerCollisionLinkedVertical_Return
+    beq.ps  PlayerCollisionLinkedVertical_Return
 PlayerCollisionLinkedVertical_Hit:
     move.w  d2, playerSurfaceContact(a5)
     jsr  MapCollision_ResolveSurfaceOffset
@@ -4407,7 +4410,7 @@ PlayerCollision_CheckAirborneVerticalOnePoint:
     subi.w  #0xA, d3
     add.w  d3, d1
     jsr  MapCollision_QueryPreserve_Keep20To37
-    beq.s  PlayerCollisionAirborneVertical_Return
+    beq.ps  PlayerCollisionAirborneVertical_Return
     move.w  d2, playerSurfaceContact(a5)
     jsr  MapCollision_ResolveSurfaceOffset
     sub.w  d3, d1
@@ -4459,7 +4462,7 @@ PlayerSolidContact_LoadCustomBounds:
  */
 PlayerSolidContact_Dispatch:
     move.w  PlayerRecordTypeTableOffset.w, d0
-    beq.s  PlayerSolidContact_DispatchByPhase
+    beq.ps  PlayerSolidContact_DispatchByPhase
     rts
 PlayerSolidContact_DispatchByPhase:
     move.w  playerState(a5), d0
@@ -4519,28 +4522,28 @@ PlayerSolidContactPolicy_FullSurface:
 /*
  * Resolve horizontal, floor/platform, and ceiling faces.
  */
-    bsr.s  PlayerSolidContact_ResolveHorizontal
+    bsr.ps  PlayerSolidContact_ResolveHorizontal
     bsr.w  PlayerSolidContact_ResolvePlatformTop
     bra.w  PlayerSolidContact_ResolveCeiling
 PlayerSolidContactPolicy_Airborne:
-    bsr.s  PlayerSolidContact_ResolveHorizontal
+    bsr.ps  PlayerSolidContact_ResolveHorizontal
     tst.w  recMotionY(a5)
     bmi.w  PlayerSolidContact_ResolveCeiling
     bsr.w  PlayerSolidContact_ResolvePlatformTop
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.s  PlayerSolidContactAirborne_Return
+    bne.ps  PlayerSolidContactAirborne_Return
     btst  #PadButton_UpBit, playerHeldInput(a5)
-    beq.s  PlayerSolidContactAirborne_Return
+    beq.ps  PlayerSolidContactAirborne_Return
     bra.w  PlayerSolidContact_ResolveLinkedVertical
 PlayerSolidContactAirborne_Return:
     rts
 PlayerSolidContactPolicy_AirborneSimple:
-    bsr.s  PlayerSolidContact_ResolveHorizontal
+    bsr.ps  PlayerSolidContact_ResolveHorizontal
     tst.w  recMotionY(a5)
     bmi.w  PlayerSolidContact_ResolveCeiling
     bra.w  PlayerSolidContact_ResolvePlatformTop
 PlayerSolidContactPolicy_Linked:
-    bsr.s  PlayerSolidContact_ResolveHorizontal
+    bsr.ps  PlayerSolidContact_ResolveHorizontal
     bsr.w  PlayerSolidContact_ResolvePlatformTop
     tst.w  playerSurfaceContact(a5)
     beq.w  PlayerSolidContact_ResolveLinkedVertical
@@ -4554,37 +4557,37 @@ PlayerSolidContact_ResolveHorizontal:
     tst.b  recSolidSideMask(a4)
     bpl.w  PlayerSolidContactHorizontal_Return
     btst  #SolidFace_TopBit, recSolidSideMask(a4)
-    bne.s  PlayerSolidContactHorizontal_CheckVerticalOverlap
+    bne.ps  PlayerSolidContactHorizontal_CheckVerticalOverlap
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
-    bne.s  PlayerSolidContactHorizontal_CheckVerticalOverlap
+    bne.ps  PlayerSolidContactHorizontal_CheckVerticalOverlap
     btst  #SolidFace_RightBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactHorizontal_ResolveLeftFace
+    beq.ps  PlayerSolidContactHorizontal_ResolveLeftFace
     btst  #SolidFace_LeftBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactHorizontal_ResolveRightFace
+    beq.ps  PlayerSolidContactHorizontal_ResolveRightFace
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a4), d0
-    bge.s  PlayerSolidContactHorizontal_ResolveRightFace
-    bra.s  PlayerSolidContactHorizontal_ResolveLeftFace
+    bge.ps  PlayerSolidContactHorizontal_ResolveRightFace
+    bra.ps  PlayerSolidContactHorizontal_ResolveLeftFace
 PlayerSolidContactHorizontal_CheckVerticalOverlap:
     move.b  recPrimaryBoundsLocalBottom(a5), d0
     ext.w  d0
     add.w  recScreenY(a5), d0
     cmp.w  recSecondaryBoundsTop(a4), d0
-    ble.s  PlayerSolidContactHorizontal_Return
+    ble.ps  PlayerSolidContactHorizontal_Return
     move.b  recPrimaryBoundsLocalTop(a5), d0
     ext.w  d0
     add.w  recScreenY(a5), d0
     subi.w  #0xA, d0
     cmp.w  recSecondaryBoundsBottom(a4), d0
-    bge.s  PlayerSolidContactHorizontal_Return
+    bge.ps  PlayerSolidContactHorizontal_Return
     move.w  recScreenX(a5), d0
     cmp.w  recSecondaryBoundsRight(a4), d0
-    bgt.s  PlayerSolidContactHorizontal_ResolveRightFace
+    bgt.ps  PlayerSolidContactHorizontal_ResolveRightFace
     cmp.w  recSecondaryBoundsLeft(a4), d0
-    bge.s  PlayerSolidContactHorizontal_Return
+    bge.ps  PlayerSolidContactHorizontal_Return
 PlayerSolidContactHorizontal_ResolveLeftFace:
     btst  #SolidFace_LeftBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactHorizontal_Return
+    beq.ps  PlayerSolidContactHorizontal_Return
     move.w  recSecondaryBoundsLeft(a4), d0
     subq.w  #0x8, d0
     move.w  d0, recScreenX(a5)
@@ -4595,7 +4598,7 @@ PlayerSolidContactHorizontal_ResolveLeftFace:
     rts
 PlayerSolidContactHorizontal_ResolveRightFace:
     btst  #SolidFace_RightBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactHorizontal_Return
+    beq.ps  PlayerSolidContactHorizontal_Return
     move.w  recSecondaryBoundsRight(a4), d0
     addq.w  #0x8, d0
     move.w  d0, recScreenX(a5)
@@ -4618,28 +4621,28 @@ PlayerSolidContact_ResolvePlatformTop:
     cmp.w  recSecondaryBoundsLeft(a4), d0
     blt.w  PlayerSolidContactPlatform_Return
     tst.b  recSolidSideMask(a4)
-    bmi.s  PlayerSolidContactPlatform_CheckSolidTop
+    bmi.ps  PlayerSolidContactPlatform_CheckSolidTop
     move.b  recPrimaryBoundsLocalBottom(a5), d0
     ext.w  d0
     add.w  recScreenY(a5), d0
     addq.w  #0x4, d0
     sub.w  recSecondaryBoundsTop(a4), d0
     cmpi.w  #0x8, d0
-    bcc.s  PlayerSolidContactPlatform_Return
+    bcc.ps  PlayerSolidContactPlatform_Return
     move.w  #PlayerSurface_Platform, playerSurfaceContact(a5)
-    bra.s  PlayerSolidContactPlatform_SnapToTop
+    bra.ps  PlayerSolidContactPlatform_SnapToTop
 PlayerSolidContactPlatform_CheckSolidTop:
     move.b  recPrimaryBoundsLocalBottom(a5), d0
     ext.w  d0
     add.w  recScreenY(a5), d0
     addq.w  #0x4, d0
     sub.w  recSecondaryBoundsTop(a4), d0
-    bmi.s  PlayerSolidContactPlatform_Return
+    bmi.ps  PlayerSolidContactPlatform_Return
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactPlatform_UseSolidSurface
+    beq.ps  PlayerSolidContactPlatform_UseSolidSurface
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a4), d0
-    bgt.s  PlayerSolidContactPlatform_Return
+    bgt.ps  PlayerSolidContactPlatform_Return
 PlayerSolidContactPlatform_UseSolidSurface:
     move.w  #PlayerSurface_Solid, playerSurfaceContact(a5)
 PlayerSolidContactPlatform_SnapToTop:
@@ -4654,7 +4657,7 @@ PlayerSolidContactPlatform_SnapToTop:
     move.l  recMotionX(a4), playerQueuedMotionX(a5)
     move.l  recMotionY(a4), playerQueuedMotionY(a5)
     btst  #RecControl_CameraLinkedBit, recRenderState(a4)
-    bne.s  PlayerSolidContactPlatform_Return
+    bne.ps  PlayerSolidContactPlatform_Return
     bset  #CollisionPolicy_SkipLinkedCompensationBit, recCollisionPolicy(a5)
 PlayerSolidContactPlatform_Return:
     rts
@@ -4663,22 +4666,22 @@ PlayerSolidContact_ResolveCeiling:
  * Resolve the enabled lower face and cancel vertical velocity.
  */
     tst.b  recSolidSideMask(a4)
-    bpl.s  PlayerSolidContactCeiling_Return
+    bpl.ps  PlayerSolidContactCeiling_Return
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactCeiling_Return
+    beq.ps  PlayerSolidContactCeiling_Return
     move.w  recScreenX(a5), d0
     cmp.w  recSecondaryBoundsRight(a4), d0
-    bgt.s  PlayerSolidContactCeiling_Return
+    bgt.ps  PlayerSolidContactCeiling_Return
     cmp.w  recSecondaryBoundsLeft(a4), d0
-    blt.s  PlayerSolidContactCeiling_Return
+    blt.ps  PlayerSolidContactCeiling_Return
     btst  #SolidFace_TopBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactCeiling_Snap
+    beq.ps  PlayerSolidContactCeiling_Snap
     move.b  recPrimaryBoundsLocalTop(a5), d0
     ext.w  d0
     add.w  recScreenY(a5), d0
     sub.w  recSecondaryBoundsBottom(a4), d0
     cmpi.w  #0xFFF8, d0
-    bcs.s  PlayerSolidContactCeiling_Return
+    bcs.ps  PlayerSolidContactCeiling_Return
 PlayerSolidContactCeiling_Snap:
     move.b  recPrimaryBoundsLocalTop(a5), d0
     ext.w  d0
@@ -4702,9 +4705,9 @@ PlayerSolidContact_ResolveLinkedVertical:
     cmp.w  recSecondaryBoundsLeft(a4), d0
     blt.w  PlayerSolidContact_Return
     tst.b  recSolidSideMask(a4)
-    bmi.s  PlayerSolidContactLinked_TryLowerEdge
+    bmi.ps  PlayerSolidContactLinked_TryLowerEdge
     btst  #SolidFace_TopBit, recSolidSideMask(a4)
-    beq.s  PlayerSolidContactLinked_TryLowerEdge
+    beq.ps  PlayerSolidContactLinked_TryLowerEdge
     move.b  recPrimaryBoundsLocalTop(a5), d0
     ext.w  d0
     add.w  recScreenY(a5), d0
@@ -4712,7 +4715,7 @@ PlayerSolidContact_ResolveLinkedVertical:
     addq.w  #0x4, d0
     sub.w  recSecondaryBoundsTop(a4), d0
     cmpi.w  #0x8, d0
-    bcs.s  PlayerSolidContactLinked_ResolveUpperEdge
+    bcs.ps  PlayerSolidContactLinked_ResolveUpperEdge
 PlayerSolidContactLinked_TryLowerEdge:
     btst  #SolidFace_BottomBit, recSolidSideMask(a4)
     beq.w  PlayerSolidContact_Return
@@ -4734,11 +4737,11 @@ PlayerSolidContactLinked_TryLowerEdge:
     move.l  recMotionX(a4), playerQueuedMotionX(a5)
     move.l  recMotionY(a4), playerQueuedMotionY(a5)
     btst  #RecControl_CameraLinkedBit, recRenderState(a4)
-    bne.s  PlayerSolidContactLinked_SelectLowerSurface
+    bne.ps  PlayerSolidContactLinked_SelectLowerSurface
     bset  #CollisionPolicy_SkipLinkedCompensationBit, recCollisionPolicy(a5)
 PlayerSolidContactLinked_SelectLowerSurface:
     tst.b  recSolidSideMask(a4)
-    bpl.s  PlayerSolidContactLinked_UseLowerSurface20
+    bpl.ps  PlayerSolidContactLinked_UseLowerSurface20
     move.w  #PlayerSurface_LowerFullResponse, playerSurfaceContact(a5)
     rts
 PlayerSolidContactLinked_UseLowerSurface20:
@@ -4755,7 +4758,7 @@ PlayerSolidContactLinked_ResolveUpperEdge:
     move.l  recMotionX(a4), playerQueuedMotionX(a5)
     move.l  recMotionY(a4), playerQueuedMotionY(a5)
     btst  #RecControl_CameraLinkedBit, recRenderState(a4)
-    bne.s  PlayerSolidContactLinked_UseUpperSurface30
+    bne.ps  PlayerSolidContactLinked_UseUpperSurface30
     bset  #CollisionPolicy_SkipLinkedCompensationBit, recCollisionPolicy(a5)
 PlayerSolidContactLinked_UseUpperSurface30:
     move.w  #PlayerSurface_Platform, playerSurfaceContact(a5)
@@ -4783,10 +4786,10 @@ PlayerSolidContact_Return:
  */
 PlayerContact_TryArmDirectionalAttempt:
     btst  #PadButton_BBit, playerPressedInput(a5)
-    beq.s  PlayerAttackDirectionalAim_Return
+    beq.ps  PlayerAttackDirectionalAim_Return
     move.b  playerHeldInput(a5), d0
     andi.w  #PadButton_DirectionMask, d0
-    beq.s  PlayerAttackDirectionalAim_Return
+    beq.ps  PlayerAttackDirectionalAim_Return
     asl.w  #0x1, d0
     move.w  PlayerAttack_DirectionAngleTable(pc, d0.w), playerAttackDirectionAngle(a5)
     bset  #CollisionList7Bit, recCollisionMembership(a5)
@@ -4807,13 +4810,13 @@ PlayerEffect_TrySpawnAlternateImpactMarkEvery4Frames:
  * Allocate from the current player's auxiliary pool every fourth frame.
  */
     tst.b  playerBoundarySurfaceFlags(a5)
-    bmi.s  PlayerEffectAlternateImpactMarkEvery4Frames_Return
+    bmi.ps  PlayerEffectAlternateImpactMarkEvery4Frames_Return
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  PlayerEffectAlternateImpactMarkEvery4Frames_Return
+    bne.ps  PlayerEffectAlternateImpactMarkEvery4Frames_Return
     jsr  PlayerAuxiliaryRecordPool_FindFree.l
-    bne.s  PlayerEffectAlternateImpactMarkEvery4Frames_Return
-    bsr.s  PlayerEffect_InitializeAlternateImpactMark
+    bne.ps  PlayerEffectAlternateImpactMarkEvery4Frames_Return
+    bsr.ps  PlayerEffect_InitializeAlternateImpactMark
     addi.w  #0x10, recScreenY(a0)
 PlayerEffectAlternateImpactMarkEvery4Frames_Return:
     rts
@@ -4825,20 +4828,20 @@ PlayerEffect_TrySpawnAlternateImpactMarkForPose:
  */
     move.w  playerSurfaceSideClass(a5), d0
     cmpi.w  #0x8, d0
-    blt.s  PlayerEffectAlternateImpactMarkPose_Return
+    blt.ps  PlayerEffectAlternateImpactMarkPose_Return
     cmpi.w  #0xC, d0
-    bgt.s  PlayerEffectAlternateImpactMarkPose_Return
+    bgt.ps  PlayerEffectAlternateImpactMarkPose_Return
     tst.b  playerBoundarySurfaceFlags(a5)
-    bmi.s  PlayerEffectAlternateImpactMarkPose_Return
+    bmi.ps  PlayerEffectAlternateImpactMarkPose_Return
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  PlayerEffectAlternateImpactMarkPose_Return
+    bne.ps  PlayerEffectAlternateImpactMarkPose_Return
     jsr  PlayerAuxiliaryRecordPool_FindFree.l
-    bne.s  PlayerEffectAlternateImpactMarkPose_Return
-    bsr.s  PlayerEffect_InitializeAlternateImpactMark
+    bne.ps  PlayerEffectAlternateImpactMarkPose_Return
+    bsr.ps  PlayerEffect_InitializeAlternateImpactMark
     addi.w  #0x10, recScreenY(a0)
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    bne.s  PlayerEffectAlternateImpactMarkPose_OffsetRight
+    bne.ps  PlayerEffectAlternateImpactMarkPose_OffsetRight
     subq.w  #0x6, recScreenX(a0)
     rts
 PlayerEffectAlternateImpactMarkPose_OffsetRight:
@@ -4866,14 +4869,14 @@ PlayerEffect_TrySpawnSharedImpactMark:
  * player's lower extent with a small signed random vertical velocity.
  */
     tst.b  playerBoundarySurfaceFlags(a5)
-    bpl.s  PlayerEffectSharedImpactMark_Return
+    bpl.ps  PlayerEffectSharedImpactMark_Return
     tst.w  playerSurfaceContact(a5)
-    beq.s  PlayerEffectSharedImpactMark_Return
+    beq.ps  PlayerEffectSharedImpactMark_Return
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  PlayerEffectSharedImpactMark_Return
+    bne.ps  PlayerEffectSharedImpactMark_Return
     jsr  PlayerAuxiliaryRecordPool_FindFree.l
-    bne.s  PlayerEffectSharedImpactMark_Return
+    bne.ps  PlayerEffectSharedImpactMark_Return
     move.w  #ObjectSelector_ProjectileImpactMarkSharedScript, recType(a0)
     clr.w  PlayerImpactMark_LifecyclePhase(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -4901,7 +4904,7 @@ PlayerEffectSharedImpactMark_Return:
  *       invalid MOVE.W leaves NZVC=8, both X=0 after nibble shift.
  */
 PlayerAnimation_SelectFromInput:
-    bsr.s  PlayerFacing_UpdateFromInput
+    bsr.ps  PlayerFacing_UpdateFromInput
 /*
  * @input A5 player; held direction nibble and existing input angle
  * @trash D0
@@ -4915,7 +4918,7 @@ PlayerAnimation_SelectFromInputKeepFacing:
     andi.w  #PadButton_DirectionMask, d0
     asl.w  #0x1, d0
     move.w  PlayerAnimation_InputDirectionTable(pc, d0.w), d0
-    bmi.s  PlayerAnimationInput_Return
+    bmi.ps  PlayerAnimationInput_Return
     move.b  d0, playerInputAimAngle(a5)
     clr.b  playerInputAimAngleLowByte(a5)
 PlayerAnimationInput_Return:
@@ -4939,9 +4942,9 @@ PlayerAnimation_InputDirectionTable:
  *       final seed leaves N from HFlip, Z opposite N, V=C=0.
  */
 PlayerFacing_UpdateFromInput:
-    bsr.s  PlayerFacing_RecordTurnTransition
+    bsr.ps  PlayerFacing_RecordTurnTransition
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerFacing_UseMirroredAnimation
+    bne.ps  PlayerFacing_UseMirroredAnimation
     clr.w  playerInputAimAngle(a5)
     rts
 PlayerFacing_UseMirroredAnimation:
@@ -4951,28 +4954,28 @@ PlayerFacing_RecordTurnTransition:
     clr.b  playerFacingTransitionFlags(a5)
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_HorizontalMask, d0
-    beq.s  PlayerFacingTurn_FromSurface
+    beq.ps  PlayerFacingTurn_FromSurface
     cmpi.b  #PadButton_LeftMask, d0
-    beq.s  PlayerFacingTurn_InputLeft
+    beq.ps  PlayerFacingTurn_InputLeft
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  PlayerFacingTurn_Return
+    beq.ps  PlayerFacingTurn_Return
     move.b  #1<<PlayerFacingTransition_NewTurnBit|1<<PlayerFacingTransition_PriorHFlipBit, playerFacingTransitionFlags(a5)
     rts
 PlayerFacingTurn_InputLeft:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  PlayerFacingTurn_Return
+    bne.ps  PlayerFacingTurn_Return
     move.b  #1<<PlayerFacingTransition_NewTurnBit, playerFacingTransitionFlags(a5)
 PlayerFacingTurn_Return:
     rts
 PlayerFacingTurn_FromSurface:
     cmpi.w  #0x8, playerSurfaceSideClass(a5)
-    beq.s  PlayerFacingTurn_Surface08
+    beq.ps  PlayerFacingTurn_Surface08
     cmpi.w  #0xC, playerSurfaceSideClass(a5)
-    bne.s  PlayerFacingTurn_SurfaceReturn
+    bne.ps  PlayerFacingTurn_SurfaceReturn
     btst  #PadButton_UpBit, playerHeldInput(a5)
-    bne.s  PlayerFacingTurn_SetFacing
+    bne.ps  PlayerFacingTurn_SetFacing
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerFacingTurn_SurfaceReturn
+    beq.ps  PlayerFacingTurn_SurfaceReturn
 PlayerFacingTurn_ClearFacing:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -4980,7 +4983,7 @@ PlayerFacingTurn_Surface08:
     btst  #PadButton_UpBit, playerHeldInput(a5)
     bne.s  PlayerFacingTurn_ClearFacing
     btst  #PadButton_DownBit, playerHeldInput(a5)
-    beq.s  PlayerFacingTurn_SurfaceReturn
+    beq.ps  PlayerFacingTurn_SurfaceReturn
 PlayerFacingTurn_SetFacing:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 PlayerFacingTurn_SurfaceReturn:
@@ -4997,8 +5000,8 @@ PlayerFacingTurn_SurfaceReturn:
  */
 PlayerDamage_StartTimedProtection:
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.s  PlayerDamageProtection_Return
-    bsr.s  PlayerDamage_RandomizeEventGrace
+    beq.ps  PlayerDamageProtection_Return
+    bsr.ps  PlayerDamage_RandomizeEventGrace
     move.w  #0x40, playerTimedEffectTimer(a5)
 PlayerDamageProtection_Return:
     rts
@@ -5030,9 +5033,9 @@ PlayerDamage_RandomizeEventGrace:
  */
 PlayerBoundary_ResolveEnabledAxes:
     cmpi.w  #PlayerState_Reset, playerState(a5)
-    beq.s  PlayerBoundary_Return
-    bsr.s  PlayerBoundary_ResolveVertical
-    bsr.s  PlayerBoundary_ResolveHorizontal
+    beq.ps  PlayerBoundary_Return
+    bsr.ps  PlayerBoundary_ResolveVertical
+    bsr.ps  PlayerBoundary_ResolveHorizontal
 PlayerBoundary_Return:
     rts
 PlayerBoundary_ResolveHorizontal:
@@ -5040,10 +5043,10 @@ PlayerBoundary_ResolveHorizontal:
  * playerBoundarySurfaceFlags(a5).1 enables the left/right boundary pair.
  */
     btst  #PlayerBoundary_HorizontalClampBit, playerBoundarySurfaceFlags(a5)
-    beq.s  PlayerBoundaryHorizontal_Return
+    beq.ps  PlayerBoundaryHorizontal_Return
     move.w  recScreenX(a5), d0
     cmp.w  PlayerBoundaryLeftX.w, d0
-    bgt.s  PlayerBoundaryHorizontal_CheckRight
+    bgt.ps  PlayerBoundaryHorizontal_CheckRight
     move.w  #0x14, playerHorizontalContactCode(a5)
     move.w  PlayerBoundaryLeftX.w, recScreenX(a5)
     clr.w  recScreenXFraction(a5)
@@ -5051,7 +5054,7 @@ PlayerBoundary_ResolveHorizontal:
     rts
 PlayerBoundaryHorizontal_CheckRight:
     cmp.w  PlayerBoundaryRightX.w, d0
-    blt.s  PlayerBoundaryHorizontal_Return
+    blt.ps  PlayerBoundaryHorizontal_Return
     move.w  #0x10, playerHorizontalContactCode(a5)
     move.w  PlayerBoundaryRightX.w, recScreenX(a5)
     clr.w  recScreenXFraction(a5)
@@ -5064,13 +5067,13 @@ PlayerBoundary_ResolveVertical:
  * are included before snapping the player and setting contact bits.
  */
     btst  #PlayerBoundary_VerticalClampBit, playerBoundarySurfaceFlags(a5)
-    beq.s  PlayerBoundaryVertical_Return
+    beq.ps  PlayerBoundaryVertical_Return
     move.w  recScreenY(a5), d1
     move.b  recPrimaryBoundsLocalTop(a5), d3
     ext.w  d3
     add.w  d3, d1
     cmp.w  PlayerBoundaryTopY.w, d1
-    bgt.s  PlayerBoundaryVertical_CheckBottom
+    bgt.ps  PlayerBoundaryVertical_CheckBottom
     move.w  PlayerBoundaryTopY.w, recScreenY(a5)
     sub.w  d3, recScreenY(a5)
     clr.w  recScreenYFraction(a5)
@@ -5082,7 +5085,7 @@ PlayerBoundaryVertical_CheckBottom:
     ext.w  d3
     add.w  d3, d1
     cmp.w  PlayerBoundaryBottomY.w, d1
-    blt.s  PlayerBoundaryVertical_Return
+    blt.ps  PlayerBoundaryVertical_Return
     move.w  #PlayerSurface_Solid, playerSurfaceContact(a5)
     move.w  PlayerBoundaryBottomY.w, recScreenY(a5)
     sub.w  d3, recScreenY(a5)

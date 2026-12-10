@@ -95,7 +95,7 @@
  */
 FlyingBattleshipRingHazard_Update:
     move.w  FlyingBattleshipRingHazard_LifecyclePhase(a5), d0
-    bne.s  FlyingBattleshipRingHazard_DispatchLifecyclePhase
+    bne.ps  FlyingBattleshipRingHazard_DispatchLifecyclePhase
     addq.w  #FlyingBattleshipRingHazard_MonitorPhase, FlyingBattleshipRingHazard_LifecyclePhase(a5)
     movea.l  #FlyingBattleshipRingHazard_CollisionBounds, a0
     move.w  FlyingBattleshipRingHazard_ProfileOffset(a5), d0
@@ -128,7 +128,7 @@ FlyingBattleshipRingHazard_CollisionBounds:
 
 FlyingBattleshipRingHazard_MonitorAuxiliaryController:
     move.w  AuxiliaryObjectRecord.w, d0
-    bne.s  FlyingBattleshipRingHazard_MonitorAuxiliaryController_KeepActive
+    bne.ps  FlyingBattleshipRingHazard_MonitorAuxiliaryController_KeepActive
     move.w  #RecControl_Retire, FlyingBattleshipRingHazard_RenderState(a5)
 FlyingBattleshipRingHazard_MonitorAuxiliaryController_KeepActive:
     rts
@@ -149,18 +149,18 @@ FlyingBattleshipRingHazard_RemainActive:
  */
 FlyingBattleshipCameraWaveController_Update:
     move.w  CamWave_LifecyclePhase(a5), d0
-    bne.s  FlyingBattleshipCameraWaveController_AdvanceActiveWavePhase
+    bne.ps  FlyingBattleshipCameraWaveController_AdvanceActiveWavePhase
     cmpi.w  #CamWave_ArmSceneStep, ScenePrimarySequenceStep.w
-    bmi.s  FlyingBattleshipCameraWaveController_WaitForSceneStep20
+    bmi.ps  FlyingBattleshipCameraWaveController_WaitForSceneStep20
     move.w  #CamWave_InitWaveStep, CamWave_WaveStepPhase(a5)
     addq.w  #CamWave_Phase_Active, CamWave_LifecyclePhase(a5)
 FlyingBattleshipCameraWaveController_WaitForSceneStep20:
     rts
 FlyingBattleshipCameraWaveController_AdvanceActiveWavePhase:
     cmpi.w  #CamWave_ExitHScroll, FlyingBattleship_PlaneAHScrollSample.w
-    bpl.s  FlyingBattleshipCameraWaveController_AdvanceWavePhase
+    bpl.ps  FlyingBattleshipCameraWaveController_AdvanceWavePhase
     cmpi.w  #CamWave_TopY, SceneCamera_PlaneA_Y.w
-    bne.s  FlyingBattleshipCameraWaveController_AdvanceWavePhase
+    bne.ps  FlyingBattleshipCameraWaveController_AdvanceWavePhase
     move.w  #RecControl_Retire, CamWave_RenderState(a5)
     rts
 FlyingBattleshipCameraWaveController_AdvanceWavePhase:
@@ -169,7 +169,7 @@ FlyingBattleshipCameraWaveController_AdvanceWavePhase:
     andi.w  #CamWave_StepMask, d0
     asr.w  #0x3, d0
     btst  #CamWave_ReverseBit, CamWave_WaveStepPhaseLowByte(a5)
-    beq.s  FlyingBattleshipCameraWaveController_PublishCameraY
+    beq.ps  FlyingBattleshipCameraWaveController_PublishCameraY
     eori.w  #0xf, d0
     addq.w  #0x1, d0
 FlyingBattleshipCameraWaveController_PublishCameraY:
@@ -200,13 +200,13 @@ SharedRecordUpdate_ReturnWithoutTransition:
  */
 FlyingBattleshipLaterPhaseCompanion_Update:
     tst.w  FbComp_LifecyclePhase(a5)
-    beq.s  FlyingBattleshipLaterPhaseCompanion_DispatchLifecyclePhase
+    beq.ps  FlyingBattleshipLaterPhaseCompanion_DispatchLifecyclePhase
     tst.w  FlyingBattleship_SceneRecordExitCountdown.w
     bpl.w  FlyingBattleshipLaterPhaseCompanion_ConvertToOrbitingImpactBurst
     tst.w  recVitality(a5)
     bmi.w  FlyingBattleshipLaterPhaseCompanion_ConvertToOrbitingImpactBurst
     btst  #FbComp_FallConvertBit, FbComp_CollisionPolicy(a5)
-    beq.s  FlyingBattleshipLaterPhaseCompanion_DispatchLifecyclePhase
+    beq.ps  FlyingBattleshipLaterPhaseCompanion_DispatchLifecyclePhase
     move.w  #ObjectSelector_FallingImpactBurst, recType(a5)
     clr.w  FbComp_LifecyclePhase(a5)
     jmp  FallingImpactBurst_Update.l
@@ -221,7 +221,7 @@ FlyingBattleshipLaterPhaseCompanion_LifecyclePhaseTable:
 
 FlyingBattleshipLaterPhaseCompanion_InitializeRecord:
     tst.w  FlyingBattleship_SceneRecordExitCountdown.w
-    bpl.s  FlyingBattleshipLaterPhaseCompanion_RetireAfterObjectPoolGate
+    bpl.ps  FlyingBattleshipLaterPhaseCompanion_RetireAfterObjectPoolGate
     /* Word-timed packed output with XY integration and shake suppression;
      * base zero uses common VRAM $B000 tiles $5B8..$5BF. */
     move.w  #RecControl_RenderMovingTimedPackedCameraCulled|1<<RecRenderPosition_SuppressShakeBit, FbComp_RenderState(a5)
@@ -252,7 +252,7 @@ FlyingBattleshipLaterPhaseCompanion_CheckMapCollision:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    beq.s  FlyingBattleshipLaterPhaseCompanion_CheckMapCollision_Return
+    beq.ps  FlyingBattleshipLaterPhaseCompanion_CheckMapCollision_Return
 FlyingBattleshipLaterPhaseCompanion_ConvertToOrbitingImpactBurst:
     move.w  #ObjectSelector_OrbitingImpactBurst, recType(a5)
     clr.w  FbComp_LifecyclePhase(a5)

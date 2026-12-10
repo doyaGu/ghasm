@@ -71,13 +71,16 @@ SegaLogo_Setup:
     move.b  #Sound_StopAll, d0
     jsr  SoundCommandQueue_Enqueue.l
     lea.l  SegaLogo_PaletteLinePointerTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
 /*
  * On one console-region path, force color 15 of palette line 0 to white
  * in both the active and staging CRAM buffers.
  */
     tst.b  ConsoleVersion.w
-    bpl.s  SegaLogo_UploadArt
+    bpl.ps  SegaLogo_UploadArt
     move.w  #0xEEE, CurrentPaletteBuffer+15*2.w
     move.w  #0xEEE, TargetPaletteBuffer+15*2.w
 SegaLogo_UploadArt:
@@ -130,13 +133,13 @@ SegaLogo_UpdateAndExit:
  * either controller's Start bit can skip to offset $0008 (slot 2).
  */
     cmpi.w  #SegaLogoEffectPhase_Idle, SegaLogoEffectStateOffset.w
-    beq.s  SegaLogo_UpdateAndExit_ContinueToTreasureLogo
+    beq.ps  SegaLogo_UpdateAndExit_ContinueToTreasureLogo
     cmpi.w  #SEGALogo_SkipCountdown, GameStateCountdown.w
-    bgt.s  SegaLogo_UpdateAndExit_RunEffect
+    bgt.ps  SegaLogo_UpdateAndExit_RunEffect
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.s  SegaLogo_UpdateAndExit_SkipToTitle
+    bne.ps  SegaLogo_UpdateAndExit_SkipToTitle
 SegaLogo_UpdateAndExit_RunEffect:
     jmp  SEGALogo_UpdateEffectState.l
 SegaLogo_UpdateAndExit_SkipToTitle:

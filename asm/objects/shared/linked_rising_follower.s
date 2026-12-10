@@ -57,7 +57,7 @@
  */
 LinkedRisingFollower_Update:
     tst.w  LinkedRisingFollower_LifecyclePhase(a5)
-    bne.s  LinkedRisingFollower_AdvanceFollowPhase
+    bne.ps  LinkedRisingFollower_AdvanceFollowPhase
     addq.w  #LinkedRisingFollower_FollowTargetPhase, LinkedRisingFollower_LifecyclePhase(a5)
     move.w  #LinkedRisingFollower_ActiveRenderState, LinkedRisingFollower_RenderState(a5)
     move.w  #LinkedRisingFollower_BaseTileAttributes, LinkedRisingFollower_TileAttributes(a5)
@@ -69,7 +69,7 @@ LinkedRisingFollower_Update:
     move.l  #LinkedRisingFollower_PrimaryBounds, recPrimaryBoundsLocalTop(a5)
 LinkedRisingFollower_AdvanceFollowPhase:
     btst  #LinkedRisingFollower_HandoffBit, LinkedRisingFollower_SceneHandoffFlags.w
-    beq.s  LinkedRisingFollower_ChaseFollowRecord
+    beq.ps  LinkedRisingFollower_ChaseFollowRecord
     move.w  #ObjectSelector_ScriptedRandomBurstEmitter, recType(a5)
     clr.w  LinkedRisingFollower_LifecyclePhase(a5)
     clr.b  LinkedRisingFollower_CollisionMembership(a5)
@@ -79,37 +79,37 @@ LinkedRisingFollower_ChaseFollowRecord:
     move.w  recScreenX(a0), d0
     move.w  recScreenY(a0), d1
     cmp.w  recScreenX(a5), d0
-    bpl.s  LinkedRisingFollower_TargetIsRight
+    bpl.ps  LinkedRisingFollower_TargetIsRight
     tst.w  recMotionX(a5)
-    bpl.s  LinkedRisingFollower_AccelerateLeft
+    bpl.ps  LinkedRisingFollower_AccelerateLeft
     cmpi.l  #LinkedRisingFollower_LeftGate, recMotionX(a5)
-    bmi.s  LinkedRisingFollower_AdjustVerticalVelocity
+    bmi.ps  LinkedRisingFollower_AdjustVerticalVelocity
 LinkedRisingFollower_AccelerateLeft:
     subi.l  #LinkedRisingFollower_Acceleration, recMotionX(a5)
-    bra.s  LinkedRisingFollower_AdjustVerticalVelocity
+    bra.ps  LinkedRisingFollower_AdjustVerticalVelocity
 LinkedRisingFollower_TargetIsRight:
     tst.w  recMotionX(a5)
-    bmi.s  LinkedRisingFollower_AccelerateRight
+    bmi.ps  LinkedRisingFollower_AccelerateRight
     cmpi.l  #LinkedRisingFollower_RightGate, recMotionX(a5)
-    bpl.s  LinkedRisingFollower_AdjustVerticalVelocity
+    bpl.ps  LinkedRisingFollower_AdjustVerticalVelocity
 LinkedRisingFollower_AccelerateRight:
     addi.l  #LinkedRisingFollower_Acceleration, recMotionX(a5)
 LinkedRisingFollower_AdjustVerticalVelocity:
     cmp.w  recScreenY(a5), d1
-    bpl.s  LinkedRisingFollower_TargetIsBelow
+    bpl.ps  LinkedRisingFollower_TargetIsBelow
     tst.w  recMotionY(a5)
-    bpl.s  LinkedRisingFollower_AccelerateUp
+    bpl.ps  LinkedRisingFollower_AccelerateUp
     cmpi.l  #LinkedRisingFollower_UpGate, recMotionY(a5)
-    bmi.s  LinkedRisingFollower_ReturnAfterVelocityAdjustment
+    bmi.ps  LinkedRisingFollower_ReturnAfterVelocityAdjustment
 LinkedRisingFollower_AccelerateUp:
     subi.l  #LinkedRisingFollower_Acceleration, recMotionY(a5)
     rts
 LinkedRisingFollower_TargetIsBelow:
 /* Native cross-axis gate: negative X bypasses the positive Y threshold. */
     tst.w  recMotionX(a5)
-    bmi.s  LinkedRisingFollower_AccelerateDown
+    bmi.ps  LinkedRisingFollower_AccelerateDown
     cmpi.l  #LinkedRisingFollower_DownGate, recMotionY(a5)
-    bpl.s  LinkedRisingFollower_ReturnAfterVelocityAdjustment
+    bpl.ps  LinkedRisingFollower_ReturnAfterVelocityAdjustment
 LinkedRisingFollower_AccelerateDown:
     addi.l  #LinkedRisingFollower_Acceleration, recMotionY(a5)
 LinkedRisingFollower_ReturnAfterVelocityAdjustment:

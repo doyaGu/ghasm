@@ -51,7 +51,11 @@
     .equ TileResampler_WorkBufferBlockStride, 0x80
     .equ TileResampler_WorkBufferDataOffset, 0x2
     .equ TileResampler_InterleavedPixelStride, 0x4
+    .if GH_PERF
     .equ TileResampler_WorkBufferClearLoopsMinusOne, 0x1F
+    .else
+    .equ TileResampler_WorkBufferLongwordsMinusOne, 0x7F
+    .endif
 
     /* Immediate command layout: opcode, source address, VDP destination, end. */
     .equ TileResampler_Command_Opcode, 0x0
@@ -94,14 +98,14 @@ TileResampler_ProcessNextWidth:
     clr.l  d2
     bsr.w  TileResampler_ClearWorkBuffer
 TileResampler_ProcessRowsUntilComplete:
-    bsr.s  TileResampler_ResampleColumn
+    bsr.ps  TileResampler_ResampleColumn
     cmpi.l  #TileResampler_SourceCoordinateLimit, d2
-    bmi.s  TileResampler_ProcessRowsUntilComplete
+    bmi.ps  TileResampler_ProcessRowsUntilComplete
     bsr.w  TileResampler_EmitTransferRecords
     move.w  TileResampler_WidthStep.w, d7
     sub.w  d7, TileResampler_CurrentWidth.w
-    beq.s  TileResampler_ProcessWidthsReturn
-    bpl.s  TileResampler_ProcessNextWidth
+    beq.ps  TileResampler_ProcessWidthsReturn
+    bpl.ps  TileResampler_ProcessNextWidth
 TileResampler_ProcessWidthsReturn:
     rts
 
@@ -133,9 +137,9 @@ TileResampler_EmitCurrentWidth:
     clr.l  d2
     bsr.w  TileResampler_ClearWorkBuffer
 TileResampler_ProcessCurrentWidthRows:
-    bsr.s  TileResampler_ResampleColumn
+    bsr.ps  TileResampler_ResampleColumn
     cmpi.l  #TileResampler_SourceCoordinateLimit, d2
-    bmi.s  TileResampler_ProcessCurrentWidthRows
+    bmi.ps  TileResampler_ProcessCurrentWidthRows
     bra.w  TileResampler_EmitTransferRecords
 /* One output byte-column combines two X samples, traversing all Y rows.
  * @input D0.l 32*floor(32768/width), D1.l eight times that step
@@ -158,7 +162,7 @@ TileResampler_ResampleColumn:
     clr.l  d5
     clr.w  d7
     cmpi.w  #TileResampler_SourceCoordinateUnit, d2
-    bmi.s  TileResampler_SelectStartSample
+    bmi.ps  TileResampler_SelectStartSample
     addq.w  #0x1, d7
 TileResampler_SelectStartSample:
     move.l  d2, d6
@@ -172,11 +176,11 @@ TileResampler_SelectStartSample:
     andi.w  #0x3, d3
     add.l  d0, d2
     cmpi.l  #TileResampler_SourceCoordinateLimit, d2
-    bmi.s  TileResampler_SelectEndSample
+    bmi.ps  TileResampler_SelectEndSample
     move.l  #0xfffff, d2
 TileResampler_SelectEndSample:
     cmpi.w  #TileResampler_SourceCoordinateUnit, d2
-    bpl.s  TileResampler_ResolveEndSampleAddress
+    bpl.ps  TileResampler_ResolveEndSampleAddress
     addq.w  #0x2, d7
 TileResampler_ResolveEndSampleAddress:
     move.l  d2, d6
@@ -190,6 +194,7 @@ TileResampler_ResolveEndSampleAddress:
     andi.w  #0x3, d4
     add.l  d0, d2
     movem.l  d0-d2, -(a7)
+    .if GH_PERF
     /* Fold per-column byte offsets into A2/A3 and hoist invariant nibble mode
      * (D7 = 0..3) and loop constants out of the row loop. */
     adda.w  d3, a2
@@ -213,11 +218,30 @@ TileResampler_RowLoop_HiLo_Next:
     move.b  (a3, d0.w), d6
     and.b  d7, d6
     or.b  d6, d2
+    .else
+TileResampler_SamplePackedPixelsLoop:
+    move.b  (a2, d3.w), d0
+    btst  #0x0, d7
+    beq.w  TileResampler_MaskFirstSample
+    asl.b  #0x4, d0
+TileResampler_MaskFirstSample:
+    andi.b  #0xf0, d0
+    move.b  (a3, d4.w), d2
+    btst  #0x1, d7
+    beq.w  TileResampler_CombineSecondSample
+    asr.b  #0x4, d2
+TileResampler_CombineSecondSample:
+    andi.b  #0xf, d2
+    or.b  d0, d2
+    .endif
     move.b  d2, (a6)
+    .if GH_PERF
     addq.w  #TileResampler_InterleavedPixelStride, a6
+    .endif
     add.l  d1, d5
     move.l  d5, d0
     swap  d0
+    .if GH_PERF
     and.w  d3, d0
     cmp.l  d4, d5
     bmi.s  TileResampler_RowLoop_HiLo_Next
@@ -231,7 +255,15 @@ TileResampler_RowLoop_LoLo_Next:
     and.b  d7, d6
     or.b  d6, d2
     move.b  d2, (a6)
+    .else
+    andi.w  #0xfffc, d0
+    movea.w  d0, a2
+    movea.w  d0, a3
+    adda.w  TileResampler_SourceStartColumnPointer.w, a2
+    adda.w  TileResampler_SourceEndColumnPointer.w, a3
+    .endif
     addq.w  #TileResampler_InterleavedPixelStride, a6
+    .if GH_PERF
     add.l  d1, d5
     move.l  d5, d0
     swap  d0
@@ -271,10 +303,14 @@ TileResampler_RowLoop_LoHi:
     cmp.l  d4, d5
     bmi.s  TileResampler_RowLoop_LoHi
 TileResampler_ColumnAdvance:
+    .else
+    cmpi.l  #TileResampler_OutputPhaseLimit, d5
+    bmi.w  TileResampler_SamplePackedPixelsLoop
+    .endif
     addq.w  #0x1, a5
     move.w  a5, d7
     andi.w  #0x3, d7
-    bne.s  TileResampler_ResampleColumnReturn
+    bne.ps  TileResampler_ResampleColumnReturn
     subq.w  #0x4, a5
     adda.w  #TileResampler_WorkBufferBlockStride, a5
 TileResampler_ResampleColumnReturn:
@@ -294,9 +330,9 @@ TileResampler_EmitTransferRecords:
     cmpi.w  #TileResampler_FullBufferMinimumWidth, TileResampler_CurrentWidth.w
     bpl.w  TileResampler_EmitSingleLargeBlock
     cmpi.w  #TileResampler_ThreeBlockMinimumWidth, TileResampler_CurrentWidth.w
-    bpl.s  TileResampler_EmitThreeBlocks
+    bpl.ps  TileResampler_EmitThreeBlocks
     cmpi.w  #TileResampler_TwoBlockMinimumWidth, TileResampler_CurrentWidth.w
-    bpl.s  TileResampler_EmitTwoBlocks
+    bpl.ps  TileResampler_EmitTwoBlocks
     move.w  #TileResampler_TransferLength_Single, TileResampler_WorkBuffer.w
     move.w  #TileResampler_Command_SourceAddressHighWord, TileResampler_Command_SourceAddressHigh(a0)
     move.w  #TileResampler_WorkBufferAddressWord, TileResampler_Command_SourceAddressLow(a0)
@@ -316,7 +352,7 @@ TileResampler_EmitTwoBlocks:
     move.w  #TileResampler_WorkBufferBlock2AddressWord, TileResampler_Command_SourceAddressLow(a0)
     move.w  a4, TileResampler_Command_VdpDestination(a0)
     adda.w  #TileResampler_TransferLength_Double, a4
-    bra.s  TileResampler_ExecuteTransferRecord
+    bra.ps  TileResampler_ExecuteTransferRecord
 TileResampler_EmitThreeBlocks:
     move.w  #TileResampler_TransferLength_Triple, TileResampler_WorkBuffer.w
     move.w  #TileResampler_Command_SourceAddressHighWord, TileResampler_Command_SourceAddressHigh(a0)
@@ -324,17 +360,17 @@ TileResampler_EmitThreeBlocks:
     move.w  a4, TileResampler_Command_VdpDestination(a0)
     move.w  #TileResampler_Command_EndOfListWord, TileResampler_Command_EndMarker(a0)
     adda.w  #TileResampler_TransferLength_Triple, a4
-    bsr.s  TileResampler_ExecuteTransferRecord
+    bsr.ps  TileResampler_ExecuteTransferRecord
     move.w  #TileResampler_TransferLength_Triple, TileResampler_WorkBuffer_Block2.w
     move.w  #TileResampler_WorkBufferBlock2AddressWord, TileResampler_Command_SourceAddressLow(a0)
     move.w  a4, TileResampler_Command_VdpDestination(a0)
     adda.w  #TileResampler_TransferLength_Triple, a4
-    bsr.s  TileResampler_ExecuteTransferRecord
+    bsr.ps  TileResampler_ExecuteTransferRecord
     move.w  #TileResampler_TransferLength_Triple, TileResampler_WorkBuffer_Block3.w
     move.w  #TileResampler_WorkBufferBlock3AddressWord, TileResampler_Command_SourceAddressLow(a0)
     move.w  a4, TileResampler_Command_VdpDestination(a0)
     adda.w  #TileResampler_TransferLength_Triple, a4
-    bra.s  TileResampler_ExecuteTransferRecord
+    bra.ps  TileResampler_ExecuteTransferRecord
 TileResampler_EmitSingleLargeBlock:
     move.w  #TileResampler_TransferLength_FullBuffer, TileResampler_WorkBuffer.w
     move.w  #TileResampler_Command_SourceAddressHighWord, TileResampler_Command_SourceAddressHigh(a0)
@@ -363,11 +399,17 @@ TileResampler_ExecuteTransferRecord:
 TileResampler_ClearWorkBuffer:
     movea.w  #TileResampler_WorkBufferAddressWord, a3
     moveq  #0x0, d6
+    .if GH_PERF
     moveq  #TileResampler_WorkBufferClearLoopsMinusOne, d7
+    .else
+    move.w  #TileResampler_WorkBufferLongwordsMinusOne, d7
+    .endif
 TileResampler_ClearWorkBufferLoop:
+    .if GH_PERF
     move.l  d6, (a3)+
     move.l  d6, (a3)+
     move.l  d6, (a3)+
+    .endif
     move.l  d6, (a3)+
     dbra  d7, TileResampler_ClearWorkBufferLoop
     rts

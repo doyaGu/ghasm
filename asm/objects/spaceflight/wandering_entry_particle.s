@@ -43,7 +43,7 @@
  */
 WanderingEntryParticle_Update:
     tst.w  WanderingEntryParticle_EntryPhase(a5)
-    bne.s  WanderingEntryParticle_UpdateActiveMovement
+    bne.ps  WanderingEntryParticle_UpdateActiveMovement
     movea.l  #OrbitingInitializer_Record0E, a0
     moveq  #OrbitingInitStage_DisplayOnly, d7
     bsr.w  OrbitingInitializer_ApplyAndAdvance
@@ -56,18 +56,18 @@ WanderingEntryParticle_Update:
     rts
 WanderingEntryParticle_UpdateActiveMovement:
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.s  WanderingEntryParticle_UpdatePauseAndTravel
+    bpl.ps  WanderingEntryParticle_UpdatePauseAndTravel
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 WanderingEntryParticle_UpdatePauseAndTravel:
     tst.w  WanderingEntryParticle_PauseTimer(a5)
-    bmi.s  WanderingEntryParticle_UpdateTravelTimer
+    bmi.ps  WanderingEntryParticle_UpdateTravelTimer
     subq.w  #0x1, WanderingEntryParticle_PauseTimer(a5)
-    bpl.s  WanderingEntryParticle_ReturnDuringPause
+    bpl.ps  WanderingEntryParticle_ReturnDuringPause
     move.w  #0x20, WanderingEntryParticle_TravelTimer(a5)
 WanderingEntryParticle_UpdateTravelTimer:
     subq.w  #0x1, WanderingEntryParticle_TravelTimer(a5)
-    bpl.s  WanderingEntryParticle_ApplyDirection
+    bpl.ps  WanderingEntryParticle_ApplyDirection
     move.w  RandomState.w, d0
     andi.w  #0x3f, d0
     addq.w  #0x8, d0
@@ -75,7 +75,7 @@ WanderingEntryParticle_UpdateTravelTimer:
     eori.w  #0x1, WanderingEntryParticle_MovingRight(a5)
 WanderingEntryParticle_ApplyDirection:
     tst.w  WanderingEntryParticle_MovingRight(a5)
-    bne.s  WanderingEntryParticle_MoveRightAndSetFlip
+    bne.ps  WanderingEntryParticle_MoveRightAndSetFlip
     subi.l  #0x8000, recScreenX(a5)
     bclr  #VDP_TileHFlipBit-8, recTileAttributes(a5)
     rts

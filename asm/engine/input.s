@@ -18,7 +18,9 @@
     .section .rom.input,"ax",@progbits
     .global ControllerInput_Initialize
     .global ControllerInput_PollBoth
+    .if GH_PERF
     .global ControllerInput_PollBoth_BusHeld
+    .endif
     .global SoundCommandQueue_Enqueue
 
     .include "../gnu/hardware/z80.inc"
@@ -55,10 +57,15 @@ ControllerInput_PollBoth:
 ControllerInput_WaitForZ80Bus:
     btst    #Z80_BusRequest_GrantedBit,Z80_BusRequest.l
     bne.s   ControllerInput_WaitForZ80Bus
+    .if GH_PERF
 /* Entry for callers (VBlankInterrupt) that already hold the Z80 bus; releases on exit. */
 ControllerInput_PollBoth_BusHeld:
     bsr.s   Controller1_Poll
     bsr.s   Controller2_Poll
+    .else
+    bsr.w   Controller1_Poll
+    bsr.w   Controller2_Poll
+    .endif
     move.w  #Z80_BusRequest_Release,Z80_BusRequest.l
 ControllerInput_WaitForZ80Release:
     btst    #Z80_BusRequest_GrantedBit,Z80_BusRequest.l
@@ -72,8 +79,8 @@ Controller1_Poll:
     bsr.w   ControllerPort_ReadIdentificationNibble
     move.b  d0,Controller1_DeviceId.w
     cmpi.b  #0xD,d0
-    beq.s   ControllerPort_ReadButtons
-    bra.s   ControllerPort_ClearSample
+    beq.ps   ControllerPort_ReadButtons
+    bra.ps   ControllerPort_ClearSample
 
 Controller2_Poll:
     lea     Controller2_Held.w,a1
@@ -82,7 +89,7 @@ Controller2_Poll:
     bsr.w   ControllerPort_ReadIdentificationNibble
     move.b  d0,Controller2_DeviceId.w
     cmpi.b  #0xD,d0
-    beq.s   ControllerPort_ReadButtons
+    beq.ps   ControllerPort_ReadButtons
 
 /* Unrecognized ID: drop all sample bytes, including release edges. TH remains
  * low from identification. CLR leaves NZVC=$4; X survives the ID reader. */
@@ -111,7 +118,7 @@ ControllerPort_ReadButtons:
     andi.b  #0x3F,d1
     or.b    d1,d0
     not.b   d0
-    bsr.s   ControllerInput_ApplyButtonRemap
+    bsr.ps   ControllerInput_ApplyButtonRemap
     move.b  (a1),d1
     move.b  d1,d2
     eor.b   d0,d2
@@ -129,20 +136,20 @@ ControllerPort_ReadButtons:
  */
 ControllerInput_ApplyButtonRemap:
     btst    #VBlankControl_EnabledBit,RuntimeControlFlags.w
-    beq.s   ControllerInput_ApplyButtonRemap_Return
+    beq.ps   ControllerInput_ApplyButtonRemap_Return
     move.b  d0,d1
     move.b  #PadButton_ABit,d2
     move.b  (a3),d3
-    bsr.s   ControllerInput_RemapOneButton
+    bsr.ps   ControllerInput_RemapOneButton
     move.b  #PadButton_BBit,d2
     move.b  ControllerBinding_Shot(a3),d3
-    bsr.s   ControllerInput_RemapOneButton
+    bsr.ps   ControllerInput_RemapOneButton
     move.b  #PadButton_CBit,d2
     move.b  ControllerBinding_Jump(a3),d3
 
 ControllerInput_RemapOneButton:
     btst.l  d3,d1
-    beq.s   ControllerInput_ClearRemappedButton
+    beq.ps   ControllerInput_ClearRemappedButton
     bset    d2,d0
     rts
 ControllerInput_ClearRemappedButton:
@@ -196,33 +203,33 @@ ControllerPort_ReadIdentificationNibble:
  */
 SoundCommandQueue_Enqueue:
     tst.b   SoundCommandQueue_Slot0.w
-    bpl.s   SoundCommandQueue_StoreSlot0
+    bpl.ps   SoundCommandQueue_StoreSlot0
     cmp.b   SoundCommandQueue_Slot0.w,d0
-    bne.s   SoundCommandQueue_TrySlot1
+    bne.ps   SoundCommandQueue_TrySlot1
 SoundCommandQueue_StoreSlot0:
     move.b  d0,SoundCommandQueue_Slot0.w
     rts
 SoundCommandQueue_TrySlot1:
     tst.b   SoundCommandQueue_Slot1.w
-    bpl.s   SoundCommandQueue_StoreSlot1
+    bpl.ps   SoundCommandQueue_StoreSlot1
     cmp.b   SoundCommandQueue_Slot1.w,d0
-    bne.s   SoundCommandQueue_TrySlot2
+    bne.ps   SoundCommandQueue_TrySlot2
 SoundCommandQueue_StoreSlot1:
     move.b  d0,SoundCommandQueue_Slot1.w
     rts
 SoundCommandQueue_TrySlot2:
     tst.b   SoundCommandQueue_Slot2.w
-    bpl.s   SoundCommandQueue_StoreSlot2
+    bpl.ps   SoundCommandQueue_StoreSlot2
     cmp.b   SoundCommandQueue_Slot2.w,d0
-    bne.s   SoundCommandQueue_TrySlot3
+    bne.ps   SoundCommandQueue_TrySlot3
 SoundCommandQueue_StoreSlot2:
     move.b  d0,SoundCommandQueue_Slot2.w
     rts
 SoundCommandQueue_TrySlot3:
     tst.b   SoundCommandQueue_Slot3.w
-    bpl.s   SoundCommandQueue_StoreSlot3
+    bpl.ps   SoundCommandQueue_StoreSlot3
     cmp.b   SoundCommandQueue_Slot3.w,d0
-    bne.s   SoundCommandQueue_ReportFull
+    bne.ps   SoundCommandQueue_ReportFull
 SoundCommandQueue_StoreSlot3:
     move.b  d0,SoundCommandQueue_Slot3.w
     rts

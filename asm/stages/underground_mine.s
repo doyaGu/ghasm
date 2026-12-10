@@ -123,11 +123,20 @@ UndergroundMine_Load:
  * players as mine-cart records before setting the initial view.
  */
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedUndergroundMineProfessorResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  UndergroundMine_PaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x2, UndergroundMine_CorridorCurrentColor7.w
     move.w  #0x2, UndergroundMine_CorridorTargetColor7.w
@@ -177,7 +186,7 @@ UndergroundMine_Load:
     move.l  #StageTableEmptyObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  UndergroundMine_LoadDone
+    beq.ps  UndergroundMine_LoadDone
     move.b  #Song_UndergroundMine, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 UndergroundMine_LoadDone:
@@ -189,11 +198,20 @@ UndergroundMine_LoadAlternateEntry:
  * and directly enters the boss route. The differing partial writes are intact.
  */
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedUndergroundMineProfessorResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  UndergroundMine_PaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_MineCart, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -240,7 +258,7 @@ UndergroundMine_LoadAlternateEntry:
     jsr  UndergroundMineEncounter_CreateSevenForceHandoffAtC980.l
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  UndergroundMine_LoadAlternateDone
+    beq.ps  UndergroundMine_LoadAlternateDone
     move.b  #Song_UndergroundMine, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 UndergroundMine_LoadAlternateDone:
@@ -261,7 +279,7 @@ UndergroundMine_LoadAlternateDone:
  *       preserved, SP balanced. Final NZ from color 4, VC=0, X from frame bit 1.
  */
 UndergroundMine_Update:
-    bsr.s  UndergroundMine_SceneSequence_RunPrimaryPhase
+    bsr.ps  UndergroundMine_SceneSequence_RunPrimaryPhase
     bsr.w  UndergroundMine_SceneSequence_RunSecondaryPhase
     bra.w  UndergroundMine_UpdateScenePaletteCycle
 UndergroundMine_SceneSequence_RunPrimaryPhase:
@@ -318,7 +336,7 @@ UndergroundMine_SceneSequence_PrimaryPhaseTable:
 UndergroundMine_SceneSequence_InitialCameraApproach:
     /* Directed endpoints translate by the full scene delta until map Y=128. */
     cmpi.l  #0x800000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_InitialCameraApproach_ReachInitialY
+    bge.ps  UndergroundMine_InitialCameraApproach_ReachInitialY
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -335,7 +353,7 @@ UndergroundMine_InitialCameraApproach_ReachInitialY:
     clr.l  PlayfieldBoundaryY0.w
 UndergroundMine_SceneSequence_CorridorVerticalApproach:
     cmpi.l  #0x1000000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_CorridorVerticalApproach_ReachCameraY
+    bge.ps  UndergroundMine_CorridorVerticalApproach_ReachCameraY
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -354,7 +372,7 @@ UndergroundMine_CorridorVerticalApproach_ReachCameraY:
     bsr.w  SceneCamera_SetPlaneAVelocities
 UndergroundMine_SceneSequence_CorridorHorizontalApproach:
     cmpi.l  #0x2000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_CorridorHorizontalApproach_ReachCameraX
+    bge.ps  UndergroundMine_CorridorHorizontalApproach_ReachCameraX
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -376,7 +394,7 @@ UndergroundMine_SceneSequence_AwaitMineCartTransition:
  * Wait for the Mine-local subsequence completion handshake.
  */
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_AwaitMineCartTransition_Advance
+    bne.ps  UndergroundMine_AwaitMineCartTransition_Advance
     rts
 UndergroundMine_AwaitMineCartTransition_Advance:
     addq.w  #UndergroundMine_PhaseStep, ScenePrimarySequenceStep.w
@@ -387,13 +405,13 @@ UndergroundMine_SceneSequence_AccelerateCorridorExit:
  */
     addi.l  #0x2000, SceneCamera_PlaneA_VelocityX.w
     cmpi.l  #0x100000, SceneCamera_PlaneA_VelocityX.w
-    blt.s  UndergroundMine_AccelerateCorridorExit_Continue
+    blt.ps  UndergroundMine_AccelerateCorridorExit_Continue
     move.l  #0x100000, SceneCamera_PlaneA_VelocityX.w
     move.l  SceneCamera_PlaneA_X.w, d0
     andi.l  #0x1FFFFFF, d0
     sub.l  SceneCamera_PlaneA_VelocityX.w, d0
     btst  #0x19, d0
-    bne.s  UndergroundMine_AccelerateCorridorExit_Complete
+    bne.ps  UndergroundMine_AccelerateCorridorExit_Complete
 UndergroundMine_AccelerateCorridorExit_Continue:
     rts
 UndergroundMine_AccelerateCorridorExit_Complete:
@@ -402,12 +420,12 @@ UndergroundMine_AccelerateCorridorExit_Complete:
     move.l  #0x100000, MineCartLinkedMotionX.w
     move.l  #0x100000, MineCartLinkedMotionY.w
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.s  UndergroundMine_AccelerateCorridorExit_SelectPlayer2Motion
+    beq.ps  UndergroundMine_AccelerateCorridorExit_SelectPlayer2Motion
     move.l  MineCartLinkedMotionX.w, Player1Record+playerLinkedMotionX.w
-    bra.s  UndergroundMine_AccelerateCorridorExit_ConfigureLinkedMotion
+    bra.ps  UndergroundMine_AccelerateCorridorExit_ConfigureLinkedMotion
 UndergroundMine_AccelerateCorridorExit_SelectPlayer2Motion:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.s  UndergroundMine_AccelerateCorridorExit_ConfigureLinkedMotion
+    beq.ps  UndergroundMine_AccelerateCorridorExit_ConfigureLinkedMotion
     move.l  MineCartLinkedMotionX.w, Player2Record+playerLinkedMotionX.w
 UndergroundMine_AccelerateCorridorExit_ConfigureLinkedMotion:
     bsr.w  ActivePlayerRecords_EnableCameraLink
@@ -425,7 +443,7 @@ UndergroundMine_SceneSequence_CorridorExitHorizontalRun:
  * Continue the corridor camera move with the player held near the right.
  */
     cmpi.l  #0x6000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_CorridorExitHorizontalRun_ReachCameraX
+    bge.ps  UndergroundMine_CorridorExitHorizontalRun_ReachCameraX
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -438,10 +456,10 @@ UndergroundMine_SceneSequence_EnterLampTunnelTransition:
     /* Wrap scene X first, then consume the encounter acknowledgement. */
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_EnterLampTunnelTransition_WaitForScrollAlignment
+    bne.ps  UndergroundMine_EnterLampTunnelTransition_WaitForScrollAlignment
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_X.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_EnterLampTunnelTransition_Advance
+    bne.ps  UndergroundMine_EnterLampTunnelTransition_Advance
 UndergroundMine_EnterLampTunnelTransition_WaitForScrollAlignment:
     rts
 UndergroundMine_EnterLampTunnelTransition_Advance:
@@ -455,10 +473,10 @@ UndergroundMine_EnterLampTunnelTransition_Advance:
 UndergroundMine_SceneSequence_ScrollLampTunnelBands:
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_ScrollLampTunnelBands_UpdateScrollBands
+    bne.ps  UndergroundMine_ScrollLampTunnelBands_UpdateScrollBands
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_X.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_ScrollLampTunnelBands_Advance
+    bne.ps  UndergroundMine_ScrollLampTunnelBands_Advance
 UndergroundMine_ScrollLampTunnelBands_UpdateScrollBands:
     bra.w  UndergroundMine_UpdateHorizontalScrollBands
 UndergroundMine_ScrollLampTunnelBands_Advance:
@@ -472,10 +490,10 @@ UndergroundMine_ScrollLampTunnelBands_Advance:
 UndergroundMine_SceneSequence_EnterOuterTunnelTransition:
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_EnterOuterTunnelTransition_WaitForScrollAlignment
+    bne.ps  UndergroundMine_EnterOuterTunnelTransition_WaitForScrollAlignment
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_X.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_EnterOuterTunnelTransition_Advance
+    bne.ps  UndergroundMine_EnterOuterTunnelTransition_Advance
 UndergroundMine_EnterOuterTunnelTransition_WaitForScrollAlignment:
     rts
 UndergroundMine_EnterOuterTunnelTransition_Advance:
@@ -487,7 +505,7 @@ UndergroundMine_EnterOuterTunnelTransition_Advance:
     move.w  #0x10, MapCamera_PlaneA_VelocityX.w
 UndergroundMine_SceneSequence_OuterTunnelHorizontalApproach:
     cmpi.l  #0xE000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_OuterTunnelHorizontalApproach_ReachCameraX
+    bge.ps  UndergroundMine_OuterTunnelHorizontalApproach_ReachCameraX
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX1.w
     sub.l  d0, PlayfieldBoundaryX0.w
@@ -500,7 +518,7 @@ UndergroundMine_OuterTunnelHorizontalApproach_ReachCameraX:
     move.w  #0x10, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_OuterTunnelVerticalApproach:
     cmpi.l  #0x3000000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_OuterTunnelVerticalApproach_ReachCameraY
+    bge.ps  UndergroundMine_OuterTunnelVerticalApproach_ReachCameraY
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY1.w
     sub.l  d0, PlayfieldBoundaryY0.w
@@ -512,10 +530,10 @@ UndergroundMine_OuterTunnelVerticalApproach_ReachCameraY:
 UndergroundMine_SceneSequence_ScrollOuterTunnelColumns:
     move.w  SceneCamera_PlaneA_Y.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_ScrollOuterTunnelColumns_WaitForScrollAlignment
+    bne.ps  UndergroundMine_ScrollOuterTunnelColumns_WaitForScrollAlignment
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_Y.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_ScrollOuterTunnelColumns_Advance
+    bne.ps  UndergroundMine_ScrollOuterTunnelColumns_Advance
 UndergroundMine_ScrollOuterTunnelColumns_WaitForScrollAlignment:
     rts
 UndergroundMine_ScrollOuterTunnelColumns_Advance:
@@ -531,10 +549,10 @@ UndergroundMine_SceneSequence_UpdateOuterTunnelColumns:
      * An aligned result then subtracts $200, leaving integer Y=$FE00. */
     move.w  SceneCamera_PlaneA_Y.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, SceneCamera_PlaneA_Y.w
-    bne.s  UndergroundMine_UpdateOuterTunnelColumns_UpdateScrollColumns
+    bne.ps  UndergroundMine_UpdateOuterTunnelColumns_UpdateScrollColumns
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_Y.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_UpdateOuterTunnelColumns_Advance
+    bne.ps  UndergroundMine_UpdateOuterTunnelColumns_Advance
 UndergroundMine_UpdateOuterTunnelColumns_UpdateScrollColumns:
     bra.w  UndergroundMine_UpdateVerticalScrollColumns
 UndergroundMine_UpdateOuterTunnelColumns_Advance:
@@ -546,10 +564,10 @@ UndergroundMine_UpdateOuterTunnelColumns_Advance:
 UndergroundMine_SceneSequence_ExitOuterTunnelTransition:
     move.w  SceneCamera_PlaneA_Y.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_ExitOuterTunnelTransition_WaitForScrollAlignment
+    bne.ps  UndergroundMine_ExitOuterTunnelTransition_WaitForScrollAlignment
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_Y.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_ExitOuterTunnelTransition_Advance
+    bne.ps  UndergroundMine_ExitOuterTunnelTransition_Advance
 UndergroundMine_ExitOuterTunnelTransition_WaitForScrollAlignment:
     rts
 UndergroundMine_ExitOuterTunnelTransition_Advance:
@@ -563,7 +581,7 @@ UndergroundMine_ExitOuterTunnelTransition_Advance:
     move.w  #0x10, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_MineExitVerticalApproach:
     cmpi.l  #0xA000000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_MineExitVerticalApproach_ReachCameraY
+    bge.ps  UndergroundMine_MineExitVerticalApproach_ReachCameraY
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -576,7 +594,7 @@ UndergroundMine_MineExitVerticalApproach_ReachCameraY:
     clr.w  SceneCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_LoadLateMineTiles:
     cmpi.l  #0x10000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_LoadLateMineTiles_InstallTileCommands
+    bge.ps  UndergroundMine_LoadLateMineTiles_InstallTileCommands
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -584,16 +602,19 @@ UndergroundMine_SceneSequence_LoadLateMineTiles:
 UndergroundMine_LoadLateMineTiles_InstallTileCommands:
     addq.w  #UndergroundMine_PhaseStep, ScenePrimarySequenceStep.w
     lea.l  UndergroundMine_LateSequenceResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  CommandStream_Setup.l
     clr.w  MapCamera_PlaneA_VelocityX.w
     clr.w  UndergroundMine_RouteModeOffset.w
 UndergroundMine_SceneSequence_LateMineScrollAlignment:
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_LateMineScrollAlignment_WaitForScrollAlignment
+    bne.ps  UndergroundMine_LateMineScrollAlignment_WaitForScrollAlignment
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_X.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_LateMineScrollAlignment_Advance
+    bne.ps  UndergroundMine_LateMineScrollAlignment_Advance
 UndergroundMine_LateMineScrollAlignment_WaitForScrollAlignment:
     rts
 UndergroundMine_LateMineScrollAlignment_Advance:
@@ -606,10 +627,10 @@ UndergroundMine_LateMineScrollAlignment_Advance:
 UndergroundMine_SceneSequence_SelectAlternateRoute:
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    bne.s  UndergroundMine_SelectAlternateRoute_UpdateScrollBands
+    bne.ps  UndergroundMine_SelectAlternateRoute_UpdateScrollBands
     subi.w  #UndergroundMine_ScrollWrapPixels, SceneCamera_PlaneA_X.w
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  UndergroundMine_SelectAlternateRoute_EnterAlternateRoute
+    bne.ps  UndergroundMine_SelectAlternateRoute_EnterAlternateRoute
 UndergroundMine_SelectAlternateRoute_UpdateScrollBands:
     bra.w  UndergroundMine_UpdateHorizontalScrollBands
 /*
@@ -632,7 +653,7 @@ UndergroundMine_SelectAlternateRoute_EnterAlternateRoute:
     move.w  #0x10, SceneCamera_PlaneA_VelocityX.w
 UndergroundMine_SceneSequence_AlternateRouteCameraApproach:
     cmpi.l  #0x1A000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_AlternateRouteCameraApproach_RestartRoute
+    bge.ps  UndergroundMine_AlternateRouteCameraApproach_RestartRoute
     rts
 UndergroundMine_AlternateRouteCameraApproach_RestartRoute:
     clr.w  UndergroundMine_RouteModeOffset.w
@@ -651,7 +672,7 @@ UndergroundMine_ResetRightwardEncounterRoute:
 UndergroundMine_SceneSequence_EncounterRouteDispatchAtXBoundary:
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    beq.s  UndergroundMine_EncounterRouteDispatchAtXBoundary_DispatchAlignedSubphase
+    beq.ps  UndergroundMine_EncounterRouteDispatchAtXBoundary_DispatchAlignedSubphase
 UndergroundMine_RightBoundaryRouteHold:
     rts
 UndergroundMine_EncounterRouteDispatchAtXBoundary_DispatchAlignedSubphase:
@@ -683,7 +704,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareAtXBoundary:
 UndergroundMine_SceneSequence_EncounterRouteDispatchAtHorizontalBoundary:
     move.w  SceneCamera_PlaneA_X.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    beq.s  UndergroundMine_EncounterRouteDispatchAtHorizontalBoundary_DispatchAlignedSubphase
+    beq.ps  UndergroundMine_EncounterRouteDispatchAtHorizontalBoundary_DispatchAlignedSubphase
 UndergroundMine_LeftBoundaryRouteHold:
     rts
 UndergroundMine_EncounterRouteDispatchAtHorizontalBoundary_DispatchAlignedSubphase:
@@ -714,7 +735,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareAtVerticalBoundary:
 UndergroundMine_SceneSequence_EncounterRouteDispatchAtVerticalBoundary:
     move.w  SceneCamera_PlaneA_Y.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    beq.s  UndergroundMine_EncounterRouteDispatchAtVerticalBoundary_DispatchAlignedSubphase
+    beq.ps  UndergroundMine_EncounterRouteDispatchAtVerticalBoundary_DispatchAlignedSubphase
 UndergroundMine_DownBoundaryRouteHold:
     rts
 UndergroundMine_EncounterRouteDispatchAtVerticalBoundary_DispatchAlignedSubphase:
@@ -745,7 +766,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareAtNextVerticalBoundary:
 UndergroundMine_SceneSequence_EncounterRouteDispatchAtLowerBoundary:
     move.w  SceneCamera_PlaneA_Y.w, d0
     andi.w  #UndergroundMine_ScrollWrapMask, d0
-    beq.s  UndergroundMine_EncounterRouteDispatchAtLowerBoundary_DispatchAlignedSubphase
+    beq.ps  UndergroundMine_EncounterRouteDispatchAtLowerBoundary_DispatchAlignedSubphase
 UndergroundMine_UpBoundaryRouteHold:
     rts
 UndergroundMine_EncounterRouteDispatchAtLowerBoundary_DispatchAlignedSubphase:
@@ -780,7 +801,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareLowerBoundaryLoop:
     move.l  #-0x100000, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteRiseToHorizontalTurn:
     cmpi.l  #0x3000000, MapCamera_PlaneA_Y.w
-    ble.s  UndergroundMine_EncounterRouteRiseToHorizontalTurn_EnterHorizontalRun
+    ble.ps  UndergroundMine_EncounterRouteRiseToHorizontalTurn_EnterHorizontalRun
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -793,7 +814,7 @@ UndergroundMine_EncounterRouteRiseToHorizontalTurn_EnterHorizontalRun:
     clr.l  MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteHorizontalDispatchLoop:
     cmpi.l  #0x2000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_EncounterRouteHorizontalDispatchLoop_DispatchSubphase
+    bge.ps  UndergroundMine_EncounterRouteHorizontalDispatchLoop_DispatchSubphase
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -829,7 +850,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareVerticalLoop:
     clr.l  MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteVerticalApproach:
     cmpi.l  #0x4000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_EncounterRouteVerticalApproach_EnterVerticalRun
+    bge.ps  UndergroundMine_EncounterRouteVerticalApproach_EnterVerticalRun
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -842,7 +863,7 @@ UndergroundMine_EncounterRouteVerticalApproach_EnterVerticalRun:
     move.l  #0x100000, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteVerticalDispatchLoop:
     cmpi.l  #0x5000000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_EncounterRouteVerticalDispatchLoop_DispatchSubphase
+    bge.ps  UndergroundMine_EncounterRouteVerticalDispatchLoop_DispatchSubphase
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -878,7 +899,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareReverseHorizontalLoop:
     move.l  #0x100000, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteReverseHorizontalApproach:
     cmpi.l  #0x6000000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_EncounterRouteReverseHorizontalApproach_EnterReverseHorizontalRun
+    bge.ps  UndergroundMine_EncounterRouteReverseHorizontalApproach_EnterReverseHorizontalRun
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -891,7 +912,7 @@ UndergroundMine_EncounterRouteReverseHorizontalApproach_EnterReverseHorizontalRu
     clr.l  MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteReverseHorizontalDispatchLoop:
     cmpi.l  #0x2000000, MapCamera_PlaneA_X.w
-    ble.s  UndergroundMine_EncounterRouteReverseHorizontalDispatchLoop_DispatchSubphase
+    ble.ps  UndergroundMine_EncounterRouteReverseHorizontalDispatchLoop_DispatchSubphase
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -927,8 +948,8 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareReverseVerticalLoop:
     clr.l  MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteReverseVerticalApproach:
     tst.l  MapCamera_PlaneA_X.w
-    beq.s  UndergroundMine_EncounterRouteReverseVerticalApproach_EnterReverseVerticalRun
-    bmi.s  UndergroundMine_EncounterRouteReverseVerticalApproach_EnterReverseVerticalRun
+    beq.ps  UndergroundMine_EncounterRouteReverseVerticalApproach_EnterReverseVerticalRun
+    bmi.ps  UndergroundMine_EncounterRouteReverseVerticalApproach_EnterReverseVerticalRun
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -941,7 +962,7 @@ UndergroundMine_EncounterRouteReverseVerticalApproach_EnterReverseVerticalRun:
     move.l  #-0x100000, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteReverseVerticalDispatchLoop:
     cmpi.l  #0x4000000, MapCamera_PlaneA_Y.w
-    ble.s  UndergroundMine_EncounterRouteReverseVerticalDispatchLoop_DispatchSubphase
+    ble.ps  UndergroundMine_EncounterRouteReverseVerticalDispatchLoop_DispatchSubphase
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -977,7 +998,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareFinalLoop:
     move.l  #-0x100000, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteFinalHorizontalApproach:
     cmpi.l  #0x3000000, MapCamera_PlaneA_Y.w
-    ble.s  UndergroundMine_EncounterRouteFinalHorizontalApproach_EnterHorizontalRun
+    ble.ps  UndergroundMine_EncounterRouteFinalHorizontalApproach_EnterHorizontalRun
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -1007,8 +1028,8 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareFinalVerticalApproach:
     clr.l  MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteFinalVerticalApproach:
     tst.l  MapCamera_PlaneA_X.w
-    beq.s  UndergroundMine_EncounterRouteFinalVerticalApproach_EnterVerticalRun
-    bmi.s  UndergroundMine_EncounterRouteFinalVerticalApproach_EnterVerticalRun
+    beq.ps  UndergroundMine_EncounterRouteFinalVerticalApproach_EnterVerticalRun
+    bmi.ps  UndergroundMine_EncounterRouteFinalVerticalApproach_EnterVerticalRun
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -1038,7 +1059,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareFinalHorizontalDispatchLoop:
     move.l  #0x100000, MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteFinalHorizontalDispatchLoop:
     cmpi.l  #0x6000000, MapCamera_PlaneA_Y.w
-    bge.s  UndergroundMine_EncounterRouteFinalHorizontalDispatchLoop_EnterHorizontalRun
+    bge.ps  UndergroundMine_EncounterRouteFinalHorizontalDispatchLoop_EnterHorizontalRun
     move.l  SceneCamera_PlaneA_VelocityY.w, d0
     sub.l  d0, PlayfieldBoundaryY0.w
     sub.l  d0, PlayfieldBoundaryY1.w
@@ -1068,7 +1089,7 @@ UndergroundMine_SceneSequence_EncounterRoutePrepareFinalReverseVerticalApproach:
     clr.l  MapCamera_PlaneA_VelocityY.w
 UndergroundMine_SceneSequence_EncounterRouteFinalReverseVerticalApproach:
     cmpi.l  #0x4000000, MapCamera_PlaneA_X.w
-    bge.s  UndergroundMine_EncounterRouteFinalReverseVerticalApproach_EnterReverseVerticalRun
+    bge.ps  UndergroundMine_EncounterRouteFinalReverseVerticalApproach_EnterReverseVerticalRun
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     sub.l  d0, PlayfieldBoundaryX0.w
     sub.l  d0, PlayfieldBoundaryX1.w
@@ -1094,8 +1115,11 @@ UndergroundMine_SceneSequence_EncounterRouteComplete:
  */
 UndergroundMine_UpdateVerticalCameraFromPlayer:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     subi.w  #0x138, d1
-    bgt.s  UndergroundMine_StoreVerticalCameraVelocity
+    bgt.ps  UndergroundMine_StoreVerticalCameraVelocity
     moveq  #0, d1
 UndergroundMine_StoreVerticalCameraVelocity:
     move.w  d1, SceneCamera_PlaneA_VelocityY.w
@@ -1191,13 +1215,13 @@ UndergroundMine_SceneSequence_SecondaryPhaseTable:
 
 UndergroundMine_SceneSequence_SecondaryAwaitPlaneAHorizontalThreshold:
     cmpi.l  #0x2000000, SceneCamera_PlaneA_X.w
-    bge.s  UndergroundMine_AdvanceSecondaryAfterPlaneAHorizontalThreshold
+    bge.ps  UndergroundMine_AdvanceSecondaryAfterPlaneAHorizontalThreshold
     rts
 UndergroundMine_AdvanceSecondaryAfterPlaneAHorizontalThreshold:
     addq.w  #UndergroundMine_PhaseStep, SceneSecondarySequenceStep.w
 UndergroundMine_SceneSequence_SecondaryAwaitPlaneBVerticalThreshold:
     cmpi.l  #0x1000000, SceneCamera_PlaneB_Y.w
-    blt.s  UndergroundMine_UpdateSecondaryParallaxWhilePlaneBApproaches
+    blt.ps  UndergroundMine_UpdateSecondaryParallaxWhilePlaneBApproaches
     addq.w  #UndergroundMine_PhaseStep, SceneSecondarySequenceStep.w
     move.l  #0x1000000, SceneCamera_PlaneB_Y.w
     move.l  #0x1000000, MapCamera_PlaneB_Y.w

@@ -63,10 +63,10 @@
  */
 SceneHorizontalDriftRecord_Update:
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.s  SceneHorizontalDriftRecord_HorizontalMove_Return
+    bpl.ps  SceneHorizontalDriftRecord_HorizontalMove_Return
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.s  SceneHorizontalDriftRecord_HorizontalMove_Return
+    bne.ps  SceneHorizontalDriftRecord_HorizontalMove_Return
     addq.w  #0x1, recScreenX(a5)
 SceneHorizontalDriftRecord_HorizontalMove_Return:
     rts
@@ -74,7 +74,7 @@ SceneHorizontalDriftRecord_HorizontalMove_Return:
 SceneHorizontalDriftRecord_UnrootedReverseStep:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3f, d0
-    bne.s  SceneHorizontalDriftRecord_HorizontalMove_Return
+    bne.ps  SceneHorizontalDriftRecord_HorizontalMove_Return
     subq.w  #0x1, recScreenX(a5)
     rts
 /*
@@ -90,9 +90,9 @@ SceneHorizontalDriftRecord_UnrootedReverseStep:
  */
 SceneMotionFlickerRecord_Update:
     move.w  FlyingBattleshipFinale_ProjectionMode.w, d0
-    beq.s  SceneMotionFlickerRecord_RetireAfterLifetime
+    beq.ps  SceneMotionFlickerRecord_RetireAfterLifetime
     move.w  SceneMotionFlickerRecord_InitializationPhase(a5), d0
-    bne.s  SceneMotionFlickerRecord_UpdateActiveLifetimeAndMotion
+    bne.ps  SceneMotionFlickerRecord_UpdateActiveLifetimeAndMotion
     addq.w  #0x1, SceneMotionFlickerRecord_InitializationPhase(a5)
     move.b  #0x80, recRenderPriorityBucket(a5)
     move.w  #0x7, SceneMotionFlickerRecord_Lifetime(a5)
@@ -101,8 +101,8 @@ SceneMotionFlickerRecord_Update:
     clr.w  recWordMappingTimer(a5)
 SceneMotionFlickerRecord_UpdateActiveLifetimeAndMotion:
     subq.w  #0x1, SceneMotionFlickerRecord_Lifetime(a5)
-    bmi.s  SceneMotionFlickerRecord_RetireAfterLifetime
-    bsr.s  SceneMotionFlickerRecord_UpdateInterlacedVisibility
+    bmi.ps  SceneMotionFlickerRecord_RetireAfterLifetime
+    bsr.ps  SceneMotionFlickerRecord_UpdateInterlacedVisibility
     move.l  FlyingBattleshipFinale_SceneDeltaX.w, d0
     add.l  d0, recScreenX(a5)
     move.l  FlyingBattleshipFinale_SceneDeltaY.w, d0
@@ -120,15 +120,15 @@ SceneMotionFlickerRecord_RetireAfterLifetime:
 SceneMotionFlickerRecord_UpdateInterlacedVisibility:
     move.w  a5, d0
     btst  #0x5, d0
-    bne.s  SceneMotionFlickerRecord_InterlacedVisibility_CheckOddSlotPhase
+    bne.ps  SceneMotionFlickerRecord_InterlacedVisibility_CheckOddSlotPhase
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SceneMotionFlickerRecord_InterlacedVisibility_Hide
+    bne.ps  SceneMotionFlickerRecord_InterlacedVisibility_Hide
 SceneMotionFlickerRecord_InterlacedVisibility_Show:
     move.w  #RecControl_RenderPacked, recRenderState(a5)
     rts
 SceneMotionFlickerRecord_InterlacedVisibility_CheckOddSlotPhase:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SceneMotionFlickerRecord_InterlacedVisibility_Show
+    bne.ps  SceneMotionFlickerRecord_InterlacedVisibility_Show
 SceneMotionFlickerRecord_InterlacedVisibility_Hide:
     move.w  #RecControl_Hidden, recRenderState(a5)
     rts
@@ -144,9 +144,9 @@ SceneMotionFlickerRecord_InterlacedVisibility_Hide:
 OrangeBossBattleRadialProjectile_SpawnEvery16Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  OrangeBossBattleRadialProjectile_Spawn_ReturnWithoutAllocation
+    bne.ps  OrangeBossBattleRadialProjectile_Spawn_ReturnWithoutAllocation
     jsr  FindFreeRecord_D400.l
-    bne.s  OrangeBossBattleRadialProjectile_Spawn_ReturnWithoutAllocation
+    bne.ps  OrangeBossBattleRadialProjectile_Spawn_ReturnWithoutAllocation
     move.w  #ObjectSelector_OrangeBossBattleRadialProjectile, recType(a0)
 OrangeBossBattleRadialProjectile_Spawn_ReturnWithoutAllocation:
     rts
@@ -162,13 +162,13 @@ OrangeBossBattleRadialProjectile_Spawn_ReturnWithoutAllocation:
  */
 OrangeBossDefeatRadialProjectile_SpawnWithTwoPlayerRateLimit:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  OrangeBossDefeatRadialProjectile_Spawn_AllocateOnThisFrame
+    bne.ps  OrangeBossDefeatRadialProjectile_Spawn_AllocateOnThisFrame
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  OrangeBossDefeatRadialProjectile_Spawn_AllocateOnThisFrame
+    bne.ps  OrangeBossDefeatRadialProjectile_Spawn_AllocateOnThisFrame
     rts
 OrangeBossDefeatRadialProjectile_Spawn_AllocateOnThisFrame:
     jsr  FindFreeRecord_D400.l
-    bne.s  OrangeBossDefeatRadialProjectile_Spawn_ReturnWithoutAllocation
+    bne.ps  OrangeBossDefeatRadialProjectile_Spawn_ReturnWithoutAllocation
     move.w  #ObjectSelector_OrangeBossDefeatRadialProjectile, recType(a0)
 OrangeBossDefeatRadialProjectile_Spawn_ReturnWithoutAllocation:
     rts
@@ -186,9 +186,9 @@ OrangeBossDefeatRadialProjectile_Spawn_ReturnWithoutAllocation:
  */
 OrangeBossDefeatRadialProjectile_Update:
     move.w  RadialProjectile_InitializationPhase(a5), d0
-    bne.s  OrangeBossDefeatRadialProjectile_UpdateActive
+    bne.ps  OrangeBossDefeatRadialProjectile_UpdateActive
     move.w  FlyingBattleshipFinale_RadialBirthRadius.w, d7
-    bsr.s  RadialProjectile_InitializeRandomDirectionAndPlacement
+    bsr.ps  RadialProjectile_InitializeRandomDirectionAndPlacement
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a5)
     jsr  ScriptedAppearance_Update.l
     move.w  #RecControl_RenderMoving, recRenderState(a5)
@@ -208,7 +208,7 @@ OrangeBossDefeatRadialProjectile_UpdateActive:
  */
 OrangeBossBattleRadialProjectile_Update:
     move.w  RadialProjectile_InitializationPhase(a5), d0
-    bne.s  OrangeBossBattleRadialProjectile_UpdateLifetime
+    bne.ps  OrangeBossBattleRadialProjectile_UpdateLifetime
     addq.w  #0x1, RadialProjectile_InitializationPhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.w  #0x7FD|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
@@ -216,11 +216,11 @@ OrangeBossBattleRadialProjectile_Update:
     move.w  #SingleSprite_Center8x8, recSingleSpriteOffsets(a5)
     move.w  #0x20, OrangeBossBattleRadialProjectile_Lifetime(a5)
     move.w  #0xb0, d7
-    bsr.s  RadialProjectile_InitializeRandomDirectionAndPlacement
+    bsr.ps  RadialProjectile_InitializeRandomDirectionAndPlacement
     rts
 OrangeBossBattleRadialProjectile_UpdateLifetime:
     subq.w  #0x1, OrangeBossBattleRadialProjectile_Lifetime(a5)
-    bpl.s  RadialProjectile_ApplyDecelerationAndSceneMotionCompensation
+    bpl.ps  RadialProjectile_ApplyDecelerationAndSceneMotionCompensation
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 /*
@@ -293,7 +293,7 @@ RadialProjectile_ApplyDecelerationAndSceneMotionCompensation:
  *       allocation/queue/hardware writes. Shared with Smash's finale phases.
  */
 SceneRelativeRecord_SetYFromPlaneBOffsetD0:
-    bsr.s  SceneRelativeRecord_CalculateScreenYFromPlaneBOffsetD0
+    bsr.ps  SceneRelativeRecord_CalculateScreenYFromPlaneBOffsetD0
     move.w  d0, recScreenY(a5)
     rts
 SceneRelativeRecord_CalculateScreenYFromPlaneBOffsetD0:

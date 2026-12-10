@@ -153,7 +153,7 @@ AngleFollowRecord_Update:
     add.w  AngleFollowScene_PhaseBias.w, d0
     and.w  d7, d0
     move.l  AngleFollowRecord_MappingAddressTable(a5), d1
-    beq.s  AngleFollowRecord_UpdatePosition
+    beq.ps  AngleFollowRecord_UpdatePosition
     movea.l  d1, a0
     move.w  AngleFollowRecord_OrientationOffset(a5), d3
     andi.w  #0x800, d3
@@ -163,14 +163,14 @@ AngleFollowRecord_Update:
     add.w  AngleFollowRecord_OrientationOffset(a5), d1
     and.w  d7, d1
     cmpi.w  #0x100, d1
-    bmi.s  AngleFollowRecord_ClearOrientationBits
+    bmi.ps  AngleFollowRecord_ClearOrientationBits
     ori.w  #VDP_TileFlipMask, d2
-    bra.s  AngleFollowRecord_ApplyCameraOrientation
+    bra.ps  AngleFollowRecord_ApplyCameraOrientation
 AngleFollowRecord_ClearOrientationBits:
     andi.w  #0xE7FF, d2
 AngleFollowRecord_ApplyCameraOrientation:
     cmpi.w  #0x100, AngleFollowScene_XPhaseBias.w
-    bmi.s  AngleFollowRecord_InstallMappingFrame
+    bmi.ps  AngleFollowRecord_InstallMappingFrame
     eori.w  #0x800, d2
 AngleFollowRecord_InstallMappingFrame:
     eor.w  d3, d2
@@ -183,11 +183,11 @@ AngleFollowRecord_UpdatePosition:
     movea.l  #CosineTable, a3
     move.w  AngleFollowRecord_DistanceProgress(a5), d4
     cmp.w  AngleFollowRecord_DistanceLimit(a5), d4
-    bpl.s  AngleFollowRecord_ApplyDistanceOffset
+    bpl.ps  AngleFollowRecord_ApplyDistanceOffset
     addq.w  #0x2, AngleFollowRecord_DistanceProgress(a5)
 AngleFollowRecord_ApplyDistanceOffset:
     add.w  AngleFollowScene_RadiusBias.w, d4
-    bpl.s  AngleFollowRecord_SampleCoordinateTables
+    bpl.ps  AngleFollowRecord_SampleCoordinateTables
     moveq  #0, d4
 AngleFollowRecord_SampleCoordinateTables:
     move.w  d0, d1
@@ -257,7 +257,7 @@ PackedSpriteHistoryRecord_Update:
     movea.l  #CosineTable, a1
     move.w  PackedSpriteHistoryRecord_Radius(a5), d4
     add.w  AngleFollowScene_RadiusBias.w, d4
-    bpl.s  PackedSpriteHelpers_ClampRadius
+    bpl.ps  PackedSpriteHelpers_ClampRadius
     moveq  #0, d4
 PackedSpriteHelpers_ClampRadius:
     add.w  d6, d0
@@ -276,13 +276,13 @@ PackedSpriteHelpers_ClampRadius:
     move.l  d0, recScreenY(a5)
     add.l  d3, d1
     cmpi.w  #0x14, StageSelectionOffset.w
-    beq.s  PackedSpriteHelpers_StoreCoordinates
+    beq.ps  PackedSpriteHelpers_StoreCoordinates
     cmpi.l  #0xc00000, d1
-    bpl.s  PackedSpriteHelpers_ClampMinimumX
+    bpl.ps  PackedSpriteHelpers_ClampMinimumX
     move.l  #0xc00001, d1
 PackedSpriteHelpers_ClampMinimumX:
     cmpi.l  #0x1800000, d1
-    bmi.s  PackedSpriteHelpers_StoreCoordinates
+    bmi.ps  PackedSpriteHelpers_StoreCoordinates
     move.l  #0x17fffff, d1
 PackedSpriteHelpers_StoreCoordinates:
     move.l  d1, recScreenX(a5)
@@ -344,7 +344,7 @@ AngleFollowRecordBatch_Initialize:
     move.w  d0, d3
 AngleFollowRecordBatch_InitializeLoop:
     move.l  (a0, d1.w), d4
-    beq.s  AngleFollowRecordBatch_InitializeParameters
+    beq.ps  AngleFollowRecordBatch_InitializeParameters
     move.l  d4, d5
     move.l  d4, d6
     movea.l  d4, a3
@@ -352,7 +352,7 @@ AngleFollowRecordBatch_InitializeLoop:
     andi.l  #AngleFollowDescriptor_OrientationMask, d5
     andi.l  #AngleFollowDescriptor_FlipMask, d6
     btst  #0x0, d4
-    bne.s  AngleFollowRecordBatch_InitializeInlineMapping
+    bne.ps  AngleFollowRecordBatch_InitializeInlineMapping
     move.w  #RecControl_RenderPacked|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a4)
     move.w  AngleFollowBatch_AttributeSeed.w, recTileAttributes(a4)
     move.l  #AngleFollowRecordBatch_DefaultPackedMappingFrame, recMappingFrame(a4)
@@ -362,7 +362,7 @@ AngleFollowRecordBatch_InitializeLoop:
     swap  d6
     or.w  d6, d5
     move.w  d5, AngleFollowRecord_OrientationOffset(a4)
-    bra.s  AngleFollowRecordBatch_InitializeParameters
+    bra.ps  AngleFollowRecordBatch_InitializeParameters
 AngleFollowRecordBatch_InitializeInlineMapping:
     move.w  #RecControl_RenderEnabled|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a4)
     bclr  #0x0, d4
@@ -377,7 +377,7 @@ AngleFollowRecordBatch_InitializeParameters:
     move.w  d4, AngleFollowRecord_DistanceLimit(a4)
     move.w  d0, AngleFollowRecord_DistanceProgress(a4)
     tst.w  AngleFollowBatch_StartAtLimit.w
-    beq.s  AngleFollowRecordBatch_InitializeDescriptorFields
+    beq.ps  AngleFollowRecordBatch_InitializeDescriptorFields
     move.w  d4, AngleFollowRecord_DistanceProgress(a4)
 AngleFollowRecordBatch_InitializeDescriptorFields:
     move.w  d0, AngleFollowRecord_OrientationPhase(a4)
@@ -472,14 +472,14 @@ AngleTween_BeginLoop:
     and.w  d4, d1
     sub.w  d2, d1
     move.w  d0, d0
-    bpl.s  AngleTween_NormalizePositiveTarget
+    bpl.ps  AngleTween_NormalizePositiveTarget
     cmp.w  d5, d1
-    bmi.s  AngleTween_StoreDelta
+    bmi.ps  AngleTween_StoreDelta
     or.w  d6, d1
-    bra.s  AngleTween_StoreDelta
+    bra.ps  AngleTween_StoreDelta
 AngleTween_NormalizePositiveTarget:
     cmp.w  d5, d1
-    bpl.s  AngleTween_StoreDelta
+    bpl.ps  AngleTween_StoreDelta
     and.w  d4, d1
 AngleTween_StoreDelta:
     ext.l  d1
@@ -521,7 +521,7 @@ AngleTween_SetImmediateLoop:
  */
 AngleTween_Step:
     move.w  AngleTween_RemainingFrames(a5), d1
-    beq.s  AngleTween_StepReturn
+    beq.ps  AngleTween_StepReturn
     subq.w  #0x1, AngleTween_RemainingFrames(a5)
 /*
  * @input D7.w slots minus one (0..16); no counter guard or decrement
@@ -570,7 +570,7 @@ SevenForce_BeginDefeatSequenceIfDefeated:
     move.l  d0, recMotionX(a5)
     move.l  d0, recMotionY(a5)
     subq.w  #0x1, SevenForce_SceneSpawnCount.w
-    bpl.s  SevenForce_SelectNextForm
+    bpl.ps  SevenForce_SelectNextForm
     move.w  #SevenForce_Phase_IntroFadeOut, recState(a5)
     move.w  #0x38, SevenForce_TransitionReturnPhase(a5)
     move.w  #0x150, SevenForce_TargetAnchorX(a5)
@@ -582,7 +582,7 @@ SevenForce_SelectNextForm:
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  #FixedRecordC980, BannerBossRecord.w
     btst  #MineRoute_HorizontalBit, UndergroundMine_RouteModeLowByte.w
-    beq.s  SevenForce_SelectNextVerticalForm
+    beq.ps  SevenForce_SelectNextVerticalForm
     movea.l  #SevenForce_FormPermutationPointerTable, a0
     move.w  SevenForce_SceneRandomPhase.w, d0
     movea.l  (a0, d0.w), a0
@@ -590,7 +590,7 @@ SevenForce_SelectNextForm:
     move.w  (a0, d0.w), d0
     addq.w  #0x2, SevenForce_SceneSetupScratchLow.w
     cmpi.w  #0x6, SevenForce_SceneSetupScratchLow.w
-    bmi.s  SevenForce_ConfigureNextHorizontalForm
+    bmi.ps  SevenForce_ConfigureNextHorizontalForm
     move.w  #0x0, SevenForce_SceneSetupScratchLow.w
 SevenForce_ConfigureNextHorizontalForm:
     movea.l  #SevenForce_HorizontalFormPhases, a0
@@ -598,7 +598,7 @@ SevenForce_ConfigureNextHorizontalForm:
     movea.l  #SevenForce_HorizontalFormTargetYs, a2
     movea.l  #SevenForce_HorizontalFormVitalities, a3
     movea.l  #SevenForce_HorizontalFormSceneModes, a4
-    bra.s  SevenForce_ApplyNextFormParameters
+    bra.ps  SevenForce_ApplyNextFormParameters
 SevenForce_SelectNextVerticalForm:
     movea.l  #SevenForce_FormPermutationPointerTable, a0
     move.w  SevenForce_ScenePhaseOffset.w, d0
@@ -607,7 +607,7 @@ SevenForce_SelectNextVerticalForm:
     move.w  (a0, d0.w), d0
     addq.w  #0x2, SevenForce_SceneSetupScratchHigh.w
     cmpi.w  #0x6, SevenForce_SceneSetupScratchHigh.w
-    bmi.s  SevenForce_ConfigureNextVerticalForm
+    bmi.ps  SevenForce_ConfigureNextVerticalForm
     move.w  #0x0, SevenForce_SceneSetupScratchHigh.w
 SevenForce_ConfigureNextVerticalForm:
     movea.l  #SevenForce_VerticalFormPhases, a0
@@ -693,9 +693,9 @@ AngleFollow_InitializePackedSpriteRecordRenderStates:
 AngleFollow_InitializePackedSpriteRecordRenderStatesLoop:
     move.w  recType(a0), d3
     cmp.w  d1, d3
-    beq.s  AngleFollow_SetMatchingRecordField02
+    beq.ps  AngleFollow_SetMatchingRecordField02
     cmp.w  d2, d3
-    bne.s  AngleFollow_AdvanceRecordField02Loop
+    bne.ps  AngleFollow_AdvanceRecordField02Loop
 AngleFollow_SetMatchingRecordField02:
     move.w  d0, recRenderState(a0)
 AngleFollow_AdvanceRecordField02Loop:
@@ -732,9 +732,9 @@ AngleTween_ClearLoop:
  */
 AngleFollowRecord_AccelerateXToLimit:
     cmpi.w  #0x200, recScreenX(a5)
-    bpl.s  AngleFollowRecord_ClearMotionX
+    bpl.ps  AngleFollowRecord_ClearMotionX
     cmp.l  recMotionX(a5), d0
-    bmi.s  AngleFollowRecord_AccelerateXReturn
+    bmi.ps  AngleFollowRecord_AccelerateXReturn
     add.l  d1, recMotionX(a5)
     rts
 AngleFollowRecord_ClearMotionX:
@@ -754,10 +754,10 @@ AngleFollowRecord_AccelerateXReturn:
  */
 AngleFollowRecord_AccelerateXToLimitNegative:
     cmpi.w  #0x40, recScreenX(a5)
-    bmi.s  AngleFollowRecord_ClearMotionX
+    bmi.ps  AngleFollowRecord_ClearMotionX
     eori.l  #0xFFFFFFFF, d0
     cmp.l  recMotionX(a5), d0
-    bpl.s  AngleFollowRecord_AccelerateXReturn
+    bpl.ps  AngleFollowRecord_AccelerateXReturn
     sub.l  d1, recMotionX(a5)
     rts
 
@@ -769,13 +769,13 @@ AngleFollowRecord_AccelerateXToLimitNegative:
  */
 AngleFollowRecord_DecayX:
     move.l  recMotionX(a5), d0
-    bpl.s  AngleFollowRecord_DecayPositiveX
+    bpl.ps  AngleFollowRecord_DecayPositiveX
     add.l  d1, recMotionX(a5)
-    bpl.s  AngleFollowRecord_ClearMotionX
+    bpl.ps  AngleFollowRecord_ClearMotionX
     rts
 AngleFollowRecord_DecayPositiveX:
     sub.l  d1, recMotionX(a5)
-    bmi.s  AngleFollowRecord_ClearMotionX
+    bmi.ps  AngleFollowRecord_ClearMotionX
     rts
 
 /*
@@ -788,9 +788,9 @@ AngleFollowRecord_DecayPositiveX:
  */
 AngleFollowRecord_AccelerateYToLimit:
     cmpi.w  #0x160, recScreenY(a5)
-    bpl.s  AngleFollowRecord_ClearMotionY
+    bpl.ps  AngleFollowRecord_ClearMotionY
     cmp.l  recMotionY(a5), d0
-    bmi.s  AngleFollowRecord_AccelerateYReturn
+    bmi.ps  AngleFollowRecord_AccelerateYReturn
     add.l  d1, recMotionY(a5)
     rts
 AngleFollowRecord_ClearMotionY:
@@ -809,10 +809,10 @@ AngleFollowRecord_AccelerateYReturn:
  */
 AngleFollowRecord_AccelerateYToLimitNegative:
     cmpi.w  #0x90, recScreenY(a5)
-    bmi.s  AngleFollowRecord_ClearMotionY
+    bmi.ps  AngleFollowRecord_ClearMotionY
     eori.l  #0xFFFFFFFF, d0
     cmp.l  recMotionY(a5), d0
-    bpl.s  AngleFollowRecord_AccelerateNegativeYReturn
+    bpl.ps  AngleFollowRecord_AccelerateNegativeYReturn
     sub.l  d1, recMotionY(a5)
 AngleFollowRecord_AccelerateNegativeYReturn:
     rts
@@ -825,13 +825,13 @@ AngleFollowRecord_AccelerateNegativeYReturn:
  */
 AngleFollowRecord_DecayY:
     move.l  recMotionY(a5), d0
-    bpl.s  AngleFollowRecord_DecayPositiveY
+    bpl.ps  AngleFollowRecord_DecayPositiveY
     add.l  d1, recMotionY(a5)
-    bpl.s  AngleFollowRecord_ClearMotionY
+    bpl.ps  AngleFollowRecord_ClearMotionY
     rts
 AngleFollowRecord_DecayPositiveY:
     sub.l  d1, recMotionY(a5)
-    bmi.s  AngleFollowRecord_ClearMotionY
+    bmi.ps  AngleFollowRecord_ClearMotionY
     rts
 
 /*
@@ -848,14 +848,14 @@ AngleFollowRecord_DecayPositiveY:
  */
 AngleTweenScript_Advance:
     subq.w  #0x1, AngleTweenScript_RemainingFrames(a5)
-    bpl.s  AngleTweenScript_AdvanceReturn
+    bpl.ps  AngleTweenScript_AdvanceReturn
 AngleTweenScript_LoadNextStep:
     movea.l  AngleTweenScript_StepCursor(a5), a1
     movea.l  (a1)+, a0
     move.w  (a1), d3
-    bpl.s  AngleTweenScript_BeginStep
+    bpl.ps  AngleTweenScript_BeginStep
     move.l  a0, AngleTweenScript_StepCursor(a5)
-    bra.s  AngleTweenScript_LoadNextStep
+    bra.ps  AngleTweenScript_LoadNextStep
 AngleTweenScript_BeginStep:
     addi.l  #AngleTweenScriptStepSize, AngleTweenScript_StepCursor(a5)
     move.w  d3, AngleTweenScript_RemainingFrames(a5)
@@ -900,10 +900,10 @@ AngleFollowRecords_ClearByteField21:
     movea.w  #FixedRecordC980, a0
 AngleFollowRecords_ClearByteField21Loop:
     move.w  recType(a0), d0
-    beq.s  AngleFollowRecords_ClearByteField21Return
+    beq.ps  AngleFollowRecords_ClearByteField21Return
     move.b  #CollisionMembership_None, recCollisionMembership(a0)
     lea.l  ObjectRecordSize(a0), a0
-    bra.s  AngleFollowRecords_ClearByteField21Loop
+    bra.ps  AngleFollowRecords_ClearByteField21Loop
 AngleFollowRecords_ClearByteField21Return:
     rts
 
@@ -921,9 +921,9 @@ PaletteFadePair_TickOrRestore:
     movea.w  #CurrentPaletteBuffer+AngleFollowPalette_PrimaryOffset, a0
     movea.w  #CurrentPaletteBuffer+AngleFollowPalette_SecondaryOffset, a1
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  PaletteFadePair_RestoreFromShadows
+    beq.ps  PaletteFadePair_RestoreFromShadows
     subq.w  #0x1, AngleFollowPalette_FlashCountdown.w
-    bpl.s  PaletteFadePair_RestoreFromShadows
+    bpl.ps  PaletteFadePair_RestoreFromShadows
     move.w  #0x2, AngleFollowPalette_FlashCountdown.w
     move.w  #0x444, (a0)+
     move.w  #0x666, (a0)+
@@ -983,7 +983,7 @@ PaletteFadePair_LoadFromStream:
  */
 AngleFollowScene_Setup5D8:
     tst.w  recState(a5)
-    bne.s  AngleFollowScene_Setup5D8Return
+    bne.ps  AngleFollowScene_Setup5D8Return
     addq.w  #0x4, recState(a5)
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
@@ -1021,7 +1021,7 @@ AngleFollowScene_Setup5D8Return:
  */
 AngleFollowScene_Setup610:
     tst.w  recState(a5)
-    beq.s  AngleFollowScene_Setup610Initialize
+    beq.ps  AngleFollowScene_Setup610Initialize
     jmp  SevenForce_TickSoldierTweenAndSpreadAngles.l
 AngleFollowScene_Setup610Initialize:
     addq.w  #0x4, recState(a5)

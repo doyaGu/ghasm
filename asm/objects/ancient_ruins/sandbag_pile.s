@@ -82,7 +82,7 @@ AncientRuinsSandbagPile_Initialize:
 /* Shift the pile's packed sprite position two pixels while its top face is occupied. */
 AncientRuinsSandbagPile_UpdateContactPose:
     btst  #SolidContact_TargetTopBit, recSolidContactFlags(a5)
-    beq.s  AncientRuinsSandbagPile_UseUnoccupiedPose
+    beq.ps  AncientRuinsSandbagPile_UseUnoccupiedPose
     move.w  #AncientRuinsSandbagPile_OccupiedOffsets, recSingleSpriteOffsets(a5)
     rts
 AncientRuinsSandbagPile_UseUnoccupiedPose:

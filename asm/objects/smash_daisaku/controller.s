@@ -229,7 +229,7 @@
  *       controller owns final completion; the scheduler owns final retirement.
  */
 SmashDaisaku_Update:
-    bsr.s  SmashDaisaku_DispatchPhase
+    bsr.ps  SmashDaisaku_DispatchPhase
     bra.w  SmashDaisaku_PostUpdate
 /*
  * Increment the shared frame word, then preempt the current phase in order:
@@ -246,13 +246,13 @@ SmashDaisaku_Update:
 SmashDaisaku_DispatchPhase:
     addq.w  #0x1, SmashDaisaku_FramePhase.w
     btst  #SmashDaisaku_Behaviour_DefeatSequenceBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_ConstrainArenaPosition
+    bne.ps  SmashDaisaku_ConstrainArenaPosition
     move.w  recVitality(a5), d0
-    bpl.s  SmashDaisaku_ConstrainArenaPosition
+    bpl.ps  SmashDaisaku_ConstrainArenaPosition
     btst  #SmashDaisaku_Behaviour_FlyingFormBit, SmashDaisaku_BehaviourFlags(a5)
-    bne.s  SmashDaisaku_HandleDefeatAfterFinalPhase
+    bne.ps  SmashDaisaku_HandleDefeatAfterFinalPhase
     btst  #SmashDaisaku_Behaviour_SecondaryFormBit, SmashDaisaku_BehaviourFlags(a5)
-    bne.s  SmashDaisaku_HandleDefeatAfterSecondaryPhase
+    bne.ps  SmashDaisaku_HandleDefeatAfterSecondaryPhase
     moveq  #1, d0 /* 1 pt (BCD) */
     jsr  AwardScore.l
     move.w  #SmashDaisaku_Phase_FirstDefeatLaunch, SmashDaisaku_LifecyclePhase.w
@@ -276,26 +276,26 @@ SmashDaisaku_HandleDefeatAfterFinalPhase:
     bra.w  SmashDaisaku_DispatchCurrentPhase
 SmashDaisaku_ConstrainArenaPosition:
     btst  #SmashDaisaku_Behaviour_ArenaUnclampedBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_HandleContactCollision
+    bne.ps  SmashDaisaku_HandleContactCollision
     bclr  #SmashDaisaku_Behaviour_AtRightArenaEdgeBit, SmashDaisaku_BehaviourFlagsByte(a5)
     bclr  #SmashDaisaku_Behaviour_AtLeftArenaEdgeBit, SmashDaisaku_BehaviourFlagsByte(a5)
     cmpi.w  #0x94, recScreenX(a5)
-    bpl.s  SmashDaisaku_ClampRightArenaBoundary
+    bpl.ps  SmashDaisaku_ClampRightArenaBoundary
     bset  #SmashDaisaku_Behaviour_AtLeftArenaEdgeBit, SmashDaisaku_BehaviourFlagsByte(a5)
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.s  SmashDaisaku_ClampRightArenaBoundary
+    bpl.ps  SmashDaisaku_ClampRightArenaBoundary
     move.w  #0x92, recScreenX(a5)
-    bra.s  SmashDaisaku_ClampArenaFloor
+    bra.ps  SmashDaisaku_ClampArenaFloor
 SmashDaisaku_ClampRightArenaBoundary:
     cmpi.w  #0x1AC, recScreenX(a5)
-    bmi.s  SmashDaisaku_ClampArenaFloor
+    bmi.ps  SmashDaisaku_ClampArenaFloor
     bset  #SmashDaisaku_Behaviour_AtRightArenaEdgeBit, SmashDaisaku_BehaviourFlagsByte(a5)
     cmpi.w  #0x1B0, recScreenX(a5)
-    bmi.s  SmashDaisaku_ClampArenaFloor
+    bmi.ps  SmashDaisaku_ClampArenaFloor
     move.w  #0x1AE, recScreenX(a5)
 SmashDaisaku_ClampArenaFloor:
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.s  SmashDaisaku_HandleContactCollision
+    bmi.ps  SmashDaisaku_HandleContactCollision
     move.w  #0x13F, recScreenY(a5)
 SmashDaisaku_HandleContactCollision:
 /* Damage-list-2 status is a request, not a level-triggered new attack. A
@@ -308,17 +308,17 @@ SmashDaisaku_HandleContactCollision:
     btst  #SmashDaisaku_Behaviour_CaptureActiveBit, SmashDaisaku_BehaviourFlagsByte(a5)
     bne.w  SmashDaisaku_HandleLinkedCollision
     move.w  SmashDaisaku_ContactCooldown(a5), d0
-    beq.s  SmashDaisaku_ResolveContactRecovery
+    beq.ps  SmashDaisaku_ResolveContactRecovery
     bpl.w  SmashDaisaku_HandleLinkedCollision
     bclr  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
 SmashDaisaku_ResolveContactRecovery:
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.s  SmashDaisaku_BeginAirborneRecovery
+    bne.ps  SmashDaisaku_BeginAirborneRecovery
     subq.w  #0x1, SmashDaisaku_ContactBudget(a5)
-    bmi.s  SmashDaisaku_BeginAirborneRecovery
+    bmi.ps  SmashDaisaku_BeginAirborneRecovery
     move.w  #0x0, recWordMappingTimer(a5)
     btst  #SmashDaisaku_Behaviour_AirborneBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_BeginGroundedRecovery
+    bne.ps  SmashDaisaku_BeginGroundedRecovery
     move.w  #SmashDaisaku_Phase_LandingCountdown, SmashDaisaku_LifecyclePhase.w
     move.w  #0x3, SmashDaisaku_ContactCooldown(a5)
     move.l  #SdAnim_GroundRecovEntry, recMappingFrame(a5)
@@ -343,12 +343,12 @@ SmashDaisaku_HandleLinkedCollision:
  * from collision target +42 become the shared pursuit/capture link; this is
  * independent of collision subject +40 used by the grab states below. */
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.s  SmashDaisaku_DispatchCurrentPhase
+    beq.ps  SmashDaisaku_DispatchCurrentPhase
     move.w  recCollisionLink42(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.s  SmashDaisaku_LinkCollisionTarget
+    beq.ps  SmashDaisaku_LinkCollisionTarget
     cmpi.w  #Player2Record, d0
-    bne.s  SmashDaisaku_DispatchCurrentPhase
+    bne.ps  SmashDaisaku_DispatchCurrentPhase
 SmashDaisaku_LinkCollisionTarget:
     move.w  d0, SmashDaisaku_CapturedPlayerLink.w
     bclr  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
@@ -360,9 +360,9 @@ SmashDaisaku_LinkCollisionTarget:
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     move.w  #0x10, (SceneWorkspace8000+0xE8).w /* @numeric: capture writes this scratch WORD; downstream meaning unproved */
     btst  #SmashDaisaku_Behaviour_AirborneBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_SelectAerialImpactPhase
+    bne.ps  SmashDaisaku_SelectAerialImpactPhase
     move.w  #SmashDaisaku_Phase_ImpactLaunch, SmashDaisaku_LifecyclePhase.w
-    bra.s  SmashDaisaku_DispatchCurrentPhase
+    bra.ps  SmashDaisaku_DispatchCurrentPhase
 SmashDaisaku_SelectAerialImpactPhase:
     move.w  #SmashDaisaku_Phase_AerialImpact, SmashDaisaku_LifecyclePhase.w
 SmashDaisaku_DispatchCurrentPhase:
@@ -461,7 +461,7 @@ SmashDaisaku_InitializeCombatRecord:
     move.w  #0x13C, recScreenY(a5)
     move.w  #0x1E8, recScreenX(a5)
     move.w  #0x896, recVitality(a5)
-    bra.s  SmashDaisaku_CompleteInitialization
+    bra.ps  SmashDaisaku_CompleteInitialization
 /*
  * Start Smash Daisaku's Flying Battleship encounter with vitality counter $207.
  * The caller deliberately reuses its selector-$0284 finale record;
@@ -505,28 +505,28 @@ SmashDaisaku_Return:
  * expiry enters spawned attack $30. Neither path integrates position. */
 SmashDaisaku_ActiveCombatControl:
     btst  #SmashDaisaku_Behaviour_AirborneBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_HandleAirborneMotion
+    bne.ps  SmashDaisaku_HandleAirborneMotion
     bsr.w  SmashDaisaku_UpdateFacingFromTarget
     tst.w  d0
-    bmi.s  SmashDaisaku_WaitForTargetWindow
+    bmi.ps  SmashDaisaku_WaitForTargetWindow
     cmpi.w  #0x1A, d0
     bmi.w  SmashDaisaku_EnterLinkedRecordSetup
 SmashDaisaku_WaitForTargetWindow:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_Return
+    bpl.ps  SmashDaisaku_Return
     move.l  #SdAnim_Neutral, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     cmpi.w  #0x320, recVitality(a5)
-    bmi.s  SmashDaisaku_EnterRetreatPhase
+    bmi.ps  SmashDaisaku_EnterRetreatPhase
     btst  #0x3, SceneFrameCounter.w
-    bne.s  SmashDaisaku_ChooseRetreatOrApproachPhase
+    bne.ps  SmashDaisaku_ChooseRetreatOrApproachPhase
 SmashDaisaku_EnterApproachPhase:
     move.w  #SmashDaisaku_Phase_Approach, SmashDaisaku_LifecyclePhase.w
     rts
 SmashDaisaku_ChooseRetreatOrApproachPhase:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1FF, d0
-    beq.s  SmashDaisaku_EnterApproachPhase
+    beq.ps  SmashDaisaku_EnterApproachPhase
 SmashDaisaku_EnterRetreatPhase:
     move.w  #SmashDaisaku_Phase_Retreat, SmashDaisaku_LifecyclePhase.w
     rts
@@ -534,13 +534,13 @@ SmashDaisaku_HandleAirborneMotion:
     bsr.w  SmashDaisaku_MaybeQueueFlightVoice
     bsr.w  SmashDaisaku_DampHoverVelocity
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_SetUpwardPulse
+    bpl.ps  SmashDaisaku_SetUpwardPulse
     move.w  #SmashDaisaku_Phase_AttackMotion, SmashDaisaku_LifecyclePhase.w
     move.l  #SdAnim_AerialAttack, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
 SmashDaisaku_SetUpwardPulse:
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  SmashDaisaku_SetDownwardPulse
+    bne.ps  SmashDaisaku_SetDownwardPulse
     move.l  #-0xC000, recMotionY(a5)
     rts
 SmashDaisaku_SetDownwardPulse:
@@ -555,12 +555,12 @@ SmashDaisaku_AttackAnimationCountdown:
     bsr.w  SmashDaisaku_SteerArenaVelocity
     bsr.w  SmashDaisaku_EmitFlare
     cmpi.w  #0x2, SmashDaisaku_ContactCooldown(a5)
-    bne.s  SmashDaisaku_SelectAttackAnimation
+    bne.ps  SmashDaisaku_SelectAttackAnimation
     move.l  #SdAnim_AttackWindup, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
 SmashDaisaku_SelectAttackAnimation:
     subq.w  #0x1, SmashDaisaku_ContactCooldown(a5)
-    bpl.s  SmashDaisaku_CountDownAttackAnimation
+    bpl.ps  SmashDaisaku_CountDownAttackAnimation
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.w  #0xFFFF, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_AerialAttack, recMappingFrame(a5)
@@ -570,12 +570,12 @@ SmashDaisaku_CountDownAttackAnimation:
     rts
 SmashDaisaku_LandingAnimationCountdown:
     cmpi.w  #0x1, SmashDaisaku_ContactCooldown(a5)
-    bne.s  SmashDaisaku_SelectLandingAnimation
+    bne.ps  SmashDaisaku_SelectLandingAnimation
     move.l  #SdAnim_LandingTrans, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
 SmashDaisaku_SelectLandingAnimation:
     subq.w  #0x1, SmashDaisaku_ContactCooldown(a5)
-    bpl.s  SmashDaisaku_CountDownLandingAnimation
+    bpl.ps  SmashDaisaku_CountDownLandingAnimation
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.w  #0xFFFF, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_NeutralRecov, recMappingFrame(a5)
@@ -588,11 +588,11 @@ SmashDaisaku_CountDownLandingAnimation:
  * Fractions survive; this handler does not integrate position. */
 SmashDaisaku_FallAndLand:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_ContinueFalling
+    bmi.ps  SmashDaisaku_ContinueFalling
     btst  #SmashDaisaku_Behaviour_AirborneBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    beq.s  SmashDaisaku_LandAtArenaFloor
+    beq.ps  SmashDaisaku_LandAtArenaFloor
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_ContinueFalling
+    bpl.ps  SmashDaisaku_ContinueFalling
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.w  #0xFFFF, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_AerialAttack, recMappingFrame(a5)
@@ -600,7 +600,7 @@ SmashDaisaku_FallAndLand:
     rts
 SmashDaisaku_LandAtArenaFloor:
     cmpi.w  #0x13C, recScreenY(a5)
-    bmi.s  SmashDaisaku_ContinueFalling
+    bmi.ps  SmashDaisaku_ContinueFalling
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.w  #0xC, SmashDaisaku_PhaseTimer.w
     move.w  #0x13C, recScreenY(a5)
@@ -623,14 +623,14 @@ SmashDaisaku_ContinueFalling:
  */
 SmashDaisaku_ImpactRecoveryLaunch:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    bne.s  SmashDaisaku_FinishImpactTransition
+    bne.ps  SmashDaisaku_FinishImpactTransition
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    bne.s  SmashDaisaku_AdvanceFromImpact
+    bne.ps  SmashDaisaku_AdvanceFromImpact
     move.l  #-0x40000, recMotionY(a5)
 SmashDaisaku_AdvanceFromImpact:
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     btst  #0x7, recMotionX(a5)
-    beq.s  SmashDaisaku_SetImpactFacingFlag
+    beq.ps  SmashDaisaku_SetImpactFacingFlag
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_SetImpactFacingFlag:
@@ -639,9 +639,9 @@ SmashDaisaku_FinishImpactTransition:
     rts
 SmashDaisaku_BounceAndDamage:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_ContinueBounce
+    bmi.ps  SmashDaisaku_ContinueBounce
     cmpi.w  #0x13C, recScreenY(a5)
-    bmi.s  SmashDaisaku_ContinueBounce
+    bmi.ps  SmashDaisaku_ContinueBounce
     move.w  #SmashDaisaku_Phase_JumpRise, SmashDaisaku_LifecyclePhase.w
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     bclr  #SmashDaisaku_Behaviour_CaptureActiveBit, SmashDaisaku_BehaviourFlagsByte(a5)
@@ -659,7 +659,7 @@ SmashDaisaku_ContinueBounce:
 SmashDaisaku_ImpactBounceTransition:
     bsr.w  SmashDaisaku_ImpactRecoveryLaunch
     cmpi.w  #SmashDaisaku_Phase_AerialImpact, SmashDaisaku_LifecyclePhase.w
-    beq.s  SmashDaisaku_ResetBounceTimer
+    beq.ps  SmashDaisaku_ResetBounceTimer
     move.w  #0x10, SmashDaisaku_PhaseTimer.w
 SmashDaisaku_ResetBounceTimer:
     rts
@@ -670,11 +670,11 @@ SmashDaisaku_ResetBounceTimer:
  * The captured-player short link is separate from the grab subject link. */
 SmashDaisaku_ChargeTowardRadialAttack:
     cmpi.w  #0xC, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_CountDownChargeToRadialAttack
+    bpl.ps  SmashDaisaku_CountDownChargeToRadialAttack
     bsr.w  SmashDaisaku_SteerTowardPursuitTarget
 SmashDaisaku_CountDownChargeToRadialAttack:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_WaitForRadialAttackEntry
+    bpl.ps  SmashDaisaku_WaitForRadialAttackEntry
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x1A, SmashDaisaku_PhaseTimer.w
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit), recCollisionMembership(a5)
@@ -701,14 +701,14 @@ SmashDaisaku_RadialAttack:
  * it does not pin position or clear either velocity. */
 SmashDaisaku_JumpRise:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_ContinueJumpRise
+    bmi.ps  SmashDaisaku_ContinueJumpRise
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
 SmashDaisaku_ContinueJumpRise:
     rts
 SmashDaisaku_JumpFallAndRecover:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0x13C, recScreenY(a5)
-    bmi.s  SmashDaisaku_ContinueJumpFall
+    bmi.ps  SmashDaisaku_ContinueJumpFall
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.w  #0x13C, recScreenY(a5)
     move.l  #0x0, recMotionX(a5)
@@ -729,15 +729,15 @@ SmashDaisaku_SpawnedAttackMotion:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xFF, d0
     cmpi.w  #0x3F, d0
-    bpl.s  SmashDaisaku_OffsetSpawnBelow
+    bpl.ps  SmashDaisaku_OffsetSpawnBelow
     bsr.w  SmashDaisaku_EmitWideFlare
     btst  #0x0, d0
-    bne.s  SmashDaisaku_OffsetSpawnAbove
+    bne.ps  SmashDaisaku_OffsetSpawnAbove
     subq.w  #0x2, recScreenY(a5)
-    bra.s  SmashDaisaku_ContinueSpawnedAttack
+    bra.ps  SmashDaisaku_ContinueSpawnedAttack
 SmashDaisaku_OffsetSpawnAbove:
     addq.w  #0x2, recScreenY(a5)
-    bra.s  SmashDaisaku_ContinueSpawnedAttack
+    bra.ps  SmashDaisaku_ContinueSpawnedAttack
 SmashDaisaku_OffsetSpawnBelow:
     bsr.w  SmashDaisaku_EmitFlare
 SmashDaisaku_ContinueSpawnedAttack:
@@ -748,7 +748,7 @@ SmashDaisaku_ContinueSpawnedAttack:
  * see ChooseAttackTransition for mask, phase and allocation gates. */
 SmashDaisaku_ContinuousAttackSpawn:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_ContinuousAttackSpawnUpdate
+    bpl.ps  SmashDaisaku_ContinuousAttackSpawnUpdate
     subq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #SdAnim_AerialAttack, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -769,7 +769,7 @@ SmashDaisaku_RadialBurstApproach:
     move.w  SmashDaisaku_AttackPhase.w, d0
     andi.w  #SmashDaisaku_Action_TurnLatchMask, d0
     cmpi.w  #SmashDaisaku_Action_TurnLatchMask, d0
-    bne.s  SmashDaisaku_WaitForRadialBurstWindow
+    bne.ps  SmashDaisaku_WaitForRadialBurstWindow
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.b  #(1<<CollisionList2Bit|1<<CollisionList3Bit), recCollisionMembership(a5)
     move.b  #0xBC, recRenderPriorityBucket(a5)
@@ -790,7 +790,7 @@ SmashDaisaku_RadialBurstFire:
     bsr.w  SmashDaisaku_MaybeEmitAcceleratingFlare
     bsr.w  SmashDaisaku_UpdateSweepPursuit
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_CountDownRadialBurst
+    bpl.ps  SmashDaisaku_CountDownRadialBurst
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0xC, SmashDaisaku_PhaseTimer.w
     move.l  #0x0, recMotionY(a5)
@@ -807,14 +807,14 @@ SmashDaisaku_RadialBurstFinish:
 SmashDaisaku_RadialBurstTraverse:
     bsr.w  SmashDaisaku_MaybeEmitAcceleratingFlare
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_AccelerateFromArenaEdge
+    bne.ps  SmashDaisaku_AccelerateFromArenaEdge
     btst  #SmashDaisaku_Behaviour_AtRightArenaEdgeBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_BeginEdgeTurnAnimation
+    bne.ps  SmashDaisaku_BeginEdgeTurnAnimation
     move.l  #0x60000, recMotionX(a5)
     rts
 SmashDaisaku_AccelerateFromArenaEdge:
     btst  #SmashDaisaku_Behaviour_AtLeftArenaEdgeBit, SmashDaisaku_BehaviourFlagsByte(a5)
-    bne.s  SmashDaisaku_BeginEdgeTurnAnimation
+    bne.ps  SmashDaisaku_BeginEdgeTurnAnimation
     move.l  #-0x60000, recMotionX(a5)
     rts
 SmashDaisaku_BeginEdgeTurnAnimation:
@@ -832,7 +832,7 @@ SmashDaisaku_LeapFromArenaEdge:
     rts
 SmashDaisaku_LeapLanding:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_ContinueLeapFall
+    bmi.ps  SmashDaisaku_ContinueLeapFall
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     move.w  #0x20, SmashDaisaku_PhaseTimer.w
@@ -856,7 +856,7 @@ SmashDaisaku_LinkedRecordSetup:
  * its integer XY, clears both records' motion and holds policy bit 1.
  * The caller/collision system must supply a valid short RAM record address. */
     move.w  recCollisionLink40(a5), d0
-    bne.s  SmashDaisaku_AttachGrabSubject
+    bne.ps  SmashDaisaku_AttachGrabSubject
     move.w  #SmashDaisaku_Behaviour_SecondCombat, SmashDaisaku_BehaviourFlags(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
     bra.w  SmashDaisaku_TryEnterRadialBurstDecision
@@ -880,7 +880,7 @@ SmashDaisaku_AttachGrabSubject:
     move.b  #0xDF, d0
     jsr  SoundCommandQueue_Enqueue.l
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.s  SmashDaisaku_FaceRightForGrab
+    bmi.ps  SmashDaisaku_FaceRightForGrab
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_FaceRightForGrab:
@@ -894,7 +894,7 @@ SmashDaisaku_LinkedRecordRelease:
     bset  #CollisionPolicy_HeldBit, recCollisionPolicy(a0)
     subq.w  #0x1, recScreenY(a0)
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_GrabLiftReturn
+    bpl.ps  SmashDaisaku_GrabLiftReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #SmashDaisaku_Behaviour_SecondCombat, SmashDaisaku_BehaviourFlags(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -903,7 +903,7 @@ SmashDaisaku_LinkedRecordRelease:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a0)
     move.l  #-0xF0000, recMotionY(a0)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  SmashDaisaku_ThrowGrabSubjectLeft
+    bpl.ps  SmashDaisaku_ThrowGrabSubjectLeft
     move.l  #0x20000, recMotionX(a0)
     rts
 SmashDaisaku_ThrowGrabSubjectLeft:
@@ -917,13 +917,13 @@ SmashDaisaku_LinkedRecordAnimationHold:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
     bmi.w  SmashDaisaku_ResumeNeutralCombat
     cmpi.w  #0x40, SmashDaisaku_PhaseTimer.w
-    beq.s  SmashDaisaku_InstallLinkedRecordAnimation
-    bpl.s  SmashDaisaku_WaitForLinkedRecordAnimationTimer
+    beq.ps  SmashDaisaku_InstallLinkedRecordAnimation
+    bpl.ps  SmashDaisaku_WaitForLinkedRecordAnimationTimer
 SmashDaisaku_InstallLinkedRecordAnimation:
     move.l  #SdAnim_GrabDisplay, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
     btst  #SdTimer_FacingToggleBit, SmashDaisaku_PhaseTimerFlags.w
-    bne.s  SmashDaisaku_SetLinkedRecordRightFacing
+    bne.ps  SmashDaisaku_SetLinkedRecordRightFacing
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_SetLinkedRecordRightFacing:
@@ -936,7 +936,7 @@ SmashDaisaku_MoveTowardTargetClose:
  * that sentinel passes the signed short-range test and enters GrabSetup. */
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bpl.s  SmashDaisaku_ApproachRight
+    bpl.ps  SmashDaisaku_ApproachRight
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #-0x12000, recMotionX(a5)
     bra.w  SmashDaisaku_SelectApproachActionByRange
@@ -949,7 +949,7 @@ SmashDaisaku_RetreatFromTarget:
  * Phase $5C instead approaches at 1.125; both use distinct range gates. */
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bmi.s  SmashDaisaku_RetreatRightFacingLeft
+    bmi.ps  SmashDaisaku_RetreatRightFacingLeft
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     move.l  #-0x6800, recMotionX(a5)
     bra.w  SmashDaisaku_SelectRetreatActionByRange
@@ -967,7 +967,7 @@ SmashDaisaku_ChooseRadialBurst:
     bmi.w  SmashDaisaku_Return
     move.w  RandomState.w, d0
     andi.w  #0x1FF, d0
-    bne.s  SmashDaisaku_BeginBurstPrepare
+    bne.ps  SmashDaisaku_BeginBurstPrepare
     move.w  #SmashDaisaku_Phase_JumpRecovery, SmashDaisaku_LifecyclePhase.w
     rts
 SmashDaisaku_BeginBurstPrepare:
@@ -1029,16 +1029,16 @@ SmashDaisaku_SpawnRankedMinions:
     move.w  (a0, d0.w), d2
     move.w  recScreenX(a5), d3
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_SetLeftwardEscortSpawn
+    bne.ps  SmashDaisaku_SetLeftwardEscortSpawn
     move.l  #0x30000, d1
     addi.w  #0x1C, d3
-    bra.s  SmashDaisaku_SelectSpawnOffset
+    bra.ps  SmashDaisaku_SelectSpawnOffset
 SmashDaisaku_SetLeftwardEscortSpawn:
     move.l  #-0x30000, d1
     subi.w  #0x1C, d3
 SmashDaisaku_SelectSpawnOffset:
     moveq  #8, d4
-    bsr.s  SmashDaisaku_InitializeSpawnedRecord
+    bsr.ps  SmashDaisaku_InitializeSpawnedRecord
     cmpi.w  #0x390, d2
     bne.w  SmashDaisaku_Return
     moveq  #-8, d4
@@ -1055,7 +1055,7 @@ SmashDaisaku_SelectSpawnOffset:
  */
 SmashDaisaku_InitializeSpawnedRecord:
     jsr  FindFreeRecord_D400.l /* allocate one free object record */
-    bne.s  SmashDaisaku_ReturnAfterRankedSpawnAttempt
+    bne.ps  SmashDaisaku_ReturnAfterRankedSpawnAttempt
     move.w  d2, recType(a0)
     move.w  d4, SmashDaisaku_ArcEscort_SinePhaseStep(a0)
     move.w  d3, recScreenX(a0)
@@ -1108,14 +1108,14 @@ SmashDaisaku_OpeningBannerSetup:
 /* Banner service owns dismissal; no local timeout or reset of its cursor. */
 SmashDaisaku_OpeningBannerWait:
     tst.w  BannerMode.w
-    bne.s  SmashDaisaku_IntroWarningWaitReturn
+    bne.ps  SmashDaisaku_IntroWarningWaitReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x40, SmashDaisaku_PhaseTimer.w
 SmashDaisaku_IntroWarningWaitReturn:
     rts
 SmashDaisaku_OpeningBannerRelease:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_IntroReleaseWaitReturn
+    bpl.ps  SmashDaisaku_IntroReleaseWaitReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     bset  #SdScene_IntroReleaseBit, SmashDaisaku_OpeningSceneFlags.w
 SmashDaisaku_IntroReleaseWaitReturn:
@@ -1125,7 +1125,7 @@ SmashDaisaku_IntroReleaseWaitReturn:
 SmashDaisaku_OpeningBannerSlide:
     subq.w  #0x1, recScreenX(a5)
     cmpi.w  #0x168, recScreenX(a5)
-    bpl.s  SmashDaisaku_IntroSlideReturn
+    bpl.ps  SmashDaisaku_IntroSlideReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x80, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_IntroBodySlide, recMappingFrame(a5)
@@ -1138,7 +1138,7 @@ SmashDaisaku_IntroSlideReturn:
     rts
 SmashDaisaku_OpeningBannerHold:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_IntroHoldReturn
+    bpl.ps  SmashDaisaku_IntroHoldReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x30, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_IntroBodyHold, recMappingFrame(a5)
@@ -1147,7 +1147,7 @@ SmashDaisaku_IntroHoldReturn:
     rts
 SmashDaisaku_OpeningBannerFade:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_IntroFadeReturn
+    bpl.ps  SmashDaisaku_IntroFadeReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #SdAnim_IntroBodyFade, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -1159,7 +1159,7 @@ SmashDaisaku_OpeningBannerExit:
     subq.w  #0x2, recScreenX(a5)
     move.w  recScreenX(a5), d0
     cmp.w  SmashDaisaku_OpeningCompanionX.w, d0
-    bpl.s  SmashDaisaku_IntroExitReturn
+    bpl.ps  SmashDaisaku_IntroExitReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x13, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_IntroBodyExit, recMappingFrame(a5)
@@ -1181,16 +1181,16 @@ SmashDaisaku_IntroImpulseWait:
     jmp  SoundCommandQueue_Enqueue.l
 SmashDaisaku_IntroFlightWait:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_UpdateExternalMotion
+    bpl.ps  SmashDaisaku_UpdateExternalMotion
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #SdAnim_IntroBodyFlight, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
-    bra.s  SmashDaisaku_UpdateExternalMotion
+    bra.ps  SmashDaisaku_UpdateExternalMotion
 /* Wait for scheduler-cleared companion selector, not animation completion.
  * Gravity is applied while occupied, even if its render-enabled bit is clear. */
 SmashDaisaku_IntroCompanionWait:
     tst.w  SmashDaisaku_OpeningCompanionRecord.w
-    bne.s  SmashDaisaku_ApplyCompanionGravity
+    bne.ps  SmashDaisaku_ApplyCompanionGravity
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x20, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_IntroBodyRecov, recMappingFrame(a5)
@@ -1202,14 +1202,14 @@ SmashDaisaku_IntroCompanionWait:
  */
 SmashDaisaku_UpdateExternalMotion:
     tst.w  SmashDaisaku_OpeningCompanionRecord.w
-    beq.s  SmashDaisaku_CompanionGravityReturn
+    beq.ps  SmashDaisaku_CompanionGravityReturn
 SmashDaisaku_ApplyCompanionGravity:
     addi.l  #0x4000, SmashDaisaku_OpeningCompanionMotionY.w
 SmashDaisaku_CompanionGravityReturn:
     rts
 SmashDaisaku_IntroRecovery:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_IntroRecoveryReturn
+    bpl.ps  SmashDaisaku_IntroRecoveryReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0x20, SmashDaisaku_PhaseTimer.w
     move.l  #SdAnim_IntroNameAdv, recMappingFrame(a5)
@@ -1218,7 +1218,7 @@ SmashDaisaku_IntroRecoveryReturn:
     rts
 SmashDaisaku_IntroNameDelay:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_IntroNameDelayReturn
+    bpl.ps  SmashDaisaku_IntroNameDelayReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #BannerMode_WarningBegin, BannerMode.w
     move.l  #BannerMessageLists+0x190, BannerMessageListCursor.w
@@ -1228,7 +1228,7 @@ SmashDaisaku_IntroNameDelayReturn:
     rts
 SmashDaisaku_IntroNameWait:
     tst.w  BannerMode.w
-    bne.s  SmashDaisaku_IntroNameWaitReturn
+    bne.ps  SmashDaisaku_IntroNameWaitReturn
     move.w  #SmashDaisaku_Phase_EdgeLeap, SmashDaisaku_LifecyclePhase.w
     move.w  #SmashDaisaku_Behaviour_InitialCombat, SmashDaisaku_BehaviourFlags(a5)
     move.w  #BannerMode_BossBarBegin, BannerMode.w
@@ -1247,7 +1247,7 @@ SmashDaisaku_IntroNameWaitReturn:
  * Shared flash still runs after every phase and can override render bit 15. */
 SmashDaisaku_FinalDefeatLaunch:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_ApplyDirectionalAnimation
+    bpl.ps  SmashDaisaku_ApplyDirectionalAnimation
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     bset  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
     move.l  #-0x20000, recMotionY(a5)
@@ -1261,7 +1261,7 @@ SmashDaisaku_FinalDefeatLaunch:
 SmashDaisaku_ApplyDirectionalAnimation:
     move.w  #0x0, recWordMappingTimer(a5)
     btst  #SdTimer_AnimToggleBit, SmashDaisaku_PhaseTimerFlags.w
-    bne.s  SmashDaisaku_SelectDefeatContactAnimation
+    bne.ps  SmashDaisaku_SelectDefeatContactAnimation
     move.l  #SdAnim_DefeatLaunch, recMappingFrame(a5)
     rts
 SmashDaisaku_SelectDefeatContactAnimation:
@@ -1270,7 +1270,7 @@ SmashDaisaku_SelectDefeatContactAnimation:
 SmashDaisaku_FinalDefeatFall:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0x180, recScreenY(a5)
-    bmi.s  SmashDaisaku_FinalDefeatFallReturn
+    bmi.ps  SmashDaisaku_FinalDefeatFallReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
     move.w  #0x80, SmashDaisaku_PhaseTimer.w
@@ -1284,9 +1284,9 @@ SmashDaisaku_FinalDefeatSceneWait:
  * retirement countdown asks opt-in actors to exit/convert; the scheduler
  * only decrements it. It does not clear the pool or delay this phase. */
     cmpi.w  #SdOuter_Phase_AwaitDefeat, SmashDaisaku_DisplayRecordPhase(a5)
-    bmi.s  SmashDaisaku_FinalDefeatSceneWaitReturn
+    bmi.ps  SmashDaisaku_FinalDefeatSceneWaitReturn
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_FinalDefeatSceneWaitReturn
+    bpl.ps  SmashDaisaku_FinalDefeatSceneWaitReturn
     jsr  Palette_LoadDefaultSecondaryTriple.l
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #SharedWordTimedSpriteMapping_Final, recMappingFrame(a5)
@@ -1303,7 +1303,7 @@ SmashDaisaku_FinalDefeatPlaneEntry:
     bsr.w  SmashDaisaku_SetYFromPlaneOffset
     addq.w  #0x1, recScreenX(a5)
     cmpi.w  #0xF0, recScreenX(a5)
-    bmi.s  SmashDaisaku_FinalDefeatPlaneEntryReturn
+    bmi.ps  SmashDaisaku_FinalDefeatPlaneEntryReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #SharedWordTimedSpriteMapping_Idle, recMappingFrame(a5)
     clr.w  recWordMappingTimer(a5)
@@ -1323,10 +1323,10 @@ SmashDaisaku_FinalDefeatPlaneHold:
     rts
 SmashDaisaku_FinalDefeatDescent:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_FinalDefeatDescentReturn
+    bmi.ps  SmashDaisaku_FinalDefeatDescentReturn
     move.w  SmashDaisaku_TargetY(a5), d0
     cmp.w  recScreenY(a5), d0
-    bpl.s  SmashDaisaku_FinalDefeatDescentReturn
+    bpl.ps  SmashDaisaku_FinalDefeatDescentReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #RecControl_RenderMovingPacked, recRenderState(a5)
     move.l  #SharedCachedSpriteFrame_FinalTargetImpact, recMappingFrame(a5)
@@ -1340,7 +1340,7 @@ SmashDaisaku_FinalDefeatDescentReturn:
 SmashDaisaku_FinalDefeatTargetHold:
     move.w  SmashDaisaku_TargetY(a5), recScreenY(a5)
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_FinalDefeatTargetHoldReturn
+    bpl.ps  SmashDaisaku_FinalDefeatTargetHoldReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     move.l  #SharedWordTimedSpriteMapping_Approach, recMappingFrame(a5)
@@ -1377,7 +1377,7 @@ SmashDaisaku_FirstDefeatLaunch:
     move.b  #0xA5, d0
     jsr  SoundCommandQueue_Enqueue.l
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  SmashDaisaku_FirstDefeatLaunchLeft
+    bpl.ps  SmashDaisaku_FirstDefeatLaunchLeft
     move.l  #0xC000, recMotionX(a5)
     bra.w  SmashDaisaku_ApplyDirectionalAnimation
 SmashDaisaku_FirstDefeatLaunchLeft:
@@ -1385,9 +1385,9 @@ SmashDaisaku_FirstDefeatLaunchLeft:
     bra.w  SmashDaisaku_ApplyDirectionalAnimation
 SmashDaisaku_FirstDefeatLanding:
     addi.l  #0x3E00, recMotionY(a5)
-    bmi.s  SmashDaisaku_FirstDefeatLandingReturn
+    bmi.ps  SmashDaisaku_FirstDefeatLandingReturn
     cmpi.w  #0x13C, recScreenY(a5)
-    bmi.s  SmashDaisaku_FirstDefeatLandingReturn
+    bmi.ps  SmashDaisaku_FirstDefeatLandingReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #0x0, recMotionX(a5)
     move.l  #0x0, recMotionY(a5)
@@ -1400,12 +1400,12 @@ SmashDaisaku_FirstDefeatLandingReturn:
 SmashDaisaku_SecondFormReveal:
     bsr.w  SmashDaisaku_UpdateFacingFromTarget
     cmpi.w  #0x20, SmashDaisaku_PhaseTimer.w
-    bne.s  SmashDaisaku_SecondFormRevealCountdown
+    bne.ps  SmashDaisaku_SecondFormRevealCountdown
     move.l  #SdAnim_SecondReveal, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
 SmashDaisaku_SecondFormRevealCountdown:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_SecondFormRevealReturn
+    bpl.ps  SmashDaisaku_SecondFormRevealReturn
     move.w  #SmashDaisaku_Phase_Combat, SmashDaisaku_LifecyclePhase.w
     move.w  #SmashDaisaku_Behaviour_SecondCombat, SmashDaisaku_BehaviourFlags(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
@@ -1421,9 +1421,9 @@ SmashDaisaku_SecondDefeatLanding:
 /* Landing stops motion but does not pin Y. Publish both player transition
  * latches even when inactive; banner mode $28 owns the "I NEVER DIE" cursor. */
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_SecondDefeatLandingReturn
+    bmi.ps  SmashDaisaku_SecondDefeatLandingReturn
     cmpi.w  #0x13C, recScreenY(a5)
-    bmi.s  SmashDaisaku_SecondDefeatLandingReturn
+    bmi.ps  SmashDaisaku_SecondDefeatLandingReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
@@ -1441,12 +1441,12 @@ SmashDaisaku_SecondDefeatLandingReturn:
 SmashDaisaku_SecondDefeatTaunt:
 /* Flicker H-flip, not visibility. On expiry force H-flip and advance to Exit. */
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_SecondDefeatTauntSelectFacing
+    bpl.ps  SmashDaisaku_SecondDefeatTauntSelectFacing
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
-    bra.s  SmashDaisaku_SecondDefeatTauntFaceLeft
+    bra.ps  SmashDaisaku_SecondDefeatTauntFaceLeft
 SmashDaisaku_SecondDefeatTauntSelectFacing:
     btst  #SdTimer_FacingToggleBit, SmashDaisaku_PhaseTimerFlags.w
-    bne.s  SmashDaisaku_SecondDefeatTauntFaceRight
+    bne.ps  SmashDaisaku_SecondDefeatTauntFaceRight
 SmashDaisaku_SecondDefeatTauntFaceLeft:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -1458,7 +1458,7 @@ SmashDaisaku_SecondDefeatExit:
  * clear exactly BFC0..C73F auxiliary RAM, not players/main pool/A800. The
  * outer flash epilogue may re-enable rendering but retains retire bit 12. */
     cmpi.w  #0x1E0, recScreenX(a5)
-    bmi.s  SmashDaisaku_SecondDefeatExitHopCountdown
+    bmi.ps  SmashDaisaku_SecondDefeatExitHopCountdown
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
     move.w  #RecControl_Retire, recRenderState(a5)
     movea.w  #FixedRecordC980, a0
@@ -1470,7 +1470,7 @@ SmashDaisaku_SecondDefeatExit:
     jmp  AuxiliaryRecordPools_Clear.l
 SmashDaisaku_SecondDefeatExitHopCountdown:
     subq.w  #0x1, SmashDaisaku_PhaseTimer.w
-    bpl.s  SmashDaisaku_SecondDefeatExitReturn
+    bpl.ps  SmashDaisaku_SecondDefeatExitReturn
     addq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.l  #-0x3E000, recMotionY(a5)
     move.l  #0x32000, recMotionX(a5)
@@ -1482,9 +1482,9 @@ SmashDaisaku_SecondDefeatExitReturn:
     rts
 SmashDaisaku_SecondDefeatBounce:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  SmashDaisaku_SecondDefeatBounceReturn
+    bmi.ps  SmashDaisaku_SecondDefeatBounceReturn
     cmpi.w  #0x13C, recScreenY(a5)
-    bmi.s  SmashDaisaku_SecondDefeatBounceReturn
+    bmi.ps  SmashDaisaku_SecondDefeatBounceReturn
     move.w  #0x13C, recScreenY(a5)
     subq.w  #SmashDaisaku_LifecyclePhaseStride, SmashDaisaku_LifecyclePhase.w
     move.w  #0xA, SmashDaisaku_PhaseTimer.w
@@ -1509,7 +1509,7 @@ SmashDaisaku_SecondDefeatBounceReturn:
 SmashDaisaku_UpdateFacingFromTarget:
     jsr  DeltaToNearerPlayer.l
     tst.w  d1
-    bmi.s  SmashDaisaku_FaceLeftFromTarget
+    bmi.ps  SmashDaisaku_FaceLeftFromTarget
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_FaceLeftFromTarget:
@@ -1529,11 +1529,11 @@ SmashDaisaku_SpawnFixedBurstPieces:
     addi.w  #0x10, d1
     move.l  #0x4000, d4
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_ConfigureLeftwardFixedBurst
+    bne.ps  SmashDaisaku_ConfigureLeftwardFixedBurst
     addi.w  #0x14, d0
     move.l  #0x4000, d2
     move.w  #0x481F, d3
-    bra.s  SmashDaisaku_ConfigureRadialBurst
+    bra.ps  SmashDaisaku_ConfigureRadialBurst
 SmashDaisaku_ConfigureLeftwardFixedBurst:
     subi.w  #0x14, d0
     move.l  #-0x4001, d2
@@ -1584,7 +1584,7 @@ SmashDaisaku_RetireFixedBurstPieces:
     move.w  #SmashDaisaku_RadialRecordCount-1, d7
 SmashDaisaku_RetireFixedBurstPieceLoop:
     tst.w  recType(a0)
-    beq.s  SmashDaisaku_RetireFixedBurstPieceNext
+    beq.ps  SmashDaisaku_RetireFixedBurstPieceNext
     move.w  #RecControl_Retire, recRenderState(a0)
 SmashDaisaku_RetireFixedBurstPieceNext:
     lea.l  ObjectRecordSize(a0), a0
@@ -1612,7 +1612,7 @@ SmashDaisaku_ResetForDefeat:
     move.l  #SdAnim_DefeatReset, recMappingFrame(a5)
     move.w  d0, recWordMappingTimer(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  SmashDaisaku_ResetForDefeatFaceRight
+    bpl.ps  SmashDaisaku_ResetForDefeatFaceRight
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_ResetForDefeatFaceRight:
@@ -1627,12 +1627,12 @@ SmashDaisaku_ResetForDefeatFaceRight:
  *       CCR internal; sound queue may be full. No direct hardware writes.
  */
 SmashDaisaku_ResetForSecondDefeatWithImpulse:
-    bsr.s  SmashDaisaku_ResetForDefeat
+    bsr.ps  SmashDaisaku_ResetForDefeat
     move.l  #-0x28000, recMotionY(a5)
     move.b  #0xA5, d0
     jsr  SoundCommandQueue_Enqueue.l
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  SmashDaisaku_SecondDefeatImpulseLeft
+    bpl.ps  SmashDaisaku_SecondDefeatImpulseLeft
     move.l  #0x10000, recMotionX(a5)
     rts
 SmashDaisaku_SecondDefeatImpulseLeft:
@@ -1651,9 +1651,9 @@ SmashDaisaku_SecondDefeatImpulseLeft:
 SmashDaisaku_MaybeEmitAcceleratingFlare:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  SmashDaisaku_UpdateVerticalFlipFromFrameBit
+    bne.ps  SmashDaisaku_UpdateVerticalFlipFromFrameBit
     jsr  FindFreeRecord_D400.l /* allocate one free object record */
-    bne.s  SmashDaisaku_UpdateVerticalFlipFromFrameBit
+    bne.ps  SmashDaisaku_UpdateVerticalFlipFromFrameBit
     move.w  #ObjectSelector_VelocityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1663,9 +1663,9 @@ SmashDaisaku_MaybeEmitAcceleratingFlare:
     andi.w  #0xF, d0
     add.w  d0, recScreenY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_SelectFlareAngleFacingLeft
+    bne.ps  SmashDaisaku_SelectFlareAngleFacingLeft
     move.w  #0xC0, d0
-    bra.s  SmashDaisaku_SelectRadialVelocityAngle
+    bra.ps  SmashDaisaku_SelectRadialVelocityAngle
 SmashDaisaku_SelectFlareAngleFacingLeft:
     move.w  #0xFFC0, d0
 SmashDaisaku_SelectRadialVelocityAngle:
@@ -1690,7 +1690,7 @@ SmashDaisaku_SelectRadialVelocityAngle:
  */
 SmashDaisaku_UpdateVerticalFlipFromFrameBit:
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  SmashDaisaku_SetVerticalFlipFromFrameBit
+    bne.ps  SmashDaisaku_SetVerticalFlipFromFrameBit
     bclr  #VDP_TileVFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_SetVerticalFlipFromFrameBit:
@@ -1707,9 +1707,9 @@ SmashDaisaku_ChooseFlightAttackTransition:
     tst.b  ActivePlayerMask.w
     beq.w  SmashDaisaku_Return
     btst  #SmashDaisaku_Behaviour_FlyingFormBit, SmashDaisaku_BehaviourFlags(a5)
-    bne.s  SmashDaisaku_TryEmitFallingPiece
+    bne.ps  SmashDaisaku_TryEmitFallingPiece
     btst  #SdFrame_SweepReadyBit, SmashDaisaku_FramePhase.w
-    beq.s  SmashDaisaku_CheckRandomSweepGate
+    beq.ps  SmashDaisaku_CheckRandomSweepGate
 SmashDaisaku_EnterSweepApproach:
     move.w  #SmashDaisaku_Phase_RadialApproach, SmashDaisaku_LifecyclePhase.w
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
@@ -1719,7 +1719,7 @@ SmashDaisaku_EnterSweepApproach:
     bset  #SmashDaisaku_Behaviour_CaptureActiveBit, SmashDaisaku_BehaviourFlagsByte(a5)
     move.w  #SdFrame_Reset, SmashDaisaku_FramePhase.w
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.s  SmashDaisaku_FaceRightForSweep
+    bmi.ps  SmashDaisaku_FaceRightForSweep
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 SmashDaisaku_FaceRightForSweep:
@@ -1728,7 +1728,7 @@ SmashDaisaku_FaceRightForSweep:
 SmashDaisaku_CheckRandomSweepGate:
     move.w  RandomState.w, d0
     andi.w  #0x1FF, d0
-    beq.s  SmashDaisaku_EnterSweepApproach
+    beq.ps  SmashDaisaku_EnterSweepApproach
 SmashDaisaku_TryEmitFallingPiece:
     move.w  SmashDaisaku_FramePhase.w, d0
     andi.w  #SdFrame_PieceCadenceMask, d0
@@ -1745,7 +1745,7 @@ SmashDaisaku_TryEmitFallingPiece:
     move.w  recScreenY(a5), recScreenY(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_SetFallingPieceLeftward
+    bne.ps  SmashDaisaku_SetFallingPieceLeftward
     move.l  #0xA000, recMotionX(a0)
     addi.w  #0x18, recScreenX(a0)
     rts
@@ -1817,12 +1817,12 @@ SmashDaisaku_ResetCombatRetainingPolicy:
 SmashDaisaku_PostUpdate:
     bclr  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
     move.w  SmashDaisaku_VisibilityCountdown(a5), d0
-    beq.s  SmashDaisaku_EnableRenderAfterFlash
-    bmi.s  SmashDaisaku_EnableRenderAfterFlash
+    beq.ps  SmashDaisaku_EnableRenderAfterFlash
+    bmi.ps  SmashDaisaku_EnableRenderAfterFlash
     bset  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
     subq.w  #0x1, SmashDaisaku_VisibilityCountdown(a5)
     btst  #0x0, SmashDaisaku_VisibilityCountdownByte(a5)
-    bne.s  SmashDaisaku_EnableRenderAfterFlash
+    bne.ps  SmashDaisaku_EnableRenderAfterFlash
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a5)
     rts
 SmashDaisaku_EnableRenderAfterFlash:
@@ -1874,9 +1874,9 @@ SmashDaisaku_SteerTowardPursuitTarget:
     asl.l  #0x1, d1
     add.l  d1, recMotionX(a5)
     cmpi.w  #0x140, recScreenY(a5)
-    bpl.s  SmashDaisaku_PursuitPushUpAtFloor
+    bpl.ps  SmashDaisaku_PursuitPushUpAtFloor
     cmpi.w  #0x90, recScreenY(a5)
-    bmi.s  SmashDaisaku_PursuitPushDownAtCeiling
+    bmi.ps  SmashDaisaku_PursuitPushDownAtCeiling
     add.l  d0, recMotionY(a5)
     rts
 SmashDaisaku_PursuitPushDownAtCeiling:
@@ -1896,37 +1896,37 @@ SmashDaisaku_PursuitPushUpAtFloor:
  *       Other GP preserved; no caller CCR contract or direct hardware writes.
  */
 SmashDaisaku_UpdateSweepPursuit:
-    bsr.s  SmashDaisaku_UpdateSweepHorizontalPursuit
+    bsr.ps  SmashDaisaku_UpdateSweepHorizontalPursuit
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenY(a0), d0
     btst  #SmashDaisaku_Action_VerticalDescendingBit, SmashDaisaku_ActionFlags.w
-    bne.s  SmashDaisaku_SweepPursuitCheckDescending
+    bne.ps  SmashDaisaku_SweepPursuitCheckDescending
     subi.w  #0xC, d0
     cmp.w  recScreenY(a5), d0
-    bmi.s  SmashDaisaku_SweepPursuitCapUpward
+    bmi.ps  SmashDaisaku_SweepPursuitCapUpward
     bset  #SmashDaisaku_Action_VerticalDescendingBit, SmashDaisaku_ActionFlags.w
     bset  #SmashDaisaku_Action_VerticalTurnedBit, SmashDaisaku_ActionFlags.w
-    bra.s  SmashDaisaku_SweepPursuitAccelerateDown
+    bra.ps  SmashDaisaku_SweepPursuitAccelerateDown
 SmashDaisaku_SweepPursuitCapUpward:
     btst  #0x7, recMotionY(a5)
-    beq.s  SmashDaisaku_SweepPursuitAccelerateUp
+    beq.ps  SmashDaisaku_SweepPursuitAccelerateUp
     cmpi.l  #-0x10000, recMotionY(a5)
-    bmi.s  SmashDaisaku_SweepPursuitReturn
+    bmi.ps  SmashDaisaku_SweepPursuitReturn
 SmashDaisaku_SweepPursuitAccelerateUp:
     subi.l  #0x1000, recMotionY(a5)
     rts
 SmashDaisaku_SweepPursuitCheckDescending:
     subq.w  #0x4, d0
     cmp.w  recScreenY(a5), d0
-    bpl.s  SmashDaisaku_SweepPursuitCapDownward
+    bpl.ps  SmashDaisaku_SweepPursuitCapDownward
     bclr  #SmashDaisaku_Action_VerticalDescendingBit, SmashDaisaku_ActionFlags.w
     bset  #SmashDaisaku_Action_VerticalTurnedBit, SmashDaisaku_ActionFlags.w
-    bra.s  SmashDaisaku_SweepPursuitAccelerateUp
+    bra.ps  SmashDaisaku_SweepPursuitAccelerateUp
 SmashDaisaku_SweepPursuitCapDownward:
     btst  #0x7, recMotionY(a5)
-    bne.s  SmashDaisaku_SweepPursuitAccelerateDown
+    bne.ps  SmashDaisaku_SweepPursuitAccelerateDown
     cmpi.l  #0x10000, recMotionY(a5)
-    bpl.s  SmashDaisaku_SweepPursuitReturn
+    bpl.ps  SmashDaisaku_SweepPursuitReturn
 SmashDaisaku_SweepPursuitAccelerateDown:
     addi.l  #0x1000, recMotionY(a5)
     rts
@@ -1940,60 +1940,60 @@ SmashDaisaku_SweepPursuitAccelerateDown:
  */
 SmashDaisaku_UpdateSweepHorizontalPursuit:
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  SmashDaisaku_SweepLeftSidePursuit
+    beq.ps  SmashDaisaku_SweepLeftSidePursuit
     btst  #SmashDaisaku_Action_HorizontalReturnLegBit, SmashDaisaku_ActionFlags.w
-    bne.s  SmashDaisaku_SweepRightSideReturnLeg
+    bne.ps  SmashDaisaku_SweepRightSideReturnLeg
     cmpi.w  #0x190, recScreenX(a5)
-    bpl.s  SmashDaisaku_SweepRightSideCapLeft
+    bpl.ps  SmashDaisaku_SweepRightSideCapLeft
     bset  #SmashDaisaku_Action_HorizontalReturnLegBit, SmashDaisaku_ActionFlags.w
-    bra.s  SmashDaisaku_SweepRightSideCapRight
+    bra.ps  SmashDaisaku_SweepRightSideCapRight
 SmashDaisaku_SweepRightSideCapLeft:
     btst  #0x7, recMotionX(a5)
-    beq.s  SmashDaisaku_SweepRightSideAccelerateLeft
+    beq.ps  SmashDaisaku_SweepRightSideAccelerateLeft
     cmpi.l  #-0x20000, recMotionX(a5)
-    bmi.s  SmashDaisaku_SweepPursuitReturn
+    bmi.ps  SmashDaisaku_SweepPursuitReturn
 SmashDaisaku_SweepRightSideAccelerateLeft:
     subi.l  #0x1000, recMotionX(a5)
 SmashDaisaku_SweepPursuitReturn:
     rts
 SmashDaisaku_SweepRightSideReturnLeg:
     cmpi.w  #0x1A0, recScreenX(a5)
-    bmi.s  SmashDaisaku_SweepRightSideCapRight
+    bmi.ps  SmashDaisaku_SweepRightSideCapRight
     bclr  #SmashDaisaku_Action_HorizontalReturnLegBit, SmashDaisaku_ActionFlags.w
     bset  #SmashDaisaku_Action_HorizontalTurnedBit, SmashDaisaku_ActionFlags.w
-    bra.s  SmashDaisaku_SweepRightSideCapLeft
+    bra.ps  SmashDaisaku_SweepRightSideCapLeft
 SmashDaisaku_SweepRightSideCapRight:
     btst  #0x7, recMotionX(a5)
-    bne.s  SmashDaisaku_SweepRightSideAccelerateRight
+    bne.ps  SmashDaisaku_SweepRightSideAccelerateRight
     cmpi.l  #0x20000, recMotionX(a5)
-    bpl.s  SmashDaisaku_SweepPursuitReturn
+    bpl.ps  SmashDaisaku_SweepPursuitReturn
 SmashDaisaku_SweepRightSideAccelerateRight:
     addi.l  #0x1000, recMotionX(a5)
     rts
 SmashDaisaku_SweepLeftSidePursuit:
     btst  #SmashDaisaku_Action_HorizontalReturnLegBit, SmashDaisaku_ActionFlags.w
-    bne.s  SmashDaisaku_SweepLeftSideReturnLeg
+    bne.ps  SmashDaisaku_SweepLeftSideReturnLeg
     cmpi.w  #0xB0, recScreenX(a5)
-    bmi.s  SmashDaisaku_SweepLeftSideCapRight
+    bmi.ps  SmashDaisaku_SweepLeftSideCapRight
     bset  #SmashDaisaku_Action_HorizontalReturnLegBit, SmashDaisaku_ActionFlags.w
-    bra.s  SmashDaisaku_SweepLeftSideCapLeft
+    bra.ps  SmashDaisaku_SweepLeftSideCapLeft
 SmashDaisaku_SweepLeftSideCapRight:
     btst  #0x7, recMotionX(a5)
-    bne.s  SmashDaisaku_SweepLeftSideAccelerateRight
+    bne.ps  SmashDaisaku_SweepLeftSideAccelerateRight
     cmpi.l  #0x20000, recMotionX(a5)
-    bpl.s  SmashDaisaku_SweepPursuitReturn
+    bpl.ps  SmashDaisaku_SweepPursuitReturn
 SmashDaisaku_SweepLeftSideAccelerateRight:
     addi.l  #0x1000, recMotionX(a5)
     rts
 SmashDaisaku_SweepLeftSideReturnLeg:
     cmpi.w  #0xA0, recScreenX(a5)
-    bpl.s  SmashDaisaku_SweepLeftSideCapLeft
+    bpl.ps  SmashDaisaku_SweepLeftSideCapLeft
     bclr  #SmashDaisaku_Action_HorizontalReturnLegBit, SmashDaisaku_ActionFlags.w
     bset  #SmashDaisaku_Action_HorizontalTurnedBit, SmashDaisaku_ActionFlags.w
-    bra.s  SmashDaisaku_SweepLeftSideCapRight
+    bra.ps  SmashDaisaku_SweepLeftSideCapRight
 SmashDaisaku_SweepLeftSideCapLeft:
     btst  #0x7, recMotionX(a5)
-    beq.s  SmashDaisaku_SweepLeftSideAccelerateLeft
+    beq.ps  SmashDaisaku_SweepLeftSideAccelerateLeft
     cmpi.l  #-0x20000, recMotionX(a5)
     bmi.w  SmashDaisaku_SweepPursuitReturn
 SmashDaisaku_SweepLeftSideAccelerateLeft:
@@ -2013,10 +2013,10 @@ SmashDaisaku_SweepLeftSideAccelerateLeft:
 SmashDaisaku_SelectRetreatActionByRange:
     move.w  SmashDaisaku_BehaviourFlags(a5), d1
     andi.w  #SmashDaisaku_Behaviour_ArenaEdgeMask, d1
-    beq.s  SmashDaisaku_SelectRetreatActionAwayFromEdge
+    beq.ps  SmashDaisaku_SelectRetreatActionAwayFromEdge
     cmpi.w  #0x800, recVitality(a5)
     bmi.w  SmashDaisaku_EnterEscortWindup
-    bra.s  SmashDaisaku_CheckEscortSpawn64FrameGate
+    bra.ps  SmashDaisaku_CheckEscortSpawn64FrameGate
 SmashDaisaku_SelectRetreatActionAwayFromEdge:
     cmpi.w  #0x1A, d0
     bmi.w  SmashDaisaku_EnterLinkedRecordSetup
@@ -2031,10 +2031,10 @@ SmashDaisaku_SelectRetreatActionAwayFromEdge:
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x7FF, d1
     cmpi.w  #0x400, d1
-    bpl.s  SmashDaisaku_CheckEscortSpawn128FrameGate
+    bpl.ps  SmashDaisaku_CheckEscortSpawn128FrameGate
     cmpi.w  #0x180, d1
     bmi.w  SmashDaisaku_EnterJumpRise
-    bra.s  SmashDaisaku_CheckEscortSpawn64FrameGate
+    bra.ps  SmashDaisaku_CheckEscortSpawn64FrameGate
 /*
  * @input A5.l boss; rank even offset 0..14
  * @input D0.w nearer-player X distance (including the no-player $FFFF sentinel)
@@ -2050,7 +2050,7 @@ SmashDaisaku_SelectApproachActionByRange:
     cmpi.w  #0x58, d0
     bmi.w  SmashDaisaku_Return
     cmpi.w  #0x60, d0
-    bmi.s  SmashDaisaku_TryEnterRadialBurstDecision
+    bmi.ps  SmashDaisaku_TryEnterRadialBurstDecision
     movea.l  #SmashDaisaku_PursuitRangeThresholdsByRank, a0
     move.w  RunningRank.w, d1
     cmp.w  (a0, d1.w), d0
@@ -2059,11 +2059,11 @@ SmashDaisaku_SelectApproachActionByRange:
     andi.w  #0x7FF, d1
     cmpi.w  #0x400, d1
     bmi.w  SmashDaisaku_Return
-    bra.s  SmashDaisaku_CheckEscortSpawn128FrameGate
+    bra.ps  SmashDaisaku_CheckEscortSpawn128FrameGate
 SmashDaisaku_CheckEscortSpawn64FrameGate:
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x3F, d1
-    beq.s  SmashDaisaku_EnterEscortWindup
+    beq.ps  SmashDaisaku_EnterEscortWindup
     rts
 SmashDaisaku_CheckEscortSpawn128FrameGate:
     move.w  SceneFrameCounter.w, d1
@@ -2096,7 +2096,7 @@ SmashDaisaku_PursuitRangeThresholdsByRank:
  */
 SmashDaisaku_TryEnterRadialBurstDecision:
     jsr  SceneTiming_CompareRankSpeedPlusFramePhaseToRandomByte.l
-    bcs.s  SmashDaisaku_RadialBurstDecisionRejected
+    bcs.ps  SmashDaisaku_RadialBurstDecisionRejected
     move.w  #SmashDaisaku_Phase_BurstDecision, SmashDaisaku_LifecyclePhase.w
     move.l  #-0x58000, recMotionY(a5)
     move.l  #SdAnim_BurstEntry, recMappingFrame(a5)
@@ -2120,39 +2120,39 @@ SmashDaisaku_RadialBurstDecisionRejected:
  *       equality overshoots once. Other GP preserved; CCR internal.
  */
 SmashDaisaku_SteerArenaVelocity:
-    bsr.s  SmashDaisaku_SteerArenaHorizontal
+    bsr.ps  SmashDaisaku_SteerArenaHorizontal
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1F, d0
-    bne.s  SmashDaisaku_SteerArenaApplyVerticalDirection
+    bne.ps  SmashDaisaku_SteerArenaApplyVerticalDirection
     cmpi.w  #0xC8, recScreenY(a5)
-    bpl.s  SmashDaisaku_SteerArenaCheckLowerYBand
+    bpl.ps  SmashDaisaku_SteerArenaCheckLowerYBand
     ori.w  #1<<SmashDaisaku_ArenaDownwardBit, SmashDaisaku_ArenaMotionFlags.w
-    bra.s  SmashDaisaku_SteerArenaCapDownward
+    bra.ps  SmashDaisaku_SteerArenaCapDownward
 SmashDaisaku_SteerArenaCheckLowerYBand:
     cmpi.w  #0xF0, recScreenY(a5)
-    bmi.s  SmashDaisaku_SteerArenaSampleMiddleYDirection
+    bmi.ps  SmashDaisaku_SteerArenaSampleMiddleYDirection
     andi.w  #0xFFFF^(1<<SmashDaisaku_ArenaDownwardBit), SmashDaisaku_ArenaMotionFlags.w
-    bra.s  SmashDaisaku_SteerArenaCapUpward
+    bra.ps  SmashDaisaku_SteerArenaCapUpward
 SmashDaisaku_SteerArenaSampleMiddleYDirection:
     move.w  RandomState.w, d0
     andi.w  #0x2, d0
     or.w  d0, SmashDaisaku_ArenaMotionFlags.w
 SmashDaisaku_SteerArenaApplyVerticalDirection:
     btst  #SmashDaisaku_ArenaDownwardBit, SmashDaisaku_ArenaMotionFlagsByte.w
-    bne.s  SmashDaisaku_SteerArenaCapDownward
+    bne.ps  SmashDaisaku_SteerArenaCapDownward
 SmashDaisaku_SteerArenaCapUpward:
     btst  #0x7, recMotionY(a5)
-    beq.s  SmashDaisaku_SteerArenaAccelerateUp
+    beq.ps  SmashDaisaku_SteerArenaAccelerateUp
     cmpi.l  #-0x12000, recMotionY(a5)
-    bmi.s  SmashDaisaku_SteerArenaReturn
+    bmi.ps  SmashDaisaku_SteerArenaReturn
 SmashDaisaku_SteerArenaAccelerateUp:
     subi.l  #0x1800, recMotionY(a5)
     rts
 SmashDaisaku_SteerArenaCapDownward:
     btst  #0x7, recMotionY(a5)
-    bne.s  SmashDaisaku_SteerArenaAccelerateDown
+    bne.ps  SmashDaisaku_SteerArenaAccelerateDown
     cmpi.l  #0x12000, recMotionY(a5)
-    bpl.s  SmashDaisaku_SteerArenaReturn
+    bpl.ps  SmashDaisaku_SteerArenaReturn
 SmashDaisaku_SteerArenaAccelerateDown:
     addi.l  #0x1800, recMotionY(a5)
 SmashDaisaku_SteerArenaReturn:
@@ -2168,33 +2168,33 @@ SmashDaisaku_SteerArenaReturn:
  */
 SmashDaisaku_SteerArenaHorizontal:
     cmpi.w  #0xB0, recScreenX(a5)
-    bmi.s  SmashDaisaku_SteerArenaCapRight
+    bmi.ps  SmashDaisaku_SteerArenaCapRight
     cmpi.w  #0x190, recScreenX(a5)
-    bpl.s  SmashDaisaku_SteerArenaCapLeft
+    bpl.ps  SmashDaisaku_SteerArenaCapLeft
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3F, d0
-    beq.s  SmashDaisaku_SteerArenaSampleHorizontalDirection
+    beq.ps  SmashDaisaku_SteerArenaSampleHorizontalDirection
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_SteerArenaCapLeft
-    bra.s  SmashDaisaku_SteerArenaCapRight
+    bne.ps  SmashDaisaku_SteerArenaCapLeft
+    bra.ps  SmashDaisaku_SteerArenaCapRight
 SmashDaisaku_SteerArenaSampleHorizontalDirection:
     btst  #0x2, RandomState_Byte1.w
-    bne.s  SmashDaisaku_SteerArenaCapRight
+    bne.ps  SmashDaisaku_SteerArenaCapRight
 SmashDaisaku_SteerArenaCapLeft:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     btst  #0x7, recMotionX(a5)
-    beq.s  SmashDaisaku_SteerArenaAccelerateLeft
+    beq.ps  SmashDaisaku_SteerArenaAccelerateLeft
     cmpi.l  #-0x44000, recMotionX(a5)
-    bmi.s  SmashDaisaku_SteerArenaReturn
+    bmi.ps  SmashDaisaku_SteerArenaReturn
 SmashDaisaku_SteerArenaAccelerateLeft:
     subi.l  #0x3000, recMotionX(a5)
     rts
 SmashDaisaku_SteerArenaCapRight:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     btst  #0x7, recMotionX(a5)
-    bne.s  SmashDaisaku_SteerArenaAccelerateRight
+    bne.ps  SmashDaisaku_SteerArenaAccelerateRight
     cmpi.l  #0x44000, recMotionX(a5)
-    bpl.s  SmashDaisaku_SteerArenaReturn
+    bpl.ps  SmashDaisaku_SteerArenaReturn
 SmashDaisaku_SteerArenaAccelerateRight:
     addi.l  #0x3000, recMotionX(a5)
     rts
@@ -2209,27 +2209,27 @@ SmashDaisaku_SteerArenaAccelerateRight:
  */
 SmashDaisaku_DampHoverVelocity:
     btst  #0x7, recMotionX(a5)
-    bne.s  SmashDaisaku_DampHoverNegativeX
+    bne.ps  SmashDaisaku_DampHoverNegativeX
     cmpi.l  #0x8000, recMotionX(a5)
-    bmi.s  SmashDaisaku_ZeroHoverX
+    bmi.ps  SmashDaisaku_ZeroHoverX
     subi.l  #0x8000, recMotionX(a5)
-    bra.s  SmashDaisaku_AdjustHoverVerticalVelocity
+    bra.ps  SmashDaisaku_AdjustHoverVerticalVelocity
 SmashDaisaku_DampHoverNegativeX:
     cmpi.l  #-0x8000, recMotionX(a5)
-    bpl.s  SmashDaisaku_ZeroHoverX
+    bpl.ps  SmashDaisaku_ZeroHoverX
     addi.l  #0x8000, recMotionX(a5)
-    bra.s  SmashDaisaku_AdjustHoverVerticalVelocity
+    bra.ps  SmashDaisaku_AdjustHoverVerticalVelocity
 SmashDaisaku_ZeroHoverX:
     move.l  #0x0, recMotionX(a5)
 SmashDaisaku_AdjustHoverVerticalVelocity:
     btst  #0x7, recScreenY(a5)
-    bne.s  SmashDaisaku_HoverAccelerateDown
+    bne.ps  SmashDaisaku_HoverAccelerateDown
     cmpi.w  #0x150, recScreenY(a5)
-    bpl.s  SmashDaisaku_HoverAccelerateUp
+    bpl.ps  SmashDaisaku_HoverAccelerateUp
     cmpi.w  #0x90, recScreenY(a5)
-    bmi.s  SmashDaisaku_HoverAccelerateDown
+    bmi.ps  SmashDaisaku_HoverAccelerateDown
     btst  #0x7, recMotionY(a5)
-    bne.s  SmashDaisaku_HoverAccelerateDown
+    bne.ps  SmashDaisaku_HoverAccelerateDown
 SmashDaisaku_HoverAccelerateUp:
     subi.l  #0x6000, recMotionY(a5)
     rts
@@ -2244,7 +2244,7 @@ SmashDaisaku_HoverAccelerateDown:
 SmashDaisaku_UnusedEmitFlareSpeed2:
     move.l  #AppearanceScriptStep_SmashDaisakuController_01, d7
     moveq  #2, d1
-    bra.s  SmashDaisaku_EmitFlareCommon
+    bra.ps  SmashDaisaku_EmitFlareCommon
 /* @input A5.l boss; scene frame, random high word and D400 pool
  * @trash A0 D0 D1 D7
  * @effect attempt scripted appearance with direction magnitude 1
@@ -2253,7 +2253,7 @@ SmashDaisaku_UnusedEmitFlareSpeed2:
 SmashDaisaku_EmitFlare:
     move.l  #AppearanceScriptStep_BurstPal0FlickerMediumTail, d7
     moveq  #1, d1
-    bra.s  SmashDaisaku_EmitFlareCommon
+    bra.ps  SmashDaisaku_EmitFlareCommon
 /* @input A5.l boss; scene frame, random high word and D400 pool
  * @trash A0 D0 D1 D7
  * @effect attempt scripted appearance with direction magnitude 4
@@ -2282,9 +2282,9 @@ SmashDaisaku_EmitWideFlare:
 SmashDaisaku_EmitFlareCommon:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  SmashDaisaku_EmitFlareReturn
+    bne.ps  SmashDaisaku_EmitFlareReturn
     jsr  FindFreeRecord_D400.l /* allocate one free object record */
-    bne.s  SmashDaisaku_EmitFlareReturn
+    bne.ps  SmashDaisaku_EmitFlareReturn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  d7, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2294,7 +2294,7 @@ SmashDaisaku_EmitFlareCommon:
     addi.w  #0xFFF8, recScreenY(a0)
     add.w  d0, recScreenY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  SmashDaisaku_StoreFlareVelocityX
+    bne.ps  SmashDaisaku_StoreFlareVelocityX
     eori.w  #0xFFFF, d1
     addq.w  #0x1, d1
 SmashDaisaku_StoreFlareVelocityX:

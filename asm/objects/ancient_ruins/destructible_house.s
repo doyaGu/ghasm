@@ -159,7 +159,7 @@ AncientRuinsDestructibleHouse_LifecycleTable:
 AncientRuinsDestructibleHouse_Initialize:
     move.w  #RuinsHouse_RenderState, recRenderState(a5)
     cmpi.w  #AncientRuinsHouseVariant_WideHouse, RuinsHouse_Variant(a5)
-    beq.s  AncientRuinsDestructibleHouse_InitializeWideHouseVariant
+    beq.ps  AncientRuinsDestructibleHouse_InitializeWideHouseVariant
     addq.w  #RuinsHouse_PhaseStep, RuinsHouse_Phase(a5)
     move.w  #RuinsHouse_InitVitality, recVitality(a5)
     move.l  #RuinsHouse_Bounds, recPrimaryBoundsLocalTop(a5)
@@ -172,7 +172,7 @@ AncientRuinsDestructibleHouse_InitializeWideHouseVariant:
 
 AncientRuinsDestructibleHouse_EvaluateInitialDamage:
     move.w  recVitality(a5), d0
-    bpl.s  AncientRuinsDestructibleHouse_SelectInitialDamageMap
+    bpl.ps  AncientRuinsDestructibleHouse_SelectInitialDamageMap
     bra.w  AncientRuinsDestructibleHouse_BeginStandardCollapse
 AncientRuinsDestructibleHouse_SelectInitialDamageMap:
     cmpi.w  #RuinsHouse_Dmg1Threshold, d0
@@ -182,7 +182,7 @@ AncientRuinsDestructibleHouse_SelectInitialDamageMap:
     bra.w  AncientRuinsDestructibleHouse_QueueSecondDamageMapUpdate
 AncientRuinsDestructibleHouse_EvaluateAfterFirstMapUpdate:
     move.w  recVitality(a5), d0
-    bpl.s  AncientRuinsDestructibleHouse_SelectSecondDamageMap
+    bpl.ps  AncientRuinsDestructibleHouse_SelectSecondDamageMap
     bra.w  AncientRuinsDestructibleHouse_BeginStandardCollapse
 AncientRuinsDestructibleHouse_SelectSecondDamageMap:
     cmpi.w  #RuinsHouse_Dmg2Threshold, d0
@@ -207,17 +207,17 @@ AncientRuinsDestructibleHouse_InitializeFallingEmitter:
 AncientRuinsDestructibleHouse_RunFallingEmitter:
     move.w  #RuinsHouse_FallShake, ScreenShakeXCountdown.w
     subq.w  #0x1, RuinsHouse_PhaseTimer(a5)
-    bpl.s  AncientRuinsDestructibleHouse_UpdateFallingEmitter
+    bpl.ps  AncientRuinsDestructibleHouse_UpdateFallingEmitter
     addq.w  #RuinsHouse_PhaseStep, RuinsHouse_Phase(a5)
     rts
 AncientRuinsDestructibleHouse_UpdateFallingEmitter:
     jsr  RandomFallingEmitter_SpawnConfiguredRecord.l
     move.w  SceneFrameCounter.w, d0
     andi.w  #RuinsHouse_FragFrameMask, d0
-    bne.s  AncientRuinsDestructibleHouse_ReturnFromFallingEmitter
+    bne.ps  AncientRuinsDestructibleHouse_ReturnFromFallingEmitter
 /* Extra fragment writes only the Y integer motion word; old fractions survive. */
     jsr  FindFreeRecord_D400.l
-    bne.s  AncientRuinsDestructibleHouse_ReturnFromFallingEmitter
+    bne.ps  AncientRuinsDestructibleHouse_ReturnFromFallingEmitter
     move.w  #RuinsHouse_VisChildType, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, RuinsHouse_ChildScript(a0)
     move.b  RandomState.w, d0
@@ -247,13 +247,13 @@ AncientRuinsDestructibleHouse_RunWideHouseCollapseEmitter:
     move.w  #RuinsHouse_ImpactShake, ScreenShakeXCountdown.w
     move.w  SceneFrameCounter.w, d0
     andi.w  #RuinsHouse_ImpactMask, d0
-    bne.s  AncientRuinsDestructibleHouse_UpdateWideHouseCollapseEmitter
+    bne.ps  AncientRuinsDestructibleHouse_UpdateWideHouseCollapseEmitter
 /*
  * During the wide-house collapse, allocate the shared gravity-bounce effect
  * at the lower-left impact position.
  */
     jsr  FindFreeRecord_D400.l
-    bne.s  AncientRuinsDestructibleHouse_UpdateWideHouseCollapseEmitter
+    bne.ps  AncientRuinsDestructibleHouse_UpdateWideHouseCollapseEmitter
     move.w  #RuinsHouse_ImpactType, recType(a0)
     move.w  #BannerImpactEffectVariant_GravityBounce, RuinsHouse_Variant(a0)
     move.w  #RuinsHouse_PhaseInit, RuinsHouse_Phase(a0)
@@ -265,7 +265,7 @@ AncientRuinsDestructibleHouse_RunWideHouseCollapseEmitter:
     move.w  d0, recScreenY(a0)
 AncientRuinsDestructibleHouse_UpdateWideHouseCollapseEmitter:
     subq.w  #0x1, RuinsHouse_WideCountdown(a5)
-    bpl.s  AncientRuinsDestructibleHouse_RunConfiguredEmitter
+    bpl.ps  AncientRuinsDestructibleHouse_RunConfiguredEmitter
     subi.w  #0x10, recScreenX(a5)
     addi.w  #0x18, recScreenY(a5)
     bra.w  AncientRuinsDestructibleHouse_BeginWideHouseCollapse
@@ -291,16 +291,16 @@ AncientRuinsDestructibleHouse_InitializeWideHouseCollapseEmitter:
  */
 AncientRuinsDestructibleHouse_UpdateSharedEmitter:
     move.w  RuinsHouse_ChildTimer(a5), d0
-    bmi.s  AncientRuinsDestructibleHouse_TrySpawnCollisionChild
+    bmi.ps  AncientRuinsDestructibleHouse_TrySpawnCollisionChild
     subq.w  #0x1, RuinsHouse_ChildTimer(a5)
     rts
 AncientRuinsDestructibleHouse_TrySpawnCollisionChild:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  AncientRuinsDestructibleHouse_ReturnFromSharedEmitter
+    beq.ps  AncientRuinsDestructibleHouse_ReturnFromSharedEmitter
     move.w  #RuinsHouse_DebrisDelay, RuinsHouse_ChildTimer(a5)
     move.w  #RuinsHouse_ImpactShake, ScreenShakeXCountdown.w
     jsr  FindFreeRecord_D400.l
-    bne.s  AncientRuinsDestructibleHouse_ReturnFromSharedEmitter
+    bne.ps  AncientRuinsDestructibleHouse_ReturnFromSharedEmitter
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  RandomState.w, d1
     asr.w  #0x2, d1
@@ -313,7 +313,7 @@ AncientRuinsDestructibleHouse_TrySpawnCollisionChild:
     move.w  #RuinsHouse_DebrisRender, recRenderState(a0)
     move.w  #RuinsHouse_DebrisLife, FlashingGravityEffect_Lifetime(a0)
     move.w  #RuinsHouse_DebrisFlash, FlashingGravityEffect_FlashMask(a0)
-    bra.s  AncientRuinsDestructibleHouse_ConfigureSpawnedChild
+    bra.ps  AncientRuinsDestructibleHouse_ConfigureSpawnedChild
 AncientRuinsDestructibleHouse_ReturnFromSharedEmitter:
     rts
 AncientRuinsDestructibleHouse_ConfigureSpawnedChild:
@@ -334,7 +334,7 @@ AncientRuinsDestructibleHouse_ConfigureSpawnedChild:
     move.w  d0, recMotionY(a0)
     move.w  RandomState.w, recMotionXFraction(a0)
     move.b  RandomState_Byte2.w, d0
-    bpl.s  AncientRuinsDestructibleHouse_SetPositiveChildMotionX
+    bpl.ps  AncientRuinsDestructibleHouse_SetPositiveChildMotionX
     andi.w  #0x3, d0
     eori.w  #0xFFFF, d0
     move.w  d0, recMotionX(a0)
@@ -385,7 +385,7 @@ AncientRuinsDestructibleHouse_QueueSecondDamageMapUpdate:
 
 AncientRuinsDestructibleHouse_BeginWideHouseCollapse:
     move.w  #RuinsHouse_PhaseAfterInit, RuinsHouse_Phase(a5)
-    bra.s  AncientRuinsDestructibleHouse_QueueCollapsedMapUpdate
+    bra.ps  AncientRuinsDestructibleHouse_QueueCollapsedMapUpdate
 AncientRuinsDestructibleHouse_BeginStandardCollapse:
     move.w  #RuinsHouse_PhaseFallInit, RuinsHouse_Phase(a5)
     move.w  #RuinsHouse_CollapseShake, ScreenShakeXCountdown.w

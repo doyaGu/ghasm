@@ -98,33 +98,53 @@ Stage5ArticulatedGiantSoldier_Update:
     btst  #Stage5ArticulatedGiantSoldier_ActiveBit, Stage5ArticulatedGiantSoldier_ActivationFlags(a5)
     beq.w  Stage5ArticulatedGiantSoldierBodySegment_Update
     tst.w  Stage5ArticulatedGiantSoldier_LifecyclePhase(a5)
-    beq.s  Stage5ArticulatedGiantSoldier_DispatchLifecyclePhase
+    beq.ps  Stage5ArticulatedGiantSoldier_DispatchLifecyclePhase
     cmpi.w  #0x40, recScreenX(a5)
     bmi.w  Stage5ArticulatedGiantSoldier_RecycleOrFinish
     btst  #Stage5ArticulatedGiantSoldier_BodyBuiltBit, Stage5ArticulatedGiantSoldier_ActivationFlags(a5)
+    .if GH_PERF
     beq.s  Stage5ArticulatedGiantSoldier_BothFeetInactive
+    .else
+    beq.w  Stage5ArticulatedGiantSoldier_FootAContactInactive
+    .endif
     cmpi.w  #0x10c, (Stage5ArticulatedGiantSoldier_FootARecord+recScreenY).w
-    bmi.s  Stage5ArticulatedGiantSoldier_FootAContactInactive
+    bmi.ps  Stage5ArticulatedGiantSoldier_FootAContactInactive
     move.b  #0x50, (Stage5ArticulatedGiantSoldier_FootARecord+recCollisionMembership).w
-    bra.s  Stage5ArticulatedGiantSoldier_CheckFootBContact
+    bra.ps  Stage5ArticulatedGiantSoldier_CheckFootBContact
 Stage5ArticulatedGiantSoldier_FootAContactInactive:
+    .if GH_PERF
     clr.b  (Stage5ArticulatedGiantSoldier_FootARecord+recCollisionMembership).w
+    .else
+    move.b  #0x0, (Stage5ArticulatedGiantSoldier_FootARecord+recCollisionMembership).w
+    .endif
 Stage5ArticulatedGiantSoldier_CheckFootBContact:
+    .if GH_PERF == 0
+    btst  #Stage5ArticulatedGiantSoldier_BodyBuiltBit, Stage5ArticulatedGiantSoldier_ActivationFlags(a5)
+    beq.w  Stage5ArticulatedGiantSoldier_FootBContactInactive
+    .endif
     cmpi.w  #0x10c, (Stage5ArticulatedGiantSoldier_FootBRecord+recScreenY).w
-    bmi.s  Stage5ArticulatedGiantSoldier_FootBContactInactive
+    bmi.ps  Stage5ArticulatedGiantSoldier_FootBContactInactive
     move.b  #0x50, (Stage5ArticulatedGiantSoldier_FootBRecord+recCollisionMembership).w
+    .if GH_PERF
     bra.s  Stage5ArticulatedGiantSoldier_CheckDefeatAfterFootContacts
 Stage5ArticulatedGiantSoldier_BothFeetInactive:
     clr.b  (Stage5ArticulatedGiantSoldier_FootARecord+recCollisionMembership).w
+    .else
+    bra.w  Stage5ArticulatedGiantSoldier_CheckDefeatAfterFootContacts
+    .endif
 Stage5ArticulatedGiantSoldier_FootBContactInactive:
+    .if GH_PERF
     clr.b  (Stage5ArticulatedGiantSoldier_FootBRecord+recCollisionMembership).w
+    .else
+    move.b  #0x0, (Stage5ArticulatedGiantSoldier_FootBRecord+recCollisionMembership).w
+    .endif
 Stage5ArticulatedGiantSoldier_CheckDefeatAfterFootContacts:
     tst.w  recVitality(a5)
-    bpl.s  Stage5ArticulatedGiantSoldier_DispatchLifecyclePhase
+    bpl.ps  Stage5ArticulatedGiantSoldier_DispatchLifecyclePhase
     /* Bit 0 suppresses the ordinary defeat transition.  Its writer has not
      * yet been identified, so keep the bit number evidence-bounded. */
     btst  #GiantSold_SkipDefeatBit, Stage5ArticulatedGiantSoldier_ActivationFlags(a5)
-    bne.s  Stage5ArticulatedGiantSoldier_DispatchLifecyclePhase
+    bne.ps  Stage5ArticulatedGiantSoldier_DispatchLifecyclePhase
     move.w  #GiantSold_Phase_Defeat, Stage5ArticulatedGiantSoldier_LifecyclePhase(a5)
     move.l  #0x6502, d0 /* 6,502 pts (BCD) */
     jsr  AwardScore.l
@@ -160,6 +180,7 @@ Stage5ArticulatedGiantSoldier_InitializeEncounter:
     moveq  #0, d0
     move.l  d0, Stage5ArticulatedGiantSoldier_AngleA(a5)
     move.l  d0, Stage5ArticulatedGiantSoldier_AngleC(a5)
+    .if GH_PERF
     /* Constant leader/EndA/EndB offsets initialized once per encounter. */
     move.l  d0, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a5)
     move.l  d0, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a5)
@@ -167,6 +188,7 @@ Stage5ArticulatedGiantSoldier_InitializeEncounter:
     move.l  #-0x180000, (Stage5ArticulatedGiantSoldier_EndARecord+Stage5ArticulatedGiantSoldier_SegmentOffsetY).w
     move.l  d0, (Stage5ArticulatedGiantSoldier_EndBRecord+Stage5ArticulatedGiantSoldier_SegmentOffsetX).w
     move.l  #-0x180000, (Stage5ArticulatedGiantSoldier_EndBRecord+Stage5ArticulatedGiantSoldier_SegmentOffsetY).w
+    .endif
     move.w  #RecControl_RenderPacked, recRenderState(a5)
     move.w  #0x001|VDP_TileHFlip, recTileAttributes(a5)
     move.l  #Stage5ArticulatedGiantSoldier_LeaderFrame, recMappingFrame(a5)
@@ -204,7 +226,7 @@ Stage5ArticulatedGiantSoldier_BuildBodySegments:
  * Stamp eight middle records (including two foot contacts) and two animated
  * ends. Existing selectors, coordinates/fractions and private fields survive. */
     jsr  MotionWave_BuildNextChunk.l
-    bmi.s  Stage5ArticulatedGiantSoldier_WaitForMotionWave
+    bmi.ps  Stage5ArticulatedGiantSoldier_WaitForMotionWave
     addq.w  #Stage5ArticulatedGiantSoldier_PhaseStep, Stage5ArticulatedGiantSoldier_LifecyclePhase(a5)
     move.b  #(1<<CollisionList2Bit|1<<CollisionList5Bit), recCollisionMembership(a5)
     bset  #Stage5ArticulatedGiantSoldier_BodyBuiltBit, Stage5ArticulatedGiantSoldier_ActivationFlags(a5)
@@ -217,7 +239,7 @@ Stage5ArticulatedGiantSoldier_PlantFootA:
     move.w  #Stage5ArticulatedGiantSoldier_FootARecord, GiantSold_FormAnchor(a5)
     move.w  #0x13c, (Stage5ArticulatedGiantSoldier_FootARecord+recScreenY).w
     movea.l  #Stage5ArticulatedGiantSoldier_LeftPlantAngles, a0
-    bra.s  Stage5ArticulatedGiantSoldier_InstallPlantAnglesAndPlace
+    bra.ps  Stage5ArticulatedGiantSoldier_InstallPlantAnglesAndPlace
 Stage5ArticulatedGiantSoldier_PlantFootB:
     move.w  #Stage5ArticulatedGiantSoldier_FootBRecord, GiantSold_FormAnchor(a5)
     move.w  #0x13c, (Stage5ArticulatedGiantSoldier_FootBRecord+recScreenY).w
@@ -286,7 +308,7 @@ Stage5ArticulatedGiantSoldier_ReverseAnglesPhaseB:
     bsr.w  Stage5ArticulatedGiantSoldier_WrapFourAngles
     cmpi.w  #0x20, Stage5ArticulatedGiantSoldier_AngleC(a5)
     bne.w  Stage5ArticulatedGiantSoldier_PlaceBodyAlongAngles
-    bra.s  Stage5ArticulatedGiantSoldier_EnterReturnPauseAfterAngles
+    bra.ps  Stage5ArticulatedGiantSoldier_EnterReturnPauseAfterAngles
 Stage5ArticulatedGiantSoldier_WaitForReturnPhase:
     subq.w  #0x1, GiantSold_PlantPause(a5)
     bpl.w  Stage5ArticulatedGiantSoldier_PlaceBodyAlongAngles
@@ -314,17 +336,17 @@ Stage5ArticulatedGiantSoldier_DescendAndSpawnDebris:
     addq.w  #0x3, Stage5ArticulatedGiantSoldier_AngleB(a5)
     subq.w  #0x4, Stage5ArticulatedGiantSoldier_AngleC(a5)
     addq.w  #0x3, Stage5ArticulatedGiantSoldier_AngleD(a5)
-    bsr.s  Stage5ArticulatedGiantSoldier_WrapFourAngles
+    bsr.ps  Stage5ArticulatedGiantSoldier_WrapFourAngles
     addi.l  #0x5000, recMotionY(a5)
     cmpi.w  #0x14c, recScreenY(a5)
-    bpl.s  Stage5ArticulatedGiantSoldier_EmitLandingDebris
+    bpl.ps  Stage5ArticulatedGiantSoldier_EmitLandingDebris
     bra.w  Stage5ArticulatedGiantSoldier_PlaceBodyAlongAngles
 Stage5ArticulatedGiantSoldier_EmitLandingDebris:
     /* One attempt, then recycle even when allocation fails. Selector and
      * integer X/Y alone are written; phase/render/fractions are inherited. */
     move.w  #0x10, ScreenShakeXCountdown.w
     jsr  FindFreeRecord_D400.l
-    bne.s  Stage5ArticulatedGiantSoldier_RecycleOrFinish
+    bne.ps  Stage5ArticulatedGiantSoldier_RecycleOrFinish
     move.w  #ObjectSelector_SevenChildBurstSetup, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     subi.w  #0x10, recScreenX(a0)
@@ -351,7 +373,7 @@ Stage5ArticulatedGiantSoldier_WrapFourAngles:
 Stage5ArticulatedGiantSoldier_LoadEndAnimations:
     movea.w  #Stage5ArticulatedGiantSoldier_EndARecord, a0
     move.l  #GiantSoldAnim_EndA, recMappingFrame(a0)
-    bsr.s  Stage5ArticulatedGiantSoldier_StampAnimatedEnd
+    bsr.ps  Stage5ArticulatedGiantSoldier_StampAnimatedEnd
     movea.w  #Stage5ArticulatedGiantSoldier_EndBRecord, a0
     move.l  #GiantSoldAnim_EndB, recMappingFrame(a0)
 Stage5ArticulatedGiantSoldier_StampAnimatedEnd:
@@ -377,7 +399,7 @@ Stage5ArticulatedGiantSoldier_BuildSegmentRecordLoop:
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, Stage5ArticulatedGiantSoldier_BuildSegmentRecordLoop
     bsr.w  Stage5ArticulatedGiantSoldier_InitFootContacts
-    bra.s  Stage5ArticulatedGiantSoldier_StampSegmentPriorities
+    bra.ps  Stage5ArticulatedGiantSoldier_StampSegmentPriorities
 
 /*
  * Eight word offsets into Stage5ArticulatedGiantSoldier_InitialPoses, read as
@@ -431,7 +453,7 @@ Stage5ArticulatedGiantSoldier_MarkRecordChainForRemovalLoop:
     rts
 Stage5ArticulatedGiantSoldier_InitFootContacts:
     movea.w  #Stage5ArticulatedGiantSoldier_FootARecord, a0
-    bsr.s  Stage5ArticulatedGiantSoldier_InitFootContact
+    bsr.ps  Stage5ArticulatedGiantSoldier_InitFootContact
     movea.w  #Stage5ArticulatedGiantSoldier_FootBRecord, a0
 Stage5ArticulatedGiantSoldier_InitFootContact:
     move.b  #CollisionMembership_None, recCollisionMembership(a0)
@@ -440,6 +462,7 @@ Stage5ArticulatedGiantSoldier_InitFootContact:
     move.b  #CollisionPolicy_AttackTagMask, recCollisionPolicy(a0)
     rts
 Stage5ArticulatedGiantSoldier_PlaceBodyAlongAngles:
+    .if GH_PERF
     /* MoveRecordsWithLeader reads only the high word of OffsetX/OffsetY.
      * Signed Q8.8 wave samples (|sample| <= $1400, max 4*sample <= $5000 < $7FFF)
      * accumulate in 16-bit Q8.8 without overflow and shift right 8 to exact word
@@ -447,29 +470,56 @@ Stage5ArticulatedGiantSoldier_PlaceBodyAlongAngles:
     lea.l  Stage5ArticulatedGiantSoldier_WaveXSamples.w, a3
     lea.l  Stage5ArticulatedGiantSoldier_WaveYSamples.w, a4
     lea.l  Stage5ArticulatedGiantSoldier_JointPoseByAngle(pc), a6
+    .else
+    /* Signed Q8.8 wave samples become 16.16 offsets by EXT.L/ASL.L #8.
+     * Four angle pairs describe A/2A, 2A+B/2A+2B, C/2C, 2C+D/2C+2D.
+     * Even indices only; the shared translation preserves position fractions. */
+    movea.l  #Stage5ArticulatedGiantSoldier_WaveXSamples, a3
+    movea.l  #Stage5ArticulatedGiantSoldier_WaveYSamples, a4
+    move.l  #0x0, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a5)
+    move.l  #0x0, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a5)
+    move.l  #-0x200000, (Stage5ArticulatedGiantSoldier_EndARecord+Stage5ArticulatedGiantSoldier_SegmentOffsetX).w
+    move.l  #-0x180000, (Stage5ArticulatedGiantSoldier_EndARecord+Stage5ArticulatedGiantSoldier_SegmentOffsetY).w
+    move.l  #0x0, (Stage5ArticulatedGiantSoldier_EndBRecord+Stage5ArticulatedGiantSoldier_SegmentOffsetX).w
+    move.l  #-0x180000, (Stage5ArticulatedGiantSoldier_EndBRecord+Stage5ArticulatedGiantSoldier_SegmentOffsetY).w
+    .endif
     movea.w  #GiantSold_FirstMidRec, a0
     move.w  Stage5ArticulatedGiantSoldier_AngleA(a5), d2
-    bsr.s  Stage5ArticulatedGiantSoldier_PlaceTwoFromAngle
+    bsr.ps  Stage5ArticulatedGiantSoldier_PlaceTwoFromAngle
     move.w  Stage5ArticulatedGiantSoldier_AngleB(a5), d2
-    bsr.s  Stage5ArticulatedGiantSoldier_PlaceTwoSteppingFromAngle
+    bsr.ps  Stage5ArticulatedGiantSoldier_PlaceTwoSteppingFromAngle
     move.w  Stage5ArticulatedGiantSoldier_AngleC(a5), d2
-    bsr.s  Stage5ArticulatedGiantSoldier_PlaceTwoFromAngle
+    bsr.ps  Stage5ArticulatedGiantSoldier_PlaceTwoFromAngle
     move.w  Stage5ArticulatedGiantSoldier_AngleD(a5), d2
-    bsr.s  Stage5ArticulatedGiantSoldier_PlaceTwoSteppingFromAngle
+    bsr.ps  Stage5ArticulatedGiantSoldier_PlaceTwoSteppingFromAngle
+    .if GH_PERF
     moveq  #Stage5ArticulatedGiantSoldier_RecordCount-1, d7
+    .else
+    move.w  #Stage5ArticulatedGiantSoldier_RecordCount-1, d7
+    .endif
     jmp  MoveRecordsWithLeader.l
 Stage5ArticulatedGiantSoldier_PlaceTwoFromAngle:
     andi.w  #0x1fe, d2
     move.w  (a3, d2.w), d3
     move.w  (a4, d2.w), d4
+    .if GH_PERF
     move.w  d3, d5
     move.w  d4, d6
     asr.w  #0x8, d5
     asr.w  #0x8, d6
     move.w  d5, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
     move.w  d6, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
-    bsr.s  Stage5ArticulatedGiantSoldier_SetPoseFromAngle
+    .else
+    ext.l  d3
+    ext.l  d4
+    asl.l  #0x8, d3
+    asl.l  #0x8, d4
+    move.l  d3, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
+    move.l  d4, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
+    .endif
+    bsr.ps  Stage5ArticulatedGiantSoldier_SetPoseFromAngle
     lea.l  ObjectRecordSize(a0), a0
+    .if GH_PERF
     add.w  d3, d3
     add.w  d4, d4
     move.w  d3, d5
@@ -478,12 +528,23 @@ Stage5ArticulatedGiantSoldier_PlaceTwoFromAngle:
     asr.w  #0x8, d6
     move.w  d5, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
     move.w  d6, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
+    .else
+    asl.l  #0x1, d3
+    asl.l  #0x1, d4
+    move.l  d3, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
+    move.l  d4, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
+    .endif
     lea.l  ObjectRecordSize(a0), a0
     rts
 Stage5ArticulatedGiantSoldier_PlaceTwoSteppingFromAngle:
     andi.w  #0x1fe, d2
+    .if GH_PERF == 0
+    move.l  d3, d5
+    move.l  d4, d6
+    .endif
     move.w  (a3, d2.w), d0
     move.w  (a4, d2.w), d1
+    .if GH_PERF
     add.w  d0, d3
     add.w  d1, d4
     move.w  d3, d5
@@ -492,24 +553,55 @@ Stage5ArticulatedGiantSoldier_PlaceTwoSteppingFromAngle:
     asr.w  #0x8, d6
     move.w  d5, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
     move.w  d6, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
-    bsr.s  Stage5ArticulatedGiantSoldier_SetPoseFromAngle
+    .else
+    ext.l  d0
+    ext.l  d1
+    asl.l  #0x8, d0
+    asl.l  #0x8, d1
+    add.l  d0, d3
+    add.l  d1, d4
+    move.l  d3, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
+    move.l  d4, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
+    .endif
+    bsr.ps  Stage5ArticulatedGiantSoldier_SetPoseFromAngle
     lea.l  ObjectRecordSize(a0), a0
+    .if GH_PERF
     add.w  d0, d3
     add.w  d1, d4
     asr.w  #0x8, d3
     asr.w  #0x8, d4
     move.w  d3, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
     move.w  d4, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
+    .else
+    asl.l  #0x1, d0
+    asl.l  #0x1, d1
+    add.l  d0, d5
+    add.l  d1, d6
+    move.l  d5, Stage5ArticulatedGiantSoldier_SegmentOffsetX(a0)
+    move.l  d6, Stage5ArticulatedGiantSoldier_SegmentOffsetY(a0)
+    .endif
     lea.l  ObjectRecordSize(a0), a0
     rts
 Stage5ArticulatedGiantSoldier_SetPoseFromAngle:
+    .if GH_PERF == 0
+    moveq  #0, d7
+    .endif
     move.w  d2, d7
     addq.w  #0x8, d7
     andi.w  #0xe0, d7
+    .if GH_PERF
     lsr.w  #0x2, d7
     lea.l  (a6, d7.w), a1
     move.w  (a1)+, recTileAttributes(a0)
     move.l  (a1), recSingleSpriteSizeAndLink(a0)
+    .else
+    asr.w  #0x2, d7
+    movea.l  d7, a6
+    adda.l  #Stage5ArticulatedGiantSoldier_JointPoseByAngle, a6
+    move.w  (a6)+, recTileAttributes(a0)
+    move.w  (a6)+, recSingleSpriteSizeAndLink(a0)
+    move.w  (a6)+, recSingleSpriteOffsets(a0)
+    .endif
     rts
 
 /* Eight eight-byte orientation rows: attributes, size/link, packed offsets,

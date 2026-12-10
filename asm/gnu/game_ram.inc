@@ -600,6 +600,7 @@
     .equ BannerSingleEntryX, BannerSingleEntryScratch+6
     .equ BannerSingleEntryEnd, BannerSingleEntryScratch+8
 
+    .if GH_PERF
     /* Performance-branch Work RAM reservations (620 B total; unused in the
      * original ROM and zeroed automatically during screen initialization):
      * - $FFFFA940..$FFFFA947 (8 B): cleared by SceneCameraState_Clear ($A900+$100)
@@ -619,4 +620,5 @@
     .equ Finale_PlaneBArenaBlockState, -0x896    /* $FFFFF76A */
     .equ Stage5_PalettePulseState, -0x895        /* $FFFFF76B */
 
+    .endif
     .endif

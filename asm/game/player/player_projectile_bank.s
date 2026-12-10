@@ -225,7 +225,7 @@
  */
 PlayerProjectile_BasicShot_Update:
     tst.w  projectilePhase(a5)
-    bne.s  PlayerProjectile_BasicShot_FlyAndCheckImpact
+    bne.ps  PlayerProjectile_BasicShot_FlyAndCheckImpact
     clr.b  recMappingAdvanceTimer(a5)
     clr.w  recMappingDescriptorOffset(a5)
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|0x40), recRenderState(a5)
@@ -240,18 +240,21 @@ PlayerProjectile_BasicShot_Update:
 PlayerProjectile_BasicShot_FlyAndCheckImpact:
     bsr.w  Projectile_ApplyCollisionClassSingle
     lea.l  PlayerProjectile_BasicShot_MappingScript(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  SpriteMapping_AdvanceReplaceTile.l
     bsr.w  Projectile_InheritOwnerPriorityBit
     move.w  recScreenX(a5), d2
     move.w  d2, d0
     subi.w  #ProjectileScreen_Origin, d2
     cmpi.w  #ProjectileScreen_Width, d2
-    bhi.s  Projectile_RetireOffScreen
+    bhi.ps  Projectile_RetireOffScreen
     move.w  recScreenY(a5), d2
     move.w  d2, d1
     subi.w  #ProjectileScreen_Origin, d2
     cmpi.w  #ProjectileScreen_Height, d2
-    bhi.s  Projectile_RetireOffScreen
+    bhi.ps  Projectile_RetireOffScreen
     btst  #ProjectileCollision_HitBit, recCollisionStatus(a5)
     bne.w  Projectile_ConvertToImpactMark
     jsr  MapCollision_QueryClass.l
@@ -300,7 +303,7 @@ PlayerProjectile_BasicShot_MappingScript:
  */
 PlayerProjectile_ScatterShot_Update:
     tst.w  PlayerProjectile_ScatterShot_LifecyclePhase(a5)
-    bne.s  PlayerProjectile_ScatterShot_FlightAndCheckImpact
+    bne.ps  PlayerProjectile_ScatterShot_FlightAndCheckImpact
 PlayerProjectile_ScatterShot_InitializeAndAim:
     move.w  #ScatterShot_RenderState, recRenderState(a5)
     move.l  #ScatterShot_SpriteSize, recSingleSpriteSizeAndLink(a5)
@@ -349,7 +352,7 @@ PlayerProjectile_ScatterShot_FlightAndCheckImpact:
 PlayerProjectile_HomingUntilAligned_Update:
     move.w  projectilePhase(a5), d0
     subq.w  #HomingShotPhase_Homing, d0
-    beq.s  PlayerProjectile_HomingUntilAligned_HomingFlight
+    beq.ps  PlayerProjectile_HomingUntilAligned_HomingFlight
     bpl.w  PlayerProjectile_HomingUntilAligned_StraightFlight
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|0x40), recRenderState(a5)
     bsr.w  Projectile_DamageFromSetting_BasicScatterBurst
@@ -367,11 +370,11 @@ PlayerProjectile_HomingUntilAligned_HomingFlight:
     bsr.w  Projectile_ApplyCollisionClassSingle
     movea.w  projectileTargetRecord(a5), a0
     btst  #ProjectileTarget_MembershipBit, recCollisionMembership(a0)
-    beq.s  PlayerProjectile_HomingUntilAligned_EnterStraightFlight
+    beq.ps  PlayerProjectile_HomingUntilAligned_EnterStraightFlight
     move.w  #0x400, d7
     bsr.w  Projectile_TurnTowardTargetLimited
     tst.w  d2
-    beq.s  PlayerProjectile_HomingUntilAligned_EnterStraightFlight
+    beq.ps  PlayerProjectile_HomingUntilAligned_EnterStraightFlight
     moveq  #Proj_VelScaleShift4, d7
     bsr.w  Projectile_SetVelocityFromAngle
     bsr.w  Projectile_SelectMappingFromAngle16
@@ -422,7 +425,7 @@ PlayerProjectile_HomingUntilAligned_StraightFlight:
  */
 PlayerProjectile_ContinuousHoming_Update:
     tst.w  projectilePhase(a5)
-    bne.s  PlayerProjectile_ContinuousHoming_HomingFlight
+    bne.ps  PlayerProjectile_ContinuousHoming_HomingFlight
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|0x40), recRenderState(a5)
     bsr.w  Projectile_DamageFromSetting_ContinuousHoming
     move.l  #RecBounds(-4, 4, -4, 4), recSecondaryBoundsLocalTop(a5)
@@ -439,7 +442,7 @@ PlayerProjectile_ContinuousHoming_HomingFlight:
     bsr.w  Projectile_InheritOwnerPriorityBit
     movea.w  projectileTargetRecord(a5), a0
     btst  #ProjectileTarget_MembershipBit, recCollisionMembership(a0)
-    bne.s  PlayerProjectile_ContinuousHoming_SteerTowardTarget
+    bne.ps  PlayerProjectile_ContinuousHoming_SteerTowardTarget
     bsr.w  Projectile_RetargetToNextListedRecord
     move.w  playerWeaponTargetCursor(a0), projectileTargetRecord(a5)
 PlayerProjectile_ContinuousHoming_SteerTowardTarget:
@@ -473,7 +476,7 @@ PlayerProjectile_ContinuousHoming_SteerTowardTarget:
  */
 PlayerProjectile_BudgetedHoming_Update:
     move.w  projectilePhase(a5), d0
-    bne.s  PlayerProjectile_BudgetedHoming_Flight
+    bne.ps  PlayerProjectile_BudgetedHoming_Flight
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|0x40), recRenderState(a5)
     bsr.w  Projectile_DamageFromSetting_BudgetedHoming
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
@@ -487,7 +490,7 @@ PlayerProjectile_BudgetedHoming_Update:
     move.w  playerWeaponTargetCursor(a0), projectileTargetRecord(a5)
     movea.w  projectileTargetRecord(a5), a0
     btst  #ProjectileTarget_MembershipBit, recCollisionMembership(a0)
-    bne.s  PlayerProjectile_BudgetedHoming_EnterFlight
+    bne.ps  PlayerProjectile_BudgetedHoming_EnterFlight
     moveq  #Proj_VelScaleShift6, d7
     bsr.w  Projectile_SetVelocityFromAngle
     clr.w  HomingShot_FramesLeft(a5)
@@ -497,13 +500,13 @@ PlayerProjectile_BudgetedHoming_Flight:
     bsr.w  Projectile_ApplyCollisionClassSingle
     bsr.w  Projectile_InheritOwnerPriorityBit
     tst.w  HomingShot_FramesLeft(a5)
-    beq.s  PlayerProjectile_BudgetedHoming_CheckBoundsAndImpact
+    beq.ps  PlayerProjectile_BudgetedHoming_CheckBoundsAndImpact
     subq.w  #0x1, HomingShot_FramesLeft(a5)
     movea.w  projectileTargetRecord(a5), a0
     btst  #ProjectileTarget_MembershipBit, recCollisionMembership(a0)
-    bne.s  PlayerProjectile_BudgetedHoming_SteerTowardTarget
+    bne.ps  PlayerProjectile_BudgetedHoming_SteerTowardTarget
     clr.w  HomingShot_FramesLeft(a5)
-    bra.s  PlayerProjectile_BudgetedHoming_CheckBoundsAndImpact
+    bra.ps  PlayerProjectile_BudgetedHoming_CheckBoundsAndImpact
 PlayerProjectile_BudgetedHoming_SteerTowardTarget:
     move.w  #0x1000, d7
     bsr.w  Projectile_TurnTowardTargetLimited
@@ -613,15 +616,15 @@ Projectile_MappingByAngle16:
 Projectile_RetargetToNextListedRecord:
     movea.w  projectileOwnerRecord(a5), a0
     move.w  ObjectCollisionList2Count.w, d0
-    beq.s  Projectile_RetargetToOwnerWhenListEmpty
+    beq.ps  Projectile_RetargetToOwnerWhenListEmpty
     subq.w  #0x1, d0
-    beq.s  Projectile_RetargetToFirstListedRecord
+    beq.ps  Projectile_RetargetToFirstListedRecord
     move.w  playerWeaponTargetCursor(a0), d1
     lea.l  ObjectCollisionList2.w, a1
 Projectile_ScanCollisionListForNextRecord:
     move.w  (a1)+, d2
     cmp.w  d1, d2
-    bhi.s  Projectile_CommitSelectedTargetCursor
+    bhi.ps  Projectile_CommitSelectedTargetCursor
     dbra  d0, Projectile_ScanCollisionListForNextRecord
 Projectile_RetargetToFirstListedRecord:
     move.w  ObjectCollisionList2.w, d2
@@ -650,10 +653,10 @@ Projectile_TurnTowardTargetLimited:
     sub.w  recScreenY(a5), d1
     jsr  Angle_FromDeltaXY.l
     sub.w  projectileAimAngle(a5), d2
-    beq.s  Projectile_TurnTowardTarget_AlignedReturn
-    bmi.s  Projectile_TurnTowardTarget_NegativeDelta
+    beq.ps  Projectile_TurnTowardTarget_AlignedReturn
+    bmi.ps  Projectile_TurnTowardTarget_NegativeDelta
     cmp.w  d7, d2
-    bcc.s  Projectile_TurnTowardTarget_ApplyTurnLimit
+    bcc.ps  Projectile_TurnTowardTarget_ApplyTurnLimit
 Projectile_TurnTowardTarget_ApplyResidual:
     add.w  d2, projectileAimAngle(a5)
     rts
@@ -725,8 +728,8 @@ PlayerProjectile_ReachingShot_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
     subq.w  #ReachingShotPhase_Extending, d0
-    beq.s  PlayerProjectile_ReachingShot_ExtendWhileFiring
-    bpl.s  PlayerProjectile_ReachingShot_FlyAfterRelease
+    beq.ps  PlayerProjectile_ReachingShot_ExtendWhileFiring
+    bpl.ps  PlayerProjectile_ReachingShot_FlyAfterRelease
     bsr.w  Projectile_DamageFromSetting_ReachingFamily
     move.l  #RecBounds(-4, 4, -4, 4), recSecondaryBoundsLocalTop(a5)
     bsr.w  Projectile_SelectOwnerRecord
@@ -736,7 +739,7 @@ PlayerProjectile_ReachingShot_ExtendWhileFiring:
     bsr.w  Projectile_ApplyCollisionClassSingle
     movea.w  projectileOwnerRecord(a5), a0
     btst  #PlayerAttack_SustainedFireBit, playerAttackFlags(a0)
-    beq.s  PlayerProjectile_ReachingShot_ReleaseIntoFlight
+    beq.ps  PlayerProjectile_ReachingShot_ReleaseIntoFlight
     move.w  playerWeaponAimAngle(a0), projectileAimAngle(a5)
     bsr.w  Projectile_SelectMappingFromAngle32
     bsr.w  Projectile_InheritOwnerPriorityBit
@@ -780,19 +783,19 @@ PlayerProjectile_HomingChain_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
     subq.w  #ChainPhase_Attached, d0
-    beq.s  PlayerProjectile_HomingChain_ChainWhileFiring
-    bpl.s  PlayerProjectile_HomingChain_FlyAfterRelease
+    beq.ps  PlayerProjectile_HomingChain_ChainWhileFiring
+    bpl.ps  PlayerProjectile_HomingChain_FlyAfterRelease
     bsr.w  Projectile_DamageFromSetting_HomingChain
     move.l  #RecBounds(-4, 4, -4, 4), recSecondaryBoundsLocalTop(a5)
     clr.w  projectilePathOffset(a5)
-    bsr.s  PlayerProjectile_HomingChain_SelectFlagsAndOrigin
+    bsr.ps  PlayerProjectile_HomingChain_SelectFlagsAndOrigin
     move.w  #ChainPhase_Attached, projectilePhase(a5)
 PlayerProjectile_HomingChain_ChainWhileFiring:
     bsr.w  Projectile_ApplyCollisionClassSingle
     movea.w  projectileOwnerRecord(a5), a0
     btst  #PlayerAttack_SustainedFireBit, playerAttackFlags(a0)
-    beq.s  PlayerProjectile_HomingChain_ReleaseIntoFlight
-    bsr.s  PlayerProjectile_HomingChain_AdvanceChainSample
+    beq.ps  PlayerProjectile_HomingChain_ReleaseIntoFlight
+    bsr.ps  PlayerProjectile_HomingChain_AdvanceChainSample
     bsr.w  Projectile_SelectMappingFromAngle32
     bsr.w  Projectile_InheritOwnerPriorityBit
     addq.w  #ChainSample_Bytes, projectilePathOffset(a5)
@@ -817,7 +820,7 @@ PlayerProjectile_HomingChain_FlyAfterRelease:
 PlayerProjectile_HomingChain_SelectFlagsAndOrigin:
     bsr.w  Projectile_SelectOwnerRecord
     tst.w  projectileChainIndex(a5)
-    beq.s  PlayerProjectile_HomingChain_InitializeHeadOrigin
+    beq.ps  PlayerProjectile_HomingChain_InitializeHeadOrigin
     move.w  #(RecControl_RenderEnabled|0x40), recRenderState(a5)
     rts
 PlayerProjectile_HomingChain_InitializeHeadOrigin:
@@ -833,7 +836,7 @@ PlayerProjectile_HomingChain_InitializeHeadOrigin:
  */
 PlayerProjectile_HomingChain_AdvanceChainSample:
     tst.w  projectileChainIndex(a5)
-    beq.s  PlayerProjectile_HomingChain_AdvanceHeadSample
+    beq.ps  PlayerProjectile_HomingChain_AdvanceHeadSample
     movea.w  projectileOwnerRecord(a5), a0
     lea.l  playerFlamePathSamples(a0), a1
     move.w  projectilePathOffset(a5), d0
@@ -843,8 +846,8 @@ PlayerProjectile_HomingChain_AdvanceChainSample:
     move.w  HomingChainSample_Y(a1, d0.w), recScreenY(a5)
     rts
 PlayerProjectile_HomingChain_AdvanceHeadSample:
-    bsr.s  PlayerProjectile_HomingChain_AcquireTarget
-    bsr.s  PlayerProjectile_HomingChain_ApplyTurnPolicyForOctant
+    bsr.ps  PlayerProjectile_HomingChain_AcquireTarget
+    bsr.ps  PlayerProjectile_HomingChain_ApplyTurnPolicyForOctant
     movea.w  projectileOwnerRecord(a5), a0
     lea.l  playerFlamePathSamples(a0), a1
     move.w  projectilePathOffset(a5), d0
@@ -865,7 +868,7 @@ PlayerProjectile_HomingChain_AcquireTarget:
     movea.w  projectileOwnerRecord(a5), a0
     movea.w  playerWeaponTargetCursor(a0), a1
     btst  #ProjectileTarget_MembershipBit, recCollisionMembership(a1)
-    bne.s  PlayerProjectile_HomingChain_UseCurrentTarget
+    bne.ps  PlayerProjectile_HomingChain_UseCurrentTarget
     bsr.w  Projectile_RetargetToNextListedRecord
 PlayerProjectile_HomingChain_UseCurrentTarget:
     move.w  playerWeaponTargetCursor(a0), projectileTargetRecord(a5)
@@ -924,7 +927,7 @@ PlayerProjectile_HomingChain_TurnPolicy_SubQuarter:
 PlayerProjectile_HomingChain_TurnPolicy_GateXThenY:
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a1), d0
-    blt.s  PlayerProjectile_HomingChain_GateXThenY_NoTurn
+    blt.ps  PlayerProjectile_HomingChain_GateXThenY_NoTurn
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a1), d0
     bgt.s  PlayerProjectile_HomingChain_TurnPolicy_SubQuarter
@@ -934,7 +937,7 @@ PlayerProjectile_HomingChain_GateXThenY_NoTurn:
 PlayerProjectile_HomingChain_TurnPolicy_GateXThenYMirrored:
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a1), d0
-    bgt.s  PlayerProjectile_HomingChain_GateXThenYMirrored_NoTurn
+    bgt.ps  PlayerProjectile_HomingChain_GateXThenYMirrored_NoTurn
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a1), d0
     bgt.s  PlayerProjectile_HomingChain_TurnPolicy_AddQuarter
@@ -944,7 +947,7 @@ PlayerProjectile_HomingChain_GateXThenYMirrored_NoTurn:
 PlayerProjectile_HomingChain_TurnPolicy_GateYThenX:
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a1), d0
-    blt.s  PlayerProjectile_HomingChain_GateYThenX_NoTurn
+    blt.ps  PlayerProjectile_HomingChain_GateYThenX_NoTurn
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a1), d0
     bgt.s  PlayerProjectile_HomingChain_TurnPolicy_AddQuarter
@@ -954,7 +957,7 @@ PlayerProjectile_HomingChain_GateYThenX_NoTurn:
 PlayerProjectile_HomingChain_TurnPolicy_GateYThenXMirrored:
     move.w  recScreenY(a5), d0
     cmp.w  recScreenY(a1), d0
-    bgt.s  PlayerProjectile_HomingChain_GateYThenXMirrored_NoTurn
+    bgt.ps  PlayerProjectile_HomingChain_GateYThenXMirrored_NoTurn
     move.w  recScreenX(a5), d0
     cmp.w  recScreenX(a1), d0
     bgt.s  PlayerProjectile_HomingChain_TurnPolicy_SubQuarter
@@ -972,17 +975,17 @@ PlayerProjectile_HomingChain_TurnPolicy_DiagonalTowardTarget:
     move.w  recScreenX(a1), d0
     sub.w  recScreenX(a5), d0
     move.w  d0, d2
-    bpl.s  PlayerProjectile_HomingChain_DiagonalTowardTarget_AfterAbsX
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalTowardTarget_AfterAbsX
     neg.w  d2
 PlayerProjectile_HomingChain_DiagonalTowardTarget_AfterAbsX:
     move.w  recScreenY(a1), d1
     sub.w  recScreenY(a5), d1
     move.w  d1, d3
-    bpl.s  PlayerProjectile_HomingChain_DiagonalTowardTarget_AfterAbsY
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalTowardTarget_AfterAbsY
     neg.w  d3
 PlayerProjectile_HomingChain_DiagonalTowardTarget_AfterAbsY:
     add.w  d0, d1
-    bpl.s  PlayerProjectile_HomingChain_DiagonalTowardTarget_NoTurn
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalTowardTarget_NoTurn
     cmp.w  d2, d3
     bgt.w  PlayerProjectile_HomingChain_TurnPolicy_SubQuarter
     bra.w  PlayerProjectile_HomingChain_TurnPolicy_AddQuarter
@@ -992,17 +995,17 @@ PlayerProjectile_HomingChain_TurnPolicy_DiagonalMirrorX:
     move.w  recScreenX(a5), d0
     sub.w  recScreenX(a1), d0
     move.w  d0, d2
-    bpl.s  PlayerProjectile_HomingChain_DiagonalMirrorX_AfterAbsX
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalMirrorX_AfterAbsX
     neg.w  d2
 PlayerProjectile_HomingChain_DiagonalMirrorX_AfterAbsX:
     move.w  recScreenY(a1), d1
     sub.w  recScreenY(a5), d1
     move.w  d1, d3
-    bpl.s  PlayerProjectile_HomingChain_DiagonalMirrorX_AfterAbsY
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalMirrorX_AfterAbsY
     neg.w  d3
 PlayerProjectile_HomingChain_DiagonalMirrorX_AfterAbsY:
     add.w  d0, d1
-    bpl.s  PlayerProjectile_HomingChain_DiagonalMirrorX_NoTurn
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalMirrorX_NoTurn
     cmp.w  d2, d3
     bgt.w  PlayerProjectile_HomingChain_TurnPolicy_AddQuarter
     bra.w  PlayerProjectile_HomingChain_TurnPolicy_SubQuarter
@@ -1012,17 +1015,17 @@ PlayerProjectile_HomingChain_TurnPolicy_DiagonalAwayFromTarget:
     move.w  recScreenX(a5), d0
     sub.w  recScreenX(a1), d0
     move.w  d0, d2
-    bpl.s  PlayerProjectile_HomingChain_DiagonalAwayFromTarget_AfterAbsX
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalAwayFromTarget_AfterAbsX
     neg.w  d2
 PlayerProjectile_HomingChain_DiagonalAwayFromTarget_AfterAbsX:
     move.w  recScreenY(a5), d1
     sub.w  recScreenY(a1), d1
     move.w  d1, d3
-    bpl.s  PlayerProjectile_HomingChain_DiagonalAwayFromTarget_AfterAbsY
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalAwayFromTarget_AfterAbsY
     neg.w  d3
 PlayerProjectile_HomingChain_DiagonalAwayFromTarget_AfterAbsY:
     add.w  d0, d1
-    bpl.s  PlayerProjectile_HomingChain_DiagonalAwayFromTarget_NoTurn
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalAwayFromTarget_NoTurn
     cmp.w  d2, d3
     bgt.w  PlayerProjectile_HomingChain_TurnPolicy_SubQuarter
     bra.w  PlayerProjectile_HomingChain_TurnPolicy_AddQuarter
@@ -1032,17 +1035,17 @@ PlayerProjectile_HomingChain_TurnPolicy_DiagonalMirrorY:
     move.w  recScreenX(a1), d0
     sub.w  recScreenX(a5), d0
     move.w  d0, d2
-    bpl.s  PlayerProjectile_HomingChain_DiagonalMirrorY_AfterAbsX
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalMirrorY_AfterAbsX
     neg.w  d2
 PlayerProjectile_HomingChain_DiagonalMirrorY_AfterAbsX:
     move.w  recScreenY(a5), d1
     sub.w  recScreenY(a1), d1
     move.w  d1, d3
-    bpl.s  PlayerProjectile_HomingChain_DiagonalMirrorY_AfterAbsY
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalMirrorY_AfterAbsY
     neg.w  d3
 PlayerProjectile_HomingChain_DiagonalMirrorY_AfterAbsY:
     add.w  d0, d1
-    bpl.s  PlayerProjectile_HomingChain_DiagonalMirrorY_NoTurn
+    bpl.ps  PlayerProjectile_HomingChain_DiagonalMirrorY_NoTurn
     cmp.w  d2, d3
     bgt.w  PlayerProjectile_HomingChain_TurnPolicy_AddQuarter
     bra.w  PlayerProjectile_HomingChain_TurnPolicy_SubQuarter
@@ -1061,7 +1064,7 @@ PlayerProjectile_HomingChain_DiagonalMirrorY_NoTurn:
 PlayerProjectile_ReachingPair_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
-    bne.s  PlayerProjectile_ReachingPair_ExtendUntilRelease
+    bne.ps  PlayerProjectile_ReachingPair_ExtendUntilRelease
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CullOutsideExtendedBounds|0x40), recRenderState(a5)
     bsr.w  Projectile_DamageFromSetting_ReachingPair
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
@@ -1097,8 +1100,8 @@ PlayerProjectile_ReachingShotVariant_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
     subq.w  #ReachingShotPhase_Extending, d0
-    beq.s  PlayerProjectile_ReachingShotVariant_ExtendWhileFiring
-    bpl.s  PlayerProjectile_ReachingShotVariant_FlyAfterRelease
+    beq.ps  PlayerProjectile_ReachingShotVariant_ExtendWhileFiring
+    bpl.ps  PlayerProjectile_ReachingShotVariant_FlyAfterRelease
     bsr.w  Projectile_DamageFromSetting_ReachingFamily
     move.l  #RecBounds(-4, 4, -4, 4), recSecondaryBoundsLocalTop(a5)
     bsr.w  Projectile_SelectOwnerRecord
@@ -1108,7 +1111,7 @@ PlayerProjectile_ReachingShotVariant_ExtendWhileFiring:
     bsr.w  Projectile_ApplyCollisionClassSingle
     movea.w  projectileOwnerRecord(a5), a0
     btst  #PlayerAttack_SustainedFireBit, playerAttackFlags(a0)
-    beq.s  PlayerProjectile_ReachingShotVariant_ReleaseIntoFlight
+    beq.ps  PlayerProjectile_ReachingShotVariant_ReleaseIntoFlight
     move.w  playerWeaponAimAngle(a0), projectileAimAngle(a5)
     move.w  ProjectileReachDistance(a5), d0
     bsr.w  Projectile_PlaceAtOwnerMuzzleWithReach
@@ -1144,7 +1147,7 @@ PlayerProjectile_ReachingShotVariant_FlyAfterRelease:
 PlayerProjectile_FreeFlyingDirectionalShot_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
-    bne.s  PlayerProjectile_FreeFlyingDirectionalShot_FlyAndCheckBounds
+    bne.ps  PlayerProjectile_FreeFlyingDirectionalShot_FlyAndCheckBounds
     move.w  #(RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|0x40), recRenderState(a5)
     bsr.w  Projectile_DamageFromSetting_ReachingFamily
     move.l  #RecBounds(-4, 4, -4, 4), recSecondaryBoundsLocalTop(a5)
@@ -1153,7 +1156,7 @@ PlayerProjectile_FreeFlyingDirectionalShot_Update:
     bsr.w  Projectile_PlaceAtOwnerMuzzle
     moveq  #Proj_VelScaleShift6, d7
     bsr.w  Projectile_SetVelocityFromAngle
-    bsr.s  Projectile_SelectMappingFromAngle32
+    bsr.ps  Projectile_SelectMappingFromAngle32
     move.w  #ProjectilePhase_Flight, projectilePhase(a5)
 PlayerProjectile_FreeFlyingDirectionalShot_FlyAndCheckBounds:
     bsr.w  Projectile_ApplyCollisionClassSingle
@@ -1279,7 +1282,7 @@ Projectile_MappingByAngle32:
 PlayerProjectile_HeldChain_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
-    bne.s  PlayerProjectile_HeldChain_FireHeldChainFlight
+    bne.ps  PlayerProjectile_HeldChain_FireHeldChainFlight
     bsr.w  Projectile_SelectOwnerRecord
     move.w  #(RecControl_RenderEnabled|0x40), recRenderState(a5)
     clr.b  recMappingAdvanceTimer(a5)
@@ -1293,20 +1296,20 @@ PlayerProjectile_HeldChain_FireHeldChainFlight:
     beq.w  Projectile_RetireOffScreen
     bsr.w  Projectile_AdvanceMappingBySize
     bsr.w  Projectile_InheritOwnerPriorityBit
-    bsr.s  Projectile_ExchangeChainSampleWords
+    bsr.ps  Projectile_ExchangeChainSampleWords
     jsr  MapCollision_QueryClass.l
-    beq.s  PlayerProjectile_HeldChain_ReturnAfterContactSampleClear
+    beq.ps  PlayerProjectile_HeldChain_ReturnAfterContactSampleClear
     movea.w  projectileOwnerRecord(a5), a0
     move.w  playerWeaponPathProgress(a0), d2
     lea.l  playerFlamePathSamples(a0), a0
     sub.w  projectilePathOffset(a5), d2
     andi.w  #FlamePathSample_RingMask, d2
     btst  #0x0, d1
-    beq.s  PlayerProjectile_HeldChain_CheckSecondContactSampleWord
+    beq.ps  PlayerProjectile_HeldChain_CheckSecondContactSampleWord
     clr.w  FlamePathSample_DeltaX(a0, d2.w)
 PlayerProjectile_HeldChain_CheckSecondContactSampleWord:
     btst  #0x1, d1
-    beq.s  PlayerProjectile_HeldChain_ReturnAfterContactSampleClear
+    beq.ps  PlayerProjectile_HeldChain_ReturnAfterContactSampleClear
     clr.w  FlamePathSample_DeltaY(a0, d2.w)
 PlayerProjectile_HeldChain_ReturnAfterContactSampleClear:
     rts
@@ -1324,7 +1327,7 @@ Projectile_ExchangeChainSampleWords:
     lea.l  playerFlamePathSamples(a0), a1
     move.w  playerWeaponPathProgress(a0), d2
     tst.w  projectileChainIndex(a5)
-    bne.s  Projectile_ExchangeChainSampleWords_ReadSegment
+    bne.ps  Projectile_ExchangeChainSampleWords_ReadSegment
     move.w  playerFrameOffsetX(a0), d3
     add.w  recScreenX(a0), d3
     move.w  d3, d0
@@ -1425,7 +1428,7 @@ PlayerProjectile_ReleasingChain_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
     subq.w  #ChainPhase_Attached, d0
-    beq.s  PlayerProjectile_ReleasingChain_FireHeldChainFlight
+    beq.ps  PlayerProjectile_ReleasingChain_FireHeldChainFlight
     bpl.w  PlayerProjectile_ReleasingChain_FlyAfterRelease
     bsr.w  Projectile_SelectOwnerRecord
     move.w  #(RecControl_RenderEnabled|0x40), recRenderState(a5)
@@ -1437,23 +1440,23 @@ PlayerProjectile_ReleasingChain_FireHeldChainFlight:
     bsr.w  Projectile_ApplyCollisionClassSingle
     movea.w  projectileOwnerRecord(a5), a0
     btst  #PlayerAttack_SustainedFireBit, playerAttackFlags(a0)
-    beq.s  PlayerProjectile_ReleasingChain_ReleaseIntoFlight
+    beq.ps  PlayerProjectile_ReleasingChain_ReleaseIntoFlight
     bsr.w  Projectile_AdvanceMappingBySize
     bsr.w  Projectile_InheritOwnerPriorityBit
     bsr.w  Projectile_ExchangeChainSampleWords
     jsr  MapCollision_QueryClass.l
-    beq.s  PlayerProjectile_ReleasingChain_ReturnAfterContactSampleClear
+    beq.ps  PlayerProjectile_ReleasingChain_ReturnAfterContactSampleClear
     movea.w  projectileOwnerRecord(a5), a0
     move.w  playerWeaponPathProgress(a0), d2
     lea.l  playerFlamePathSamples(a0), a0
     sub.w  projectilePathOffset(a5), d2
     andi.w  #FlamePathSample_RingMask, d2
     btst  #0x0, d1
-    beq.s  PlayerProjectile_ReleasingChain_CheckSecondContactSampleWord
+    beq.ps  PlayerProjectile_ReleasingChain_CheckSecondContactSampleWord
     clr.w  FlamePathSample_DeltaX(a0, d2.w)
 PlayerProjectile_ReleasingChain_CheckSecondContactSampleWord:
     btst  #0x1, d1
-    beq.s  PlayerProjectile_ReleasingChain_ReturnAfterContactSampleClear
+    beq.ps  PlayerProjectile_ReleasingChain_ReturnAfterContactSampleClear
     clr.w  FlamePathSample_DeltaY(a0, d2.w)
 PlayerProjectile_ReleasingChain_ReturnAfterContactSampleClear:
     rts
@@ -1482,7 +1485,7 @@ PlayerProjectile_ReleasingChain_FlyAfterRelease:
     bsr.w  Projectile_ApplyCollisionClassSingle
     addq.w  #0x1, projectileSizeClass(a5)
     cmpi.w  #0x8, projectileSizeClass(a5)
-    bcs.s  PlayerProjectile_ReleasingChain_CheckBoundsAndImpact
+    bcs.ps  PlayerProjectile_ReleasingChain_CheckBoundsAndImpact
     move.w  #0x7, projectileSizeClass(a5)
 PlayerProjectile_ReleasingChain_CheckBoundsAndImpact:
     bsr.w  PlayerProjectile_ReleasingChain_BoundsAndDamageBySize
@@ -1523,12 +1526,12 @@ PlayerProjectile_FusedBurst_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  PlayerProjectile_FusedBurst_LifecyclePhase(a5), d0
     subq.w  #0x4, d0
-    beq.s  PlayerProjectile_FusedBurst_LeaderWait
+    beq.ps  PlayerProjectile_FusedBurst_LeaderWait
     bpl.w  PlayerProjectile_FusedBurst_BurstExpansion
     bsr.w  Projectile_SelectOwnerRecord
     move.w  #FusedBurst_StateFollower, recRenderState(a5)
     cmpa.w  projectileLeaderRecord(a5), a5
-    bne.s  PlayerProjectile_FusedBurst_TransitionToLeaderWait
+    bne.ps  PlayerProjectile_FusedBurst_TransitionToLeaderWait
     move.w  #FusedBurst_StateLeader, recRenderState(a5)
     bsr.w  Projectile_DamageFromSetting_BasicScatterBurst
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
@@ -1545,7 +1548,7 @@ PlayerProjectile_FusedBurst_TransitionToLeaderWait:
 PlayerProjectile_FusedBurst_LeaderWait:
     movea.w  projectileLeaderRecord(a5), a1
     cmpa.w  a1, a5
-    bne.s  PlayerProjectile_FusedBurst_LeaderWait_CheckLeaderStatus
+    bne.ps  PlayerProjectile_FusedBurst_LeaderWait_CheckLeaderStatus
     bsr.w  Projectile_ApplyCollisionClassSingle
     bsr.w  Projectile_InheritOwnerPriorityBit
 PlayerProjectile_FusedBurst_LeaderWait_CheckLeaderStatus:
@@ -1560,16 +1563,16 @@ PlayerProjectile_FusedBurst_LeaderWait_CheckLeaderStatus:
     cmpi.w  #ProjectileScreen_Height, d0
     bhi.w  Projectile_RetireOffScreen
     cmpi.w  #FusedBurst_PhaseExpand, PlayerProjectile_FusedBurst_LifecyclePhase(a1)
-    beq.s  PlayerProjectile_FusedBurst_BeginBurstExpansion
+    beq.ps  PlayerProjectile_FusedBurst_BeginBurstExpansion
     btst  #ProjectileCollision_HitBit, recCollisionStatus(a1)
-    bne.s  PlayerProjectile_FusedBurst_BeginBurstExpansion
+    bne.ps  PlayerProjectile_FusedBurst_BeginBurstExpansion
     move.w  recScreenX(a1), d0
     move.w  recScreenY(a1), d1
     jsr  MapCollision_QueryClass.l
-    bne.s  PlayerProjectile_FusedBurst_BeginBurstExpansion
+    bne.ps  PlayerProjectile_FusedBurst_BeginBurstExpansion
     movea.w  projectileOwnerRecord(a5), a0
     btst  #PlayerAttack_SustainedFireBit, playerAttackFlags(a0)
-    beq.s  PlayerProjectile_FusedBurst_BeginBurstExpansion
+    beq.ps  PlayerProjectile_FusedBurst_BeginBurstExpansion
     rts
 PlayerProjectile_FusedBurst_BeginBurstExpansion:
     move.w  #PlayerProjectile_FusedBurst_RenderStateBurst, recRenderState(a5)
@@ -1599,11 +1602,11 @@ PlayerProjectile_FusedBurst_BurstExpansion:
     cmpi.w  #PlayerProjectile_FusedBurst_BurstRadiusLimit, PlayerProjectile_FusedBurst_BurstRadius(a5)
     bge.w  Projectile_RetireOffScreen
     bsr.w  Projectile_ApplyCollisionClassSingle
-    bsr.s  PlayerProjectile_FusedBurst_SizeFromFuseProgress
+    bsr.ps  PlayerProjectile_FusedBurst_SizeFromFuseProgress
     bsr.w  PlayerProjectile_FusedBurst_BoundsAndDamageBySize
-    bsr.s  PlayerProjectile_FusedBurst_AdvanceSizedMapping
+    bsr.ps  PlayerProjectile_FusedBurst_AdvanceSizedMapping
     bsr.w  Projectile_InheritOwnerPriorityBit
-    bsr.s  PlayerProjectile_FusedBurst_PlaceOnRadiusFromAngle
+    bsr.ps  PlayerProjectile_FusedBurst_PlaceOnRadiusFromAngle
     addi.w  #PlayerProjectile_FusedBurst_BurstAngleStep, projectileAimAngle(a5)
     rts
 
@@ -1678,8 +1681,8 @@ PlayerProjectile_DirectionalChain_Update:
     bsr.w  Projectile_SpawnContactMark
     move.w  projectilePhase(a5), d0
     subq.w  #ChainPhase_Attached, d0
-    beq.s  PlayerProjectile_DirectionalChain_FireHeldSteering
-    bpl.s  PlayerProjectile_DirectionalChain_FlyAfterRelease
+    beq.ps  PlayerProjectile_DirectionalChain_FireHeldSteering
+    bpl.ps  PlayerProjectile_DirectionalChain_FlyAfterRelease
     move.w  #(RecControl_RenderEnabled|0x40), recRenderState(a5)
     clr.b  recMappingAdvanceTimer(a5)
     clr.w  recMappingDescriptorOffset(a5)
@@ -1695,7 +1698,7 @@ PlayerProjectile_DirectionalChain_FireHeldSteering:
     bsr.w  Projectile_ApplyCollisionClassPair
     movea.w  projectileOwnerRecord(a5), a0
     btst  #PlayerAttack_SustainedFireBit, playerAttackFlags(a0)
-    beq.s  PlayerProjectile_DirectionalChain_ReleaseIntoFlight
+    beq.ps  PlayerProjectile_DirectionalChain_ReleaseIntoFlight
     bsr.w  PlayerProjectile_DirectionalChain_AdvanceSizedMapping
     bsr.w  Projectile_InheritOwnerPriorityBit
     bsr.w  Projectile_AdvancePositionWithMapTest
@@ -1718,14 +1721,14 @@ PlayerProjectile_DirectionalChain_FlyAfterRelease:
     move.w  d2, d0
     subi.w  #ProjectileScreen_Origin, d2
     cmpi.w  #ProjectileScreen_Width, d2
-    bhi.s  PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire
+    bhi.ps  PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire
     move.w  recScreenY(a5), d2
     move.w  d2, d1
     subi.w  #ProjectileScreen_Origin, d2
     cmpi.w  #ProjectileScreen_Height, d2
-    bhi.s  PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire
+    bhi.ps  PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire
     jsr  MapCollision_QueryClass.l
-    bne.s  PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire
+    bne.ps  PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire
     rts
 
 /*
@@ -1750,7 +1753,7 @@ PlayerProjectile_DirectionalChain_ClearChainSampleAndRetire:
 PlayerProjectile_DirectionalChain_SelectOriginAndTarget:
     bsr.w  Projectile_SelectOwnerRecord
     move.w  projectileChainIndex(a5), d0
-    bne.s  PlayerProjectile_DirectionalChain_SegmentOriginReady
+    bne.ps  PlayerProjectile_DirectionalChain_SegmentOriginReady
     move.w  recScreenX(a0), d1
     add.w  playerFrameOffsetX(a0), d1
     move.w  d1, recScreenX(a5)
@@ -1776,11 +1779,11 @@ PlayerProjectile_DirectionalChain_SegmentOriginReady:
  */
 PlayerProjectile_DirectionalChain_SteerByOwnerSelector:
     move.w  projectileChainIndex(a5), d0
-    bne.s  PlayerProjectile_DirectionalChain_SegmentSkipSteering
+    bne.ps  PlayerProjectile_DirectionalChain_SegmentSkipSteering
     movea.w  projectileOwnerRecord(a5), a0
     move.b  playerHeldInput(a0), d0
     andi.w  #PadButton_DirectionMask, d0
-    beq.s  PlayerProjectile_DirectionalChain_HomeWhenNoDirection
+    beq.ps  PlayerProjectile_DirectionalChain_HomeWhenNoDirection
     asl.w  #0x1, d0
     move.w  PlayerProjectile_DirectionalChain_AngleBySelector(pc, d0.w), projectileAimAngle(a5)
     moveq  #Proj_VelScaleShift5, d7
@@ -1788,7 +1791,7 @@ PlayerProjectile_DirectionalChain_SteerByOwnerSelector:
 PlayerProjectile_DirectionalChain_HomeWhenNoDirection:
     movea.w  projectileTargetRecord(a5), a0
     btst  #ProjectileTarget_MembershipBit, recCollisionMembership(a0)
-    bne.s  PlayerProjectile_DirectionalChain_HomingTowardTarget
+    bne.ps  PlayerProjectile_DirectionalChain_HomingTowardTarget
     bsr.w  Projectile_RetargetToNextListedRecord
     move.w  playerWeaponTargetCursor(a0), projectileTargetRecord(a5)
 PlayerProjectile_DirectionalChain_HomingTowardTarget:
@@ -1831,7 +1834,7 @@ PlayerProjectile_DirectionalChain_AngleBySelector:
  */
 Projectile_AdvancePositionWithMapTest:
     tst.w  projectileChainIndex(a5)
-    bne.s  Projectile_AdvancePositionWithMapTest_Return
+    bne.ps  Projectile_AdvancePositionWithMapTest_Return
     move.l  recScreenX(a5), d3
     move.l  recScreenY(a5), d4
     move.l  recMotionX(a5), d0
@@ -1841,14 +1844,14 @@ Projectile_AdvancePositionWithMapTest:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryClass.l
-    beq.s  Projectile_AdvancePositionWithMapTest_Return
+    beq.ps  Projectile_AdvancePositionWithMapTest_Return
     move.l  d3, recScreenX(a5)
     move.l  d4, recScreenY(a5)
 Projectile_AdvancePositionWithMapTest_Return:
     rts
 Projectile_AdvancePosition:
     tst.w  projectileChainIndex(a5)
-    bne.s  Projectile_AdvancePosition_SegmentReturn
+    bne.ps  Projectile_AdvancePosition_SegmentReturn
     move.l  recMotionX(a5), d0
     add.l  d0, recScreenX(a5)
     move.l  recMotionY(a5), d0
@@ -1870,7 +1873,7 @@ Projectile_ExchangeChainSampleLongs:
     move.w  projectilePathOffset(a5), d0
     andi.w  #ChainSample_RingMask, d0
     tst.w  projectileChainIndex(a5)
-    beq.s  Projectile_ExchangeChainSampleLongs_WriteHead
+    beq.ps  Projectile_ExchangeChainSampleLongs_WriteHead
     move.l  (a1, d0.w), recScreenX(a5)
     move.l  DirectionalChainSample_Y(a1, d0.w), recScreenY(a5)
     rts
@@ -1913,7 +1916,7 @@ PlayerProjectile_DirectionalChain_MappingScriptBySize:
  */
 Projectile_SelectOwnerRecord:
     btst  #ProjectilePolicy_OwnerP1Bit, recCollisionPolicy(a5)
-    beq.s  Projectile_SelectOwnerRecord_UseAlternateSlot
+    beq.ps  Projectile_SelectOwnerRecord_UseAlternateSlot
     movea.w  #Player1Record, a0
     move.w  a0, projectileOwnerRecord(a5)
     rts
@@ -1976,7 +1979,7 @@ Projectile_PlaceAtOwnerMuzzleWithReach:
 Projectile_InheritOwnerPriorityBit:
     movea.w  projectileOwnerRecord(a5), a0
     tst.w  recTileAttributes(a0)
-    bmi.s  Projectile_InheritOwnerPriorityBit_Enable
+    bmi.ps  Projectile_InheritOwnerPriorityBit_Enable
     bclr  #VDP_TilePriorityHighByteBit, recTileAttributes(a5)
     rts
 Projectile_InheritOwnerPriorityBit_Enable:
@@ -1993,11 +1996,11 @@ Projectile_InheritOwnerPriorityBit_Enable:
  */
 Projectile_ApplyCollisionClassSingle:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  Projectile_ApplyCollisionClassSingle_Enable
+    bne.ps  Projectile_ApplyCollisionClassSingle_Enable
     btst  #ProjectilePolicy_OwnerP1Bit, recCollisionPolicy(a5)
-    beq.s  Projectile_ApplyCollisionClassSingle_CheckFrameParity
+    beq.ps  Projectile_ApplyCollisionClassSingle_CheckFrameParity
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.s  Projectile_ApplyCollisionClassSingle_Disable
+    beq.ps  Projectile_ApplyCollisionClassSingle_Disable
 Projectile_ApplyCollisionClassSingle_Enable:
     move.b  #ProjectileCollision_SingleList, recCollisionMembership(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
@@ -2017,11 +2020,11 @@ Projectile_ApplyCollisionClassSingle_Disable:
  */
 Projectile_ApplyCollisionClassPair:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  Projectile_ApplyCollisionClassPair_Enable
+    bne.ps  Projectile_ApplyCollisionClassPair_Enable
     btst  #ProjectilePolicy_OwnerP1Bit, recCollisionPolicy(a5)
-    beq.s  Projectile_ApplyCollisionClassPair_CheckFrameParity
+    beq.ps  Projectile_ApplyCollisionClassPair_CheckFrameParity
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.s  Projectile_ApplyCollisionClassPair_Disable
+    beq.ps  Projectile_ApplyCollisionClassPair_Disable
 Projectile_ApplyCollisionClassPair_Enable:
     move.b  #ProjectileCollision_PairedLists, recCollisionMembership(a5)
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
@@ -2286,7 +2289,7 @@ Projectile_ConvertToImpactMark:
  */
 Projectile_ImpactMark_Update:
     tst.w  projectilePhase(a5)
-    bne.s  Projectile_ImpactMark_AnimateImpactMark
+    bne.ps  Projectile_ImpactMark_AnimateImpactMark
     move.l  recMotionX(a5), d0
     sub.l  d0, recScreenX(a5)
     move.l  recMotionY(a5), d0
@@ -2299,6 +2302,9 @@ Projectile_ImpactMark_Update:
     move.w  #ImpactMarkPhase_Animating, projectilePhase(a5)
 Projectile_ImpactMark_AnimateImpactMark:
     lea.l  Projectile_ImpactMark_MappingScript(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  SpriteMapping_AdvanceReplaceTile.l
     bsr.w  Projectile_InheritOwnerPriorityBit
     cmpi.b  #0xff, recMappingAdvanceTimer(a5)
@@ -2315,12 +2321,15 @@ Projectile_ImpactMark_AnimateImpactMark:
  */
 Projectile_ImpactMarkSharedScript_Update:
     move.w  projectilePhase(a5), d0
-    bne.s  Projectile_ImpactMarkSharedScript_AnimateImpactMark
+    bne.ps  Projectile_ImpactMarkSharedScript_AnimateImpactMark
     clr.b  recMappingAdvanceTimer(a5)
     clr.w  recMappingDescriptorOffset(a5)
     addq.w  #SpawnedMarkPhase_Animating, projectilePhase(a5)
 Projectile_ImpactMarkSharedScript_AnimateImpactMark:
     lea.l  Projectile_ImpactMark_MappingScript(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  SpriteMapping_AdvanceReplaceTile.l
     cmpi.b  #0xff, recMappingAdvanceTimer(a5)
     beq.w  Projectile_RetireOffScreen
@@ -2331,12 +2340,15 @@ Projectile_ImpactMarkSharedScript_AnimateImpactMark:
  */
 Projectile_ImpactMarkAlternateScript_Update:
     move.w  projectilePhase(a5), d0
-    bne.s  Projectile_ImpactMarkAlternateScript_AnimateImpactMark
+    bne.ps  Projectile_ImpactMarkAlternateScript_AnimateImpactMark
     clr.b  recMappingAdvanceTimer(a5)
     clr.w  recMappingDescriptorOffset(a5)
     addq.w  #SpawnedMarkPhase_Animating, projectilePhase(a5)
 Projectile_ImpactMarkAlternateScript_AnimateImpactMark:
     lea.l  Projectile_ImpactMarkAlternateScript_MappingScript(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  SpriteMapping_AdvanceReplaceTile.l
     cmpi.b  #0xff, recMappingAdvanceTimer(a5)
     beq.w  Projectile_RetireOffScreen
@@ -2403,7 +2415,7 @@ Projectile_ImpactMark_MappingScript:
  */
 Projectile_SpawnContactMark:
     btst  #ProjectileCollision_HitBit, recCollisionStatus(a5)
-    bne.s  Projectile_SpawnContactMark_WhenContacted
+    bne.ps  Projectile_SpawnContactMark_WhenContacted
     rts
 Projectile_SpawnContactMark_WhenContacted:
     move.w  recScreenX(a5), d0
@@ -2419,8 +2431,8 @@ Projectile_SpawnContactMark_WhenContacted:
  * @note Preserves D0/D1; no callable CCR success result after the field writes.
  */
 Projectile_SpawnForegroundContactMarkAtD0D1:
-    bsr.s  Projectile_FindFreeRecordBelowOwnerPool
-    bne.s  Projectile_SpawnForegroundContactMark_Return
+    bsr.ps  Projectile_FindFreeRecordBelowOwnerPool
+    bne.ps  Projectile_SpawnForegroundContactMark_Return
     clr.w  projectilePhase(a4)
     move.w  #ObjectSelector_ForegroundContactMark, recType(a4)
     move.w  d0, recScreenX(a4)
@@ -2442,9 +2454,9 @@ Projectile_SpawnForegroundContactMark_Return:
  */
 Projectile_FindFreeRecordBelowOwnerPool:
     btst  #ProjectilePolicy_SecondaryPoolBit, recCollisionPolicy(a5)
-    bne.s  Projectile_FindFreeRecord_SelectSecondaryPool
+    bne.ps  Projectile_FindFreeRecord_SelectSecondaryPool
     lea.l  ProjectilePool_PrimaryEnd.w, a4
-    bra.s  Projectile_FindFreeRecord_ScanPool
+    bra.ps  Projectile_FindFreeRecord_ScanPool
 Projectile_FindFreeRecord_SelectSecondaryPool:
     lea.l  ProjectilePool_SecondaryEnd.w, a4
 Projectile_FindFreeRecord_ScanPool:
@@ -2452,7 +2464,7 @@ Projectile_FindFreeRecord_ScanPool:
 Projectile_FindFreeRecord_CheckNextSlot:
     lea.l  -ObjectRecordSize(a4), a4
     tst.w  recType(a4)
-    beq.s  Projectile_FindFreeRecord_Return
+    beq.ps  Projectile_FindFreeRecord_Return
     dbra  d2, Projectile_FindFreeRecord_CheckNextSlot
 Projectile_FindFreeRecord_Return:
     rts
@@ -2466,7 +2478,7 @@ Projectile_FindFreeRecord_Return:
  */
 Projectile_ContactMarkForeground_Update:
     move.w  projectilePhase(a5), d0
-    bne.s  Projectile_ContactMarkForeground_AnimateContactMark
+    bne.ps  Projectile_ContactMarkForeground_AnimateContactMark
     move.w  #(RecControl_RenderEnabled|RecControl_CameraLinked), recRenderState(a5)
     clr.b  recCollisionMembership(a5)
     clr.b  recMappingAdvanceTimer(a5)
@@ -2475,6 +2487,9 @@ Projectile_ContactMarkForeground_Update:
     move.w  #SpawnedMarkPhase_Animating, projectilePhase(a5)
 Projectile_ContactMarkForeground_AnimateContactMark:
     lea.l  Projectile_ContactMarkForeground_MappingScript(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  SpriteMapping_AdvanceReplaceTile.l
     bsr.w  Projectile_InheritOwnerPriorityBit
     tst.b  recMappingAdvanceTimer(a5)
@@ -2546,30 +2561,30 @@ PickupAndDebris_Initialize:
 PickupAndDebris_FallAndCheckSurface:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.l  #0x70000, recMotionY(a5)
-    blt.s  PickupAndDebris_Falling_GravityReady
+    blt.ps  PickupAndDebris_Falling_GravityReady
     move.l  #0x70000, recMotionY(a5)
 PickupAndDebris_Falling_GravityReady:
     tst.w  recMotionY(a5)
-    bmi.s  PickupAndDebris_Falling_NoSurfaceContact
+    bmi.ps  PickupAndDebris_Falling_NoSurfaceContact
     btst  #CollisionStatus_SolidSubjectBit, recCollisionStatus(a5)
-    beq.s  PickupAndDebris_Falling_CheckMapSurface
+    beq.ps  PickupAndDebris_Falling_CheckMapSurface
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.s  PickupAndDebris_Falling_EnterSettled
+    bne.ps  PickupAndDebris_Falling_EnterSettled
 PickupAndDebris_Falling_CheckMapSurface:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addq.w  #0x4, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Falling_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Falling_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Falling_SnapToSurface
+    bne.ps  PickupAndDebris_Falling_SnapToSurface
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Falling_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Falling_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Falling_SnapToSurface
+    bne.ps  PickupAndDebris_Falling_SnapToSurface
 PickupAndDebris_Falling_NoSurfaceContact:
     rts
 PickupAndDebris_Falling_ResolveSurfaceOffset:
@@ -2588,24 +2603,24 @@ PickupAndDebris_MonitorSettledSurface:
     btst  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
     beq.w  PickupAndDebris_RecycleOrRetire
     btst  #CollisionStatus_SolidSubjectBit, recCollisionStatus(a5)
-    beq.s  PickupAndDebris_Settled_CheckMapSurface
+    beq.ps  PickupAndDebris_Settled_CheckMapSurface
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.s  PickupAndDebris_Settled_StaySettled
+    bne.ps  PickupAndDebris_Settled_StaySettled
 PickupAndDebris_Settled_CheckMapSurface:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addq.w  #0x4, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Settled_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Settled_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Settled_SnapToSurface
+    bne.ps  PickupAndDebris_Settled_SnapToSurface
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Settled_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Settled_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Settled_SnapToSurface
+    bne.ps  PickupAndDebris_Settled_SnapToSurface
     bra.w  PickupAndDebris_Initialize
 PickupAndDebris_Settled_ResolveSurfaceOffset:
     jsr  MapCollision_ResolveSurfaceOffset.l
@@ -2642,30 +2657,30 @@ PickupAndDebris_Stage04_Initialize:
 PickupAndDebris_Stage04_FallAndCheckSurface:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.l  #0x70000, recMotionY(a5)
-    blt.s  PickupAndDebris_Stage04_Falling_GravityReady
+    blt.ps  PickupAndDebris_Stage04_Falling_GravityReady
     move.l  #0x70000, recMotionY(a5)
 PickupAndDebris_Stage04_Falling_GravityReady:
     tst.w  recMotionY(a5)
-    bmi.s  PickupAndDebris_Stage04_Falling_NoSurfaceContact
+    bmi.ps  PickupAndDebris_Stage04_Falling_NoSurfaceContact
     btst  #CollisionStatus_SolidSubjectBit, recCollisionStatus(a5)
-    beq.s  PickupAndDebris_Stage04_Falling_CheckMapSurface
+    beq.ps  PickupAndDebris_Stage04_Falling_CheckMapSurface
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.s  PickupAndDebris_Stage04_Falling_EnterSettled
+    bne.ps  PickupAndDebris_Stage04_Falling_EnterSettled
 PickupAndDebris_Stage04_Falling_CheckMapSurface:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addq.w  #0x4, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Stage04_Falling_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Stage04_Falling_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Stage04_Falling_SnapToSurface
+    bne.ps  PickupAndDebris_Stage04_Falling_SnapToSurface
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Stage04_Falling_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Stage04_Falling_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Stage04_Falling_SnapToSurface
+    bne.ps  PickupAndDebris_Stage04_Falling_SnapToSurface
 PickupAndDebris_Stage04_Falling_NoSurfaceContact:
     rts
 PickupAndDebris_Stage04_Falling_ResolveSurfaceOffset:
@@ -2684,24 +2699,24 @@ PickupAndDebris_Stage04_MonitorSettledSurface:
     beq.w  PickupAndDebris_RecycleOrRetire
     bsr.w  PickupAndDebris_AdjustCameraDrift
     btst  #CollisionStatus_SolidSubjectBit, recCollisionStatus(a5)
-    beq.s  PickupAndDebris_Stage04_Settled_CheckMapSurface
+    beq.ps  PickupAndDebris_Stage04_Settled_CheckMapSurface
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
-    bne.s  PickupAndDebris_Stage04_Settled_StaySettled
+    bne.ps  PickupAndDebris_Stage04_Settled_StaySettled
 PickupAndDebris_Stage04_Settled_CheckMapSurface:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addq.w  #0x4, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Stage04_Settled_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Stage04_Settled_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Stage04_Settled_SnapToSurface
+    bne.ps  PickupAndDebris_Stage04_Settled_SnapToSurface
     addq.w  #0x8, d1
     jsr  MapCollision_QueryPreserve_Keep20Plus.l
-    bne.s  PickupAndDebris_Stage04_Settled_ResolveSurfaceOffset
+    bne.ps  PickupAndDebris_Stage04_Settled_ResolveSurfaceOffset
     jsr  PlayfieldBoundary_QueryVerticalPriority.l
     tst.w  d2
-    bne.s  PickupAndDebris_Stage04_Settled_SnapToSurface
+    bne.ps  PickupAndDebris_Stage04_Settled_SnapToSurface
     bra.w  PickupAndDebris_Stage04_Initialize
 PickupAndDebris_Stage04_Settled_ResolveSurfaceOffset:
     jsr  MapCollision_ResolveSurfaceOffset.l
@@ -2743,7 +2758,7 @@ PickupAndDebris_Spaceflight_Initialize:
     move.w  #DebrisPhase_SpaceflightAlive, pickupDropPhase(a5)
 PickupAndDebris_Spaceflight_MonitorAlive:
     btst  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
-    beq.s  PickupAndDebris_RecycleOrRetire
+    beq.ps  PickupAndDebris_RecycleOrRetire
     rts
 
 /*
@@ -2753,7 +2768,7 @@ PickupAndDebris_Spaceflight_MonitorAlive:
  */
 PickupAndDebris_RecycleOrRetire:
     cmpi.w  #ObjectSelector_FallingDebris, recType(a5)
-    bne.s  PickupAndDebris_RecycleOrRetire_Retire
+    bne.ps  PickupAndDebris_RecycleOrRetire_Retire
     move.w  #ObjectSelector_RisingVariantParticle, recType(a5)
     clr.w  pickupDropPhase(a5)
     clr.b  recCollisionMembership(a5)
@@ -2772,8 +2787,8 @@ PickupAndDebris_RecycleOrRetire_Retire:
 PickupAndDebris_AdjustCameraDrift:
     move.l  SceneCamera_PlaneA_VelocityX.w, d0
     cmp.l  recMotionX(a5), d0
-    beq.s  PickupAndDebris_AdjustCameraDrift_TargetReached
-    blt.s  PickupAndDebris_AdjustCameraDrift_IncreaseVelocity
+    beq.ps  PickupAndDebris_AdjustCameraDrift_TargetReached
+    blt.ps  PickupAndDebris_AdjustCameraDrift_IncreaseVelocity
     subi.l  #0x800, recMotionX(a5)
     rts
 PickupAndDebris_AdjustCameraDrift_IncreaseVelocity:
@@ -2796,7 +2811,7 @@ PickupAndDebris_AdjustCameraDrift_TargetReached:
 PickupAndDebris_SelectMappingForSelector:
     move.w  recType(a5), d0
     cmp.w  PickupAndDebris_MappedSelector(a5), d0
-    beq.s  PickupAndDebris_SelectMappingForSelector_ApplySceneAttributes
+    beq.ps  PickupAndDebris_SelectMappingForSelector_ApplySceneAttributes
     move.w  d0, PickupAndDebris_MappedSelector(a5)
     movea.l  PickupAndDebris_MappingFrameBySelector-0x58(pc, d0.w), a0
     move.l  (a0)+, recSingleSpriteSizeAndLink(a5)

@@ -222,9 +222,9 @@ WaveHazardScheduler_InitializeWave:
     move.w  #WaveHazardScheduler_FirstSpawnDelay, WaveHazardScheduler_LeaderSpawnTimer(a5)
     clr.w  WaveHazard_WaveShutdownFlag.w
 WaveHazardScheduler_RunActiveWave:
-    bsr.s  WaveHazardScheduler_SpawnWaveRecords
+    bsr.ps  WaveHazardScheduler_SpawnWaveRecords
     subq.w  #0x1, WaveHazardScheduler_WaveLifetime(a5)
-    bpl.s  WaveHazardScheduler_ReturnAfterPhaseUpdate
+    bpl.ps  WaveHazardScheduler_ReturnAfterPhaseUpdate
     addq.w  #WaveHazardScheduler_PhaseStep, WaveHazardScheduler_LifecyclePhase(a5)
     move.w  #WaveHazardScheduler_ShutdownDelay, WaveHazardScheduler_ShutdownTimer(a5)
 
@@ -237,9 +237,9 @@ WaveHazardScheduler_RunActiveWave:
 WaveHazardScheduler_ShutdownWave:
     move.w  #WaveSched_ShutdownOn, WaveHazard_WaveShutdownFlag.w
     cmpi.w  #ObjectSelector_WaveHazardDiagonal, ObjectPoolCE00Start.w
-    beq.s  WaveHazardScheduler_ReturnAfterPhaseUpdate
+    beq.ps  WaveHazardScheduler_ReturnAfterPhaseUpdate
     subq.w  #0x1, WaveHazardScheduler_ShutdownTimer(a5)
-    bpl.s  WaveHazardScheduler_ReturnAfterPhaseUpdate
+    bpl.ps  WaveHazardScheduler_ReturnAfterPhaseUpdate
     move.w  #0x1, AncientRuins_WaveCompletionSignal.w
     move.w  #WaveSched_ShutTileMask, WaveSched_SceneTileMask.w
     movea.w  #FixedRecordC980, a0
@@ -257,22 +257,22 @@ WaveHazardScheduler_ReturnAfterPhaseUpdate:
  */
 WaveHazardScheduler_SpawnWaveRecords:
     subq.w  #0x1, WaveHazardScheduler_LeaderSpawnTimer(a5)
-    bpl.s  WaveHazardScheduler_ProcessHazardSpawnTimer
+    bpl.ps  WaveHazardScheduler_ProcessHazardSpawnTimer
     movea.w  #ObjectPoolCE00Start, a0
     move.w  #WaveHazardScheduler_LeaderRetryDelay, WaveHazardScheduler_LeaderSpawnTimer(a5)
     tst.w  recType(a0)
-    bne.s  WaveHazardScheduler_ProcessHazardSpawnTimer
+    bne.ps  WaveHazardScheduler_ProcessHazardSpawnTimer
     move.w  #ObjectSelector_WaveHazardDiagonal, recType(a0)
 WaveHazardScheduler_ProcessHazardSpawnTimer:
     subq.w  #0x1, WaveHazardScheduler_HazardSpawnTimer(a5)
-    bpl.s  WaveHazardScheduler_ReturnAfterSpawnChecks
+    bpl.ps  WaveHazardScheduler_ReturnAfterSpawnChecks
     move.w  RunningRank.w, d0
     move.w  WaveHazardScheduler_WaveIntervalByRank(pc, d0.w), WaveHazardScheduler_HazardSpawnTimer(a5)
     move.w  RandomState.w, d1
     andi.w  #WaveSched_JitterMask, d1
     add.w  d1, WaveHazardScheduler_HazardSpawnTimer(a5)
     jsr  FindFreeRecord_CE00.l
-    bne.s  WaveHazardScheduler_ReturnAfterSpawnChecks
+    bne.ps  WaveHazardScheduler_ReturnAfterSpawnChecks
     move.w  #ObjectSelector_WaveHazardFalling, recType(a0)
     clr.w  WaveHazardScheduler_LifecyclePhase(a0)
 WaveHazardScheduler_ReturnAfterSpawnChecks:
@@ -311,7 +311,7 @@ WaveHazardDiagonal_Update:
     btst  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
     bne.w  WaveHazardDiagonal_EnterHitRecovery
     move.w  recVitality(a5), d0
-    bpl.s  WaveHazardDiagonal_DispatchLifecyclePhase
+    bpl.ps  WaveHazardDiagonal_DispatchLifecyclePhase
     move.w  #WaveHazardDiagonal_PhaseDefeatEffect, WaveHazardDiagonal_LifecyclePhase(a5)
     clr.w  recVitality(a5)
     clr.b  recCollisionMembership(a5)
@@ -361,7 +361,7 @@ WaveHazardDiagonal_InitializeFromWaveSpawn:
     bra.w  WaveHazardDiagonal_RetireOnStageFlag
 WaveHazardDiagonal_WaitForStartupDelay:
     subq.w  #0x1, WaveHazardDiagonal_PhaseTimer(a5)
-    bpl.s  WaveHazardDiagonal_StartupDelayReturn
+    bpl.ps  WaveHazardDiagonal_StartupDelayReturn
     addq.w  #WaveHazardDiagonal_PhaseStep, WaveHazardDiagonal_LifecyclePhase(a5)
     move.l  #WaveHazardDiagonal_ClimbMotion, recMotionY(a5)
     move.l  #WaveHazardDiagonal_ClimbMotion, recMotionX(a5)
@@ -370,7 +370,7 @@ WaveHazardDiagonal_StartupDelayReturn:
 WaveHazardDiagonal_ClimbAndEmitSmoke:
     bsr.w  WaveHazardDiagonal_SpawnSmokeOnEvenFrames
     cmpi.w  #WaveHazardDiagonal_ClimbEndY, recScreenY(a5)
-    bpl.s  WaveHazardDiagonal_ClimbReturn
+    bpl.ps  WaveHazardDiagonal_ClimbReturn
     addq.w  #WaveHazardDiagonal_PhaseStep, WaveHazardDiagonal_LifecyclePhase(a5)
     move.l  #WaveDiag_ClimbAnim, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -379,7 +379,7 @@ WaveHazardDiagonal_ClimbReturn:
 WaveHazardDiagonal_TraverseAndEmitSmoke:
     bsr.w  WaveHazardDiagonal_SpawnSmokeOnEvenFrames
     cmpi.w  #WaveHazardDiagonal_TraverseEndX, recScreenX(a5)
-    bpl.s  WaveHazardDiagonal_TraverseReturn
+    bpl.ps  WaveHazardDiagonal_TraverseReturn
     addq.w  #WaveHazardDiagonal_PhaseStep, WaveHazardDiagonal_LifecyclePhase(a5)
     move.l  #WaveDiag_TravAnim, recMappingFrame(a5)
     move.w  #0x0, recWordMappingTimer(a5)
@@ -389,7 +389,7 @@ WaveHazardDiagonal_TraverseReturn:
     rts
 WaveHazardDiagonal_ArmDiagonalFlight:
     subq.w  #0x1, WaveHazardDiagonal_PhaseTimer(a5)
-    bpl.s  WaveHazardDiagonal_DiagonalArmReturn
+    bpl.ps  WaveHazardDiagonal_DiagonalArmReturn
     addq.w  #WaveHazardDiagonal_PhaseStep, WaveHazardDiagonal_LifecyclePhase(a5)
     move.w  #WaveHazardDiagonal_DiagonalStartX, recScreenX(a5)
     move.w  #WaveHazardDiagonal_DiagonalStartY, recScreenY(a5)
@@ -406,7 +406,7 @@ WaveHazardDiagonal_DiagonalArmReturn:
  */
 WaveHazardDiagonal_FlyDiagonalOutbound:
     move.w  WaveHazard_WaveShutdownFlag.w, d0
-    beq.s  WaveHazardDiagonal_OutboundFlight
+    beq.ps  WaveHazardDiagonal_OutboundFlight
     move.w  #WaveDiag_PhaseRetreat, WaveHazardDiagonal_LifecyclePhase(a5)
     rts
 WaveHazardDiagonal_OutboundFlight:
@@ -420,7 +420,7 @@ WaveHazardDiagonal_OutboundFlight:
     rts
 WaveHazardDiagonal_FlyDiagonalReturn:
     move.w  WaveHazard_WaveShutdownFlag.w, d0
-    beq.s  WaveHazardDiagonal_ReturnFlight
+    beq.ps  WaveHazardDiagonal_ReturnFlight
     move.w  #WaveDiag_PhaseRetreat, WaveHazardDiagonal_LifecyclePhase(a5)
     rts
 WaveHazardDiagonal_ReturnFlight:
@@ -436,7 +436,7 @@ WaveHazardDiagonal_ReturnFlight:
     rts
 WaveHazardDiagonal_HandleHitRecovery:
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.s  WaveHazardDiagonal_HitRecoveryCountdown
+    beq.ps  WaveHazardDiagonal_HitRecoveryCountdown
     addq.w  #WaveHazardDiagonal_PhaseStep, WaveHazardDiagonal_LifecyclePhase(a5)
     move.l  #WaveDiag_BounceBounds, recSecondaryBoundsLocalTop(a5)
     move.b  #WaveHazardDiagonal_BounceMembership, recCollisionMembership(a5)
@@ -444,7 +444,7 @@ WaveHazardDiagonal_HandleHitRecovery:
     rts
 WaveHazardDiagonal_HitRecoveryCountdown:
     subq.w  #0x1, WaveHazardDiagonal_PhaseTimer(a5)
-    bpl.s  WaveHazardDiagonal_HitRecoveryReturn
+    bpl.ps  WaveHazardDiagonal_HitRecoveryReturn
     move.w  #WaveHazardDiagonal_PhaseInitialize, WaveHazardDiagonal_LifecyclePhase(a5)
 WaveHazardDiagonal_HitRecoveryReturn:
     rts
@@ -457,11 +457,11 @@ WaveHazardDiagonal_HitRecoveryReturn:
  */
 WaveHazardDiagonal_BounceFromTerrain:
     btst  #0x7, recMotionY(a5)
-    bne.s  WaveHazardDiagonal_ApplyBounceAcceleration
+    bne.ps  WaveHazardDiagonal_ApplyBounceAcceleration
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
-    beq.s  WaveHazardDiagonal_ApplyBounceAcceleration
+    beq.ps  WaveHazardDiagonal_ApplyBounceAcceleration
     move.l  #WaveHazardDiagonal_BounceMotionY, recMotionY(a5)
     bsr.w  WaveHazardDiagonal_SpawnSmokeOnEvenFrames
 WaveHazardDiagonal_ApplyBounceAcceleration:
@@ -472,14 +472,14 @@ WaveHazardDiagonal_ApplyBounceAcceleration:
     bra.w  WaveHazardDiagonal_RestartOutsidePlayfield
 WaveHazardDiagonal_PlayDefeatEffect:
     subq.w  #0x1, WaveHazardDiagonal_PhaseTimer(a5)
-    bpl.s  WaveHazardDiagonal_DefeatEffectSpawnGate
+    bpl.ps  WaveHazardDiagonal_DefeatEffectSpawnGate
     move.w  #WaveHazardDiagonal_PhaseInitialize, WaveHazardDiagonal_LifecyclePhase(a5)
     rts
 WaveHazardDiagonal_DefeatEffectSpawnGate:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  WaveHazardDiagonal_DefeatEffectSpawnReturn
+    bne.ps  WaveHazardDiagonal_DefeatEffectSpawnReturn
     jsr  FindFreeRecord_D400.l
-    bne.s  WaveHazardDiagonal_DefeatEffectSpawnReturn
+    bne.ps  WaveHazardDiagonal_DefeatEffectSpawnReturn
     move.w  #WaveHazardDiagonal_EffectSelector, recType(a0)
     move.l  #WaveDiag_DefeatAppScr, WaveDiag_DefeatScript(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -501,7 +501,7 @@ WaveHazardDiagonal_RetreatAndRetire:
     bsr.w  WaveHazardDiagonal_SpawnSmokeOnEvenFrames
     bsr.w  WaveHazardDiagonal_SpawnOrbAttackEvery128Frames
     cmpi.w  #WaveHazardDiagonal_RetreatExitY, recScreenY(a5)
-    bpl.s  WaveHazardDiagonal_DecelerateAlongDiagonal
+    bpl.ps  WaveHazardDiagonal_DecelerateAlongDiagonal
     move.w  #WaveHazard_RetiredRenderState, recRenderState(a5)
     rts
 
@@ -512,9 +512,9 @@ WaveHazardDiagonal_RetreatAndRetire:
  */
 WaveHazardDiagonal_AccelerateAlongDiagonal:
     btst  #0x7, WaveHazardDiagonal_DiagonalVelocity(a5)
-    bne.s  WaveHazardDiagonal_AccelerateOutboundStep
+    bne.ps  WaveHazardDiagonal_AccelerateOutboundStep
     cmpi.l  #WaveDiag_OutboundMax, WaveHazardDiagonal_DiagonalVelocity(a5)
-    bpl.s  WaveHazardDiagonal_PublishDiagonalVelocity
+    bpl.ps  WaveHazardDiagonal_PublishDiagonalVelocity
 WaveHazardDiagonal_AccelerateOutboundStep:
     addi.l  #WaveDiag_SpeedAccel, WaveHazardDiagonal_DiagonalVelocity(a5)
 WaveHazardDiagonal_PublishDiagonalVelocity:
@@ -523,9 +523,9 @@ WaveHazardDiagonal_PublishDiagonalVelocity:
     rts
 WaveHazardDiagonal_DecelerateAlongDiagonal:
     btst  #0x7, WaveHazardDiagonal_DiagonalVelocity(a5)
-    beq.s  WaveHazardDiagonal_DecelerateReturnStep
+    beq.ps  WaveHazardDiagonal_DecelerateReturnStep
     cmpi.l  #WaveDiag_ReturnMax, WaveHazardDiagonal_DiagonalVelocity(a5)
-    bmi.s  WaveHazardDiagonal_PublishReturnVelocity
+    bmi.ps  WaveHazardDiagonal_PublishReturnVelocity
 WaveHazardDiagonal_DecelerateReturnStep:
     subi.l  #WaveDiag_ReturnDecel, WaveHazardDiagonal_DiagonalVelocity(a5)
 WaveHazardDiagonal_PublishReturnVelocity:
@@ -550,13 +550,13 @@ WaveHazardDiagonal_EnterHitRecovery:
  */
 WaveHazardDiagonal_RestartOutsidePlayfield:
     cmpi.w  #WaveHazardDiagonal_PlayfieldRight, recScreenX(a5)
-    bpl.s  WaveHazardDiagonal_ResetForRestart
+    bpl.ps  WaveHazardDiagonal_ResetForRestart
     cmpi.w  #WaveHazardDiagonal_PlayfieldLeft, recScreenX(a5)
-    bmi.s  WaveHazardDiagonal_ResetForRestart
+    bmi.ps  WaveHazardDiagonal_ResetForRestart
     cmpi.w  #WaveHazardDiagonal_PlayfieldBottom, recScreenY(a5)
-    bpl.s  WaveHazardDiagonal_ResetForRestart
+    bpl.ps  WaveHazardDiagonal_ResetForRestart
     cmpi.w  #WaveHazardDiagonal_PlayfieldTop, recScreenY(a5)
-    bmi.s  WaveHazardDiagonal_ResetForRestart
+    bmi.ps  WaveHazardDiagonal_ResetForRestart
     rts
 WaveHazardDiagonal_ResetForRestart:
     clr.w  WaveHazardDiagonal_LifecyclePhase(a5)
@@ -573,9 +573,9 @@ WaveHazardDiagonal_ResetForRestart:
 WaveHazardDiagonal_SpawnOrbAttackEvery128Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #WaveDiag_OrbFrameMask, d0
-    bne.s  WaveHazardDiagonal_OrbAttackSpawnReturn
+    bne.ps  WaveHazardDiagonal_OrbAttackSpawnReturn
     jsr  FindFreeRecord_CE00.l
-    bne.s  WaveHazardDiagonal_OrbAttackSpawnReturn
+    bne.ps  WaveHazardDiagonal_OrbAttackSpawnReturn
     move.w  #WaveHazardDiagonal_OrbAttackSelector, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -591,9 +591,9 @@ WaveHazardDiagonal_OrbAttackSpawnReturn:
  */
 WaveHazardDiagonal_SpawnSmokeOnEvenFrames:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  WaveHazardDiagonal_SmokeSpawnReturn
+    bne.ps  WaveHazardDiagonal_SmokeSpawnReturn
     jsr  FindFreeRecord_D400.l
-    bne.s  WaveHazardDiagonal_SmokeSpawnReturn
+    bne.ps  WaveHazardDiagonal_SmokeSpawnReturn
     move.w  #WaveHazardDiagonal_EffectSelector, recType(a0)
     move.l  #WaveDiag_SmokeAppScr, WaveDiag_SmokeScript(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -606,7 +606,7 @@ WaveHazardDiagonal_SmokeSpawnReturn:
     rts
 WaveHazardDiagonal_RetireOnStageFlag:
     move.w  WaveHazard_WaveShutdownFlag.w, d0
-    beq.s  WaveHazardDiagonal_StageActiveReturn
+    beq.ps  WaveHazardDiagonal_StageActiveReturn
     move.w  #WaveHazard_RetiredRenderState, recRenderState(a5)
 WaveHazardDiagonal_StageActiveReturn:
     rts
@@ -625,7 +625,7 @@ WaveHazardDiagonal_StageActiveReturn:
  */
 WaveHazardFalling_Update:
     move.w  recVitality(a5), d0
-    bpl.s  WaveHazardFalling_DispatchLifecyclePhase
+    bpl.ps  WaveHazardFalling_DispatchLifecyclePhase
     move.w  #WaveFall_ReplaceType, recType(a5)
     clr.w  WaveHazardFalling_LifecyclePhase(a5)
     clr.w  recVitality(a5)
@@ -685,17 +685,17 @@ WaveHazardFalling_BounceVelocityByRandomBits:
  */
 WaveHazardFalling_AdvanceAndBounce:
     cmpi.w  #WaveHazardFalling_ForwardXLimit, recScreenX(a5)
-    bmi.s  WaveHazardFalling_ProbeGroundBelow
+    bmi.ps  WaveHazardFalling_ProbeGroundBelow
     bset  #RecControl_RetireBit, recRenderState(a5)
     rts
 WaveHazardFalling_ProbeGroundBelow:
     btst  #0x7, recMotionY(a5)
-    bne.s  WaveHazardFalling_ApplyGravity
+    bne.ps  WaveHazardFalling_ApplyGravity
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     addq.w  #WaveHazardFalling_GroundProbeYOffset, d1
     jsr  MapCollision_QueryPoint.l
-    beq.s  WaveHazardFalling_ApplyGravity
+    beq.ps  WaveHazardFalling_ApplyGravity
     move.w  WaveFall_BounceSample(a5), recMotionY(a5)
     move.w  #0x0, recMotionYFraction(a5)
 WaveHazardFalling_ApplyGravity:

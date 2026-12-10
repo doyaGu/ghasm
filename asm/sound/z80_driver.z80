@@ -1,750 +1,297 @@
-; Gunstar Heroes HD PCM Z80 3-Channel 15.1 kHz Signed 8-Bit Mixer.
-; Assembled at Z80 address $0000 by SjASM 0.39j into build/gas/z80_driver.bin
-; (exact $1F28 bytes copied into Z80 RAM by SoundDriver_LoadZ80AndReset).
-;
-; Architecture:
-;   - Three independent channels mixed in real time with inlined hardware
-;     signed-overflow saturation (Z80 P/V flag -> rla; sbc a,a) to YM2612 $2A:
-;       * Channel 0 ($1000-$103F): BGM Drums ($81-$8C via DrumMailbox $1FFE).
-;       * Channel 1 ($1100-$113F): BGM Accents ($E3) & Explosions/SFX.
-;       * Channel 2 ($1200-$123F): Character & Boss Voices/Shouts.
-;     CommandMailbox ($1FFF, $88-$9A) routes automatically to Channel 1 or 2
-;     using descriptor byte +6 (channel tag).
-;   - Streams 32-byte-aligned signed 8-bit PCM from the upper 1 MiB ROM
-;     expansion bank ($100000-$1FFFFF, Z80 banks $20-$3F) across arbitrary
-;     32 KiB bank boundaries using 64-byte double-buffered page-aligned rings.
-;   - Constant ~236.5 T-states/sample cadence -> 3,579,545 / 236.5 = 15,135 Hz.
-;   - Applies a 2-sample anti-click tail ramp (old/2 -> 0) whenever an active
-;     channel is retriggered mid-sound so rapid tom rolls splice cleanly.
-;   - Honors the 68000 SoundZ80Bus_AcquireWhenDriverIdle interlock on
-;     Z80Runtime_DacBusy ($1FFD bit 7) around every YM2612 register write.
-;
+; Gunstar Heroes Z80 DAC/DPCM driver. This is the editable runtime source.
+; SjASM assembles it at Z80 address $0000; the 68000 stores the resulting image
+; in ROM at $0666B4 and copies the driver into Z80 RAM.
+; The final two regions are the driver's own high-nibble-first DPCM bank.
+; descriptors.json preserves the eight runtime records; seven unsigned 8-bit
+; mono WAVs provide the editable sample views. Their 16 kHz rate is for preview,
+; while descriptor +$0B retains the driver's exact delay value.
 ; @module z80_driver $0666B4 $0685DC
+; @developer_asset assets/source/z80_pcm_bank/descriptors.json $06681F $06687F
+; @developer_asset assets/source/z80_pcm_bank/sample_06687F_066AEF.wav $06687F $066AEF
+; @developer_asset assets/source/z80_pcm_bank/sample_066AEF_0672CA.wav $066AEF $0672CA
+; @developer_asset assets/source/z80_pcm_bank/sample_0672CA_067941.wav $0672CA $067941
+; @developer_asset assets/source/z80_pcm_bank/sample_067941_067ACD.wav $067941 $067ACD
+; @developer_asset assets/source/z80_pcm_bank/sample_067ACD_067C1E.wav $067ACD $067C1E
+; @developer_asset assets/source/z80_pcm_bank/sample_067C1E_0680D1.wav $067C1E $0680D1
+; @developer_asset assets/source/z80_pcm_bank/sample_0680D1_0685DC.wav $0680D1 $0685DC
 
+
+; Z80-side view of the copied driver's hardware and shared control block.
+; The 68000-side addresses for the same $1FF6-$1FFF bytes are defined in
+; sound_driver_ram.inc.
 	org	0
 
-Z80Runtime_Ym2612Addr0:		equ	$4000
+Z80Runtime_Ym2612Address0:	equ	$4000
 Z80Runtime_Ym2612Data0:		equ	$4001
-Z80Runtime_Ym2612Addr1:		equ	$4002
-Z80Runtime_Ym2612Data1:		equ	$4003
 Z80Runtime_BankRegister:	equ	$6000
-
-; Double-buffered 64-byte sample rings (two 32-byte halves each, page-aligned).
-; High bytes $10/$11/$12 share the exact same low index L' ($00..$3F).
-Z80Mixer_Ch0Buf:		equ	$1000
-Z80Mixer_Ch1Buf:		equ	$1100
-Z80Mixer_Ch2Buf:		equ	$1200
-
-; Mixer runtime state (zero-initialized when the 68000 copies $1F28 bytes).
-Z80Mixer_Ch0State:		equ	$1300	; 0=idle, 1=zeroing tail, 2=streaming
-Z80Mixer_Ch0ZeroLeft:		equ	$1301	; halves left to zero (1..2)
-Z80Mixer_Ch0BankLo:		equ	$1302	; ROM bank bits A15..A22
-Z80Mixer_Ch0BankHi:		equ	$1303	; ROM bank bit A23 (0 for <= 4 MiB)
-Z80Mixer_Ch0Ptr:		equ	$1304	; 16-bit Z80 window pointer ($8000-$FFE0)
-Z80Mixer_Ch0Chunks:		equ	$1306	; 16-bit remaining 32-byte chunks
-
-Z80Mixer_Ch1State:		equ	$1308
-Z80Mixer_Ch1ZeroLeft:		equ	$1309
-Z80Mixer_Ch1BankLo:		equ	$130A
-Z80Mixer_Ch1BankHi:		equ	$130B
-Z80Mixer_Ch1Ptr:		equ	$130C
-Z80Mixer_Ch1Chunks:		equ	$130E
-
-Z80Mixer_Ch2State:		equ	$1310
-Z80Mixer_Ch2ZeroLeft:		equ	$1311
-Z80Mixer_Ch2BankLo:		equ	$1312
-Z80Mixer_Ch2BankHi:		equ	$1313
-Z80Mixer_Ch2Ptr:		equ	$1314
-Z80Mixer_Ch2Chunks:		equ	$1316
-
-Z80Mixer_WriteHalf:		equ	$1318	; $00 or $20 (shadow refill half)
-
-; Fixed Z80 SRAM address for the 32 x 8 = 256 byte descriptor table.
-HdPcmDescriptorTableAddr:	equ	$1400
-
-; Shared 68000 <-> Z80 control block ($1FF4-$1FFF).
 Z80Runtime_StackTop:		equ	$1FF4
 Z80Runtime_RequestState:	equ	$1FF6
 Z80Runtime_CommandIndex:	equ	$1FF7
 Z80Runtime_ExternalBankPointer:	equ	$1FF8
-Z80Runtime_ActiveChannels:	equ	$1FFC	; bit0=Ch0, bit1=Ch1, bit2=Ch2
+Z80Runtime_RepeatAccumulator:	equ	$1FFC
 Z80Runtime_DacBusy:		equ	$1FFD
-Z80Runtime_DrumMailbox:		equ	$1FFE
+Z80Runtime_RepeatCount:		equ	$1FFE
 Z80Runtime_CommandMailbox:	equ	$1FFF
 
-HdPcm_DrumCmdBase:		equ	$81
-HdPcm_DrumCmdCount:		equ	12	; $81..$8C -> slots 0..11
-HdPcm_SfxCmdBase:		equ	$88
-HdPcm_SfxCmdCount:		equ	19	; $88..$9A -> slots 12..30
+z80DpcmFirstInternalCommand:	equ	$81
+z80DpcmInternalDescriptorCount:	equ	$08
+z80DpcmExternalCommandBias:	equ	$07
+z80DpcmInitialLevel:		equ	$80
+z80DpcmRepeatCountMask:		equ	$7F
+z80DpcmSourceOffset:		equ	$00	; word
+z80DpcmInitialLength:		equ	$02	; word
+z80DpcmRepeatCount:		equ	$04	; byte
+z80DpcmFlags:			equ	$05	; byte
+z80DpcmRepeatLength:		equ	$06	; word
+z80DpcmAlternateLength:		equ	$08	; word
+z80DpcmPlaybackDelay:		equ	$0B	; byte
+z80DpcmNonInterruptibleBit:	equ	7
 
-; ============================================================================
-; Inlined 3-Channel Hardware-Saturated DAC Output Macro (156 T-states normal)
-; Alt registers:
-;   HL' = $1000..$103F (Ch0Buf; inc h -> Ch1Buf $11xx, inc h -> Ch2Buf $12xx)
-;   BC' = $4000 (YM2612 Port 0 Address; inc c -> $4001 Data)
-;   DE' = $1FFD (Z80Runtime_DacBusy)
-; Preserves main BC/DE/HL/IX/IY; clobbers main AF only.
-; ============================================================================
-	macro	EMIT_SAMPLE
-	exx				; 4
-	ld	a,(hl)			; 7   Ch0 signed (-128..+127)
-	inc	h			; 4   Ch1 ($11xx)
-	add	a,(hl)			; 7   Ch0 + Ch1
-	jp	po,.s1			; 10
-	rla				; 4
-	sbc	a,a			; 4
-	xor	80h			; 7   signed clamp (+127 or -128)
-.s1:
-	inc	h			; 4   Ch2 ($12xx)
-	add	a,(hl)			; 7   (Ch0 + Ch1) + Ch2
-	jp	po,.s2			; 10
-	rla				; 4   C=1 if +ovf, 0 if -ovf
-	sbc	a,a			; 4   $FF or $00 (unsigned)
-	jr	.dac			; 12
-.s2:
-	xor	80h			; 7   signed -> unsigned $00..$FF
-.dac:
-	dec	h			; 4
-	dec	h			; 4   restore HL' = $10xx
-	inc	l			; 4   advance play cursor
-	ex	af,af'			; 4   save DAC byte
-	ld	a,80h			; 7
-	ld	(de),a			; 7   DacBusy = $80
-.wym:
-	ld	a,(bc)			; 7   YM2612 status
-	add	a,a			; 4   bit 7 -> Carry
-	jr	c,.wym			; 7
-	ld	a,2Ah			; 7   DAC data register
-	ld	(bc),a			; 7   $4000 = $2A
-	inc	c			; 4   BC' = $4001
-	ex	af,af'			; 4   restore DAC byte
-	ld	(bc),a			; 7   $4001 = sample
-	dec	c			; 4   BC' = $4000
-	xor	a			; 4
-	ld	(de),a			; 7   DacBusy = $00
-	exx				; 4
-	endm
+; @region z80_code z80_driver_init_0666B4 $0666B4 $0666D2
+; Reset entry owns the Z80 registers/stack and leaves interrupts disabled.
+; Only DAC busy is cleared: mailbox, request and repeat accumulator are not
+; initialized here. The loader must install the packed external pointer first.
+; A consumed mailbox does not restart its interrupted stream; a negative one
+; is selected again. Positive external request state can remain while polling,
+; so readiness-gated 68000 requests need a later global submission to recover.
+; Its low word is a Z80 window address; byte +2 supplies bank bits 1..8 and
+; byte +3 bit 7 supplies bank bit 0. Polling does not return to the 68000.
 
-; ============================================================================
-; Per-Channel 10-Slot Refill Macro (32 bytes/cycle, ~80 T/slot + 156 T emit)
-; ============================================================================
-	macro	CHANNEL_PHASE state_addr, zero_addr, bank_addr, ptr_addr, chunks_addr, buf_hi, next_lbl
-	ld	a,(state_addr)		; 13
-	cp	2			; 7
-	jp	nz,.not_stream		; 10
-
-	; Slot 0 (Stream): first 2 bits of BankLo to $6000 (79 T).
-	ld	hl,Z80Runtime_BankRegister ; 10
-	ld	a,(bank_addr)		; 13
-	ld	(hl),a			; 7   A15
-	rrca				; 4
-	ld	(hl),a			; 7   A16
-	rrca				; 4
-	ld	c,a			; 4
-	EMIT_SAMPLE
-
-	; Slot 1 (Stream): remaining 6 bits of BankLo + A23=0 (80 T).
-	ld	a,c			; 4
-	ld	(hl),a			; 7   A17
-	rrca				; 4
-	ld	(hl),a			; 7   A18
-	rrca				; 4
-	ld	(hl),a			; 7   A19
-	rrca				; 4
-	ld	(hl),a			; 7   A20
-	rrca				; 4
-	ld	(hl),a			; 7   A21
-	rrca				; 4
-	ld	(hl),a			; 7   A22
-	ld	(hl),0			; 10  A23=0 (<= 4 MiB ROM)
-	nop				; 4
-	EMIT_SAMPLE
-
-	; Slot 2 (Stream): load pointers + copy 3 bytes (88 T).
-	ld	hl,(ptr_addr)		; 16
-	ld	a,(Z80Mixer_WriteHalf)	; 13
-	ld	e,a			; 4
-	ld	d,buf_hi		; 7
-	ldi				; 16  byte 0
-	ldi				; 16  byte 1
-	ldi				; 16  byte 2
-	EMIT_SAMPLE
-
-	; Slot 3 (Stream): copy 5 bytes (80 T).
-	ldi
-	ldi
-	ldi
-	ldi
-	ldi
-	EMIT_SAMPLE
-
-	; Slot 4 (Stream): copy 5 bytes (80 T).
-	ldi
-	ldi
-	ldi
-	ldi
-	ldi
-	EMIT_SAMPLE
-
-	; Slot 5 (Stream): copy 5 bytes (80 T).
-	ldi
-	ldi
-	ldi
-	ldi
-	ldi
-	EMIT_SAMPLE
-
-	; Slot 6 (Stream): copy 5 bytes (80 T).
-	ldi
-	ldi
-	ldi
-	ldi
-	ldi
-	EMIT_SAMPLE
-
-	; Slot 7 (Stream): copy 5 bytes (80 T -> 28 bytes copied).
-	ldi
-	ldi
-	ldi
-	ldi
-	ldi
-	EMIT_SAMPLE
-
-	; Slot 8 (Stream): copy final 4 bytes (32 total) + save HL (80 T).
-	ldi
-	ldi
-	ldi
-	ldi
-	ld	(ptr_addr),hl		; 16
-	EMIT_SAMPLE
-
-	; Slot 9 (Stream): check 32 KiB bank wrap + chunk countdown (78 T).
-	bit	7,h			; 8
-	jr	nz,.no_wrap		; 12
-	ld	h,80h
-	ld	(ptr_addr),hl
-	ld	hl,bank_addr
-	inc	(hl)
-.no_wrap:
-	ld	hl,(chunks_addr)	; 16
-	dec	hl			; 6
-	ld	(chunks_addr),hl	; 16
-	ld	a,h			; 4
-	or	l			; 4
-	jr	nz,.keep		; 12
-	ld	a,1
-	ld	(state_addr),a
-	ld	a,2
-	ld	(zero_addr),a
-.keep:
-	EMIT_SAMPLE
-	jp	next_lbl		; 10
-
-.not_stream:
-	or	a			; 4
-	jp	z,.idle			; 10
-
-	; State == 1: zero 32-byte shadow half across 10 slots (B = 0).
-	; Slot 0
-	ld	a,(Z80Mixer_WriteHalf)	; 13
-	ld	l,a			; 4
-	ld	h,buf_hi		; 7
-	ld	b,0			; 7
-	EMIT_SAMPLE
-	; Slots 1..8 (8 iterations x 4 bytes = 32 bytes zeroed, ~80 T each).
-	ld	c,8
-.zero_loop:
-	ld	(hl),b			; 7
-	inc	l			; 4
-	ld	(hl),b			; 7
-	inc	l			; 4
-	ld	(hl),b			; 7
-	inc	l			; 4
-	ld	(hl),b			; 7
-	inc	l			; 4
-	nop				; 4
-	nop				; 4
-	nop				; 4
-	nop				; 4
-	EMIT_SAMPLE
-	dec	c			; 4
-	jr	nz,.zero_loop		; 12
-	; Slot 9: decrement ZeroLeft -> idle when 0.
-	ld	hl,zero_addr		; 10
-	dec	(hl)			; 11
-	jr	nz,.zero_more		; 12
-	xor	a
-	ld	(state_addr),a
-.zero_more:
-	call	Z80Mixer_Delay44
-	EMIT_SAMPLE
-	jp	next_lbl
-
-.idle:
-	; 10 idle slots (~80 T each).
-	call	Z80Mixer_Delay36
-	EMIT_SAMPLE
-	ld	b,9
-.idle_loop:
-	call	Z80Mixer_Delay64
-	EMIT_SAMPLE
-	djnz	.idle_loop
-	endm
-
-; ============================================================================
-; Entry & Initialization
-; ============================================================================
-Z80Mixer_Initialize:
+Z80DpcmDriver_Initialize:
+	di
+	di
 	di
 	ld	sp,Z80Runtime_StackTop
 	xor	a
 	ld	(Z80Runtime_DacBusy),a
-	ld	(Z80Runtime_RequestState),a
-	ld	(Z80Runtime_ActiveChannels),a
-	ld	(Z80Runtime_DrumMailbox),a
-	ld	(Z80Runtime_CommandMailbox),a
-	ld	(Z80Mixer_Ch0State),a
-	ld	(Z80Mixer_Ch1State),a
-	ld	(Z80Mixer_Ch2State),a
-	call	Z80Mixer_ClearAllBuffers
-
-	call	Z80Mixer_EnableDacAndPan
-	call	Z80Mixer_WriteCenterDac
-
-	exx
-	ld	hl,Z80Mixer_Ch0Buf
-	ld	bc,Z80Runtime_Ym2612Addr0
-	ld	de,Z80Runtime_DacBusy
-	exx
-
-; ============================================================================
-; Idle Loop (DacBusy == 0 continuously so 68000 bus acquisition never stalls)
-; ============================================================================
-Z80Mixer_IdleLoop:
-	ld	hl,Z80Runtime_DrumMailbox
-	ld	a,(hl)
-	or	a
-	call	m,Z80Mixer_LoadDrumCueIdle
-	ld	hl,Z80Runtime_CommandMailbox
-	ld	a,(hl)
-	or	a
-	call	m,Z80Mixer_LoadSfxCueIdle
-	ld	a,(Z80Mixer_Ch0State)
-	ld	hl,Z80Mixer_Ch1State
-	or	(hl)
-	ld	hl,Z80Mixer_Ch2State
-	or	(hl)
-	jr	z,Z80Mixer_IdleLoop
-
-; At least one channel became active: clear buffers, prefill Half A ($00..$1F)
-; for any active channel, re-assert DAC enable, and enter the 32-sample loop.
-Z80Mixer_StartFromIdle:
-	call	Z80Mixer_ClearAllBuffers
-	ld	a,(Z80Mixer_Ch0State)
-	cp	2
-	call	z,Z80Mixer_PrefillCh0HalfA
-	ld	a,(Z80Mixer_Ch1State)
-	cp	2
-	call	z,Z80Mixer_PrefillCh1HalfA
-	ld	a,(Z80Mixer_Ch2State)
-	cp	2
-	call	z,Z80Mixer_PrefillCh2HalfA
-	call	Z80Mixer_EnableDacOnly
-
-	; Play Half A ($00..$1F) while refilling Half B ($20..$3F).
-	ld	a,20h
-	ld	(Z80Mixer_WriteHalf),a
-	exx
-	ld	hl,Z80Mixer_Ch0Buf
-	ld	bc,Z80Runtime_Ym2612Addr0
-	ld	de,Z80Runtime_DacBusy
-	exx
-
-; ============================================================================
-; Main 32-Sample Constant-Cadence Mix Loop (~236.5 T/sample -> 15,135 Hz)
-;   Slots  0..9  (10 samples): Channel 0 (BGM Drums)
-;   Slots 10..19 (10 samples): Channel 1 (BGM Accents / Explosions / SFX)
-;   Slots 20..29 (10 samples): Channel 2 (Voices / Shouts)
-;   Slot  30     ( 1 sample ): Poll both mailboxes + anti-click tail ramp
-;   Slot  31     ( 1 sample ): Flip WriteHalf, wrap L' after emit, loop/idle
-; ============================================================================
-Z80Mixer_MixLoop:
-	CHANNEL_PHASE Z80Mixer_Ch0State, Z80Mixer_Ch0ZeroLeft, Z80Mixer_Ch0BankLo, Z80Mixer_Ch0Ptr, Z80Mixer_Ch0Chunks, 10h, Z80Mixer_Ch1Phase
-
-Z80Mixer_Ch1Phase:
-	CHANNEL_PHASE Z80Mixer_Ch1State, Z80Mixer_Ch1ZeroLeft, Z80Mixer_Ch1BankLo, Z80Mixer_Ch1Ptr, Z80Mixer_Ch1Chunks, 11h, Z80Mixer_Ch2Phase
-
-Z80Mixer_Ch2Phase:
-	CHANNEL_PHASE Z80Mixer_Ch2State, Z80Mixer_Ch2ZeroLeft, Z80Mixer_Ch2BankLo, Z80Mixer_Ch2Ptr, Z80Mixer_Ch2Chunks, 12h, Z80Mixer_PollPhase
-
-; --- Slot 30: Poll DrumMailbox ($1FFE) and CommandMailbox ($1FFF) ---
-Z80Mixer_PollPhase:
-	ld	hl,Z80Runtime_DrumMailbox ; 10
-	ld	a,(hl)			; 7
-	or	a			; 4
-	call	m,Z80Mixer_LoadDrumCueLive ; 10 (not taken)
-	ld	hl,Z80Runtime_CommandMailbox ; 10
-	ld	a,(hl)			; 7
-	or	a			; 4
-	call	m,Z80Mixer_LoadSfxCueLive ; 10 (not taken -> 62 T idle)
-	nop				; 4
-	nop				; 4
-	nop				; 4
-	nop				; 4
-	EMIT_SAMPLE
-
-; --- Slot 31: Compute active mask, flip WriteHalf, emit, wrap L', loop/idle ---
-	ld	c,0			; 7
-	ld	a,(Z80Mixer_Ch0State)	; 13
-	or	a			; 4
-	jr	z,Z80Mixer_Bit0Done	; 7/12
-	set	0,c			; 8
-Z80Mixer_Bit0Done:
-	ld	a,(Z80Mixer_Ch1State)	; 13
-	or	a			; 4
-	jr	z,Z80Mixer_Bit1Done	; 7/12
-	set	1,c			; 8
-Z80Mixer_Bit1Done:
-	ld	a,(Z80Mixer_Ch2State)	; 13
-	or	a			; 4
-	jr	z,Z80Mixer_Bit2Done	; 7/12
-	set	2,c			; 8
-Z80Mixer_Bit2Done:
-	ld	a,c			; 4
-	ld	(Z80Runtime_ActiveChannels),a ; 13
-	EMIT_SAMPLE
-	; Advance shadow half and wrap play cursor L' ($40 -> $00, $20 -> $20).
-	ld	hl,Z80Mixer_WriteHalf
-	ld	a,(hl)
-	xor	20h
-	ld	(hl),a
-	exx
-	ld	a,l
-	and	3Fh
-	ld	l,a
-	exx
-	ld	a,(Z80Runtime_ActiveChannels)
-	or	a
-	jp	nz,Z80Mixer_MixLoop
-
-	call	Z80Mixer_WriteCenterDac
-	jp	Z80Mixer_IdleLoop
-
-; ============================================================================
-; Cue Loaders (descriptor table in Z80 SRAM at $1400 - zero bank switch)
-; Descriptor layout (8 bytes):
-;   +0: bank_lo, +1: bank_hi, +2..3: addr (LE), +4..5: chunks (LE),
-;   +6: channel_tag (0=Ch0, 1=Ch1, 2=Ch2), +7: reserved (slot 31: table index
-;   tag for the 68000 per-stage table sync; never read here)
-; ============================================================================
-Z80Mixer_LoadDrumCueIdle:
-	ld	(hl),0
-	sub	HdPcm_DrumCmdBase
-	cp	HdPcm_DrumCmdCount
-	ret	nc
-	ld	de,Z80Mixer_Ch0State
-	jp	Z80Mixer_LoadDescriptorNoRamp
-
-Z80Mixer_LoadSfxCueIdle:
-	ld	(hl),0
-	ld	(Z80Runtime_CommandIndex),a
-	push	af
-	xor	a
-	ld	(Z80Runtime_RequestState),a
-	pop	af
-	sub	HdPcm_SfxCmdBase
-	cp	HdPcm_SfxCmdCount
-	ret	nc
-	add	a,HdPcm_DrumCmdCount
-	call	Z80Mixer_ResolveSfxChannel
-	jp	Z80Mixer_LoadDescriptorNoRamp
-
-Z80Mixer_LoadDrumCueLive:
-	ld	(hl),0
-	sub	HdPcm_DrumCmdBase
-	cp	HdPcm_DrumCmdCount
-	ret	nc
-	ld	de,Z80Mixer_Ch0State
-	ld	b,10h			; Ch0Buf high byte for anti-click ramp
-	jp	Z80Mixer_LoadDescriptorWithRamp
-
-Z80Mixer_LoadSfxCueLive:
-	ld	(hl),0
-	ld	(Z80Runtime_CommandIndex),a
-	push	af
-	xor	a
-	ld	(Z80Runtime_RequestState),a
-	pop	af
-	sub	HdPcm_SfxCmdBase
-	cp	HdPcm_SfxCmdCount
-	ret	nc
-	add	a,HdPcm_DrumCmdCount
-	call	Z80Mixer_ResolveSfxChannel
-	jp	Z80Mixer_LoadDescriptorWithRamp
-
-; Input: A = descriptor slot (12..30).
-; Output: DE = Ch1State or Ch2State, B = $11 or $12 (buffer high byte), A preserved.
-Z80Mixer_ResolveSfxChannel:
-	push	af
-	add	a,a
-	add	a,a
-	add	a,a
-	ld	l,a
-	ld	h,0
-	ld	bc,HdPcmDescriptorTableAddr + 6
-	add	hl,bc
-	ld	a,(hl)			; descriptor +6: 1=SFX(Ch1), 2=Voice(Ch2)
-	cp	2
-	jr	z,Z80Mixer_RouteCh2
-	ld	de,Z80Mixer_Ch1State
-	ld	b,11h
-	pop	af
-	ret
-Z80Mixer_RouteCh2:
-	ld	de,Z80Mixer_Ch2State
-	ld	b,12h
-	pop	af
-	ret
-
-; Load descriptor and apply a 2-sample anti-click tail ramp (old/2, 0) on the
-; currently playing half if the target channel was already streaming.
-; Input: A = slot (0..30), DE = ChXState, B = buffer high byte ($10/$11/$12).
-Z80Mixer_LoadDescriptorWithRamp:
-	push	af
-	ld	a,(de)
-	cp	2
-	jr	nz,Z80Mixer_SkipRamp
-	; Currently playing half is (WriteHalf ^ $20); Slots 30 & 31 are offsets +30, +31.
-	ld	a,(Z80Mixer_WriteHalf)
-	xor	20h
-	add	a,30
-	ld	l,a
-	ld	h,b
-	sra	(hl)			; Slot 30 sample = old / 2
-	inc	l
-	ld	(hl),0			; Slot 31 sample = 0 (clean zero-crossing!)
-Z80Mixer_SkipRamp:
-	pop	af
-
-Z80Mixer_LoadDescriptorNoRamp:
-	add	a,a
-	add	a,a
-	add	a,a
-	ld	l,a
-	ld	h,0
-	ld	bc,HdPcmDescriptorTableAddr
-	add	hl,bc
-	push	hl
-	inc	hl
-	inc	hl
-	inc	hl
-	inc	hl
-	ld	a,(hl)
-	inc	hl
-	or	(hl)
-	pop	hl
-	ret	z			; zero-length sentinel -> ignore
-	ld	a,2
-	ld	(de),a
-	inc	de
-	xor	a
-	ld	(de),a
-	inc	de
-	ld	bc,6
-	ldir
-	ret
-
-; ============================================================================
-; Startup Prefill Helpers (copy initial 32 bytes into Half A before MixLoop)
-; ============================================================================
-Z80Mixer_PrefillCh0HalfA:
-	ld	a,(Z80Mixer_Ch0BankLo)
-	call	Z80Mixer_SetRomBank
-	ld	hl,(Z80Mixer_Ch0Ptr)
-	ld	de,Z80Mixer_Ch0Buf
-	ld	bc,32
-	ldir
-	bit	7,h
-	jr	nz,Z80Mixer_PrefillCh0NoWrap
-	ld	h,80h
-	ld	a,(Z80Mixer_Ch0BankLo)
-	inc	a
-	ld	(Z80Mixer_Ch0BankLo),a
-Z80Mixer_PrefillCh0NoWrap:
-	ld	(Z80Mixer_Ch0Ptr),hl
-	ld	hl,(Z80Mixer_Ch0Chunks)
-	dec	hl
-	ld	(Z80Mixer_Ch0Chunks),hl
-	ld	a,h
-	or	l
-	ret	nz
-	ld	a,1
-	ld	(Z80Mixer_Ch0State),a
-	ld	a,2
-	ld	(Z80Mixer_Ch0ZeroLeft),a
-	ret
-
-Z80Mixer_PrefillCh1HalfA:
-	ld	a,(Z80Mixer_Ch1BankLo)
-	call	Z80Mixer_SetRomBank
-	ld	hl,(Z80Mixer_Ch1Ptr)
-	ld	de,Z80Mixer_Ch1Buf
-	ld	bc,32
-	ldir
-	bit	7,h
-	jr	nz,Z80Mixer_PrefillCh1NoWrap
-	ld	h,80h
-	ld	a,(Z80Mixer_Ch1BankLo)
-	inc	a
-	ld	(Z80Mixer_Ch1BankLo),a
-Z80Mixer_PrefillCh1NoWrap:
-	ld	(Z80Mixer_Ch1Ptr),hl
-	ld	hl,(Z80Mixer_Ch1Chunks)
-	dec	hl
-	ld	(Z80Mixer_Ch1Chunks),hl
-	ld	a,h
-	or	l
-	ret	nz
-	ld	a,1
-	ld	(Z80Mixer_Ch1State),a
-	ld	a,2
-	ld	(Z80Mixer_Ch1ZeroLeft),a
-	ret
-
-Z80Mixer_PrefillCh2HalfA:
-	ld	a,(Z80Mixer_Ch2BankLo)
-	call	Z80Mixer_SetRomBank
-	ld	hl,(Z80Mixer_Ch2Ptr)
-	ld	de,Z80Mixer_Ch2Buf
-	ld	bc,32
-	ldir
-	bit	7,h
-	jr	nz,Z80Mixer_PrefillCh2NoWrap
-	ld	h,80h
-	ld	a,(Z80Mixer_Ch2BankLo)
-	inc	a
-	ld	(Z80Mixer_Ch2BankLo),a
-Z80Mixer_PrefillCh2NoWrap:
-	ld	(Z80Mixer_Ch2Ptr),hl
-	ld	hl,(Z80Mixer_Ch2Chunks)
-	dec	hl
-	ld	(Z80Mixer_Ch2Chunks),hl
-	ld	a,h
-	or	l
-	ret	nz
-	ld	a,1
-	ld	(Z80Mixer_Ch2State),a
-	ld	a,2
-	ld	(Z80Mixer_Ch2ZeroLeft),a
-	ret
-
-; Input: A = bank_lo (A15..A22); A23=0 for <= 4 MiB ROM.
-Z80Mixer_SetRomBank:
-	ld	hl,Z80Runtime_BankRegister
-	ld	b,8
-Z80Mixer_SetRomBankLoop:
-	ld	(hl),a
+	ld	a,(Z80Runtime_ExternalBankPointer+3)
+	rlca
+	ld	(Z80Runtime_BankRegister),a
+	ld	b,8h
+	ld	a,(Z80Runtime_ExternalBankPointer+2)
+Z80DpcmDriver_ProgramBankBits:
+	ld	(Z80Runtime_BankRegister),a
 	rrca
-	djnz	Z80Mixer_SetRomBankLoop
-	ld	(hl),0
-	ret
+	djnz	Z80DpcmDriver_ProgramBankBits
+	jr	Z80DpcmDriver_WaitForCommand
 
-; ============================================================================
-; Buffer & YM2612 Control Helpers
-; ============================================================================
-Z80Mixer_ClearAllBuffers:
-	xor	a
-	ld	hl,Z80Mixer_Ch0Buf
-	ld	(hl),a
-	ld	de,Z80Mixer_Ch0Buf+1
-	ld	bc,63
-	ldir
-	ld	hl,Z80Mixer_Ch1Buf
-	ld	(hl),a
-	ld	de,Z80Mixer_Ch1Buf+1
-	ld	bc,63
-	ldir
-	ld	hl,Z80Mixer_Ch2Buf
-	ld	(hl),a
-	ld	de,Z80Mixer_Ch2Buf+1
-	ld	bc,63
-	ldir
-	ret
+; @region structured_data z80_mask_table_0666D2 $0666D2 $0666E2
+; Signed byte deltas, indexed by each nibble; the accumulator wraps modulo 256.
 
-Z80Mixer_EnableDacAndPan:
+Z80DpcmDeltaTable:
+	db	$00,$01,$02,$04,$08,$10,$20,$40,$80,$FF,$FE,$FC,$F8,$F0,$E0,$C0	; ROM 0666D2
+
+; @region z80_code z80_driver_dispatch_0666E2 $0666E2 $0666EC
+; Mailbox bit 7 publishes a command; nonnegative bytes keep this loop idle.
+; Playback leaves command-$81 in the mailbox and eventually polls again.
+Z80DpcmDriver_WaitForCommand:
+	ld	hl,Z80Runtime_CommandMailbox
+Z80DpcmDriver_PollCommand:
+	ld	a,(hl)
+	or	a
+	jp	p,Z80DpcmDriver_PollCommand
+	push	af
+	push	hl
+
+; @region z80_code z80_driver_main_0666EC $0666EC $06681F
+; PollCommand's stack holds the raw command AF and mailbox HL. Playback owns
+; both register sets, IX/IY and YM port 0; the two saved words are consumed.
+; $81..$88 select eight internal descriptors. $89..$9A select external 1..18;
+; external record 0 has no ordinary mailbox command. Selection has no bound
+; check; multiplication by 12 is byte-width, not an unrestricted word index.
+; Acknowledge request before decoding, enable DAC, start level $80 and emit high
+; then low nibble. Busy brackets initial enable and each decoded DAC write;
+; finish's DAC-disable write has no busy bracket. It is not a lifetime lock.
+; Mailbox preemption is checked after both nibbles unless descriptor flag 7 is
+; set. A replacement restarts level $80 without an intermediate DAC disable.
+; Finish disables DAC and preserves a negative request state for the next poll.
+Z80DpcmDriver_PlayCommand:
 	ld	a,80h
 	ld	(Z80Runtime_DacBusy),a
-	ld	hl,Z80Runtime_Ym2612Addr0
-	call	Z80Mixer_WaitYmReady
+	ld	hl,Z80Runtime_Ym2612Address0
 	ld	(hl),2Bh
-	inc	l
-	ld	(hl),80h
-	dec	l
-	call	Z80Mixer_WaitYmReady
-	ld	a,0B6h
-	ld	(Z80Runtime_Ym2612Addr1),a
-	call	Z80Mixer_WaitYmReady
-	ld	a,0C0h
-	ld	(Z80Runtime_Ym2612Data1),a
+	inc	hl
+	ld	(hl),a
 	xor	a
 	ld	(Z80Runtime_DacBusy),a
-	ret
-
-Z80Mixer_EnableDacOnly:
+	dec	hl
+	ld	ix,Z80Runtime_RepeatAccumulator
+	ld	d,0h
+	exx
+	pop	hl
+	ld	(Z80Runtime_RequestState),a
+	pop	af
+	ld	(Z80Runtime_CommandIndex),a
+	sub	z80DpcmFirstInternalCommand
+	ld	(hl),a
+	ld	de,0h
+	ld	iy,Z80DpcmDescriptorTable
+	cp	z80DpcmInternalDescriptorCount
+	jr	c,Z80DpcmDriver_SelectDescriptor
+	ld	(Z80Runtime_CommandIndex),a
+	ld	(Z80Runtime_RequestState),a
+	ld	iy,(Z80Runtime_ExternalBankPointer)
+	ld	de,(Z80Runtime_ExternalBankPointer)
+	sub	z80DpcmExternalCommandBias
+Z80DpcmDriver_SelectDescriptor:
+	add	a,a
+	add	a,a
+	ld	c,a
+	add	a,a
+	add	a,c
+	ld	c,a
+	ld	b,0h
+	add	iy,bc
+	ld	e,(iy+z80DpcmSourceOffset)
+	ld	d,(iy+z80DpcmSourceOffset+1)
+	ld	a,(Z80Runtime_CommandIndex)
+	or	a
+	jp	m,Z80DpcmDriver_LoadDescriptor
+	ld	hl,(Z80Runtime_ExternalBankPointer)
+	add	hl,de
+	ex	de,hl
+Z80DpcmDriver_LoadDescriptor:
+	ld	c,(iy+z80DpcmInitialLength)
+	ld	b,(iy+z80DpcmInitialLength+1)
+	ld	a,(iy+z80DpcmRepeatCount)
+	ld	(Z80Runtime_RepeatCount),a
+	exx
+	ld	c,z80DpcmInitialLevel
+	exx
+Z80DpcmDriver_DecodeByte:
+	ld	hl,Z80Runtime_CommandMailbox
+	ld	a,(de)
+	and	0F0h
+	rrca
+	rrca
+	rrca
+	rrca
+	add	a,Z80DpcmDeltaTable
+	exx
+	ld	e,a
+	ld	a,(de)
+	add	a,c
+	ld	c,a
 	ld	a,80h
 	ld	(Z80Runtime_DacBusy),a
-	ld	hl,Z80Runtime_Ym2612Addr0
-	call	Z80Mixer_WaitYmReady
-	ld	(hl),2Bh
-	inc	l
-	ld	(hl),80h
-	xor	a
-	ld	(Z80Runtime_DacBusy),a
-	ret
-
-Z80Mixer_WriteCenterDac:
-	ld	a,80h
-	ld	(Z80Runtime_DacBusy),a
-	ld	hl,Z80Runtime_Ym2612Addr0
-	call	Z80Mixer_WaitYmReady
+	ld	b,(iy+z80DpcmPlaybackDelay)
+Z80DpcmDriver_WaitForHighNibbleDac:
+	bit	7h,(hl)
+	jr	nz,Z80DpcmDriver_WaitForHighNibbleDac
 	ld	(hl),2Ah
-	inc	l
-	ld	(hl),80h
+	inc	hl
 	xor	a
+	ld	(hl),c
 	ld	(Z80Runtime_DacBusy),a
-	ret
+	dec	hl
+Z80DpcmDriver_DelayAfterHighNibble:
+	djnz	Z80DpcmDriver_DelayAfterHighNibble
+	exx
+	ld	a,(de)
+	and	0Fh
+	add	a,Z80DpcmDeltaTable
+	exx
+	ld	e,a
+	ld	a,(de)
+	add	a,c
+	ld	c,a
+	ld	a,80h
+	ld	(Z80Runtime_DacBusy),a
+	ld	b,(iy+z80DpcmPlaybackDelay)
+Z80DpcmDriver_WaitForLowNibbleDac:
+	bit	7h,(hl)
+	jr	nz,Z80DpcmDriver_WaitForLowNibbleDac
+	ld	(hl),2Ah
+	inc	hl
+	xor	a
+	ld	(hl),c
+	ld	(Z80Runtime_DacBusy),a
+	dec	hl
+Z80DpcmDriver_DelayAfterLowNibble:
+	djnz	Z80DpcmDriver_DelayAfterLowNibble
+	exx
+	bit	z80DpcmNonInterruptibleBit,(iy+z80DpcmFlags)
+	jr	nz,Z80DpcmDriver_AdvanceSource
+	bit	7h,(hl)
+	jp	nz,Z80DpcmDriver_PollCommand
+Z80DpcmDriver_AdvanceSource:
+	inc	de
+	dec	bc
+	ld	a,c
+	or	b
+	jp	nz,Z80DpcmDriver_DecodeByte
+; Zero remaining count finishes. A negative byte captures the current level
+; and masks bit 7 before decrement; positive counts reuse the saved trailer
+; level, which reset does not initialize. $80 wraps through $FF on the first
+; decrement and captures again on the next pass. Both extra spans start at
+; external base + source offset + initial length: +$06 repeats that span,
+; +$08 supplies its final alternate length. They are not successive chunks.
+	ld	a,(Z80Runtime_RepeatCount)
+	or	a
+	jp	z,Z80DpcmDriver_Finish
+	exx
+	jp	p,Z80DpcmDriver_ContinueRepeat
+	and	z80DpcmRepeatCountMask
+	ld	(ix+0h),c
+Z80DpcmDriver_ContinueRepeat:
+	dec	a
+	ld	(Z80Runtime_RepeatCount),a
+	jr	z,Z80DpcmDriver_LoadAlternateSpan
+	ld	c,(ix+0h)
+	exx
+	ld	l,(iy+z80DpcmRepeatLength)
+	ld	h,(iy+z80DpcmRepeatLength+1)
+	ld	b,h
+	ld	c,l
+	ld	e,(iy+z80DpcmSourceOffset)
+	ld	d,(iy+z80DpcmSourceOffset+1)
+	ld	hl,(Z80Runtime_ExternalBankPointer)
+	add	hl,de
+	ld	e,(iy+z80DpcmInitialLength)
+	ld	d,(iy+z80DpcmInitialLength+1)
+	add	hl,de
+	ex	de,hl
+	jp	Z80DpcmDriver_DecodeByte
+Z80DpcmDriver_LoadAlternateSpan:
+	ld	c,(ix+0h)
+	exx
+	ld	c,(iy+z80DpcmAlternateLength)
+	ld	b,(iy+z80DpcmAlternateLength+1)
+	ld	l,(iy+z80DpcmInitialLength)
+	ld	h,(iy+z80DpcmInitialLength+1)
+	ld	e,(iy+z80DpcmSourceOffset)
+	ld	d,(iy+z80DpcmSourceOffset+1)
+	add	hl,de
+	ld	de,(Z80Runtime_ExternalBankPointer)
+	add	hl,de
+	ex	de,hl
+	jp	Z80DpcmDriver_DecodeByte
+Z80DpcmDriver_Finish:
+; Unlike enable/decode, this address/data pair never publishes busy. A 68000
+; bus holder can pause it here; it must not be treated as a lifetime interlock.
+	ld	hl,Z80Runtime_Ym2612Address0
+	ld	(hl),2Bh
+	inc	hl
+	ld	(hl),0h
+	ld	hl,Z80Runtime_RequestState
+	ld	a,(hl)
+	or	a
+	jp	m,Z80DpcmDriver_WaitForCommand
+	xor	a
+	ld	(hl),a
+	jp	Z80DpcmDriver_WaitForCommand
 
-Z80Mixer_WaitYmReady:
-	bit	7,(hl)
-	jr	nz,Z80Mixer_WaitYmReady
-	ret
+; @region audio z80_pcm_descriptors_06681F $06681F $06687F
+; Eight 12-byte records selected by mailbox polling, not an interrupt handler.
+; Start/length are little-endian; delay zero means 256 DJNZ iterations.
+; Native repeat/flags/length extensions are zero; the repeat path always uses
+; the external base, even after an internal initial span. Byte +$0A is unread.
 
-; ============================================================================
-; Constant-Time Delay Helpers (CALL 17 + RET 10 = 27 T base)
-; ============================================================================
-Z80Mixer_Delay64:			; 27 + 36 = 63 T
-	nop
-	nop
-	nop
-	nop
-	nop
-Z80Mixer_Delay44:			; 27 + 16 = 43 T
-	nop
-	nop
-Z80Mixer_Delay36:			; 27 + 8 = 35 T
-	nop
-	nop
-	ret
+Z80DpcmDescriptorTable:
+	incbin	"assets/generated/z80_pcm_bank/descriptors.bin",$000000,$000060
 
-; ============================================================================
-; Compile-time guard: code must stay below Ch0Buf ($1000).
-; Zero-pad $0000..$13FF so Ch0/Ch1/Ch2 buffers and state start clean,
-; place the 256-byte descriptor table at $1400, then pad to $1F28.
-; ============================================================================
-	ds	Z80Mixer_Ch0Buf - $, 0
-	ds	HdPcmDescriptorTableAddr - $, 0
+; @region audio z80_pcm_samples_06687F $06687F $0685DC
+; Seven contiguous DPCM spans fill runtime $01CB-$1F27 with no gaps.
+Z80PcmSampleData:
+	incbin	"assets/generated/z80_pcm_bank/sample_data.bin",$000000,$001D5D
 
-HdPcmDescriptorTable:
-	incbin	"assets/generated/hd_pcm/descriptors.bin",$000000,$000100
-
-	ds	$1F28 - $, 0

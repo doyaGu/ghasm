@@ -443,7 +443,7 @@ CollisionMarkedProjectile_Update:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
     beq.w  ArenaBounds_RetireOutside
     cmpi.w  #Player1Record, recCollisionLink40(a5)
-    beq.s  AngleFollowProjectile_ConvertToImpactEffect
+    beq.ps  AngleFollowProjectile_ConvertToImpactEffect
     cmpi.w  #Player2Record, recCollisionLink40(a5)
     bne.w  ArenaBounds_RetireOutside
 AngleFollowProjectile_ConvertToImpactEffect:
@@ -470,36 +470,36 @@ AngleFollowProjectile_ConvertToImpactEffect:
 BouncingProjectile_Update:
     move.w  Spaceflight_CountdownBouncingTileAttributes.w, recTileAttributes(a5)
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    beq.s  BouncingProjectile_CheckLifetimeAfterCollision
+    beq.ps  BouncingProjectile_CheckLifetimeAfterCollision
     cmpi.w  #Player1Record, recCollisionLink40(a5)
-    beq.s  AngleFollowProjectile_ConvertToImpactEffect
+    beq.ps  AngleFollowProjectile_ConvertToImpactEffect
     cmpi.w  #Player2Record, recCollisionLink40(a5)
-    beq.s  AngleFollowProjectile_ConvertToImpactEffect
+    beq.ps  AngleFollowProjectile_ConvertToImpactEffect
 BouncingProjectile_CheckLifetimeAfterCollision:
     tst.w  BounceProj_BudgetOrScript(a5)
-    bpl.s  BouncingProjectile_CheckHorizontalBounds
+    bpl.ps  BouncingProjectile_CheckHorizontalBounds
     bra.w  ArenaBounds_RetireOutside
 BouncingProjectile_CheckHorizontalBounds:
     btst  #0x7, recMotionX(a5)
-    beq.s  BouncingProjectile_CheckRightEdge
+    beq.ps  BouncingProjectile_CheckRightEdge
     cmpi.w  #0x8c, recScreenX(a5)
-    bpl.s  BouncingProjectile_CheckVerticalBounds
-    bra.s  BouncingProjectile_BounceHorizontalAndAge
+    bpl.ps  BouncingProjectile_CheckVerticalBounds
+    bra.ps  BouncingProjectile_BounceHorizontalAndAge
 BouncingProjectile_CheckRightEdge:
     cmpi.w  #0x1b4, recScreenX(a5)
-    bmi.s  BouncingProjectile_CheckVerticalBounds
+    bmi.ps  BouncingProjectile_CheckVerticalBounds
 BouncingProjectile_BounceHorizontalAndAge:
     neg.w  recMotionX(a5)
     subq.w  #0x1, BounceProj_BudgetOrScript(a5)
 BouncingProjectile_CheckVerticalBounds:
     btst  #0x7, recMotionY(a5)
-    beq.s  BouncingProjectile_CheckLowerEdge
+    beq.ps  BouncingProjectile_CheckLowerEdge
     cmpi.w  #0xa0, recScreenY(a5)
-    bpl.s  BouncingProjectile_Return
-    bra.s  BouncingProjectile_BounceVerticalAndAge
+    bpl.ps  BouncingProjectile_Return
+    bra.ps  BouncingProjectile_BounceVerticalAndAge
 BouncingProjectile_CheckLowerEdge:
     cmpi.w  #0x154, recScreenY(a5)
-    bmi.s  BouncingProjectile_Return
+    bmi.ps  BouncingProjectile_Return
 BouncingProjectile_BounceVerticalAndAge:
     neg.l  recMotionY(a5)
     subq.w  #0x1, BounceProj_BudgetOrScript(a5)
@@ -520,15 +520,15 @@ BouncingProjectile_Return:
 StartupSpreadProjectile_Update:
 /* $7FD (1x1) then $7FE..$7FF (1x2) use the resident $F680 shared font atlas. */
     tst.w  StartupSpreadProjectile_LifecyclePhase(a5)
-    bne.s  StartupSpreadProjectile_RunStartupAnimation
+    bne.ps  StartupSpreadProjectile_RunStartupAnimation
     addq.w  #0x4, StartupSpreadProjectile_LifecyclePhase(a5)
     move.w  #RecControl_RenderEnabled, recRenderState(a5)
     move.w  #0xf, StartupSpreadProjectile_StartupTimer(a5)
 StartupSpreadProjectile_RunStartupAnimation:
     subq.w  #0x1, StartupSpreadProjectile_StartupTimer(a5)
-    bmi.s  StartupSpreadProjectile_AimAndSpawnVariants
+    bmi.ps  StartupSpreadProjectile_AimAndSpawnVariants
     cmpi.w  #0x7, StartupSpreadProjectile_StartupTimer(a5)
-    bpl.s  StartupSpreadProjectile_ShowStartupFrameInitial
+    bpl.ps  StartupSpreadProjectile_ShowStartupFrameInitial
     move.w  #0x7FE|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     move.w  #0x100, recMappingFrame(a5)
     move.w  #0xfcf8, recSingleSpriteXOffset(a5)
@@ -556,7 +556,7 @@ StartupSpreadProjectile_AimAndSpawnVariants:
     move.w  d0, d6
     move.w  d0, d7
     jsr  FindFreeRecord_D400.l
-    bne.s  StartupSpreadProjectile_CommitAimedProjectile
+    bne.ps  StartupSpreadProjectile_CommitAimedProjectile
     movea.w  a0, a6
     move.w  d7, d0
     subi.w  #0x20, d0
@@ -564,17 +564,17 @@ StartupSpreadProjectile_AimAndSpawnVariants:
     bsr.w  AimedProjectile_InitializeAtAngle
     move.w  d0, d7
     jsr  FindFreeRecord_D400.l
-    bne.s  StartupSpreadProjectile_CommitAimedProjectile
+    bne.ps  StartupSpreadProjectile_CommitAimedProjectile
     movea.w  a0, a6
     move.w  d7, d0
     addi.w  #0x40, d0
     andi.w  #TrigWave_OffsetMask, d0
     bsr.w  AimedProjectile_InitializeAtAngle
     cmpi.w  #ObjectSelector_StartupSpreadProjectile_ThreeWay, recType(a5)
-    beq.s  StartupSpreadProjectile_CommitAimedProjectile
+    beq.ps  StartupSpreadProjectile_CommitAimedProjectile
     move.w  d0, d7
     jsr  FindFreeRecord_CE00.l
-    bne.s  StartupSpreadProjectile_CommitAimedProjectile
+    bne.ps  StartupSpreadProjectile_CommitAimedProjectile
     movea.w  a0, a6
     move.w  d7, d0
     addi.w  #0x20, d0
@@ -582,7 +582,7 @@ StartupSpreadProjectile_AimAndSpawnVariants:
     bsr.w  AimedProjectile_InitializeAtAngle
     move.w  d0, d7
     jsr  FindFreeRecord_CE00.l
-    bne.s  StartupSpreadProjectile_CommitAimedProjectile
+    bne.ps  StartupSpreadProjectile_CommitAimedProjectile
     movea.w  a0, a6
     move.w  d7, d0
     subi.w  #0x80, d0
@@ -611,15 +611,15 @@ StartupSpreadProjectile_ConvertToDirectionalChaser:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.s  StartupSpreadProjectile_SetHorizontalVelocityRight
+    bpl.ps  StartupSpreadProjectile_SetHorizontalVelocityRight
     move.w  #0xffff, recMotionX(a5)
-    bra.s  StartupSpreadProjectile_SetVerticalVelocityFromTarget
+    bra.ps  StartupSpreadProjectile_SetVerticalVelocityFromTarget
 StartupSpreadProjectile_SetHorizontalVelocityRight:
     move.w  #0x1, recMotionX(a5)
 StartupSpreadProjectile_SetVerticalVelocityFromTarget:
     move.w  recScreenY(a0), d0
     sub.w  recScreenY(a5), d0
-    bpl.s  StartupSpreadProjectile_SetVerticalVelocityDown
+    bpl.ps  StartupSpreadProjectile_SetVerticalVelocityDown
     move.w  #0xffff, recMotionY(a5)
     rts
 StartupSpreadProjectile_SetVerticalVelocityDown:
@@ -641,14 +641,14 @@ StartupSpreadProjectile_SetVerticalVelocityDown:
  */
 SineSteeringProjectile_Update:
     tst.w  SineSteeringProjectile_LifecyclePhase(a5)
-    bne.s  SineSteeringProjectile_RunFlightPhase
+    bne.ps  SineSteeringProjectile_RunFlightPhase
     subq.w  #0x1, SineSteeringProjectile_StartupOrAppearanceScript(a5)
-    bpl.s  SineSteeringProjectile_UpdateVisibilityGate
+    bpl.ps  SineSteeringProjectile_UpdateVisibilityGate
     addq.w  #0x4, SineSteeringProjectile_LifecyclePhase(a5)
     move.w  #0x180, SineSteeringProjectile_MotionPhase(a5)
 SineSteeringProjectile_UpdateVisibilityGate:
     btst  #SineProj_BlinkVisibleBit, SineSteeringProjectile_VisibilityGateByte(a5)
-    bne.s  SineSteeringProjectile_EnableVisibility
+    bne.ps  SineSteeringProjectile_EnableVisibility
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts
 SineSteeringProjectile_EnableVisibility:
@@ -656,7 +656,7 @@ SineSteeringProjectile_EnableVisibility:
     rts
 SineSteeringProjectile_RunFlightPhase:
     subq.w  #0x1, SineSteeringProjectile_ExpiryTimer(a5)
-    bpl.s  SineSteeringProjectile_ApplySineMotionAndSteer
+    bpl.ps  SineSteeringProjectile_ApplySineMotionAndSteer
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_BurstPal0, SineSteeringProjectile_StartupOrAppearanceScript(a5)
     moveq  #0, d0
@@ -680,16 +680,16 @@ SineSteeringProjectile_ApplySineMotionAndSteer:
     add.l  d2, recScreenX(a5)
     bsr.w  TargetingMath_AimAtPlayerToAngle
     sub.w  SineSteeringProjectile_MotionPhase(a5), d7
-    bmi.s  SineSteeringProjectile_CheckNegativeAngleDelta
+    bmi.ps  SineSteeringProjectile_CheckNegativeAngleDelta
     cmpi.w  #0x100, d7
-    bpl.s  SineSteeringProjectile_RetreatMotionPhase
+    bpl.ps  SineSteeringProjectile_RetreatMotionPhase
 SineSteeringProjectile_AdvanceMotionPhase:
     addq.w  #0x4, SineSteeringProjectile_MotionPhase(a5)
     andi.w  #TrigWave_OffsetMask, SineSteeringProjectile_MotionPhase(a5)
     rts
 SineSteeringProjectile_CheckNegativeAngleDelta:
     cmpi.w  #0xff00, d7
-    bmi.s  SineSteeringProjectile_AdvanceMotionPhase
+    bmi.ps  SineSteeringProjectile_AdvanceMotionPhase
 SineSteeringProjectile_RetreatMotionPhase:
     subq.w  #0x4, SineSteeringProjectile_MotionPhase(a5)
     andi.w  #TrigWave_OffsetMask, SineSteeringProjectile_MotionPhase(a5)
@@ -713,15 +713,15 @@ SineSteeringProjectile_RetreatMotionPhase:
  */
 DelayedHomingChaser_Update:
     tst.w  DelayedHomingChaser_LifecyclePhase(a5)
-    bne.s  DelayedHomingChaser_CheckDefeatOrContinue
+    bne.ps  DelayedHomingChaser_CheckDefeatOrContinue
     move.w  #0x60, DelayedHomingChaser_TargetingDelayOrDefeatAppearance(a5)
     movea.l  #OrbitingInitializer_Record07, a0
     bra.w  OrbitingInitializer_FullRecordAndAdvance
 DelayedHomingChaser_CheckDefeatOrContinue:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  DelayedHomingChaser_ConvertToDefeatAppearance
+    bne.ps  DelayedHomingChaser_ConvertToDefeatAppearance
     tst.w  recVitality(a5)
-    bpl.s  DelayedHomingChaser_RunHomingPhase
+    bpl.ps  DelayedHomingChaser_RunHomingPhase
     moveq  #2, d0 /* 2 pts (BCD) */
     jsr  AwardScore.l
 DelayedHomingChaser_ConvertToDefeatAppearance:
@@ -736,33 +736,33 @@ DelayedHomingChaser_ConvertToDefeatAppearance:
     jmp  SoundCommandQueue_Enqueue.l
 DelayedHomingChaser_RunHomingPhase:
     subq.w  #0x1, DelayedHomingChaser_TargetingDelayOrDefeatAppearance(a5)
-    bpl.s  DelayedHomingChaser_SelectTargetAndSteer
+    bpl.ps  DelayedHomingChaser_SelectTargetAndSteer
     /* The negative window skips targeting, but is not latched or saturated. */
     btst  #0x7, recMotionX(a5)
-    bne.s  DelayedHomingChaser_FaceLeftAndAccelerate
-    bra.s  DelayedHomingChaser_FaceRightAndAccelerate
+    bne.ps  DelayedHomingChaser_FaceLeftAndAccelerate
+    bra.ps  DelayedHomingChaser_FaceRightAndAccelerate
 DelayedHomingChaser_SelectTargetAndSteer:
     jsr  PickTargetPlayerByFrameBit.l
     bsr.w  DelayedHomingChaser_SteerVerticallyTowardTarget
     move.w  recScreenX(a0), d0
     cmp.w  recScreenX(a5), d0
-    bpl.s  DelayedHomingChaser_FaceRightAndAccelerate
+    bpl.ps  DelayedHomingChaser_FaceRightAndAccelerate
 DelayedHomingChaser_FaceLeftAndAccelerate:
     /* Bit 3 is the horizontal-facing flag consumed by the renderer. */
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     tst.w  recMotionX(a5)
-    bpl.s  DelayedHomingChaser_ApplyLeftwardAcceleration
+    bpl.ps  DelayedHomingChaser_ApplyLeftwardAcceleration
     cmpi.l  #-0x28000, recMotionX(a5)
-    bmi.s  DelayedHomingChaser_TrySpawnChild
+    bmi.ps  DelayedHomingChaser_TrySpawnChild
 DelayedHomingChaser_ApplyLeftwardAcceleration:
     subi.l  #0x2000, recMotionX(a5)
-    bra.s  DelayedHomingChaser_TrySpawnChild
+    bra.ps  DelayedHomingChaser_TrySpawnChild
 DelayedHomingChaser_FaceRightAndAccelerate:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     tst.w  recMotionX(a5)
-    bmi.s  DelayedHomingChaser_ApplyRightwardAcceleration
+    bmi.ps  DelayedHomingChaser_ApplyRightwardAcceleration
     cmpi.l  #0x28000, recMotionX(a5)
-    bpl.s  DelayedHomingChaser_TrySpawnChild
+    bpl.ps  DelayedHomingChaser_TrySpawnChild
 DelayedHomingChaser_ApplyRightwardAcceleration:
     addi.l  #0x2000, recMotionX(a5)
 DelayedHomingChaser_TrySpawnChild:
@@ -771,9 +771,9 @@ DelayedHomingChaser_TrySpawnChild:
      * signed fixed-point table below. */
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  DelayedHomingChaser_UpdateReturn
+    bne.ps  DelayedHomingChaser_UpdateReturn
     jsr  FindFreeRecord_D400.l
-    bne.s  DelayedHomingChaser_UpdateReturn
+    bne.ps  DelayedHomingChaser_UpdateReturn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, SceneProjectileRecord_AppearanceOrLifetime(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -800,19 +800,19 @@ DelayedHomingChaser_SteerVerticallyTowardTarget:
  * tests before a $1000 step, not clamps: negative equality steps once more. */
     move.w  recScreenY(a0), d0
     cmp.w  recScreenY(a5), d0
-    bpl.s  DelayedHomingChaser_TargetAtOrBelow
+    bpl.ps  DelayedHomingChaser_TargetAtOrBelow
     tst.w  recMotionY(a5)
-    bpl.s  DelayedHomingChaser_AccelerateUpward
+    bpl.ps  DelayedHomingChaser_AccelerateUpward
     cmpi.l  #-0x10000, recMotionY(a5)
-    bmi.s  DelayedHomingChaser_VerticalSteeringDone
+    bmi.ps  DelayedHomingChaser_VerticalSteeringDone
 DelayedHomingChaser_AccelerateUpward:
     subi.l  #0x1000, recMotionY(a5)
     rts
 DelayedHomingChaser_TargetAtOrBelow:
     tst.w  recMotionY(a5)
-    bmi.s  DelayedHomingChaser_AccelerateDownward
+    bmi.ps  DelayedHomingChaser_AccelerateDownward
     cmpi.l  #0x10000, recMotionY(a5)
-    bpl.s  DelayedHomingChaser_VerticalSteeringDone
+    bpl.ps  DelayedHomingChaser_VerticalSteeringDone
 DelayedHomingChaser_AccelerateDownward:
     addi.l  #0x1000, recMotionY(a5)
 DelayedHomingChaser_VerticalSteeringDone:
@@ -853,14 +853,14 @@ RadialProjectile_Update:
  */
 TimedReleaseProjectile_Update:
     tst.w  TimedReleaseProjectile_LifecyclePhase(a5)
-    bne.s  TimedReleaseProjectile_TravelAndCollision
+    bne.ps  TimedReleaseProjectile_TravelAndCollision
     movea.l  #OrbitingInitializer_Record0F, a0
     bra.w  OrbitingInitializer_FullRecordAndAdvance
 TimedReleaseProjectile_TravelAndCollision:
     cmpi.w  #TimedReleaseProjectile_Phase_TravelAndCollision, TimedReleaseProjectile_LifecyclePhase(a5)
-    bne.s  TimedReleaseProjectile_PostFlightRelease
+    bne.ps  TimedReleaseProjectile_PostFlightRelease
     subq.w  #0x1, TimedReleaseProjectile_TravelLifetime(a5)
-    bpl.s  TimedReleaseProjectile_TravelWindow_RenderAndCheckCollision
+    bpl.ps  TimedReleaseProjectile_TravelWindow_RenderAndCheckCollision
     addq.w  #0x4, TimedReleaseProjectile_LifecyclePhase(a5)
     move.w  #0x18, TimedReleaseProjectile_PostFlightAnimationTimer(a5)
     moveq  #0, d0
@@ -880,7 +880,7 @@ TimedReleaseProjectile_TravelWindow_RenderAndCheckCollision:
     rts
 TimedReleaseProjectile_PostFlightRelease:
     subq.w  #0x2, TimedReleaseProjectile_PostFlightAnimationTimer(a5)
-    bpl.s  TimedReleaseProjectile_SelectPostFlightFrame
+    bpl.ps  TimedReleaseProjectile_SelectPostFlightFrame
     /* Passing a5 in a0 is deliberate: the helper retypes this record as
      * type $0010 and installs its body mapping/velocity in place. */
     movea.w  a5, a0
@@ -892,14 +892,14 @@ TimedReleaseProjectile_PostFlightRelease:
     bra.w  MovingBody_InitializeInPlaceWithVelocity
 TimedReleaseProjectile_SelectPostFlightFrame:
     cmpi.w  #0xf, TimedReleaseProjectile_PostFlightAnimationTimer(a5)
-    bmi.s  TimedReleaseProjectile_SelectPostFlightFrame_Middle
+    bmi.ps  TimedReleaseProjectile_SelectPostFlightFrame_Middle
     movea.l  #AppearanceScriptStep_BurstPal3Frames, a0
-    bra.s  TimedReleaseProjectile_InstallPostFlightFrame
+    bra.ps  TimedReleaseProjectile_InstallPostFlightFrame
 TimedReleaseProjectile_SelectPostFlightFrame_Middle:
     cmpi.w  #0x7, TimedReleaseProjectile_PostFlightAnimationTimer(a5)
-    bmi.s  TimedReleaseProjectile_SelectPostFlightFrame_Late
+    bmi.ps  TimedReleaseProjectile_SelectPostFlightFrame_Late
     movea.l  #AppearanceScriptStep_BurstPal3Frames+0x8, a0
-    bra.s  TimedReleaseProjectile_InstallPostFlightFrame
+    bra.ps  TimedReleaseProjectile_InstallPostFlightFrame
 TimedReleaseProjectile_SelectPostFlightFrame_Late:
     movea.l  #AppearanceScriptStep_BurstPal3Frames+0x10, a0
 TimedReleaseProjectile_InstallPostFlightFrame:
@@ -918,7 +918,7 @@ TimedReleaseProjectile_InstallPostFlightFrame:
  */
 HorizontalEntryProjectile_Update:
     cmpi.w  #0x240, recScreenX(a5)
-    bmi.s  HorizontalEntryProjectile_WithinHorizontalBounds
+    bmi.ps  HorizontalEntryProjectile_WithinHorizontalBounds
     move.w  #RecControl_Retire, recRenderState(a5)
 HorizontalEntryProjectile_WithinHorizontalBounds:
     rts
@@ -935,10 +935,10 @@ HorizontalEntryProjectile_WithinHorizontalBounds:
 ArenaEdgeDrifter_Update:
     addi.l  #0x8000, recScreenX(a5)
     cmpi.w  #0x1e0, recScreenX(a5)
-    bpl.s  ArenaEdgeDrifter_RetireAtArenaEdge
+    bpl.ps  ArenaEdgeDrifter_RetireAtArenaEdge
     addq.w  #0x1, recScreenY(a5)
     cmpi.w  #0x160, recScreenY(a5)
-    bmi.s  ArenaEdgeDrifter_WithinArena
+    bmi.ps  ArenaEdgeDrifter_WithinArena
 ArenaEdgeDrifter_RetireAtArenaEdge:
     move.w  #RecControl_Retire, recRenderState(a5)
 ArenaEdgeDrifter_WithinArena:
@@ -951,7 +951,7 @@ ArenaEdgeDrifter_WithinArena:
  */
 DifficultyProjectileEmitter_Update:
     subq.w  #0x1, DifficultyProjectileEmitter_StartupTimer(a5)
-    bpl.s  DifficultyProjectileEmitter_CheckSpawnCooldown
+    bpl.ps  DifficultyProjectileEmitter_CheckSpawnCooldown
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 DifficultyProjectileEmitter_CheckSpawnCooldown:
@@ -964,20 +964,20 @@ DifficultyProjectileEmitter_CheckSpawnCooldown:
     move.w  (a0, d0.w), DifficultyProjectileEmitter_SpawnCooldown(a5)
     movea.w  #ObjectPoolD400Start+0x840, a0
     jsr  FindFreeRecord_CheckCurrentAndNext5.l
-    bne.s  DifficultyProjectileEmitter_SpawnAttempt_Return
+    bne.ps  DifficultyProjectileEmitter_SpawnAttempt_Return
     movea.w  a0, a1
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenY(a0), d7
     andi.w  #0xffe0, d7
     movea.w  a1, a0
     cmpa.w  #ObjectPoolD400Start+0x8A0, a0
-    bne.s  DifficultyProjectileEmitter_SelectSpawnRecord
+    bne.ps  DifficultyProjectileEmitter_SelectSpawnRecord
     movea.l  #DifficultyProjectileEmitter_SpawnProfile_DedicatedPool, a1
-    bra.s  DifficultyProjectileEmitter_InitializeSpawnedProjectile
+    bra.ps  DifficultyProjectileEmitter_InitializeSpawnedProjectile
 DifficultyProjectileEmitter_SelectSpawnRecord:
     movea.l  #DifficultyProjectileEmitter_SpawnProfile_Primary, a1
     btst  #0x0, RandomState_Byte1.w
-    bne.s  DifficultyProjectileEmitter_InitializeSpawnedProjectile
+    bne.ps  DifficultyProjectileEmitter_InitializeSpawnedProjectile
     movea.l  #DifficultyProjectileEmitter_SpawnProfile_Secondary, a1
 DifficultyProjectileEmitter_InitializeSpawnedProjectile:
     move.w  #ObjectSelector_HorizontalEntryProjectile, recType(a0)
@@ -1026,20 +1026,20 @@ DifficultyProjectileEmitter_SpawnProfile_DedicatedPool:
  */
 AlternatingProjectileEmitter_Update:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  AlternatingProjectileEmitter_CheckSpawnCooldown
+    bne.ps  AlternatingProjectileEmitter_CheckSpawnCooldown
     addq.w  #0x1, recScreenX(a5)
     cmpi.w  #0x1c0, recScreenX(a5)
-    bmi.s  AlternatingProjectileEmitter_CheckSpawnCooldown
+    bmi.ps  AlternatingProjectileEmitter_CheckSpawnCooldown
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 AlternatingProjectileEmitter_CheckSpawnCooldown:
     subq.w  #0x1, AlternatingProjectileEmitter_SpawnCooldown(a5)
-    bpl.s  AlternatingProjectileEmitter_SpawnAttempt_Return
+    bpl.ps  AlternatingProjectileEmitter_SpawnAttempt_Return
     move.w  #0x20, AlternatingProjectileEmitter_SpawnCooldown(a5)
     jsr  FindFreeRecord_D400.l
-    bne.s  AlternatingProjectileEmitter_SpawnAttempt_Return
+    bne.ps  AlternatingProjectileEmitter_SpawnAttempt_Return
     eori.w  #AltEmit_ToggleMask, AlternatingProjectileEmitter_SpawnVariant(a5)
-    bne.s  AlternatingProjectileEmitter_InitializeAlternateChild
+    bne.ps  AlternatingProjectileEmitter_InitializeAlternateChild
     move.w  #ObjectSelector_ArenaEdgeDrifter, recType(a0)
     move.w  #RecControl_RenderPacked, recRenderState(a0)
     move.w  #VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a0)
@@ -1055,7 +1055,7 @@ AlternatingProjectileEmitter_SpawnAttempt_Return:
     rts
 AlternatingProjectileEmitter_InitializeAlternateChild:
     tst.w  DifficultySetting.w
-    beq.s  AlternatingProjectileEmitter_SpawnAttempt_Return
+    beq.ps  AlternatingProjectileEmitter_SpawnAttempt_Return
     move.w  #ObjectSelector_AlternatingSideLauncher, recType(a0)
     move.w  #AlternatingSideLauncher_Phase_Active, AlternatingSideLauncher_InitialLifecyclePhase(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -1082,14 +1082,14 @@ AcceleratingBurstBody_Update:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
     bne.w  AcceleratingBurstBody_ConvertToDefeatEffect
     tst.w  recMotionX(a5)
-    bpl.s  AcceleratingBurstBody_SetFacingRight
+    bpl.ps  AcceleratingBurstBody_SetFacingRight
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.s  AcceleratingBurstBody_CheckLifecyclePhase
+    bra.ps  AcceleratingBurstBody_CheckLifecyclePhase
 AcceleratingBurstBody_SetFacingRight:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 AcceleratingBurstBody_CheckLifecyclePhase:
     tst.w  AcceleratingBurstBody_LifecyclePhase(a5)
-    bne.s  AcceleratingBurstBody_RunStartupPhase
+    bne.ps  AcceleratingBurstBody_RunStartupPhase
     movea.l  #OrbitingInitializer_Record07, a0
     bsr.w  OrbitingInitializer_FullRecordAndAdvance
     move.w  #RecControl_RenderMoving, recRenderState(a5)
@@ -1097,7 +1097,7 @@ AcceleratingBurstBody_CheckLifecyclePhase:
     rts
 AcceleratingBurstBody_RunStartupPhase:
     cmpi.w  #AccelBurst_Phase_Active, AcceleratingBurstBody_LifecyclePhase(a5)
-    bpl.s  AcceleratingBurstBody_RunActivePhase
+    bpl.ps  AcceleratingBurstBody_RunActivePhase
     subq.w  #0x1, AcceleratingBurstBody_StartupDelay(a5)
     bpl.w  ArenaBounds_RetireOutside
     addq.w  #0x4, AcceleratingBurstBody_LifecyclePhase(a5)
@@ -1109,7 +1109,7 @@ AcceleratingBurstBody_RunStartupPhase:
     jmp  SoundCommandQueue_Enqueue.l
 AcceleratingBurstBody_RunActivePhase:
     tst.w  AcceleratingBurstBody_AccelerationTimer(a5)
-    bmi.s  AcceleratingBurstBody_CheckCounterEffectCooldown
+    bmi.ps  AcceleratingBurstBody_CheckCounterEffectCooldown
     subq.w  #0x1, AcceleratingBurstBody_AccelerationTimer(a5)
     move.l  AcceleratingBurstBody_AccelerationY(a5), d0
     add.l  d0, recMotionY(a5)
@@ -1153,13 +1153,13 @@ AcceleratingBurstBody_ConvertToDefeatEffect:
  */
 TimedBurstEmitter_Update:
     tst.w  TimedBurstEmitter_LifecyclePhase(a5)
-    bne.s  TimedBurstEmitter_TickLifetime
+    bne.ps  TimedBurstEmitter_TickLifetime
     addq.w  #0x4, TimedBurstEmitter_LifecyclePhase(a5)
     clr.w  TimedBurstEmitter_SpawnCooldown(a5)
     rts
 TimedBurstEmitter_TickLifetime:
     subq.w  #0x1, TimedBurstEmitter_SpawnTimer(a5)
-    bpl.s  TimedBurstEmitter_CheckSpawnCooldown
+    bpl.ps  TimedBurstEmitter_CheckSpawnCooldown
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 TimedBurstEmitter_CheckSpawnCooldown:
@@ -1171,7 +1171,7 @@ TimedBurstEmitter_CheckSpawnCooldown:
     move.w  d0, TimedBurstEmitter_SpawnCooldown(a5)
     jsr  FindFreeRecord_D400.l
     bne.w  TimedBurstEmitter_SpawnAttempt_Return
-    bsr.s  TimedBurstEmitter_InitializeRandomTrajectoryBody
+    bsr.ps  TimedBurstEmitter_InitializeRandomTrajectoryBody
     tst.w  TimedBurstEmitter_ChildSpawnGate(a5)
     beq.w  TimedBurstEmitter_SpawnAttempt_Return
     movea.w  a0, a1
@@ -1205,7 +1205,7 @@ TimedBurstEmitter_InitializeRandomTrajectoryBody:
     asl.w  #0x2, d0
     move.l  (a1, d0.w), d0
     tst.w  TimedBurstEmitter_SpawnSide(a5)
-    bmi.s  TimedBurstEmitter_SpawnFromLeftEdge
+    bmi.ps  TimedBurstEmitter_SpawnFromLeftEdge
     neg.l  d0
     move.l  d0, recMotionX(a0)
     move.w  #0x1c0, recScreenX(a0)
@@ -1240,26 +1240,26 @@ TimedBurstEmitter_HorizontalSpeedByFramePhase:
  */
 RandomTrajectoryBody_Update:
     tst.w  RandomTrajectoryBody_LifecyclePhase(a5)
-    bne.s  RandomTrajectoryBody_RunPostStartupPhase
+    bne.ps  RandomTrajectoryBody_RunPostStartupPhase
     move.b  #CollisionPolicy_AttackTagMask, recCollisionPolicy(a5)
     subq.w  #0x1, RandomTrajectoryBody_StartupFramePhase(a5)
-    bpl.s  RandomTrajectoryBody_SelectStartupRecord09
+    bpl.ps  RandomTrajectoryBody_SelectStartupRecord09
     movea.l  #OrbitingInitializer_Record08, a0
-    bra.s  RandomTrajectoryBody_InstallStartupRecord
+    bra.ps  RandomTrajectoryBody_InstallStartupRecord
 RandomTrajectoryBody_SelectStartupRecord09:
     subq.w  #0x1, RandomTrajectoryBody_StartupFramePhase(a5)
-    bpl.s  RandomTrajectoryBody_SelectStartupRecord0A
+    bpl.ps  RandomTrajectoryBody_SelectStartupRecord0A
     movea.l  #OrbitingInitializer_Record09, a0
-    bra.s  RandomTrajectoryBody_InstallStartupRecord
+    bra.ps  RandomTrajectoryBody_InstallStartupRecord
 RandomTrajectoryBody_SelectStartupRecord0A:
     movea.l  #OrbitingInitializer_Record0A, a0
 RandomTrajectoryBody_InstallStartupRecord:
     bra.w  OrbitingInitializer_FullRecordAndAdvance
 RandomTrajectoryBody_RunPostStartupPhase:
     cmpi.w  #RandTraj_Phase_Flight, RandomTrajectoryBody_LifecyclePhase(a5)
-    bpl.s  RandomTrajectoryBody_CheckCollisionOrRetire
+    bpl.ps  RandomTrajectoryBody_CheckCollisionOrRetire
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    bne.s  RandomTrajectoryBody_BeginRandomTrajectory
+    bne.ps  RandomTrajectoryBody_BeginRandomTrajectory
 RandomTrajectoryBody_CheckCollisionOrRetire:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
     beq.w  ArenaBounds_RetireOutside
@@ -1300,7 +1300,7 @@ RandomTrajectoryBody_BeginRandomTrajectory:
  */
 LifetimeBurstEmitter_Update:
     tst.w  recVitality(a5)
-    bpl.s  LifetimeBurstEmitter_InitializeVisuals
+    bpl.ps  LifetimeBurstEmitter_InitializeVisuals
     move.l  #0x3889, d0 /* 3,889 pts (BCD) */
     jsr  AwardScore.l
     bsr.w  DifficultyProjectile_SpawnAimedShotAtPlayer
@@ -1315,11 +1315,11 @@ LifetimeBurstEmitter_ConvertToDefeatAppearance:
     jmp  SoundCommandQueue_Enqueue.l
 LifetimeBurstEmitter_InitializeVisuals:
     tst.w  LifetimeBurstEmitter_LifecyclePhase(a5)
-    bne.s  LifetimeBurstEmitter_RunLifetimeAndCollision
+    bne.ps  LifetimeBurstEmitter_RunLifetimeAndCollision
     movea.l  #OrbitingInitializer_Record0B, a0
     bsr.w  OrbitingInitializer_FullRecordAndAdvance
     tst.w  recMotionX(a5)
-    bmi.s  LifetimeBurstEmitter_FaceLeftAfterInitialization
+    bmi.ps  LifetimeBurstEmitter_FaceLeftAfterInitialization
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
 LifetimeBurstEmitter_FaceLeftAfterInitialization:
@@ -1327,11 +1327,11 @@ LifetimeBurstEmitter_FaceLeftAfterInitialization:
     rts
 LifetimeBurstEmitter_RunLifetimeAndCollision:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  LifetimeBurstEmitter_ConvertToDefeatAppearance
+    bne.ps  LifetimeBurstEmitter_ConvertToDefeatAppearance
     subq.w  #0x1, LifetimeBurstEmitter_Lifetime(a5)
-    bpl.s  LifetimeBurstEmitter_UpdateLateLifetime
+    bpl.ps  LifetimeBurstEmitter_UpdateLateLifetime
     move.w  recType(a5), d7
-    bsr.s  LifetimeBurstEmitter_ConvertToDefeatAppearance
+    bsr.ps  LifetimeBurstEmitter_ConvertToDefeatAppearance
     cmpi.w  #ObjectSelector_LifetimeBurstEmitterEightShotVariant, d7
     beq.w  RadialProjectile_SpawnEightShotRing
     cmpi.w  #ObjectSelector_LifetimeBurstEmitter, d7
@@ -1341,10 +1341,10 @@ LifetimeBurstEmitter_RunLifetimeAndCollision:
     bra.w  ProjectileFan_SpawnAimedByDifficulty
 LifetimeBurstEmitter_UpdateLateLifetime:
     cmpi.w  #0x10, LifetimeBurstEmitter_Lifetime(a5)
-    bpl.s  LifetimeBurstEmitter_SpawnTrailingEffect
+    bpl.ps  LifetimeBurstEmitter_SpawnTrailingEffect
     clr.l  recMotionX(a5)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  LifetimeBurstEmitter_BlinkOff
+    bne.ps  LifetimeBurstEmitter_BlinkOff
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts
 LifetimeBurstEmitter_BlinkOff:
@@ -1354,15 +1354,15 @@ LifetimeBurstEmitter_SpawnTrailingEffect_Return:
 LifetimeBurstEmitter_SpawnTrailingEffect:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  LifetimeBurstEmitter_SpawnTrailingEffect_Return
+    bne.ps  LifetimeBurstEmitter_SpawnTrailingEffect_Return
     jsr  FindFreeRecord_D400.l
-    bne.s  LifetimeBurstEmitter_SpawnTrailingEffect_Return
+    bne.ps  LifetimeBurstEmitter_SpawnTrailingEffect_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_AngleFollowSceneAndProjectileControllers_01, SceneProjectileRecord_AppearanceOrLifetime(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  LifetimeBurstEmitter_OffsetTrailingEffectRight
+    beq.ps  LifetimeBurstEmitter_OffsetTrailingEffectRight
     subi.w  #0x10, recScreenX(a0)
     rts
 LifetimeBurstEmitter_OffsetTrailingEffectRight:
@@ -1384,9 +1384,9 @@ AngleFollowFormationScene_Update:
     jsr  SceneEventTimelineController_PulseTwoRunsFromFrame.l
     jsr  PaletteFadePair_TickOrRestore.l
     btst  #AfTrans_DefeatEnableBit, AngleFollowFormationScene_TransitionFlags.w
-    beq.s  AngleFollowFormationScene_ClampArenaBeforeDispatch
+    beq.ps  AngleFollowFormationScene_ClampArenaBeforeDispatch
     tst.w  recVitality(a5)
-    bpl.s  AngleFollowFormationScene_ClampArenaBeforeDispatch
+    bpl.ps  AngleFollowFormationScene_ClampArenaBeforeDispatch
     move.l  #0x77777, d0 /* 77,777 pts (BCD) */
     jsr  AwardScore.l
     move.w  #AfScene_Phase_FlinchWait, AngleFollowFormationScene_LifecyclePhase(a5)
@@ -1402,23 +1402,23 @@ AngleFollowFormationScene_Update:
  * the resulting record through the selected child-phase handler. */
 AngleFollowFormationScene_ClampArenaBeforeDispatch:
     btst  #AfTrans_ClampArenaBit, AngleFollowFormationScene_TransitionFlags.w
-    beq.s  AngleFollowFormationScene_DispatchLifecyclePhase
+    beq.ps  AngleFollowFormationScene_DispatchLifecyclePhase
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.s  AngleFollowFormationScene_CheckArenaLeftBoundary
+    bmi.ps  AngleFollowFormationScene_CheckArenaLeftBoundary
     move.w  #0x1ae, recScreenX(a5)
-    bra.s  AngleFollowFormationScene_CheckArenaBottomBoundary
+    bra.ps  AngleFollowFormationScene_CheckArenaBottomBoundary
 AngleFollowFormationScene_CheckArenaLeftBoundary:
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.s  AngleFollowFormationScene_CheckArenaBottomBoundary
+    bpl.ps  AngleFollowFormationScene_CheckArenaBottomBoundary
     move.w  #0x92, recScreenX(a5)
 AngleFollowFormationScene_CheckArenaBottomBoundary:
     cmpi.w  #0x150, recScreenY(a5)
-    bmi.s  AngleFollowFormationScene_CheckArenaTopBoundary
+    bmi.ps  AngleFollowFormationScene_CheckArenaTopBoundary
     move.w  #0x14e, recScreenY(a5)
-    bra.s  AngleFollowFormationScene_DispatchLifecyclePhase
+    bra.ps  AngleFollowFormationScene_DispatchLifecyclePhase
 AngleFollowFormationScene_CheckArenaTopBoundary:
     cmpi.w  #0xa0, recScreenY(a5)
-    bpl.s  AngleFollowFormationScene_DispatchLifecyclePhase
+    bpl.ps  AngleFollowFormationScene_DispatchLifecyclePhase
     move.w  #0xa2, recScreenY(a5)
 AngleFollowFormationScene_DispatchLifecyclePhase:
     movea.w  AngleFollowFormationScene_LifecyclePhase(a5), a0
@@ -1485,9 +1485,9 @@ AngleFollowFormationScene_InitializeTileStreaming:
     clr.w  AngleFollowFormationScene_TransitionFlags.w
     clr.w  AngleFollowFormationScene_FormationFlags(a5)
     tst.w  CommandInterpreterControl.w
-    bne.s  AngleFollowFormationScene_InitializeTileStreaming_Return
+    bne.ps  AngleFollowFormationScene_InitializeTileStreaming_Return
     tst.w  BannerMode.w
-    bne.s  AngleFollowFormationScene_InitializeTileStreaming_Return
+    bne.ps  AngleFollowFormationScene_InitializeTileStreaming_Return
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     movea.l  #AngleFollowFormationScene_TileLoadCommand, a0
     movem.l  a5, -(a7)
@@ -1510,7 +1510,7 @@ AngleFollowFormationScene_TileLoadCommand:
  */
 AngleFollowFormationScene_QueueOpeningFormationRows:
     tst.w  CommandInterpreterControl.w
-    bne.s  AngleFollowFormationScene_QueueOpeningFormationRows_WaitForCommandIdle
+    bne.ps  AngleFollowFormationScene_QueueOpeningFormationRows_WaitForCommandIdle
     move.w  #AfScene_Phase_QueueTrans, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #0x20, AngleFollowFormationScene_PhaseTimer.w
     bsr.w  AngleFollowFormationScene_QueueOpeningRowsFromVram
@@ -1525,7 +1525,7 @@ AngleFollowFormationScene_QueueOpeningFormationRows_WaitForCommandIdle:
  */
 AngleFollowFormationScene_InstallOpeningFormation:
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
-    bsr.s  AngleFollowFormationScene_InitializeAngleFollowRecords
+    bsr.ps  AngleFollowFormationScene_InitializeAngleFollowRecords
     bsr.w  AngleFollowFormationScene_SpawnProjectileRing
     move.b  #0xa6, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -1578,7 +1578,7 @@ AngleFollowFormationScene_InitializeMidFormation:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  AngleFollowFormationScene_FormationFlags(a5), d0
     andi.w  #AfForm_PrevEagleCrabTails, d0
-    beq.s  AngleFollowFormationScene_SetMidFormationDuration
+    beq.ps  AngleFollowFormationScene_SetMidFormationDuration
     move.w  #0x80, AngleFollowFormationScene_PhaseTimer.w
     rts
 AngleFollowFormationScene_SetMidFormationDuration:
@@ -1586,14 +1586,14 @@ AngleFollowFormationScene_SetMidFormationDuration:
     rts
 AngleFollowFormationScene_ChooseMainFormation:
     move.w  DifficultySetting.w, d0
-    beq.s  AngleFollowFormationScene_ChooseMainFormation_UseWarmup
+    beq.ps  AngleFollowFormationScene_ChooseMainFormation_UseWarmup
     cmpi.w  #0x578, recVitality(a5)
-    bmi.s  AngleFollowFormationScene_ChooseMainFormation_SkipWarmup
+    bmi.ps  AngleFollowFormationScene_ChooseMainFormation_SkipWarmup
     cmpi.w  #Difficulty_Hard, d0
-    bmi.s  AngleFollowFormationScene_ChooseMainFormation_UseWarmup
+    bmi.ps  AngleFollowFormationScene_ChooseMainFormation_UseWarmup
 AngleFollowFormationScene_ChooseMainFormation_SkipWarmup:
     addq.w  #0x8, AngleFollowFormationScene_LifecyclePhase(a5)
-    bra.s  AngleFollowFormationScene_InitializeMainFormation
+    bra.ps  AngleFollowFormationScene_InitializeMainFormation
 AngleFollowFormationScene_ChooseMainFormation_UseWarmup:
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #0x40, AngleFollowFormationScene_PhaseTimer.w
@@ -1622,7 +1622,7 @@ AngleFollowFormationScene_InitializeMainFormation:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  AngleFollowFormationScene_FormationFlags(a5), d0
     andi.w  #AfForm_PrevEagleCrabTiger, d0
-    beq.s  AngleFollowFormationScene_SetMainFormationCadence
+    beq.ps  AngleFollowFormationScene_SetMainFormationCadence
     move.w  #0x80, AngleFollowFormationScene_AttackCadenceTimer.w
     rts
 AngleFollowFormationScene_SetMainFormationCadence:
@@ -1653,7 +1653,7 @@ AngleFollowFormationScene_InitializeExtendedFormation:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  AngleFollowFormationScene_FormationFlags(a5), d0
     andi.w  #AfForm_PrevSolTigerTails, d0
-    bne.s  AngleFollowFormationScene_SetExtendedFormationDuration
+    bne.ps  AngleFollowFormationScene_SetExtendedFormationDuration
     move.w  #0x180, AngleFollowFormationScene_PhaseTimer.w
     rts
 AngleFollowFormationScene_SetExtendedFormationDuration:
@@ -1661,9 +1661,9 @@ AngleFollowFormationScene_SetExtendedFormationDuration:
     rts
 AngleFollowFormationScene_ChooseEarlyFormation:
     btst  #AfForm_SoldierBit, AngleFollowFormationScene_FormationFlags(a5)
-    bne.s  AngleFollowFormationScene_InitializeEarlyFormation
+    bne.ps  AngleFollowFormationScene_InitializeEarlyFormation
     cmpi.w  #0xe0, recScreenX(a5)
-    bmi.s  AngleFollowFormationScene_InitializeEarlyFormation
+    bmi.ps  AngleFollowFormationScene_InitializeEarlyFormation
     move.w  #AfForm_PrevTailsToTiger, AngleFollowFormationScene_FormationFlags(a5)
     bra.w  AngleFollowFormationScene_InitializeSecondFormation
 AngleFollowFormationScene_InitializeEarlyFormation:
@@ -1699,7 +1699,7 @@ AngleFollowFormationScene_InitializeEarlyFormation:
     move.b  #0xb7, d0
     jsr  SoundCommandQueue_Enqueue.l
     cmpi.w  #0xe0, recScreenX(a5)
-    bmi.s  AngleFollowFormationScene_SetEarlyFormationSpeed
+    bmi.ps  AngleFollowFormationScene_SetEarlyFormationSpeed
     move.l  #0x10000, recMotionX(a5)
     rts
 AngleFollowFormationScene_SetEarlyFormationSpeed:
@@ -1707,7 +1707,7 @@ AngleFollowFormationScene_SetEarlyFormationSpeed:
     rts
 AngleFollowFormationScene_ChooseSecondFormation:
     cmpi.w  #0x100, recScreenX(a5)
-    bpl.s  AngleFollowFormationScene_InitializeSecondFormation
+    bpl.ps  AngleFollowFormationScene_InitializeSecondFormation
     move.w  #AfForm_PrevTigerToTails, AngleFollowFormationScene_FormationFlags(a5)
     bra.w  AngleFollowFormationScene_InitializeEarlyFormation
 AngleFollowFormationScene_InitializeSecondFormation:
@@ -1774,7 +1774,7 @@ AngleFollowFormationScene_InitializeWideFormation:
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x180, AngleFollowFormationScene_PhaseTimer.w
     btst  #AfForm_SoldierBit, AngleFollowFormationScene_FormationFlags(a5)
-    beq.s  AngleFollowFormationScene_InitializeWideFormation_KeepDuration
+    beq.ps  AngleFollowFormationScene_InitializeWideFormation_KeepDuration
     move.w  #0x80, AngleFollowFormationScene_PhaseTimer.w
 AngleFollowFormationScene_InitializeWideFormation_KeepDuration:
     rts
@@ -1786,7 +1786,7 @@ AngleFollowFormationScene_QueueTransitionFormationRows:
     bra.w  AngleFollowFormationScene_QueueTransitionRowsFromVram
 AngleFollowFormationScene_RebuildTransitionFormation:
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    bpl.s  AngleFollowFormationScene_RebuildTransitionFormation_TickFlinchAndSpread
+    bpl.ps  AngleFollowFormationScene_RebuildTransitionFormation_TickFlinchAndSpread
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     bsr.w  AngleFollowFormationScene_InitializeAngleFollowRecords
     move.b  #0x88, d0
@@ -1805,15 +1805,15 @@ AngleFollowFormationScene_RebuildTransitionFormation_TickFlinchAndSpread:
     jmp  SevenForce_TickSoldierTweenAndSpreadAngles.l
 AngleFollowFormationScene_DriftOutwardToBanner:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  AngleFollowFormationScene_DriftOutwardToBanner_AdvanceAngle
+    bne.ps  AngleFollowFormationScene_DriftOutwardToBanner_AdvanceAngle
     addq.w  #0x2, AngleFollowFormationScene_FormationAngle(a5)
     andi.w  #TrigWave_OffsetMask, AngleFollowFormationScene_FormationAngle(a5)
 AngleFollowFormationScene_DriftOutwardToBanner_AdvanceAngle:
     addi.l  #0x1800, recMotionX(a5)
     addi.l  #0x3000, recMotionY(a5)
-    bpl.s  AngleFollowFormationScene_DriftOutwardToBanner_ClampVerticalMotion
+    bpl.ps  AngleFollowFormationScene_DriftOutwardToBanner_ClampVerticalMotion
     cmpi.l  #-0x4000, recMotionY(a5)
-    bmi.s  AngleFollowFormationScene_DriftOutwardToBanner_CheckArenaExit
+    bmi.ps  AngleFollowFormationScene_DriftOutwardToBanner_CheckArenaExit
 AngleFollowFormationScene_DriftOutwardToBanner_ClampVerticalMotion:
     clr.l  recMotionY(a5)
     clr.w  d0
@@ -1821,7 +1821,7 @@ AngleFollowFormationScene_DriftOutwardToBanner_ClampVerticalMotion:
     bsr.w  AngleFollowFormationScene_ShiftRenderedRecordPriorities
 AngleFollowFormationScene_DriftOutwardToBanner_CheckArenaExit:
     cmpi.w  #0x3c0, recScreenX(a5)
-    bmi.s  AngleFollowFormationScene_DriftOutwardToBanner_TickRecords
+    bmi.ps  AngleFollowFormationScene_DriftOutwardToBanner_TickRecords
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
@@ -1832,7 +1832,7 @@ AngleFollowFormationScene_DriftOutwardToBanner_TickRecords:
     jmp  SevenForce_TickSoldierTweenAndSpreadAngles.l
 AngleFollowFormationScene_WaitBannerThenReenter:
     tst.w  BannerMode.w
-    bne.s  AngleFollowFormationScene_WaitBannerThenReenter_WaitForBanner
+    bne.ps  AngleFollowFormationScene_WaitBannerThenReenter_WaitForBanner
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #0x1e0, recScreenX(a5)
     move.w  #0x100, recScreenY(a5)
@@ -1845,7 +1845,7 @@ AngleFollowFormationScene_WaitBannerThenReenter_WaitForBanner:
     rts
 AngleFollowFormationScene_ExitBannerApproach:
     cmpi.w  #0x1a0, recScreenX(a5)
-    bpl.s  AngleFollowFormationScene_ExitBannerApproach_CheckX
+    bpl.ps  AngleFollowFormationScene_ExitBannerApproach_CheckX
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #0x20, AngleFollowFormationScene_BannerExitTimer.w
     clr.l  recMotionX(a5)
@@ -1853,7 +1853,7 @@ AngleFollowFormationScene_ExitBannerApproach_CheckX:
     jmp  SevenForce_TickSoldierTweenAndSpreadAngles.l
 AngleFollowFormationScene_ArmPostBannerCombat:
     subq.w  #0x1, AngleFollowFormationScene_BannerExitTimer.w
-    bpl.s  AngleFollowFormationScene_ArmPostBannerCombat_TickRecords
+    bpl.ps  AngleFollowFormationScene_ArmPostBannerCombat_TickRecords
     move.w  #BannerMode_BossBarBegin, BannerMode.w
     move.w  a5, BannerBossRecord.w
     move.w  #0x1690, recVitality(a5)
@@ -1878,9 +1878,9 @@ AngleFollowFormationScene_InitializeDefeatApproach:
 AngleFollowFormationScene_RunDefeatFall:
     jsr  RequestSoundCAEveryEighthFrame.l
     cmpi.w  #0x40, recScreenX(a5)
-    bmi.s  AngleFollowFormationScene_RunDefeatFall_BeginRetirement
+    bmi.ps  AngleFollowFormationScene_RunDefeatFall_BeginRetirement
     cmpi.w  #0x1a0, recScreenY(a5)
-    bmi.s  AngleFollowFormationScene_RunDefeatFall_UpdateBodies
+    bmi.ps  AngleFollowFormationScene_RunDefeatFall_UpdateBodies
 AngleFollowFormationScene_RunDefeatFall_BeginRetirement:
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #0x80, AngleFollowFormationScene_PhaseTimer.w
@@ -1896,9 +1896,9 @@ AngleFollowFormationScene_RunDefeatFall_UpdateBodies:
     jsr  SevenForce_TickSoldierTweenAndSpreadAngles.l
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  AngleFollowFormationScene_RunDefeatFall_ReturnAfterBob
+    bne.ps  AngleFollowFormationScene_RunDefeatFall_ReturnAfterBob
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  AngleFollowFormationScene_RunDefeatFall_ApplyUpwardBob
+    bne.ps  AngleFollowFormationScene_RunDefeatFall_ApplyUpwardBob
     subq.w  #0x2, recScreenY(a5)
     rts
 AngleFollowFormationScene_RunDefeatFall_ApplyUpwardBob:
@@ -1912,7 +1912,7 @@ AngleFollowFormationScene_RetireScene:
  * is cleared here; the root remains until scheduler retirement. */
     jsr  RequestSoundCAEveryEighthFrame.l
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    bpl.s  AngleFollowFormationScene_RetireScene_WaitForTeardown
+    bpl.ps  AngleFollowFormationScene_RetireScene_WaitForTeardown
     bclr  #SceneEvent_RequestBit, SceneEventFlags.w
     move.w  #RecControl_Retire, recRenderState(a5)
     jmp  SceneWorkspace8000_ClearWithD7.l
@@ -1922,9 +1922,9 @@ AngleFollowFormationScene_RunFlinchRecoveryTimer:
     subq.w  #0x8, AngleFollowFormationScene_FormationAngle(a5)
     andi.w  #TrigWave_OffsetMask, AngleFollowFormationScene_FormationAngle(a5)
     subq.w  #0x1, AngleFollowFormationScene_FlinchTimer(a5)
-    bpl.s  AngleFollowFormationScene_WaitForFlinchClear_Return
+    bpl.ps  AngleFollowFormationScene_WaitForFlinchClear_Return
     cmpi.w  #0xfff0, AngleFollowFormationScene_FlinchTimer(a5)
-    bpl.s  AngleFollowFormationScene_WaitForFlinchClear_Return
+    bpl.ps  AngleFollowFormationScene_WaitForFlinchClear_Return
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     movea.w  #FixedRecordC9E0, a0
     moveq  #ObjectSelector_EmptyRecord, d0
@@ -1942,13 +1942,13 @@ AngleFollowFormationScene_ReturnAfterPhaseTick:
 AngleFollowFormationScene_RunAttackDriftLoop:
     bsr.w  AngleFollowFormationScene_TickFlinchTimer
     tst.w  AfScene_SubPhaseTimer(a5)
-    bpl.s  AngleFollowFormationScene_UpdateAttackFacing
+    bpl.ps  AngleFollowFormationScene_UpdateAttackFacing
     bsr.w  AngleFollowFormationScene_UpdateAttackSideEvery16Frames
 AngleFollowFormationScene_UpdateAttackFacing:
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    bpl.s  AngleFollowFormationScene_CheckMeleeWindow
+    bpl.ps  AngleFollowFormationScene_CheckMeleeWindow
     btst  #0x0, RandomState_Byte1.w
-    bne.s  AngleFollowFormationScene_SelectNextAttack
+    bne.ps  AngleFollowFormationScene_SelectNextAttack
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     movea.l  #AngleFollowFormation_AttackDriftAngleTargets, a0
     moveq  #40, d3
@@ -1974,9 +1974,9 @@ AngleFollowFormationScene_DriftAndSpreadAttack:
     bra.w  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity
 AngleFollowFormationScene_CheckMeleeWindow:
     tst.w  AngleFollowFormationScene_FlinchTimer(a5)
-    bmi.s  AngleFollowFormationScene_DriftAndSpreadAttack
+    bmi.ps  AngleFollowFormationScene_DriftAndSpreadAttack
     btst  #AfForm_TailsBit, AngleFollowFormationScene_FormationFlags(a5)
-    bne.s  AngleFollowFormationScene_DriftAfterMeleeCheck
+    bne.ps  AngleFollowFormationScene_DriftAfterMeleeCheck
     bsr.w  AngleFollowFormationScene_MeleeIfPlayerAtLeft
 AngleFollowFormationScene_DriftAfterMeleeCheck:
     jsr  SevenForce_TickSoldierTweenAndSpreadAngles.l
@@ -1986,12 +1986,12 @@ AngleFollowFormationScene_SelectNextAttack:
     bra.w  AngleFollowFormationScene_SelectUnrepeatedAttack
 AngleFollowFormationScene_RunMeleeTransition:
     tst.w  AfScene_SubPhaseTimer(a5)
-    bpl.s  AngleFollowFormationScene_DriftAndSpreadAttack
+    bpl.ps  AngleFollowFormationScene_DriftAndSpreadAttack
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #0x4, AngleFollowFormationScene_PhaseTimer.w
     movea.l  #AngleFollowFormation_MeleeTransitionAngleTargets, a0
     moveq  #12, d3
-    bsr.s  AngleFollowFormationScene_BeginTweenNineSlots
+    bsr.ps  AngleFollowFormationScene_BeginTweenNineSlots
     bsr.w  AngleFollowFormationScene_MeleeIfPlayerAtLeft
     bra.w  AngleFollowFormationScene_MeleeIfPlayerAtRight
 /* Phase $24's timer-equality birth: one DE80..DFA0 attempt, no retry.
@@ -2001,9 +2001,9 @@ AngleFollowFormationScene_RunMeleeTransition:
  */
 AngleFollowFormationScene_SpawnSideFragment:
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    bne.s  AngleFollowFormationScene_ReenterAttackCycle
+    bne.ps  AngleFollowFormationScene_ReenterAttackCycle
     jsr  OrbitingBank_AllocateFromFixedPool.l
-    bne.s  AngleFollowFormationScene_DriftAndSpreadAttack
+    bne.ps  AngleFollowFormationScene_DriftAndSpreadAttack
     move.w  #ObjectSelector_AngleBurstFragment, recType(a0)
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     move.w  #0x4B9|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a0)
@@ -2013,7 +2013,7 @@ AngleFollowFormationScene_SpawnSideFragment:
     move.w  recScreenY(a5), recScreenY(a0)
     move.w  recScreenX(a5), d0
     tst.w  AngleFollowFormationScene_AttackSideFlag(a5)
-    beq.s  AngleFollowFormationScene_SpawnSideFragment_OnRight
+    beq.ps  AngleFollowFormationScene_SpawnSideFragment_OnRight
     subi.w  #0x20, d0
     move.w  d0, recScreenX(a0)
     move.w  #0x100, AngleBurstFragment_StartupAngle(a0)
@@ -2059,7 +2059,7 @@ AngleFollowFormationScene_RunFanSpreadAttack:
     jsr  SevenForce_SetPrimaryJointAngleFan.l
     jsr  SevenForce_SetSecondaryJointAngleFan.l
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    beq.s  AngleFollowFormationScene_RunFanSpreadAttack_SelectNext
+    beq.ps  AngleFollowFormationScene_RunFanSpreadAttack_SelectNext
     bpl.w  AngleFollowFormationScene_SpawnProjectileFan
 AngleFollowFormationScene_RunFanSpreadAttack_SelectNext:
     bra.w  AngleFollowFormationScene_SelectUnrepeatedAttack
@@ -2068,19 +2068,19 @@ AngleFollowFormationScene_RunDescendingAngleAttack:
     subi.w  #0x18, AngleFollowFormationScene_FormationAngle(a5)
     andi.w  #TrigWave_OffsetMask, AngleFollowFormationScene_FormationAngle(a5)
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    bpl.s  AngleFollowFormationScene_RunDescendingAngleAttack_Wait
+    bpl.ps  AngleFollowFormationScene_RunDescendingAngleAttack_Wait
     addq.w  #0x4, AngleFollowFormationScene_LifecyclePhase(a5)
 AngleFollowFormationScene_RunDescendingAngleAttack_Wait:
     rts
 AngleFollowFormationScene_RunCameraRadialAttack:
     subq.w  #0x1, AngleFollowFormationScene_AttackCadenceTimer.w
-    bmi.s  AngleFollowFormationScene_RunCameraRadialAttack_SelectNext
+    bmi.ps  AngleFollowFormationScene_RunCameraRadialAttack_SelectNext
     bsr.w  AngleFollowFormationScene_TickFlinchTimer
     tst.w  AngleFollowFormationScene_FlinchTimer(a5)
-    bmi.s  AngleFollowFormationScene_RunCameraRadialAttack_AimAtPlayer
+    bmi.ps  AngleFollowFormationScene_RunCameraRadialAttack_AimAtPlayer
     move.w  AngleFollowFormationScene_AttackCadenceTimer.w, d0
     andi.w  #0x1f, d0
-    bne.s  AngleFollowFormationScene_RunCameraRadialAttack_AimAtPlayer
+    bne.ps  AngleFollowFormationScene_RunCameraRadialAttack_AimAtPlayer
     bsr.w  AngleFollowFormationScene_SpawnCameraRadialProjectile
     addi.w  #0x40, AngleFollowFormationScene_FormationAngle(a5)
     andi.w  #TrigWave_OffsetMask, AngleFollowFormationScene_FormationAngle(a5)
@@ -2092,20 +2092,20 @@ AngleFollowFormationScene_RunCameraRadialAttack_AimAtPlayer:
 AngleFollowFormationScene_StepAngleTowardTarget:
     andi.w  #0x1fe, d2
     sub.w  AngleFollowFormationScene_FormationAngle(a5), d2
-    bmi.s  AngleFollowFormationScene_StepAngle_HandleNegativeDelta
+    bmi.ps  AngleFollowFormationScene_StepAngle_HandleNegativeDelta
     cmpi.w  #0x100, d2
-    bpl.s  AngleFollowFormationScene_StepAngle_TurnNegative
+    bpl.ps  AngleFollowFormationScene_StepAngle_TurnNegative
     cmpi.w  #0x4, d2
-    bmi.s  AngleFollowFormationScene_StepAngle_Aligned
+    bmi.ps  AngleFollowFormationScene_StepAngle_Aligned
 AngleFollowFormationScene_StepAngle_TurnPositive:
     add.w  d0, AngleFollowFormationScene_FormationAngle(a5)
     andi.w  #TrigWave_OffsetMask, AngleFollowFormationScene_FormationAngle(a5)
     rts
 AngleFollowFormationScene_StepAngle_HandleNegativeDelta:
     cmpi.w  #0xff00, d2
-    bmi.s  AngleFollowFormationScene_StepAngle_TurnPositive
+    bmi.ps  AngleFollowFormationScene_StepAngle_TurnPositive
     cmpi.w  #0xfffc, d2
-    bpl.s  AngleFollowFormationScene_StepAngle_Aligned
+    bpl.ps  AngleFollowFormationScene_StepAngle_Aligned
 AngleFollowFormationScene_StepAngle_TurnNegative:
     sub.w  d0, AngleFollowFormationScene_FormationAngle(a5)
     andi.w  #TrigWave_OffsetMask, AngleFollowFormationScene_FormationAngle(a5)
@@ -2116,15 +2116,15 @@ AngleFollowFormationScene_RunCameraRadialAttack_SelectNext:
 AngleFollowFormationScene_RunCounterRotateAttack:
     bsr.w  AngleFollowFormationScene_TickFlinchTimer
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
-    bmi.s  AngleFollowFormationScene_RunCounterRotateAttack_SelectNext
+    bmi.ps  AngleFollowFormationScene_RunCounterRotateAttack_SelectNext
     tst.w  AngleFollowFormationScene_FlinchTimer(a5)
-    bmi.s  AngleFollowFormationScene_RunCounterRotateAttack_AimAndMove
+    bmi.ps  AngleFollowFormationScene_RunCounterRotateAttack_AimAndMove
     bsr.w  AngleFollowFormationScene_SpawnBehindFormationProjectile
 AngleFollowFormationScene_RunCounterRotateAttack_AimAndMove:
     bsr.w  AngleFollowFormationScene_ComputeAngleToPlayer
     moveq  #2, d0
     addi.w  #0x80, d2
-    bsr.s  AngleFollowFormationScene_StepAngleTowardTarget
+    bsr.ps  AngleFollowFormationScene_StepAngleTowardTarget
     movea.l  #SineTable, a1
     movea.l  #CosineTable, a2
     move.w  AngleFollowFormationScene_FormationAngle(a5), d0
@@ -2152,46 +2152,46 @@ AngleFollowFormationScene_RunGapTriggeredReverseAttack:
     subq.w  #0x1, AngleFollowFormationScene_PhaseTimer.w
     bmi.w  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SelectNext
     tst.w  AngleFollowFormationScene_FlinchTimer(a5)
-    bmi.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_AimAndMove
+    bmi.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_AimAndMove
     move.w  AngleFollowFormationScene_FormationFlags(a5), d0
     andi.w  #AfForm_PrevSolTigerTails, d0
-    bne.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
+    bne.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
     jsr  PickTargetPlayerByFrameBit.l
     clr.w  d1
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckHorizontalGap
+    bpl.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckHorizontalGap
     cmpi.w  #0xffbc, d0
-    bpl.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_HorizontalGapMatched
-    bra.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckVerticalGap
+    bpl.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_HorizontalGapMatched
+    bra.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckVerticalGap
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckHorizontalGap:
     cmpi.w  #0x44, d0
-    bmi.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_HorizontalGapMatched
+    bmi.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_HorizontalGapMatched
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckVerticalGap:
     move.w  recScreenY(a0), d0
     sub.w  recScreenY(a5), d0
-    bpl.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckPositiveVerticalGap
+    bpl.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckPositiveVerticalGap
     cmpi.w  #0xffc8, d0
-    bpl.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_ArmSpawnCooldown
-    bra.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
+    bpl.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_ArmSpawnCooldown
+    bra.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckPositiveVerticalGap:
     cmpi.w  #0x38, d0
-    bmi.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_ArmSpawnCooldown
-    bra.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
+    bmi.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_ArmSpawnCooldown
+    bra.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_HorizontalGapMatched:
     addq.w  #0x1, d1
-    bra.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckVerticalGap
+    bra.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_CheckVerticalGap
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_ArmSpawnCooldown:
     tst.w  d1
-    beq.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
+    beq.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody
     move.w  #0x40, AngleFollowFormationScene_AttackCadenceTimer.w
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_SpawnReversedBody:
     bsr.w  AngleFollowFormationScene_SpawnReversedProjectile
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_AimAndMove:
-    bsr.s  AngleFollowFormationScene_ComputeAngleToPlayer
+    bsr.ps  AngleFollowFormationScene_ComputeAngleToPlayer
     addi.w  #0x80, d2
     tst.w  AngleFollowFormationScene_AttackCadenceTimer.w
-    bmi.s  AngleFollowFormationScene_RunGapTriggeredReverseAttack_ApplyMotion
+    bmi.ps  AngleFollowFormationScene_RunGapTriggeredReverseAttack_ApplyMotion
     subq.w  #0x1, AngleFollowFormationScene_AttackCadenceTimer.w
     addi.w  #0x100, d2
 AngleFollowFormationScene_RunGapTriggeredReverseAttack_ApplyMotion:
@@ -2239,16 +2239,16 @@ AngleFollowFormationScene_MeleeIfPlayerAtLeft:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtLeft_NoAttack
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtLeft_NoAttack
     move.w  recScreenY(a0), d0
     sub.w  recScreenY(a5), d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtLeft_CheckPositiveVerticalGap
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtLeft_CheckPositiveVerticalGap
     cmpi.w  #0xffe8, d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtLeft_TriggerAttack
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtLeft_TriggerAttack
     rts
 AngleFollowFormationScene_MeleeIfPlayerAtLeft_CheckPositiveVerticalGap:
     cmpi.w  #0x18, d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtLeft_NoAttack
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtLeft_NoAttack
 AngleFollowFormationScene_MeleeIfPlayerAtLeft_TriggerAttack:
     move.w  #AfScene_Phase_FlinchWait, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #AfScene_Phase_PickSecond, AngleFollowFormationScene_PendingAttackPhase.w
@@ -2259,18 +2259,18 @@ AngleFollowFormationScene_MeleeIfPlayerAtRight:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bmi.s  AngleFollowFormationScene_MeleeIfPlayerAtRight_NoAttack
+    bmi.ps  AngleFollowFormationScene_MeleeIfPlayerAtRight_NoAttack
     cmpi.w  #0x80, d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtRight_NoAttack
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtRight_NoAttack
     move.w  recScreenY(a0), d0
     sub.w  recScreenY(a5), d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtRight_CheckPositiveVerticalGap
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtRight_CheckPositiveVerticalGap
     cmpi.w  #0xffd0, d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtRight_TriggerAttack
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtRight_TriggerAttack
     rts
 AngleFollowFormationScene_MeleeIfPlayerAtRight_CheckPositiveVerticalGap:
     cmpi.w  #0x30, d0
-    bpl.s  AngleFollowFormationScene_MeleeIfPlayerAtRight_NoAttack
+    bpl.ps  AngleFollowFormationScene_MeleeIfPlayerAtRight_NoAttack
 AngleFollowFormationScene_MeleeIfPlayerAtRight_TriggerAttack:
     move.w  #AfScene_Phase_FlinchWait, AngleFollowFormationScene_LifecyclePhase(a5)
     move.w  #AfScene_Phase_PickEarly, AngleFollowFormationScene_PendingAttackPhase.w
@@ -2282,16 +2282,16 @@ AngleFollowFormationScene_SelectUnrepeatedAttack:
     andi.w  #0xe, d0
 AngleFollowFormationScene_SelectAttack_ValidateCandidateIndex:
     cmpi.w  #0xe, d0
-    bmi.s  AngleFollowFormationScene_SelectAttack_CheckCandidateMask
+    bmi.ps  AngleFollowFormationScene_SelectAttack_CheckCandidateMask
     subi.w  #0xe, d0
-    bra.s  AngleFollowFormationScene_SelectAttack_ValidateCandidateIndex
+    bra.ps  AngleFollowFormationScene_SelectAttack_ValidateCandidateIndex
 AngleFollowFormationScene_SelectAttack_CheckCandidateMask:
     move.w  d0, d1
     asr.w  #0x1, d1
     btst  d1, AngleFollowFormationScene_AttackMask(a5)
-    beq.s  AngleFollowFormationScene_SelectAttack_CommitIndex
+    beq.ps  AngleFollowFormationScene_SelectAttack_CommitIndex
     addq.w  #0x2, d0
-    bra.s  AngleFollowFormationScene_SelectAttack_ValidateCandidateIndex
+    bra.ps  AngleFollowFormationScene_SelectAttack_ValidateCandidateIndex
 AngleFollowFormationScene_SelectAttack_CommitIndex:
     move.b  AngleFollowFormationScene_AttackMask(a5), AngleFollowFormationScene_FormationFlags(a5)
     clr.b  AngleFollowFormationScene_AttackMask(a5)
@@ -2368,10 +2368,10 @@ AngleFollowFormationScene_Hitbox_WideFormationAuxiliary:
 
 AngleFollowFormationScene_SpawnTransientChild:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  AngleFollowFormationScene_SpawnTransientChild_Return
+    bne.ps  AngleFollowFormationScene_SpawnTransientChild_Return
     movea.w  #ObjectPoolCE00Start+0x120, a1
-    bsr.s  AngleFollowFormationScene_AllocateTransientChildRecord
-    bne.s  AngleFollowFormationScene_SpawnTransientChild_Return
+    bsr.ps  AngleFollowFormationScene_AllocateTransientChildRecord
+    bne.ps  AngleFollowFormationScene_SpawnTransientChild_Return
     move.w  #ObjectSelector_TimedFlashRecord, recType(a0)
     move.w  #AfChild_FlashEvery2, AfChild_FlashMask(a0)
     move.w  #0x20, AfChild_Lifetime(a0)
@@ -2384,7 +2384,7 @@ AngleFollowFormationScene_SpawnTransientChild_Return:
     rts
 AngleFollowFormationScene_TickFlinchTimer:
     tst.w  AngleFollowFormationScene_FlinchTimer(a5)
-    bpl.s  AngleFollowFormationScene_TickFlinchTimer_Done
+    bpl.ps  AngleFollowFormationScene_TickFlinchTimer_Done
     addq.w  #0x1, AngleFollowFormationScene_FlinchTimer(a5)
 AngleFollowFormationScene_TickFlinchTimer_Done:
     rts
@@ -2394,12 +2394,12 @@ AngleFollowFormationScene_AllocateTransientChildRecord:
 AngleFollowFormationScene_UpdateAttackSideEvery16Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  AngleFollowFormationScene_UpdateAttackSide_Return
+    bne.ps  AngleFollowFormationScene_UpdateAttackSide_Return
 AngleFollowFormationScene_SpawnProjectileRing:
     jsr  PickTargetPlayerByFrameBit.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bpl.s  AngleFollowFormationScene_SpawnProjectileRing_PlayerOnRight
+    bpl.ps  AngleFollowFormationScene_SpawnProjectileRing_PlayerOnRight
     move.w  #AfSide_Left, AngleFollowFormationScene_AttackSideFlag(a5)
     rts
 AngleFollowFormationScene_SpawnProjectileRing_PlayerOnRight:
@@ -2409,26 +2409,26 @@ AngleFollowFormationScene_UpdateAttackSide_Return:
 AngleFollowFormationScene_SpawnProjectileFan:
     move.w  AngleFollowFormationScene_PhaseTimer.w, d0
     andi.w  #0x1f, d0
-    bne.s  AngleFollowFormationScene_SpawnProjectileFan_Return
+    bne.ps  AngleFollowFormationScene_SpawnProjectileFan_Return
     move.w  recScreenX(a5), d1
     move.w  recScreenY(a5), d2
     move.w  RandomState.w, d6
     andi.w  #0x7c, d6
     move.w  #ObjectSelector_BouncingOrbAttackBaseVelocity, d4
     tst.w  DifficultySetting.w
-    bne.s  AngleFollowFormationScene_SpawnProjectileFan_HardDifficulty
+    bne.ps  AngleFollowFormationScene_SpawnProjectileFan_HardDifficulty
     moveq  #3, d7
     moveq  #32, d5
-    bra.s  AngleFollowFormationScene_SpawnProjectileFan_NextProjectile
+    bra.ps  AngleFollowFormationScene_SpawnProjectileFan_NextProjectile
 AngleFollowFormationScene_SpawnProjectileFan_HardDifficulty:
     moveq  #7, d7
     moveq  #16, d5
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.s  AngleFollowFormationScene_SpawnProjectileFan_NextProjectile
+    bmi.ps  AngleFollowFormationScene_SpawnProjectileFan_NextProjectile
     move.w  #ObjectSelector_BouncingOrbAttackBounded, d4
 AngleFollowFormationScene_SpawnProjectileFan_NextProjectile:
-    bsr.s  AngleFollowFormationScene_AllocateTransientChildRecord
-    bne.s  AngleFollowFormationScene_SpawnProjectileFan_Return
+    bsr.ps  AngleFollowFormationScene_AllocateTransientChildRecord
+    bne.ps  AngleFollowFormationScene_SpawnProjectileFan_Return
     move.w  d4, recType(a0)
     move.w  d1, recScreenX(a0)
     move.w  d2, recScreenY(a0)
@@ -2443,14 +2443,14 @@ AngleFollowFormationScene_SpawnProjectileFan_Return:
 AngleFollowFormationScene_SpawnBehindFormationProjectile:
     moveq  #31, d1
     cmpi.w  #Difficulty_Hard, DifficultySetting.w
-    bmi.s  AngleFollowFormationScene_SpawnBehindFormationProjectile_SelectCadence
+    bmi.ps  AngleFollowFormationScene_SpawnBehindFormationProjectile_SelectCadence
     moveq  #15, d1
 AngleFollowFormationScene_SpawnBehindFormationProjectile_SelectCadence:
     move.w  SceneFrameCounter.w, d0
     and.w  d1, d0
-    bne.s  AngleFollowFormationScene_SpawnBehindFormationProjectile_Return
+    bne.ps  AngleFollowFormationScene_SpawnBehindFormationProjectile_Return
     bsr.w  AngleFollowFormationScene_AllocateTransientChildRecord
-    bne.s  AngleFollowFormationScene_SpawnBehindFormationProjectile_Return
+    bne.ps  AngleFollowFormationScene_SpawnBehindFormationProjectile_Return
     move.w  #ObjectSelector_BouncingOrbAttackBounded, recType(a0)
     move.w  #0x1, SceneProjectileRecord_LifecyclePhase(a0)
     move.w  #0xffff, SceneProjectileRecord_TimerOrVelocityY(a0)
@@ -2486,17 +2486,17 @@ AngleFollowFormationScene_SpawnBehindFormationProjectile_Return:
 AngleFollowFormationScene_SpawnReversedProjectile:
     move.w  SceneFrameCounter.w, d0
     tst.w  DifficultySetting.w
-    beq.s  AngleFollowFormationScene_SpawnReversedProjectile_UseWideCadence
+    beq.ps  AngleFollowFormationScene_SpawnReversedProjectile_UseWideCadence
     tst.w  AngleFollowFormationScene_AttackCadenceTimer.w
-    bmi.s  AngleFollowFormationScene_SpawnReversedProjectile_UseWideCadence
+    bmi.ps  AngleFollowFormationScene_SpawnReversedProjectile_UseWideCadence
     andi.w  #0xf, d0
-    bra.s  AngleFollowFormationScene_SpawnReversedProjectile_ApplyCadence
+    bra.ps  AngleFollowFormationScene_SpawnReversedProjectile_ApplyCadence
 AngleFollowFormationScene_SpawnReversedProjectile_UseWideCadence:
     andi.w  #0x1f, d0
 AngleFollowFormationScene_SpawnReversedProjectile_ApplyCadence:
-    bne.s  AngleFollowFormationScene_SpawnReversedProjectile_Return
+    bne.ps  AngleFollowFormationScene_SpawnReversedProjectile_Return
     bsr.w  AngleFollowFormationScene_AllocateTransientChildRecord
-    bne.s  AngleFollowFormationScene_SpawnReversedProjectile_Return
+    bne.ps  AngleFollowFormationScene_SpawnReversedProjectile_Return
     move.w  #ObjectSelector_ReversedBurstProjectile, recType(a0)
     move.w  #RecControl_RenderMoving, recRenderState(a0)
     move.w  #0x318|VDP_TilePriority|VDP_TilePalette3|VDP_TileHFlip, recTileAttributes(a0)
@@ -2518,28 +2518,28 @@ AngleFollowFormationScene_SpawnReversedProjectile_Return:
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity:
     tst.w  AfScene_SubPhaseTimer(a5)
-    bpl.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_TimerActive
+    bpl.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_TimerActive
     btst  #AfTrans_DriftLowerBit, AngleFollowFormationScene_TransitionFlags.w
-    bne.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_AlternateBounds
+    bne.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_AlternateBounds
     cmpi.w  #0xc0, recScreenY(a5)
-    bmi.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_FlipAtBounds
+    bmi.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_FlipAtBounds
     cmpi.l  #-0x12000, recMotionY(a5)
-    bmi.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ToggleDirection
+    bmi.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ToggleDirection
     subi.l  #0x1000, recMotionY(a5)
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_AlternateBounds:
     cmpi.w  #0x140, recScreenY(a5)
-    bpl.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_FlipAtBounds
+    bpl.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_FlipAtBounds
     cmpi.l  #0x12000, recMotionY(a5)
-    bpl.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ToggleDirection
+    bpl.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ToggleDirection
     addi.l  #0x1000, recMotionY(a5)
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ToggleDirection:
     move.w  RandomState.w, d0
     andi.w  #0x3f, d0
-    bne.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_NoToggle
+    bne.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_NoToggle
     btst  #0x7, RandomState.w
-    bne.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ClearAlternateFlag
+    bne.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ClearAlternateFlag
     bset  #AfTrans_DriftLowerBit, AngleFollowFormationScene_TransitionFlags.w
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_ClearAlternateFlag:
@@ -2551,14 +2551,14 @@ AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_NoToggle:
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_TimerActive:
     btst  #0x7, recMotionY(a5)
-    bne.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_NegativeMotion
+    bne.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_NegativeMotion
     cmpi.l  #0x2000, recMotionY(a5)
-    bmi.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_MotionSettled
+    bmi.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_MotionSettled
     subi.l  #0x1400, recMotionY(a5)
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_NegativeMotion:
     cmpi.l  #-0x2000, recMotionY(a5)
-    bpl.s  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_MotionSettled
+    bpl.ps  AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_MotionSettled
     addi.l  #0x1400, recMotionY(a5)
     rts
 AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_MotionSettled:
@@ -2566,7 +2566,7 @@ AngleFollowFormationScene_DriftWithBoundedVerticalVelocity_MotionSettled:
     rts
 AngleFollowFormationScene_SpawnCameraRadialProjectile:
     jsr  AngleFollowFormationScene_AllocateTransientChildRecord(pc)
-    bne.s  AngleFollowFormationScene_SpawnCameraRadialProjectile_EnqueueSound
+    bne.ps  AngleFollowFormationScene_SpawnCameraRadialProjectile_EnqueueSound
     move.w  #ObjectSelector_RadialChild, recType(a0)
     movea.l  #SineTable, a1
     movea.l  #CosineTable, a2
@@ -2592,30 +2592,30 @@ AngleFollowFormationScene_SpawnCameraRadialProjectile_EnqueueSound:
     jmp  SoundCommandQueue_Enqueue.l
 AngleFollowFormationScene_CounterRotateRows:
     tst.w  AngleFollowFormationScene_RowRotationPhase.w
-    bne.s  AngleFollowFormationScene_CounterRotateRows_ReversePhase
+    bne.ps  AngleFollowFormationScene_CounterRotateRows_ReversePhase
     subq.w  #0x1, AngleFollowFormationScene_AttackCadenceTimer.w
-    bpl.s  AngleFollowFormationScene_CounterRotateRows_ForwardPhase
+    bpl.ps  AngleFollowFormationScene_CounterRotateRows_ForwardPhase
     move.w  #0x1f, AngleFollowFormationScene_AttackCadenceTimer.w
     addq.w  #0x1, AngleFollowFormationScene_RowRotationPhase.w
 AngleFollowFormationScene_CounterRotateRows_ForwardPhase:
     movea.w  #FixedRecordC9E0+0x2A0, a0
-    bsr.s  AngleFollowFormationScene_SpinRows_Forward
+    bsr.ps  AngleFollowFormationScene_SpinRows_Forward
     movea.w  #ObjectPoolCE00Start+0x60, a0
-    bra.s  AngleFollowFormationScene_SpinRows_Backward
+    bra.ps  AngleFollowFormationScene_SpinRows_Backward
 AngleFollowFormationScene_CounterRotateRows_ReversePhase:
     subq.w  #0x1, AngleFollowFormationScene_AttackCadenceTimer.w
-    bpl.s  AngleFollowFormationScene_CounterRotateRows_ReverseSpin
+    bpl.ps  AngleFollowFormationScene_CounterRotateRows_ReverseSpin
     move.w  #0x1f, AngleFollowFormationScene_AttackCadenceTimer.w
     clr.w  AngleFollowFormationScene_RowRotationPhase.w
 AngleFollowFormationScene_CounterRotateRows_ReverseSpin:
     movea.w  #ObjectPoolCE00Start+0x60, a0
-    bsr.s  AngleFollowFormationScene_SpinRows_Forward
+    bsr.ps  AngleFollowFormationScene_SpinRows_Forward
     movea.w  #FixedRecordC9E0+0x2A0, a0
-    bra.s  AngleFollowFormationScene_SpinRows_Backward
+    bra.ps  AngleFollowFormationScene_SpinRows_Backward
 AngleFollowFormationScene_SpinRows_Forward:
     moveq  #4, d1
     moveq  #8, d2
-    bra.s  AngleFollowFormationScene_SpinRowsByStep
+    bra.ps  AngleFollowFormationScene_SpinRowsByStep
 AngleFollowFormationScene_SpinRows_Backward:
     move.w  #0xfffc, d1
     move.w  #0xfff8, d2
@@ -2667,9 +2667,9 @@ AngleFollowFormationScene_QueueTransitionRowsFromVram:
 AngleFollowFormationScene_SpawnFallingBodyEvery16Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  AngleFollowFormationScene_SpawnFallingBody_Return
+    bne.ps  AngleFollowFormationScene_SpawnFallingBody_Return
     jsr  AngleFollowFormationScene_AllocateTransientChildRecord(pc)
-    bne.s  AngleFollowFormationScene_SpawnFallingBody_Return
+    bne.ps  AngleFollowFormationScene_SpawnFallingBody_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, SceneProjectileRecord_AppearanceOrLifetime(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2704,15 +2704,15 @@ AngleBurstFragment_Update:
     movea.l  #SineTable, a1
     movea.l  #CosineTable, a2
     jsr  OrbitingBank_AllocateFromFixedPool.l
-    bne.s  AngleBurstFragment_InitBodyInPlace
+    bne.ps  AngleBurstFragment_InitBodyInPlace
     move.w  AngleBurstFragment_StartupAngle(a5), d7
     subi.w  #0x40, d7
-    bsr.s  AngleBurstFragment_InitBodyAtAngle
+    bsr.ps  AngleBurstFragment_InitBodyAtAngle
     jsr  OrbitingBank_AllocateFromFixedPool.l
-    bne.s  AngleBurstFragment_InitBodyInPlace
+    bne.ps  AngleBurstFragment_InitBodyInPlace
     move.w  AngleBurstFragment_StartupAngle(a5), d7
     addi.w  #0x40, d7
-    bsr.s  AngleBurstFragment_InitBodyAtAngle
+    bsr.ps  AngleBurstFragment_InitBodyAtAngle
 AngleBurstFragment_InitBodyInPlace:
     movea.w  a5, a0
     move.w  AngleBurstFragment_StartupAngle(a5), d7
@@ -2735,7 +2735,7 @@ AngleBurstFragment_InitBodyAtAngle:
     move.w  d0, AngleBurstFragment_AccelerationY(a0)
     move.w  d1, AngleBurstFragment_AccelerationX(a0)
     tst.w  d1
-    bpl.s  AngleBurstFragment_SetRightwardTileAttributes
+    bpl.ps  AngleBurstFragment_SetRightwardTileAttributes
     move.w  #0x36A|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a0)
     rts
 AngleBurstFragment_SetRightwardTileAttributes:
@@ -2743,7 +2743,7 @@ AngleBurstFragment_SetRightwardTileAttributes:
     rts
 AngleBurstFragment_RunActiveBodyPhase:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    beq.s  AngleBurstFragment_UpdateBoundsAndMotion
+    beq.ps  AngleBurstFragment_UpdateBoundsAndMotion
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_BurstPal0Flicker, AngleBurstFragment_DefeatAppearance(a5)
     clr.b  recCollisionMembership(a5)
@@ -2754,9 +2754,9 @@ AngleBurstFragment_RunActiveBodyPhase:
     jmp  SoundCommandQueue_Enqueue.l
 AngleBurstFragment_UpdateBoundsAndMotion:
     cmpi.w  #0x1c0, recScreenX(a5)
-    bpl.s  AngleBurstFragment_MarkOutsideHorizontalArena
+    bpl.ps  AngleBurstFragment_MarkOutsideHorizontalArena
     cmpi.w  #0x80, recScreenX(a5)
-    bpl.s  AngleBurstFragment_Accelerate
+    bpl.ps  AngleBurstFragment_Accelerate
 AngleBurstFragment_MarkOutsideHorizontalArena:
     move.w  #RecControl_Retire, recRenderState(a5)
 AngleBurstFragment_Accelerate:
@@ -2780,9 +2780,9 @@ SceneProjectileRecord_KeepRecordActive:
  */
 ReversedBurstProjectile_Update:
     subq.w  #0x1, ReversedBurstProjectile_Lifetime(a5)
-    bmi.s  ReversedBurstProjectile_ConvertToDefeatEffect
+    bmi.ps  ReversedBurstProjectile_ConvertToDefeatEffect
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    beq.s  SceneProjectileRecord_KeepRecordActive
+    beq.ps  SceneProjectileRecord_KeepRecordActive
 ReversedBurstProjectile_ConvertToDefeatEffect:
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_BurstPal0Flicker, ReversedBurstProjectile_DefeatAppearance(a5)

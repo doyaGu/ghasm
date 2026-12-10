@@ -93,7 +93,9 @@
     .extern AppearanceScript_ImpactFlashPal0
     .extern FindFreeRecord_D400
     .extern MapCollision_QueryPointPreserveCoordinates
+    .if GH_PERF
     .extern MapCollision_FlipTransformTable
+    .endif
     .extern PaletteFade_SetTargetAndStep
     .extern PlayerAuxiliaryRecordPool_FindFree
     .extern SoundCommandQueue_Enqueue
@@ -169,9 +171,9 @@ RadialBurstSpawner_UpdateActiveState:
     cmpi.w  #0x240, recScreenX(a5)
     bpl.w  RadialBurstSpawner_RetireOutsideHorizontalBounds
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  RadialBurstSpawner_BeginBurst
+    bne.ps  RadialBurstSpawner_BeginBurst
     cmpi.w  #0x150, recScreenY(a5)
-    bpl.s  RadialBurstSpawner_BeginBurst
+    bpl.ps  RadialBurstSpawner_BeginBurst
     cmpi.w  #0xa8, recScreenY(a5)
     bpl.w  RadialBurstSpawner_Return
 RadialBurstSpawner_BeginBurst:
@@ -184,11 +186,11 @@ RadialBurstSpawner_BeginBurst:
     movea.l  #CosineTable, a3
     move.l  #0xffff8000, d3
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.s  RadialBurstSpawner_SpawnParticleLoop
+    bpl.ps  RadialBurstSpawner_SpawnParticleLoop
     move.l  #0x8000, d3
 RadialBurstSpawner_SpawnParticleLoop:
     jsr  FindFreeRecord_D400.l
-    bne.s  RadialBurstSpawner_Return
+    bne.ps  RadialBurstSpawner_Return
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.w  #RecControl_RenderMoving, RenderOverrideRecord_RenderState(a0)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a0)
@@ -233,26 +235,26 @@ RadialBurst_ParticleAngles:
  *       change/result flag; X is path-dependent. No hardware or queue writes.
  */
 Rank_UpdateFromSetting:
-    bsr.s  Rank_UpdateFromPlayerVitality
+    bsr.ps  Rank_UpdateFromPlayerVitality
     move.w  DifficultySetting.w, d0
     cmpi.w  #Difficulty_Expert, d0
-    beq.s  Rank_ForceExpertMaximum
+    beq.ps  Rank_ForceExpertMaximum
     movea.l  #RankTargetBySetting, a0
     move.w  (a0, d0.w), d0
     cmp.w  RunningRank.w, d0
-    beq.s  Rank_PublishSpeedValue
-    bmi.s  Rank_ApplyDownwardHysteresis
+    beq.ps  Rank_PublishSpeedValue
+    bmi.ps  Rank_ApplyDownwardHysteresis
     move.w  d0, RunningRank.w
-    bra.s  Rank_PublishSpeedValue
+    bra.ps  Rank_PublishSpeedValue
 Rank_ApplyDownwardHysteresis:
     addq.w  #0x4, d0
     cmpi.w  #0x10, d0
-    bmi.s  Rank_ClampAdjustedTarget
+    bmi.ps  Rank_ClampAdjustedTarget
     move.w  #0xe, d0
 Rank_ClampAdjustedTarget:
     cmp.w  RunningRank.w, d0
-    beq.s  Rank_PublishSpeedValue
-    bpl.s  Rank_PublishSpeedValue
+    beq.ps  Rank_PublishSpeedValue
+    bpl.ps  Rank_PublishSpeedValue
     move.w  d0, RunningRank.w
 Rank_PublishSpeedValue:
     move.w  RunningRank.w, d0
@@ -275,37 +277,37 @@ Rank_UpdateFromPlayerVitality:
     move.w  (a0, d2.w), d1
     clr.w  d0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.s  Rank_AddPlayer2Vitality
+    beq.ps  Rank_AddPlayer2Vitality
     add.w  Player1Vitality.w, d0
 Rank_AddPlayer2Vitality:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.s  Rank_NormalizeVitalityForPlayerCount
+    beq.ps  Rank_NormalizeVitalityForPlayerCount
     add.w  Player2Vitality.w, d0
 Rank_NormalizeVitalityForPlayerCount:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  Rank_SelectVitalityAdjustment
+    bne.ps  Rank_SelectVitalityAdjustment
     lsr.w  #0x1, d0
 Rank_SelectVitalityAdjustment:
     cmpi.w  #0xb9, d0
-    bpl.s  Rank_RaiseTargetForMaximumVitality
+    bpl.ps  Rank_RaiseTargetForMaximumVitality
     cmpi.w  #0x87, d0
-    bpl.s  Rank_RaiseTargetForHighVitality
+    bpl.ps  Rank_RaiseTargetForHighVitality
 Rank_StepTowardVitalityTarget:
     cmp.w  RunningRank.w, d1
-    beq.s  Rank_UpdateFromPlayerVitalityReturn
-    bmi.s  Rank_DecreaseTowardVitalityTarget
+    beq.ps  Rank_UpdateFromPlayerVitalityReturn
+    bmi.ps  Rank_DecreaseTowardVitalityTarget
     addq.w  #RunningRank_Step, RunningRank.w
-    bra.s  Rank_UpdateFromPlayerVitalityReturn
+    bra.ps  Rank_UpdateFromPlayerVitalityReturn
 Rank_DecreaseTowardVitalityTarget:
     subq.w  #RunningRank_Step, RunningRank.w
 Rank_UpdateFromPlayerVitalityReturn:
     rts
 Rank_RaiseTargetForHighVitality:
     addq.w  #0x2, d1
-    bra.s  Rank_StepTowardVitalityTarget
+    bra.ps  Rank_StepTowardVitalityTarget
 Rank_RaiseTargetForMaximumVitality:
     addq.w  #0x4, d1
-    bra.s  Rank_StepTowardVitalityTarget
+    bra.ps  Rank_StepTowardVitalityTarget
 
 /*
  * Rank target per difficulty setting, indexed by DifficultySetting: setting 0
@@ -364,6 +366,7 @@ MotionWave_Begin:
     move.w  d1, MotionWave_Amplitude.w
     move.w  #0x0, MotionWave_Progress.w
     rts
+    .if GH_PERF
 /* Sequential calls after Begin; authored nonzero amplitudes 4/8/$C/$10/$14.
  * Eight calls write 320 signed Q8.8 words (cycle plus 64-word overrun), using
  * Q14 sine * amplitude >> 6, with negative truncation toward -infinity.
@@ -381,11 +384,33 @@ MotionWave_Begin:
  *       clears it. Zero-amplitude NZVC=$4, entering X retained.
  *       Upper SR retained and stack balanced; no call after completion.
  */
+    .else
+/* Sequential calls after Begin; authored nonzero amplitudes 4/8/$C/$10/$14.
+ * Eight calls write 320 signed Q8.8 words (cycle plus 64-word overrun), using
+ * Q14 sine * amplitude >> 6, with negative truncation toward -infinity.
+ * Preserve ALL GP registers, including incoming D0. N=1 means pending;
+ * eighth call returns N=0,Z=0,V=C=0. Do not call again after completion.
+ * Zero amplitude instead attempts 161 longword writes to SineTable in ROM,
+ * not the work buffer; progress stays unchanged, Z=1,N=0. Preserve this
+ * original anomaly; no cartridge-write success is assumed.
+ * @input MotionWave_Progress.w sequential $00..$E0 in steps of $20
+ * @input MotionWave_CenterPointer.l even writable center; amplitude from Begin
+ * @preserve D0-D7 A0-A6
+ * @output CCR $09 while pending; $00 on the eighth nonzero-amplitude call
+ * @effect Writes motion-wave RAM and advances progress; zero amplitude instead
+ *         attempts ROM writes with no progress advance. No VDP/queue submission.
+ * @note Nonzero X=0: progress ADD clears it; the final endpoint shift also
+ *       clears it. Zero-amplitude NZVC=$4, entering X retained.
+ *       Upper SR retained and stack balanced; no call after completion.
+ */
+    .endif
 MotionWave_BuildNextChunk:
+    .if GH_PERF
     tst.w   MotionWave_Amplitude.w
     bne.s   MotionWave_BuildNextChunk_NonZero
     rts
 MotionWave_BuildNextChunk_NonZero:
+    .endif
     movem.l  d0-d2/a0-a3, -(a7)
     movea.l  #SineTableFromTrough, a0
     moveq  #0, d0
@@ -398,10 +423,13 @@ MotionWave_BuildNextChunk_NonZero:
     adda.l  d0, a2
     movea.l  a2, a3
     cmpi.w  #0x80, d0
-    bmi.s  MotionWave_BuildNextChunk_ReadAmplitude
+    bmi.ps  MotionWave_BuildNextChunk_ReadAmplitude
     suba.l  #MotionWave_CycleBytes, a3
 MotionWave_BuildNextChunk_ReadAmplitude:
     move.w  MotionWave_Amplitude.w, d1
+    .if GH_PERF == 0
+    beq.w  MotionWave_BuildNextChunk_HandleZeroAmplitude
+    .endif
     move.w  #MotionWave_ChunkLastSample, d2
 MotionWave_BuildNextChunk_WriteSymmetricSamplesLoop:
     move.w  (a0)+, d0
@@ -413,13 +441,24 @@ MotionWave_BuildNextChunk_WriteSymmetricSamplesLoop:
     dbra  d2, MotionWave_BuildNextChunk_WriteSymmetricSamplesLoop
     addi.w  #MotionWave_ChunkProgressBytes, MotionWave_Progress.w
     cmpi.w  #MotionWave_BuildCompleteProgress, MotionWave_Progress.w
-    bmi.s  MotionWave_BuildNextChunk_Return
+    bmi.ps  MotionWave_BuildNextChunk_Return
     move.w  (a0)+, d0
     muls.w  d1, d0
     asr.l  #MotionWave_SampleScaleShift, d0
     move.w  d0, -(a1)
     move.w  #0x1, d0
 MotionWave_BuildNextChunk_Return:
+    .if GH_PERF == 0
+    movem.l  (a7)+, d0-d2/a0-a3
+    rts
+MotionWave_BuildNextChunk_HandleZeroAmplitude:
+    movea.l  #SineTable, a0
+    move.w  #0xa0, d0
+    moveq  #0, d1
+MotionWave_BuildNextChunk_ClearZeroAmplitudeLoop:
+    move.l  d1, (a0)+
+    dbra  d0, MotionWave_BuildNextChunk_ClearZeroAmplitudeLoop
+    .endif
     movem.l  (a7)+, d0-d2/a0-a3
     rts
 
@@ -485,19 +524,19 @@ SineTableFromTrough:
  */
 PadDiagnosticMover:
     btst  #PadButton_UpBit, Controller1_Held.w
-    beq.s  PadDiagnosticMover_CheckDown
+    beq.ps  PadDiagnosticMover_CheckDown
     subi.w  #0x4, recScreenY(a5)
 PadDiagnosticMover_CheckDown:
     btst  #PadButton_DownBit, Controller1_Held.w
-    beq.s  PadDiagnosticMover_CheckLeft
+    beq.ps  PadDiagnosticMover_CheckLeft
     addi.w  #0x4, recScreenY(a5)
 PadDiagnosticMover_CheckLeft:
     btst  #PadButton_LeftBit, Controller1_Held.w
-    beq.s  PadDiagnosticMover_CheckRight
+    beq.ps  PadDiagnosticMover_CheckRight
     subi.w  #0x4, recScreenX(a5)
 PadDiagnosticMover_CheckRight:
     btst  #PadButton_RightBit, Controller1_Held.w
-    beq.s  PadDiagnosticMover_Return
+    beq.ps  PadDiagnosticMover_Return
     addi.w  #0x4, recScreenX(a5)
 PadDiagnosticMover_Return:
     rts
@@ -537,12 +576,17 @@ MapCollision_SettleOnGround:
  * @note Same Z response convention; X path-dependent, other GP preserved.
  */
 MapCollision_SettleOnGroundAtYOffset:
+    .if GH_PERF
     move.b  recSolidContactFlags(a5), d0
     btst  #SolidContact_SubjectRightBit, d0
     bne.w  MapCollision_ReportFlag2Bypass
     btst  #SolidContact_SubjectLeftBit, d0
     bne.w  MapCollision_ReportFlag3Bypass
+    .else
+    moveq  #8, d0
+    .endif
     add.w  recScreenY(a5), d1
+    .if GH_PERF
     add.w  CollisionMapOriginY.w, d1
     lsl.w  #0x4, d1
     andi.w  #0x1F80, d1
@@ -555,7 +599,16 @@ MapCollision_SettleOnGroundAtYOffset:
     move.l  a0, -(a7)
     /* Probe 1: (X+8, Y+offset) */
     move.w  d1, d0
+    .else
+    btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
+    bne.w  MapCollision_ReportFlag2Bypass
+    btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
+    bne.w  MapCollision_ReportFlag3Bypass
+    move.w  d0, d7
+    move.w  recScreenX(a5), d0
+    .endif
     add.w  d7, d0
+    .if GH_PERF
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
     move.w  (a0, d0.w), d0
     move.w  d0, d3
@@ -573,9 +626,18 @@ MapCollision_SettleOnGroundAtYOffset:
 MapCollision_Ground_P1Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    move.w  d2, d3
+    .endif
     btst  #0x3, d2
+    .if GH_PERF
     beq.s  MapCollision_Ground_Probe2Reload
+    .else
+    beq.w  MapCollision_ProbeLeftGroundEdge
+    .endif
     cmpi.w  #0x20, d2
+    .if GH_PERF
     bmi.s  MapCollision_Ground_HitLeftEdge
 MapCollision_Ground_Probe2Reload:
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
@@ -603,14 +665,29 @@ MapCollision_Ground_Probe2Run:
 MapCollision_Ground_P2Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    bmi.w  MapCollision_ResolveLeftEdgeContact
+MapCollision_ProbeLeftGroundEdge:
+    move.w  recScreenX(a5), d0
+    sub.w  d7, d0
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    move.w  d2, d3
+    .endif
     btst  #0x3, d2
-    beq.s  MapCollision_ReportNoGround
+    beq.ps  MapCollision_ReportNoGround
     cmpi.w  #0x20, d2
+    .if GH_PERF
     bmi.s  MapCollision_Ground_HitRightEdge
+    .else
+    bmi.w  MapCollision_ResolveRightEdgeContact
+    .endif
 MapCollision_ReportNoGround:
+    .if GH_PERF
     movea.l  (a7)+, a0
+    .endif
     moveq  #0, d4
     moveq  #0, d3
+    .if GH_PERF
     rts
 MapCollision_Ground_HitLeftEdge:
     movea.l  (a7)+, a0
@@ -629,6 +706,7 @@ MapCollision_Ground_HitRightEdge:
     add.w  d2, recScreenX(a5)
     moveq  #4, d4
     move.w  #0x14, d3
+    .endif
     rts
 /*
  * Same X+8/X-8 probes and flag bypasses as Ground, but any bit-3 class can
@@ -653,12 +731,17 @@ MapCollision_SettleSideEdges:
  * @note Same Z response convention; X path-dependent, other GP preserved.
  */
 MapCollision_SettleSideEdgesAtYOffset:
+    .if GH_PERF
     move.b  recSolidContactFlags(a5), d0
     btst  #SolidContact_SubjectRightBit, d0
     bne.w  MapCollision_ReportFlag2Bypass
     btst  #SolidContact_SubjectLeftBit, d0
     bne.w  MapCollision_ReportFlag3Bypass
+    .else
+    moveq  #8, d0
+    .endif
     add.w  recScreenY(a5), d1
+    .if GH_PERF
     add.w  CollisionMapOriginY.w, d1
     lsl.w  #0x4, d1
     andi.w  #0x1F80, d1
@@ -671,7 +754,16 @@ MapCollision_SettleSideEdgesAtYOffset:
     move.l  a0, -(a7)
     /* Probe 1: (X+8, Y+offset) */
     move.w  d1, d0
+    .else
+    btst  #SolidContact_SubjectRightBit, recSolidContactFlags(a5)
+    bne.w  MapCollision_ReportFlag2Bypass
+    btst  #SolidContact_SubjectLeftBit, recSolidContactFlags(a5)
+    bne.w  MapCollision_ReportFlag3Bypass
+    move.w  d0, d7
+    move.w  recScreenX(a5), d0
+    .endif
     add.w  d7, d0
+    .if GH_PERF
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
     move.w  (a0, d0.w), d0
     move.w  d0, d3
@@ -689,7 +781,12 @@ MapCollision_SettleSideEdgesAtYOffset:
 MapCollision_Side_P1Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    move.w  d2, d3
+    .endif
     btst  #0x3, d2
+    .if GH_PERF
     bne.w  MapCollision_Ground_HitLeftEdge
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
     bra.s  MapCollision_Side_Probe2Run
@@ -716,10 +813,21 @@ MapCollision_Side_Probe2Run:
 MapCollision_Side_P2Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    bne.w  MapCollision_ResolveLeftEdgeContact
+    move.w  recScreenX(a5), d0
+    sub.w  d7, d0
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    move.w  d2, d3
+    .endif
     btst  #0x3, d2
+    .if GH_PERF
     bne.w  MapCollision_Ground_HitRightEdge
 MapCollision_Side_Miss:
     movea.l  (a7)+, a0
+    .else
+    bne.w  MapCollision_ResolveRightEdgeContact
+    .endif
     moveq  #0, d4
     moveq  #0, d3
     rts
@@ -738,8 +846,12 @@ MapCollision_Side_Miss:
  * @note Other GP preserved; CCR Z as above, X path-dependent, stack balanced.
  */
 MapCollision_SettleVerticalAtMinus16:
+    .if GH_PERF
     moveq  #-16, d1
-    bra.s  MapCollision_BeginVerticalSettlementProbe
+    .else
+    move.w  #0xfff0, d1
+    .endif
+    bra.ps  MapCollision_BeginVerticalSettlementProbe
 /* Same three-probe response protocol, starting at Y-30 rather than Y-16.
  * @input A5.l record; same map domain as SettleVerticalAtMinus16
  * @output D3.w snapped class $30..$37, else zero/final unsupported sample
@@ -749,9 +861,14 @@ MapCollision_SettleVerticalAtMinus16:
  * @note Z=0 only for a snapped class; other GP preserved, X path-dependent.
  */
 MapCollision_SettleVerticalAtMinus30:
+    .if GH_PERF
     moveq  #-30, d1
+    .else
+    move.w  #0xffe2, d1
+    .endif
 MapCollision_BeginVerticalSettlementProbe:
     add.w  recScreenY(a5), d1
+    .if GH_PERF
     subq.w  #0x8, d1
     move.w  d1, d7
     add.w  CollisionMapOriginY.w, d7
@@ -787,8 +904,10 @@ MapCollision_VSettle_P1Lookup:
     cmpi.w  #0x60, d2
     bpl.s  MapCollision_VSettle_P2Reload
     subq.w  #0x8, recScreenY(a5)
+    .endif
     move.w  recScreenX(a5), d0
     moveq  #7, d7
+    .if GH_PERF
     bra.w  MapCollision_DispatchSlopeResponse
 MapCollision_VSettle_P2Reload:
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
@@ -816,15 +935,33 @@ MapCollision_VSettle_P2Run:
 MapCollision_VSettle_P2Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    subq.w  #0x8, d1
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF
     beq.s  MapCollision_VSettle_P3Reload
+    .else
+    beq.w  MapCollision_ProbeVerticalCenter
+    .endif
     btst  #0x3, d2
+    .if GH_PERF
     bne.s  MapCollision_VSettle_P3Reload
+    .else
+    bne.w  MapCollision_ProbeVerticalCenter
+    .endif
     cmpi.w  #0x60, d2
+    .if GH_PERF
     bpl.s  MapCollision_VSettle_P3Reload
     move.w  recScreenX(a5), d0
     moveq  #7, d7
+    .else
+    bpl.w  MapCollision_ProbeVerticalCenter
+    subq.w  #0x8, recScreenY(a5)
+    .endif
     bra.w  MapCollision_DispatchSlopeResponse
+    .if GH_PERF
 MapCollision_VSettle_P3Reload:
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
     bra.s  MapCollision_VSettle_P3Run
@@ -832,7 +969,11 @@ MapCollision_VSettle_P3FromAttrs:
     lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
 MapCollision_VSettle_P3Run:
     /* Probe 3: (X, Y+offset+8) */
+    .else
+MapCollision_ProbeVerticalCenter:
+    .endif
     addq.w  #0x8, d1
+    .if GH_PERF
     addi.w  #0x80, d7
     andi.w  #0x1FFF, d7
     move.w  (a0, d7.w), d0
@@ -851,18 +992,48 @@ MapCollision_VSettle_P3Run:
 MapCollision_VSettle_P3Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF
     beq.s  MapCollision_VerticalSettlementReturn
+    .else
+    beq.w  MapCollision_ProbeVerticalLowerEdge
+    .endif
     btst  #0x3, d2
+    .if GH_PERF
     bne.s  MapCollision_ClearVerticalSettlementResult
+    .else
+    bne.w  MapCollision_ProbeVerticalLowerEdge
+    .endif
     cmpi.w  #0x60, d2
+    .if GH_PERF
     bpl.s  MapCollision_VerticalSettlementReturn
     addq.w  #0x8, recScreenY(a5)
     move.w  recScreenX(a5), d0
     moveq  #7, d7
+    .else
+    bpl.w  MapCollision_ProbeVerticalLowerEdge
+    .endif
     bra.w  MapCollision_DispatchSlopeResponse
+    .if GH_PERF
 MapCollision_VSettle_MissZero:
+    .else
+MapCollision_ProbeVerticalLowerEdge:
+    addq.w  #0x8, d1
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF == 0
+    beq.w  MapCollision_VerticalSettlementReturn
+    btst  #0x3, d2
+    bne.w  MapCollision_ClearVerticalSettlementResult
+    cmpi.w  #0x60, d2
+    bpl.w  MapCollision_VerticalSettlementReturn
+    addq.w  #0x8, recScreenY(a5)
+    bra.w  MapCollision_DispatchSlopeResponse
+    .endif
 MapCollision_VerticalSettlementReturn:
     rts
 MapCollision_ClearVerticalSettlementResult:
@@ -890,7 +1061,11 @@ MapCollision_ClearVerticalSettlementResult:
  *       CCR Z as above, X path-dependent, stack balanced.
  */
 MapCollision_SettleVerticalAtPlus16:
+    .if GH_PERF
     moveq  #0x10, d1
+    .else
+    move.w  #0x10, d1
+    .endif
 /*
  * Alternate entry for callers that supply their own vertical probe offset in
  * D1.  The shared body converts it to an absolute Y coordinate before probing.
@@ -904,8 +1079,13 @@ MapCollision_SettleVerticalAtPlus16:
  * @note Same Z response convention; X path-dependent, other GP preserved.
  */
 MapCollision_SettleVerticalAtYOffset:
+    .if GH_PERF == 0
+    add.w  recScreenY(a5), d1
+    move.w  recScreenX(a5), d0
+    .endif
     btst  #SolidContact_SubjectAboveBit, recSolidContactFlags(a5)
     bne.w  MapCollision_ReportVerticalContactBypass
+    .if GH_PERF
     add.w  recScreenY(a5), d1
     subq.w  #0x8, d1
     move.w  d1, d7
@@ -941,7 +1121,9 @@ MapCollision_VContact_P1Lookup:
     bpl.s  MapCollision_VContact_P2Reload
     subq.w  #0x8, recScreenY(a5)
     move.w  recScreenX(a5), d0
+    .endif
     moveq  #7, d7
+    .if GH_PERF
     bra.w  MapCollision_DispatchSlopeResponse
 MapCollision_VContact_P2Reload:
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
@@ -969,9 +1151,18 @@ MapCollision_VContact_P2Run:
 MapCollision_VContact_P2Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    subq.w  #0x8, d1
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF
     beq.s  MapCollision_VContact_P3Reload
+    .else
+    beq.w  MapCollision_ProbeVerticalContactCenter
+    .endif
     cmpi.w  #0x60, d2
+    .if GH_PERF
     bpl.s  MapCollision_VContact_P3Reload
     move.w  recScreenX(a5), d0
     moveq  #7, d7
@@ -983,7 +1174,14 @@ MapCollision_VContact_P3FromAttrs:
     lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
 MapCollision_VContact_P3Run:
     /* Probe 3: (X, Y+offset+8) */
+    .else
+    bpl.w  MapCollision_ProbeVerticalContactCenter
+    subq.w  #0x8, recScreenY(a5)
+    bra.w  MapCollision_DispatchSlopeResponse
+MapCollision_ProbeVerticalContactCenter:
+    .endif
     addq.w  #0x8, d1
+    .if GH_PERF
     addi.w  #0x80, d7
     andi.w  #0x1FFF, d7
     move.w  (a0, d7.w), d0
@@ -1002,16 +1200,38 @@ MapCollision_VContact_P3Run:
 MapCollision_VContact_P3Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF
     beq.s  MapCollision_VerticalContactSettlementReturn
+    .else
+    beq.w  MapCollision_ProbeVerticalContactLowerEdge
+    .endif
     cmpi.w  #0x60, d2
+    .if GH_PERF
     bpl.s  MapCollision_VerticalContactSettlementReturn
     addq.w  #0x8, recScreenY(a5)
     move.w  recScreenX(a5), d0
     moveq  #7, d7
     bra.s  MapCollision_DispatchSlopeResponse
 MapCollision_VContact_MissZero:
+    .else
+    bpl.w  MapCollision_ProbeVerticalContactLowerEdge
+    bra.w  MapCollision_DispatchSlopeResponse
+MapCollision_ProbeVerticalContactLowerEdge:
+    addq.w  #0x8, d1
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF == 0
+    beq.w  MapCollision_VerticalContactSettlementReturn
+    cmpi.w  #0x60, d2
+    bpl.w  MapCollision_VerticalContactSettlementReturn
+    addq.w  #0x8, recScreenY(a5)
+    bra.w  MapCollision_DispatchSlopeResponse
+    .endif
 MapCollision_VerticalContactSettlementReturn:
     rts
 MapCollision_DispatchSlopeResponse:
@@ -1060,6 +1280,7 @@ MapCollision_SlopeResponseTable16:
  */
 MapCollision_ProbeDownwardSlope:
     add.w  recScreenY(a5), d1
+    .if GH_PERF
     addq.w  #0x8, d1
     move.w  d1, d7
     add.w  CollisionMapOriginY.w, d7
@@ -1092,8 +1313,10 @@ MapCollision_Down_P1Lookup:
     btst  #0x3, d2
     beq.s  MapCollision_Down_P2Reload
     addq.w  #0x8, recScreenY(a5)
+    .endif
     move.w  recScreenX(a5), d0
     moveq  #7, d7
+    .if GH_PERF
     bra.w  MapCollision_DispatchDownwardSlopeResponse
 MapCollision_Down_P2Reload:
     lea.l  SceneMap_ForegroundExpandedTileMap.l, a0
@@ -1121,8 +1344,13 @@ MapCollision_Down_P2Run:
 MapCollision_Down_P2Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    addq.w  #0x8, d1
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
     btst  #0x3, d2
+    .if GH_PERF
     beq.s  MapCollision_Down_P3Reload
     move.w  recScreenX(a5), d0
     moveq  #7, d7
@@ -1134,7 +1362,14 @@ MapCollision_Down_P3FromAttrs:
     lea.l  (SceneMap_ForegroundExpandedTileMap-SceneMap_CollisionAttributes)(a0), a0
 MapCollision_Down_P3Run:
     /* Probe 3: (X, Y+offset-8) */
+    .else
+    beq.w  MapCollision_ProbeDownwardCenter
+    addq.w  #0x8, recScreenY(a5)
+    bra.w  MapCollision_DispatchDownwardSlopeResponse
+MapCollision_ProbeDownwardCenter:
+    .endif
     subq.w  #0x8, d1
+    .if GH_PERF
     subi.w  #0x80, d7
     andi.w  #0x1FFF, d7
     move.w  (a0, d7.w), d0
@@ -1153,22 +1388,37 @@ MapCollision_Down_P3Run:
 MapCollision_Down_P3Lookup:
     lea.l  MapCollision_FlipTransformTable.l, a0
     move.b  (a0, d2.w), d2
+    .else
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
     btst  #0x3, d2
+    .if GH_PERF
     beq.s  MapCollision_ProbeDownwardSlopeReturn
     subq.w  #0x8, recScreenY(a5)
     move.w  recScreenX(a5), d0
     moveq  #7, d7
     bra.s  MapCollision_DispatchDownwardSlopeResponse
 MapCollision_Down_MissZero:
+    .else
+    bne.w  MapCollision_DispatchDownwardSlopeResponse
+    subq.w  #0x8, d1
+    jsr  MapCollision_QueryPointPreserveCoordinates.l
+    .endif
     move.w  d2, d3
+    .if GH_PERF == 0
+    btst  #0x3, d2
+    beq.w  MapCollision_ProbeDownwardSlopeReturn
+    subq.w  #0x8, recScreenY(a5)
+    bra.w  MapCollision_DispatchDownwardSlopeResponse
+    .endif
 MapCollision_ProbeDownwardSlopeReturn:
     rts
 MapCollision_DispatchDownwardSlopeResponse:
     cmpi.w  #0x20, d2
-    bmi.s  MapCollision_SnapFlatLower
+    bmi.ps  MapCollision_SnapFlatLower
     cmpi.w  #0x38, d2
-    bpl.s  MapCollision_SnapFlatLower
+    bpl.ps  MapCollision_SnapFlatLower
     subi.w  #0x28, d2
     asl.w  #0x2, d2
     movea.w  d2, a0
@@ -1193,7 +1443,11 @@ MapCollision_SlopeResponseTable8:
  * Final MOVE.W D3,D3 preserves class and sets N/Z from it, V=C=0;
  * X survives the preceding correction arithmetic. */
 MapCollision_SnapFlatUpper:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     move.w  CollisionMapOriginY.w, d0
     add.w  d0, d1
     and.w  d7, d1
@@ -1202,7 +1456,11 @@ MapCollision_SnapFlatUpper:
     move.w  d3, d3
     rts
 MapCollision_SnapFlatLower:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     move.w  CollisionMapOriginY.w, d0
     add.w  d0, d1
     and.w  d7, d1
@@ -1212,7 +1470,11 @@ MapCollision_SnapFlatLower:
     move.w  d3, d3
     rts
 MapCollision_SnapFlatUpperMinus4:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     move.w  CollisionMapOriginY.w, d0
     add.w  d0, d1
     and.w  d7, d1
@@ -1222,7 +1484,11 @@ MapCollision_SnapFlatUpperMinus4:
     move.w  d3, d3
     rts
 MapCollision_SnapReverseFull:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     add.w  CollisionMapOriginX.w, d0
     and.w  d7, d0
     eor.w  d7, d0
@@ -1234,7 +1500,11 @@ MapCollision_SnapReverseFull:
     move.w  d3, d3
     rts
 MapCollision_SnapForwardFull:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     add.w  CollisionMapOriginX.w, d0
     and.w  d7, d0
     add.w  CollisionMapOriginY.w, d1
@@ -1245,7 +1515,11 @@ MapCollision_SnapForwardFull:
     move.w  d3, d3
     rts
 MapCollision_SnapReverseHalf:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -1258,7 +1532,11 @@ MapCollision_SnapReverseHalf:
     move.w  d3, d3
     rts
 MapCollision_SnapReverseHalfMinus4:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -1272,7 +1550,11 @@ MapCollision_SnapReverseHalfMinus4:
     move.w  d3, d3
     rts
 MapCollision_SnapForwardHalf:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -1284,7 +1566,11 @@ MapCollision_SnapForwardHalf:
     move.w  d3, d3
     rts
 MapCollision_SnapForwardHalfMinus4:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     add.w  CollisionMapOriginX.w, d0
     asr.w  #0x1, d0
     andi.w  #0x3, d0
@@ -1314,7 +1600,11 @@ MapCollision_ResolveLeftEdgeContact:
     move.w  #0x10, d3
     rts
 MapCollision_ReportVerticalContactBypass:
+    .if GH_PERF
     clr.l  recMotionY(a5)
+    .else
+    move.l  #0x0, recMotionY(a5)
+    .endif
     move.w  #0x38, d3
     move.w  #0x4, d4
     rts
@@ -1330,22 +1620,22 @@ MapCollision_ClearSlopeResponse:
     rts
 MapCollision_ResolveSpecialContactClass:
     cmpi.w  #0x0, d2
-    beq.s  MapCollision_ClearSpecialContactResponse
+    beq.ps  MapCollision_ClearSpecialContactResponse
     cmpi.w  #0x18, d2
-    beq.s  MapCollision_ResolveSpecialLeftContact
+    beq.ps  MapCollision_ResolveSpecialLeftContact
     cmpi.w  #0x19, d2
-    beq.s  MapCollision_ResolveSpecialLeftContact
+    beq.ps  MapCollision_ResolveSpecialLeftContact
     cmpi.w  #0x1c, d2
-    beq.s  MapCollision_ResolveSpecialRightContact
+    beq.ps  MapCollision_ResolveSpecialRightContact
     cmpi.w  #0x1d, d2
-    beq.s  MapCollision_ResolveSpecialRightContact
+    beq.ps  MapCollision_ResolveSpecialRightContact
 MapCollision_ClearSpecialContactResponse:
     moveq  #0, d4
     moveq  #0, d3
     rts
 MapCollision_ResolveSpecialLeftContact:
     subq.w  #0x8, recScreenX(a5)
-    bra.s  MapCollision_ResolveLeftEdgeContact
+    bra.ps  MapCollision_ResolveLeftEdgeContact
 MapCollision_ResolveSpecialRightContact:
     addq.w  #0x8, recScreenX(a5)
     bra.w  MapCollision_ResolveRightEdgeContact
@@ -1366,26 +1656,26 @@ MapCollision_ResolveSpecialRightContact:
  */
 PickTargetPlayerByFrameBit:
     tst.b  ActivePlayerMask.w
-    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer1
+    beq.ps  PickTargetPlayerByFrameBit_DefaultPlayer1
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x400, d0
-    bne.s  PickTargetPlayerByFrameBit_TryPlayer2
+    bne.ps  PickTargetPlayerByFrameBit_TryPlayer2
     movea.w  #Player1Record, a0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer2
+    beq.ps  PickTargetPlayerByFrameBit_DefaultPlayer2
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.s  PickTargetPlayerByFrameBit_Return
+    bne.ps  PickTargetPlayerByFrameBit_Return
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer2
+    beq.ps  PickTargetPlayerByFrameBit_DefaultPlayer2
     rts
 PickTargetPlayerByFrameBit_TryPlayer2:
     movea.w  #Player2Record, a0
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer1
+    beq.ps  PickTargetPlayerByFrameBit_DefaultPlayer1
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.s  PickTargetPlayerByFrameBit_Return
+    bne.ps  PickTargetPlayerByFrameBit_Return
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.s  PickTargetPlayerByFrameBit_DefaultPlayer1
+    beq.ps  PickTargetPlayerByFrameBit_DefaultPlayer1
     rts
 PickTargetPlayerByFrameBit_DefaultPlayer1:
     movea.w  #Player1Record, a0
@@ -1408,35 +1698,35 @@ PickTargetPlayerByFrameBit_Return:
  */
 PickTargetPlayerByRecordAddress:
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.s  PickTargetPlayerByRecordAddress_CheckPlayer2
+    beq.ps  PickTargetPlayerByRecordAddress_CheckPlayer2
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.s  PickTargetPlayerByRecordAddress_SplitByRecordSlot
+    bne.ps  PickTargetPlayerByRecordAddress_SplitByRecordSlot
 PickTargetPlayerByRecordAddress_SelectPlayer1:
     movea.w  #Player1Record, a0
     rts
 PickTargetPlayerByRecordAddress_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.s  PickTargetPlayerByRecordAddress_DefaultPlayer1
+    beq.ps  PickTargetPlayerByRecordAddress_DefaultPlayer1
 PickTargetPlayerByRecordAddress_SelectPlayer2:
     movea.w  #Player2Record, a0
     rts
 PickTargetPlayerByRecordAddress_SplitByRecordSlot:
     move.w  a5, d0
     andi.w  #0x20, d0
-    bne.s  PickTargetPlayerByRecordAddress_TryPlayer2
+    bne.ps  PickTargetPlayerByRecordAddress_TryPlayer2
     movea.w  #Player1Record, a0
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.s  PickTargetPlayerByRecordAddress_SelectPlayer1
+    bne.ps  PickTargetPlayerByRecordAddress_SelectPlayer1
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.s  PickTargetPlayerByRecordAddress_SelectPlayer2
+    beq.ps  PickTargetPlayerByRecordAddress_SelectPlayer2
     movea.w  #Player1Record, a0
     rts
 PickTargetPlayerByRecordAddress_TryPlayer2:
     movea.w  #Player2Record, a0
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.s  PickTargetPlayerByRecordAddress_SelectPlayer2
+    bne.ps  PickTargetPlayerByRecordAddress_SelectPlayer2
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.s  PickTargetPlayerByRecordAddress_SelectPlayer1
+    beq.ps  PickTargetPlayerByRecordAddress_SelectPlayer1
     movea.w  #Player2Record, a0
     rts
 PickTargetPlayerByRecordAddress_DefaultPlayer1:
@@ -1464,12 +1754,24 @@ PickTargetPlayerByRecordAddress_DefaultPlayer1:
  */
 DeltaToNearerPlayer:
     movea.w  #Player1Record, a0
+    .if GH_PERF
     move.b  ActivePlayerMask.w, d0
     subq.b  #ActivePlayer1Mask, d0
     bne.s  DeltaToNearerPlayer_NonP1Only
+    .else
+    btst  #ActivePlayer1Bit, ActivePlayerMask.w
+    bne.w  DeltaToNearerPlayer_CheckPlayer2
+    btst  #ActivePlayer2Bit, ActivePlayerMask.w
+    bne.w  DeltaToNearerPlayer_UsePlayer2
+    bra.w  DeltaToNearerPlayer_ReportNoTarget
+DeltaToNearerPlayer_CheckPlayer2:
+    btst  #ActivePlayer2Bit, ActivePlayerMask.w
+    bne.w  DeltaToNearerPlayer_CompareBothPlayers
+    .endif
 DeltaToNearerPlayer_UsePlayer1:
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
+    .if GH_PERF
 DeltaToNearerPlayer_NormalizeSingleTargetDistance:
     move.w  d0, d1
     bpl.s  DeltaToNearerPlayer_ComputeVerticalDelta
@@ -1522,11 +1824,59 @@ DeltaToNearerPlayer_SelectNearestDistance:
     exg  d5, d1
     movea.w  a1, a0
     bra.s  DeltaToNearerPlayer_ComputeVerticalDelta
+    .else
+    bra.w  DeltaToNearerPlayer_NormalizeSingleTargetDistance
+    .endif
 DeltaToNearerPlayer_UsePlayer2:
     movea.w  #Player2Record, a0
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
     bra.w  DeltaToNearerPlayer_NormalizeSingleTargetDistance
+    .if GH_PERF == 0
+DeltaToNearerPlayer_CompareBothPlayers:
+    movea.w  #Player2Record, a1
+    btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
+    bne.w  DeltaToNearerPlayer_CheckPlayer2Liveness
+    btst  #RecControl_RenderEnabledBit, recRenderState(a0)
+    beq.w  DeltaToNearerPlayer_UsePlayer2
+DeltaToNearerPlayer_CheckPlayer2Liveness:
+    btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a1)
+    bne.w  DeltaToNearerPlayer_MeasurePlayer1Distance
+    btst  #RecControl_RenderEnabledBit, recRenderState(a1)
+    beq.w  DeltaToNearerPlayer_UsePlayer1
+DeltaToNearerPlayer_MeasurePlayer1Distance:
+    move.w  recScreenX(a0), d0
+    sub.w  recScreenX(a5), d0
+    move.w  d0, d1
+    bpl.w  DeltaToNearerPlayer_MeasurePlayer2Distance
+    neg.w  d0
+DeltaToNearerPlayer_MeasurePlayer2Distance:
+    move.w  recScreenX(a1), d2
+    sub.w  recScreenX(a5), d2
+    move.w  d2, d5
+    bpl.w  DeltaToNearerPlayer_SelectNearestDistance
+    neg.w  d2
+DeltaToNearerPlayer_SelectNearestDistance:
+    cmp.w  d2, d0
+    bmi.w  DeltaToNearerPlayer_ComputeVerticalDelta
+    exg  d2, d0
+    exg  d5, d1
+    movea.w  a1, a0
+    bra.w  DeltaToNearerPlayer_ComputeVerticalDelta
+DeltaToNearerPlayer_ReportNoTarget:
+    move.w  #0xffff, d0
+    move.w  #0xffff, d1
+    move.w  #0x0, d5
+    rts
+DeltaToNearerPlayer_NormalizeSingleTargetDistance:
+    move.w  d0, d1
+    bpl.w  DeltaToNearerPlayer_ComputeVerticalDelta
+    neg.w  d0
+DeltaToNearerPlayer_ComputeVerticalDelta:
+    move.w  recScreenY(a0), d5
+    sub.w  recScreenY(a5), d5
+    rts
+    .endif
 
 /*
  * Same single/none and P1-then-P2 OR/fallback policy as the nearer selector.
@@ -1542,13 +1892,13 @@ DeltaToNearerPlayer_UsePlayer2:
 PickTargetPlayerByVitality:
     movea.w  #Player1Record, a0
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    bne.s  PickTargetPlayerByVitality_CheckPlayer2
+    bne.ps  PickTargetPlayerByVitality_CheckPlayer2
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.s  PickTargetPlayerByVitality_ReturnPlayer2
-    bra.s  PickTargetPlayerByVitality_ReturnPlayer1
+    bne.ps  PickTargetPlayerByVitality_ReturnPlayer2
+    bra.ps  PickTargetPlayerByVitality_ReturnPlayer1
 PickTargetPlayerByVitality_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    bne.s  PickTargetPlayerByVitality_CheckPlayer1Liveness
+    bne.ps  PickTargetPlayerByVitality_CheckPlayer1Liveness
 PickTargetPlayerByVitality_ReturnPlayer1:
     rts
 PickTargetPlayerByVitality_ReturnPlayer2:
@@ -1556,24 +1906,24 @@ PickTargetPlayerByVitality_ReturnPlayer2:
     rts
 PickTargetPlayerByVitality_CheckPlayer1Liveness:
     btst  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a0)
-    bne.s  PickTargetPlayerByVitality_CheckPlayer2Liveness
+    bne.ps  PickTargetPlayerByVitality_CheckPlayer2Liveness
     btst  #RecControl_RenderEnabledBit, recRenderState(a0)
-    beq.s  PickTargetPlayerByVitality_ReturnPlayer2
+    beq.ps  PickTargetPlayerByVitality_ReturnPlayer2
 PickTargetPlayerByVitality_CheckPlayer2Liveness:
     btst  #0x2, (Player2Record+recCollisionPolicy).w
-    bne.s  PickTargetPlayerByVitality_CompareHealth
+    bne.ps  PickTargetPlayerByVitality_CompareHealth
     btst  #0x7, (Player2Record+recRenderState).w
-    beq.s  PickTargetPlayerByVitality_ReturnPlayer1
+    beq.ps  PickTargetPlayerByVitality_ReturnPlayer1
 PickTargetPlayerByVitality_CompareHealth:
     move.w  recVitality(a0), d0
     cmp.w  Player2Vitality.w, d0
-    beq.s  PickTargetPlayerByVitality_BreakTieByFrame
-    bmi.s  PickTargetPlayerByVitality_ReturnPlayer1
-    bra.s  PickTargetPlayerByVitality_ReturnPlayer2
+    beq.ps  PickTargetPlayerByVitality_BreakTieByFrame
+    bmi.ps  PickTargetPlayerByVitality_ReturnPlayer1
+    bra.ps  PickTargetPlayerByVitality_ReturnPlayer2
 PickTargetPlayerByVitality_BreakTieByFrame:
     btst  #0x1, SceneFrameCounter.w
-    beq.s  PickTargetPlayerByVitality_ReturnPlayer1
-    bra.s  PickTargetPlayerByVitality_ReturnPlayer2
+    beq.ps  PickTargetPlayerByVitality_ReturnPlayer1
+    bra.ps  PickTargetPlayerByVitality_ReturnPlayer2
 
 /*
  * Unrooted private entry. Every fourth frame increment four line targets and
@@ -1586,7 +1936,7 @@ PickTargetPlayerByVitality_BreakTieByFrame:
 AdvanceFourFadeTargetsEveryFourthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  AdvanceFourFadeTargetsEveryFourthFrame_Return
+    bne.ps  AdvanceFourFadeTargetsEveryFourthFrame_Return
     addq.w  #0x1, PaletteEffectLine0Value.w
     addq.w  #0x1, PaletteEffectLine1Value.w
     addq.w  #0x1, PaletteEffectLine2Value.w
@@ -1613,26 +1963,26 @@ AdvanceFourFadeTargetsEveryFourthFrame_Return:
  * @note D0/D1 and all other GP preserved; stack balanced, CCR as above.
  */
 RetireNonmatchingRecordsInAllPools:
-    bsr.s  RetireRecordUnlessSelectorMatches
+    bsr.ps  RetireRecordUnlessSelectorMatches
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #MainObjectPoolEnd, a0
-    bmi.s  RetireNonmatchingRecordsInAllPools
+    bmi.ps  RetireNonmatchingRecordsInAllPools
     movea.w  #AuxiliaryObjectRecord, a0
-    bsr.s  RetireRecordUnlessSelectorMatches
+    bsr.ps  RetireRecordUnlessSelectorMatches
     movea.w  #MainObjectPoolStart, a0
 RetireMatchingRecords_C800PoolLoop:
-    bsr.s  RetireRecordUnlessSelectorMatches
+    bsr.ps  RetireRecordUnlessSelectorMatches
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #FixedRecordC980, a0
-    bmi.s  RetireMatchingRecords_C800PoolLoop
+    bmi.ps  RetireMatchingRecords_C800PoolLoop
     rts
 RetireRecordUnlessSelectorMatches:
     cmpi.w  #ObjectSelector_EmptyRecord, recType(a0)
-    beq.s  RetireRecordUnlessSelectorMatches_Return
+    beq.ps  RetireRecordUnlessSelectorMatches_Return
     cmp.w  recType(a0), d0
-    beq.s  RetireRecordUnlessSelectorMatches_Return
+    beq.ps  RetireRecordUnlessSelectorMatches_Return
     cmp.w  recType(a0), d1
-    beq.s  RetireRecordUnlessSelectorMatches_Return
+    beq.ps  RetireRecordUnlessSelectorMatches_Return
     move.w  #ObjectSelector_InactiveRecord, recType(a0)
     move.w  #RecControl_Retire, recRenderState(a0)
 RetireRecordUnlessSelectorMatches_Return:
@@ -1684,7 +2034,7 @@ Palette_WritePrimaryTripleFromA0:
     move.w  (a0), (CurrentPaletteBuffer+PaletteBuffer_Line3Color9Offset+4).w
     move.w  (a0)+, (TargetPaletteBuffer+PaletteBuffer_Line3Color9Offset+4).w
     cmpi.w  #0x18, d0
-    bne.s  Palette_WritePrimaryTripleReturn
+    bne.ps  Palette_WritePrimaryTripleReturn
     movea.l  #PaletteTriple_Primary_DicePalace, a0
     move.w  (a0), (CurrentPaletteBuffer+PaletteBuffer_Line2Color9Offset).w
     move.w  (a0)+, (TargetPaletteBuffer+PaletteBuffer_Line2Color9Offset).w
@@ -1736,7 +2086,7 @@ PaletteTriple_Primary_BravooMan:
  */
 Palette_LoadDefaultSecondaryTriple:
     moveq  #0, d0
-    bra.s  Palette_LoadSecondaryTripleFromOffsetD0
+    bra.ps  Palette_LoadSecondaryTripleFromOffsetD0
 /* First perform the primary load, then overwrite line-2 colors 9..11 with
  * the stage secondary triple. At $18 this overwrites primary's fixed extra
  * triple.
@@ -1864,7 +2214,7 @@ Angle_QuantizeD2To16:
 RequestSoundCAEveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  RequestSoundCAEveryEighthFrame_Return
+    bne.ps  RequestSoundCAEveryEighthFrame_Return
     move.b  #0xca, d0
     jmp  SoundCommandQueue_Enqueue.l
 RequestSoundCAEveryEighthFrame_Return:
@@ -1878,7 +2228,7 @@ RequestSoundCAEveryEighthFrame_Return:
 RequestSoundBEEveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  RequestSoundBEEveryEighthFrame_Return
+    bne.ps  RequestSoundBEEveryEighthFrame_Return
     move.b  #0xbe, d0
     jmp  SoundCommandQueue_Enqueue.l
 RequestSoundBEEveryEighthFrame_Return:
@@ -1893,7 +2243,7 @@ RequestSoundBEEveryEighthFrame_Return:
 RequestSoundC6EveryEighthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  RequestSoundC6EveryEighthFrame_Return
+    bne.ps  RequestSoundC6EveryEighthFrame_Return
     move.b  #0xc6, d0
     jmp  SoundCommandQueue_Enqueue.l
 RequestSoundC6EveryEighthFrame_Return:
@@ -1938,19 +2288,19 @@ PadControlledGroundWalker_Update:
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center16x16, recSingleSpriteXOffset(a5)
     btst  #PadButton_UpBit, Controller2_Held.w
-    beq.s  PadControlledGroundWalker_CheckDownInput
+    beq.ps  PadControlledGroundWalker_CheckDownInput
     subq.w  #0x1, recScreenY(a5)
 PadControlledGroundWalker_CheckDownInput:
     btst  #PadButton_DownBit, Controller2_Held.w
-    beq.s  PadControlledGroundWalker_CheckLeftInput
+    beq.ps  PadControlledGroundWalker_CheckLeftInput
     addq.w  #0x1, recScreenY(a5)
 PadControlledGroundWalker_CheckLeftInput:
     btst  #PadButton_LeftBit, Controller2_Held.w
-    beq.s  PadControlledGroundWalker_CheckRightInput
+    beq.ps  PadControlledGroundWalker_CheckRightInput
     subq.w  #0x1, recScreenX(a5)
 PadControlledGroundWalker_CheckRightInput:
     btst  #PadButton_RightBit, Controller2_Held.w
-    beq.s  PadControlledGroundWalker_ApplyCollisionSettlement
+    beq.ps  PadControlledGroundWalker_ApplyCollisionSettlement
     addq.w  #0x1, recScreenX(a5)
 PadControlledGroundWalker_ApplyCollisionSettlement:
     jsr  MapCollision_SettleOnGround(pc)
@@ -1996,7 +2346,7 @@ SceneWorkspace8000_ClearWithD7_Loop:
  */
 SpawnVelocityScriptAppearance_WithScript0563EE:
     move.l  #AppearanceScript_BurstPal0Flicker, d7
-    bra.s  SpawnVelocityScriptAppearance_WithSelectedScript
+    bra.ps  SpawnVelocityScriptAppearance_WithSelectedScript
 /* Same partial constructor as the 0563EE entry, with appearance script 056450.
  * @input A5.l fixed player; exact P1 record selects P1 pool, all others P2
  * @trash D0 D7 A0 A1
@@ -2008,7 +2358,7 @@ SpawnVelocityScriptAppearance_WithScript056450:
     move.l  #AppearanceScript_SparkPal0Fade, d7
 SpawnVelocityScriptAppearance_WithSelectedScript:
     jsr  PlayerAuxiliaryRecordPool_FindFree.l
-    bne.s  SpawnVelocityScriptAppearance_Return
+    bne.ps  SpawnVelocityScriptAppearance_Return
     move.w  #ObjectSelector_VelocityScriptAppearance, recType(a0)
     move.l  d7, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState_Byte1.w, d0
@@ -2028,7 +2378,7 @@ SpawnVelocityScriptAppearance_WithSelectedScript:
     move.l  VelocityScriptAppearance_InitialYMotionByColumn(pc, d0.w), recMotionY(a0)
     move.l  #0x800, AppearanceRecord_MotionDeltaY(a0)
     cmpi.w  #0x8, d0
-    bmi.s  SpawnVelocityScriptAppearance_Return
+    bmi.ps  SpawnVelocityScriptAppearance_Return
     move.l  #0xfffff800, AppearanceRecord_MotionDeltaY(a0)
 SpawnVelocityScriptAppearance_Return:
     rts

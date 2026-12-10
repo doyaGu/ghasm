@@ -135,13 +135,13 @@ DicePalaceEncounter_LoadResourceCommands:
 /*
  * $FF skips the shared list and runs only the encounter overlay.
  */
-    beq.s  DicePalaceEncounter_RunOverlayCommands
+    beq.ps  DicePalaceEncounter_RunOverlayCommands
 /*
  * Clear the stale high byte before using the mapped value as an address-register index.
  */
     andi.w  #0xFF, d0
     movea.l  #DicePalaceSharedArenaResourceCommands, a0
-    bsr.s  DicePalaceEncounter_RunSelectedResourceCommands
+    bsr.ps  DicePalaceEncounter_RunSelectedResourceCommands
 /*
  * Convert the even encounter index to a four-byte overlay-table offset.
  */

@@ -157,6 +157,75 @@ class BuildTest(unittest.TestCase):
             script.index("__dpcm_bank_lma_raw"),
         )
 
+    def _gas_command(self, *arguments):
+        with tempfile.TemporaryDirectory(prefix="cross tools ") as temp:
+            root = Path(temp).resolve()
+            assembler = root / "sjasm"
+            with mock.patch.object(build, "ROOT", root), \
+                    mock.patch.object(build, "find_executable", return_value=assembler), \
+                    mock.patch.object(build.GnuTools, "from_prefix"), \
+                    mock.patch.object(build.subprocess, "run") as run:
+                self.assertEqual(build.main([*arguments, "--tool-prefix", "m68k-elf-"]), 0)
+        commands = [call.args[0] for call in run.call_args_list]
+        return commands, next(c for c in commands if len(c) > 1 and c[1] == "tools/gas_build.py")
+
+    def test_build_enables_every_enhancement_by_default(self):
+        commands, gas = self._gas_command("build")
+        for name in ("GH_PERF", "GH_HD_PCM", "GH_HD_PCM_STAGE_TABLES"):
+            self.assertIn(f"--define={name}=1", gas)
+        self.assertIn("--expansion-bank", gas)
+        self.assertIn("asm/sound/z80_hd_pcm_driver.z80", commands[3] + commands[4] + commands[5])
+        self.assertTrue(any(c[1:2] == ["tools/gfx_mod_pipeline.py"] for c in commands))
+
+    def test_vanilla_and_verify_build_the_original_layout(self):
+        for arguments in (("build", "--vanilla"), ("verify",), ("verify", "--perf")):
+            with self.subTest(arguments=arguments):
+                commands, gas = self._gas_command(*arguments)
+                for name in ("GH_PERF", "GH_HD_PCM", "GH_HD_PCM_STAGE_TABLES"):
+                    self.assertIn(f"--define={name}=0", gas)
+                self.assertNotIn("--relocatable", gas)
+                self.assertNotIn("--expansion-bank", gas)
+                self.assertFalse(any(c[1:2] in (["tools/gfx_mod_pipeline.py"], ["tools/hd_pcm_pipeline.py"])
+                                     for c in commands))
+                sjasm = [c for c in commands if c[0].endswith("sjasm")]
+                self.assertEqual(sjasm[-1][3], "asm/sound/z80_driver.z80")
+
+    def test_stage_tables_follow_hd_pcm_and_hd_alone_relaxes_dpcm_window(self):
+        _, gas = self._gas_command("build", "--no-hd-pcm")
+        self.assertIn("--define=GH_HD_PCM_STAGE_TABLES=0", gas)
+        self.assertIn("--define=GH_PERF=1", gas)
+        self.assertNotIn("--expansion-bank", gas)
+        self.assertNotIn("--no-dpcm-window-alignment", gas)
+        _, gas = self._gas_command("build", "--no-perf")
+        self.assertIn("--relocatable", gas)
+        self.assertIn("--no-dpcm-window-alignment", gas)
+
+    def test_relocatable_link_discards_tail_padding_only_with_a_pinned_bank(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        from tools.gnu_toolchain import GnuModuleSpec, _group_linker_script
+
+        base = (
+            GnuModuleSpec(Path("a.s"), ".rom.code", 0x000000, 0x0FFF50),
+            GnuModuleSpec(Path("p.asm"), ".rom.resource.rom_tail_padding", 0x0FFF50, 0x0000B0),
+        )
+        script = _group_linker_script(base, relocatable=True)
+        self.assertNotIn("*(.rom.resource.rom_tail_padding) }", script)
+        bank = GnuModuleSpec(Path("h.bin"), ".rom.hd_pcm_bank", 0x100000, 0x100000)
+        script = _group_linker_script((*base, bank), relocatable=True)
+        self.assertIn("/DISCARD/ : { *(.rom.resource.rom_tail_padding) }", script)
+        self.assertIn("ASSERT((LOADADDR(.rom.code) + SIZEOF(.rom.code)) <= 0x00100000", script)
+
+    def test_dpcm_window_alignment_can_be_disabled(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        from tools.gnu_toolchain import GnuModuleSpec, _group_linker_script
+
+        specs = (
+            GnuModuleSpec(Path("a.s"), ".rom.code", 0x000000, 0x078914),
+            GnuModuleSpec(Path("b.s"), ".rom.resource.main_rom_dpcm_sample_bank", 0x078914, 0x0076EC),
+        )
+        script = _group_linker_script(specs, relocatable=True, dpcm_window_alignment=False)
+        self.assertNotIn("__dpcm_bank_lma", script)
+
     def test_failed_build_step_stops_later_steps(self):
         with mock.patch.object(build, "run", side_effect=subprocess.CalledProcessError(7, ["tool"])) as run:
             self.assertEqual(build.main(["import-assets"]), 7)

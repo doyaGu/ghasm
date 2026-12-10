@@ -70,7 +70,7 @@
  */
 AncientRuinsBeeHive_Update:
     move.w  recVitality(a5), d0
-    bpl.s  AncientRuinsBeeHive_DispatchLivePhase
+    bpl.ps  AncientRuinsBeeHive_DispatchLivePhase
     move.w  #BeeHive_PhaseInit, AncientRuinsBeeHive_LifecyclePhase(a5)
     move.w  #BeeHive_DefeatType, recType(a5)
     move.l  #AppearanceScript_BurstPal0Flicker, AppearanceRecord_ScriptCursor(a5)
@@ -113,7 +113,7 @@ AncientRuinsBeeHive_InitializeRecord:
  */
 AncientRuinsBeeHive_CountdownAndCheckTrigger:
     subq.w  #0x1, AncientRuinsBeeHive_SpawnCountdown(a5)
-    bpl.s  AncientRuinsBeeHive_CheckTrigger
+    bpl.ps  AncientRuinsBeeHive_CheckTrigger
     movea.l  #AncientRuinsBeeHive_RankBaseCountdowns, a0
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), d0
@@ -121,10 +121,10 @@ AncientRuinsBeeHive_CountdownAndCheckTrigger:
     andi.w  #0x1F, d1
     add.w  d1, d0
     move.w  d0, AncientRuinsBeeHive_SpawnCountdown(a5)
-    bra.s  AncientRuinsBeeHive_SpawnBeeRecord
+    bra.ps  AncientRuinsBeeHive_SpawnBeeRecord
 AncientRuinsBeeHive_CheckTrigger:
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  AncientRuinsBeeHive_ReturnAfterTriggerCheck
+    beq.ps  AncientRuinsBeeHive_ReturnAfterTriggerCheck
 /*
  * When record flag bit 5 is set, advance lifecycle phase to $08 and initialize
  * countdown word $48.
@@ -149,15 +149,15 @@ AncientRuinsBeeHive_RankBaseCountdowns:
  */
 AncientRuinsBeeHive_HitReactionShakePhase:
     subq.w  #0x1, AncientRuinsBeeHive_ShakeCountdown(a5)
-    bpl.s  AncientRuinsBeeHive_UpdateHitReactionShake
+    bpl.ps  AncientRuinsBeeHive_UpdateHitReactionShake
     subq.w  #AncientRuinsBeeHive_PhaseStride, AncientRuinsBeeHive_LifecyclePhase(a5)
     rts
 AncientRuinsBeeHive_UpdateHitReactionShake:
     move.w  AncientRuinsBeeHive_ShakeCountdown(a5), d0
     andi.w  #0x3, d0
-    beq.s  AncientRuinsBeeHive_ShakeDown
+    beq.ps  AncientRuinsBeeHive_ShakeDown
     subq.w  #0x1, recScreenY(a5)
-    bra.s  AncientRuinsBeeHive_SpawnBeeRecord
+    bra.ps  AncientRuinsBeeHive_SpawnBeeRecord
 AncientRuinsBeeHive_ShakeDown:
     addq.w  #0x3, recScreenY(a5)
 
@@ -169,7 +169,7 @@ AncientRuinsBeeHive_ShakeDown:
 AncientRuinsBeeHive_SpawnBeeRecord:
     movea.w  #AncientRuinsBeeHive_BeePoolBase, a0
     jsr  FindFreeRecord_CheckCurrentAndNext11.l
-    bne.s  AncientRuinsBeeHive_ReturnAfterBeeSpawn
+    bne.ps  AncientRuinsBeeHive_ReturnAfterBeeSpawn
     move.w  #BeeHive_BeeType, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)

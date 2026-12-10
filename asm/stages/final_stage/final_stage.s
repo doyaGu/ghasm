@@ -140,15 +140,18 @@
 SceneLineScroll_AdvanceFlat:
     move.w  FinalStage_LineScrollCounter.w, d0
     cmpi.w  #0x40, d0
-    bge.s  SceneLineScroll_AdvanceFlatLines
+    bge.ps  SceneLineScroll_AdvanceFlatLines
     move.w  d0, d1
     andi.w  #0xF, d1
-    bne.s  SceneLineScroll_AdvanceFlatLines
+    bne.ps  SceneLineScroll_AdvanceFlatLines
     asr.w  #0x2, d0
     bsr.w  FinalStage_UploadSkyStreakFrame
 SceneLineScroll_AdvanceFlatLines:
     /* Accelerate each Q16.16 delta by a signed word, then add to its offset. */
     lea.l  SceneLineScroll_LineDeltas(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     lea.l  SceneLineScrollOffsets.w, a1
     lea.l  SceneLineScrollDeltas.w, a2
     lea.l  FinalStage_LineScrollPlaneBWords.w, a3
@@ -178,10 +181,10 @@ SceneLineScroll_AdvanceFlatLoop:
 SceneLineScroll_AdvanceBanded:
     move.w  FinalStage_LineScrollCounter.w, d0
     cmpi.w  #0x20, d0
-    bge.s  SceneLineScroll_AdvanceBandedLines
+    bge.ps  SceneLineScroll_AdvanceBandedLines
     move.w  d0, d1
     andi.w  #0x7, d0
-    bne.s  SceneLineScroll_AdvanceBandedLines
+    bne.ps  SceneLineScroll_AdvanceBandedLines
     asr.w  #0x1, d1
     move.w  #0xC, d0
     sub.w  d1, d0
@@ -191,6 +194,9 @@ SceneLineScroll_AdvanceBandedLines:
     andi.w  #0x3E, d0
     move.w  SceneLineScroll_BandOrder(pc, d0.w), d2
     lea.l  SceneLineScroll_LineDeltas(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     lea.l  SceneLineScrollOffsets.w, a1
     lea.l  SceneLineScrollDeltas.w, a2
     lea.l  FinalStage_LineScrollPlaneBWords.w, a3
@@ -200,7 +206,7 @@ SceneLineScroll_AdvanceBandedLoop:
     move.w  d0, d1
     andi.w  #0x1F, d1
     cmp.w  d2, d1
-    bne.s  SceneLineScroll_AccumulateBandedLine
+    bne.ps  SceneLineScroll_AccumulateBandedLine
     move.w  d0, d1
     andi.w  #0xF, d1
     asl.w  #0x2, d1
@@ -299,11 +305,20 @@ FinalStage_Load:
     move.w  d0, StageEntryOption.w
     bne.w  FinalStage_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FinalStage_DefaultResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FinalStage_DefaultPaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -335,18 +350,27 @@ FinalStage_Load:
     move.l  #LateGameEmptyObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStagePrimaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  FinalStage_LoadDone
+    beq.ps  FinalStage_LoadDone
     move.b  #0x98, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 FinalStage_LoadDone:
     rts
 FinalStage_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FinalStage_ArenaResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FinalStage_ArenaPaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -379,7 +403,7 @@ FinalStage_LoadAlternateEntry:
     move.w  #ObjectSelector_GoldenSilver, FixedRecordC980.w
     clr.w  FinalStage_FixedControllerPhase.w
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  FinalStage_LoadAlternateDone
+    beq.ps  FinalStage_LoadAlternateDone
     move.b  #Song_FinalArena, DeferredSoundCommand.w
     move.w  #0x80, DeferredSoundDelay.w
 FinalStage_LoadAlternateDone:
@@ -398,7 +422,7 @@ FinalStage_LoadAlternateDone:
  *       Secondary state is read after every primary return but writes nothing.
  */
 FinalStage_Update:
-    bsr.s  FinalStage_DispatchPrimaryScenePhase
+    bsr.ps  FinalStage_DispatchPrimaryScenePhase
     bra.w  FinalStage_DispatchSecondaryStep
 FinalStage_DispatchPrimaryScenePhase:
     move.w  ScenePrimarySequenceStep.w, d0
@@ -430,7 +454,7 @@ FinalStage_PrimaryScenePhaseTable:
 
 FinalStage_PrimaryPhase_ApproachCameraX0350:
     cmpi.l  #0x3500000, MapCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX0350
+    bge.ps  FinalStage_ReachCameraX0350
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraX0350:
@@ -446,7 +470,7 @@ FinalStage_PrimaryPhase_AwaitCameraEventAtX0350:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
 FinalStage_PrimaryPhase_ApproachCameraX08C0:
     cmpi.l  #0x8C00000, MapCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX08C0
+    bge.ps  FinalStage_ReachCameraX08C0
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraX08C0:
@@ -455,7 +479,7 @@ FinalStage_ReachCameraX08C0:
     move.l  #0x8C00000, MapCamera_PlaneA_X.w
 FinalStage_PrimaryPhase_ApproachCameraY0200:
     cmpi.l  #0x2000000, MapCamera_PlaneA_Y.w
-    ble.s  FinalStage_ReachCameraY0200
+    ble.ps  FinalStage_ReachCameraY0200
     bsr.w  FinalStage_HoldVerticalCamera
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraY0200:
@@ -464,7 +488,7 @@ FinalStage_ReachCameraY0200:
     move.l  #0x2000000, MapCamera_PlaneA_Y.w
 FinalStage_PrimaryPhase_ApproachCameraX0AD0:
     cmpi.l  #0xAD00000, MapCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX0AD0
+    bge.ps  FinalStage_ReachCameraX0AD0
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraX0AD0:
@@ -480,7 +504,7 @@ FinalStage_PrimaryPhase_AwaitCameraEventAtX0AD0:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
 FinalStage_PrimaryPhase_ApproachCameraX1000:
     cmpi.l  #0x10000000, MapCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX1000
+    bge.ps  FinalStage_ReachCameraX1000
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraX1000:
@@ -496,7 +520,7 @@ FinalStage_PrimaryPhase_AwaitCameraEventAtX1000:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
 FinalStage_PrimaryPhase_ApproachIntroCameraX1300:
     cmpi.l  #0x13000000, MapCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX1300
+    bge.ps  FinalStage_ReachCameraX1300
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraX1300:
@@ -511,7 +535,7 @@ FinalStage_ReachCameraX1300:
     bsr.w  ActivePlayerRecords_DisableCameraLink
 FinalStage_PrimaryPhase_AwaitIntroSceneEvent:
     tst.b  SceneEventFlags.w
-    bpl.s  FinalStage_AdvanceAfterSceneEvent
+    bpl.ps  FinalStage_AdvanceAfterSceneEvent
     move.l  FinalStage_IntroVerticalDrift.w, SceneCamera_PlaneA_VelocityY.w
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_AdvanceAfterSceneEvent:
@@ -519,7 +543,7 @@ FinalStage_AdvanceAfterSceneEvent:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
 FinalStage_PrimaryPhase_ApproachIntroCameraY0200:
     cmpi.l  #0x2000000, SceneCamera_PlaneA_Y.w
-    bge.s  FinalStage_ReachIntroCameraY
+    bge.ps  FinalStage_ReachIntroCameraY
     move.l  FinalStage_IntroVerticalDrift.w, SceneCamera_PlaneA_VelocityY.w
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachIntroCameraY:
@@ -529,7 +553,7 @@ FinalStage_ReachIntroCameraY:
     move.l  #0x2000000, SceneCamera_PlaneA_Y.w
 FinalStage_PrimaryPhase_ApproachCameraX1450:
     cmpi.l  #0x14500000, MapCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX1450
+    bge.ps  FinalStage_ReachCameraX1450
     bsr.w  SceneCamera_UpdateAutoFollow
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_ReachCameraX1450:
@@ -541,12 +565,12 @@ FinalStage_ReachCameraX1450:
     move.l  #0x14500000, MapCamera_PlaneA_X.w
 FinalStage_PrimaryPhase_AwaitPlayerRetreatPosition:
     tst.b  SceneEventFlags.w
-    bmi.s  FinalStage_WaitForRetreatRegion
+    bmi.ps  FinalStage_WaitForRetreatRegion
     bsr.w  SceneCamera_GetActivePlayerCenter
     cmpi.w  #0x198, d0
-    blt.s  FinalStage_WaitForRetreatRegion
+    blt.ps  FinalStage_WaitForRetreatRegion
     cmpi.w  #0x100, d1
-    bge.s  FinalStage_BeginCameraRetreat
+    bge.ps  FinalStage_BeginCameraRetreat
 FinalStage_WaitForRetreatRegion:
     bra.w  FinalStage_UpdateSkyPalette
 FinalStage_BeginCameraRetreat:
@@ -566,7 +590,7 @@ FinalStage_BeginCameraRetreat:
     move.w  #0x0, PlayerBoundaryLeftX.w
 FinalStage_PrimaryPhase_RetreatCameraToX1430:
     cmpi.l  #0x14300000, MapCamera_PlaneA_X.w
-    ble.s  FinalStage_CompleteCameraRetreat
+    ble.ps  FinalStage_CompleteCameraRetreat
     rts
 FinalStage_CompleteCameraRetreat:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
@@ -579,7 +603,7 @@ FinalStage_CompleteCameraRetreat:
     bsr.w  FinalStage_InstallTransitionPlayerSelectors
 FinalStage_PrimaryPhase_AwaitRetreatSceneEvent:
     tst.b  SceneEventFlags.w
-    bpl.s  FinalStage_AdvanceAfterRetreatEvent
+    bpl.ps  FinalStage_AdvanceAfterRetreatEvent
     rts
 FinalStage_AdvanceAfterRetreatEvent:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
@@ -590,7 +614,7 @@ FinalStage_AdvanceAfterRetreatEvent:
     move.l  d0, MapCamera_PlaneB_VelocityX.w
 FinalStage_PrimaryPhase_AdvanceCameraToX1470:
     cmpi.l  #0x14700000, SceneCamera_PlaneA_X.w
-    bge.s  FinalStage_ReachCameraX1470
+    bge.ps  FinalStage_ReachCameraX1470
     rts
 FinalStage_ReachCameraX1470:
     addq.w  #FinalStage_PrimaryPhaseStride, ScenePrimarySequenceStep.w
@@ -600,11 +624,11 @@ FinalStage_ReachCameraX1470:
     bsr.w  SceneCamera_ClearPlaneBVelocities
 FinalStage_PrimaryPhase_TransitionToFinalArena:
     tst.w  PaletteTransitionStep.w
-    bne.s  FinalStage_WaitForArenaTransition
+    bne.ps  FinalStage_WaitForArenaTransition
     tst.w  PaletteTransitionLevel.w
-    bne.s  FinalStage_LoadFinalArena
+    bne.ps  FinalStage_LoadFinalArena
     tst.b  SceneEventFlags.w
-    bmi.s  FinalStage_WaitForArenaTransition
+    bmi.ps  FinalStage_WaitForArenaTransition
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x200, PaletteTransitionStep.w
@@ -619,8 +643,14 @@ FinalStage_LoadFinalArena:
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
     move.w  StageEntryOption.w, FinalStagePersistentEntryOption.w
     lea.l  FinalStage_ArenaResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FinalStage_ArenaPaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  FinalStage_ApplyPlayerRecordTypeSets
     move.w  #0xC0, d0
@@ -653,13 +683,13 @@ FinalStage_PrimaryPhase_FinalArenaGameplay:
 FinalStage_InstallTransitionPlayerSelectors:
     move.b  ActivePlayerMask.w, d1
     btst  #ActivePlayer1Bit, d1
-    beq.s  FinalStage_InstallPlayer2TransitionSelector
+    beq.ps  FinalStage_InstallPlayer2TransitionSelector
     move.w  #ObjectSelector_ScriptedPlayerDisplayA, Player1Record.w
     move.w  d0, FinalStagePlayer1TransitionField48.w
     clr.w  Player1State.w
 FinalStage_InstallPlayer2TransitionSelector:
     btst  #ActivePlayer2Bit, d1
-    beq.s  FinalStage_InstallTransitionSelectorsReturn
+    beq.ps  FinalStage_InstallTransitionSelectorsReturn
     move.w  #ObjectSelector_ScriptedPlayerDisplayB, Player2Record.w
     move.w  d0, FinalStagePlayer2TransitionField48.w
     clr.w  Player2State.w
@@ -668,12 +698,12 @@ FinalStage_InstallTransitionSelectorsReturn:
 FinalStage_ApplyPlayerRecordTypeSets:
     move.b  ActivePlayerMask.w, d1
     btst  #ActivePlayer1Bit, d1
-    beq.s  FinalStage_ApplyPlayer2RecordTypeSet
+    beq.ps  FinalStage_ApplyPlayer2RecordTypeSet
     lea.l  Player1Record.w, a5
     jsr  PlayerSelect_ApplyRecordTypeSet.l
 FinalStage_ApplyPlayer2RecordTypeSet:
     btst  #ActivePlayer2Bit, d1
-    beq.s  FinalStage_ApplyPlayerRecordTypeSetsReturn
+    beq.ps  FinalStage_ApplyPlayerRecordTypeSetsReturn
     lea.l  Player2Record.w, a5
     jmp  PlayerSelect_ApplyRecordTypeSet.l
 FinalStage_ApplyPlayerRecordTypeSetsReturn:
@@ -768,7 +798,7 @@ FinalStage_UploadIntroTilesB:
  * The no-player path consumes the caller's existing D1 rather than a position. */
 FinalStage_HoldVerticalCamera:
     btst  #SceneEvent_FixedCameraBit, SceneEventFlags.w
-    beq.s  FinalStage_ComputeVerticalFollow
+    beq.ps  FinalStage_ComputeVerticalFollow
     clr.w  MapCamera_PlaneA_VelocityX.w
     clr.w  SceneCamera_PlaneA_VelocityX.w
     move.w  #0xFFFE, MapCamera_PlaneA_VelocityY.w
@@ -777,7 +807,7 @@ FinalStage_HoldVerticalCamera:
 FinalStage_ComputeVerticalFollow:
     bsr.w  SceneCamera_GetActivePlayerCenter
     subi.w  #0x110, d1
-    bmi.s  FinalStage_ClampVerticalFollow
+    bmi.ps  FinalStage_ClampVerticalFollow
     clr.w  d1
 FinalStage_ClampVerticalFollow:
     bsr.w  SceneCamera_ClampStepToFour
@@ -792,7 +822,7 @@ FinalStage_ClampVerticalFollow:
 FinalStage_UpdateSkyPalette:
     lea.l  CurrentPaletteBuffer.w, a0
     lea.l  TargetPaletteBuffer.w, a1
-    bsr.s  FinalStage_UpdateCloudPalette
+    bsr.ps  FinalStage_UpdateCloudPalette
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x2, d0
     move.w  FinalStage_SkyGradientRow3A(pc, d0.w), d1
@@ -848,7 +878,7 @@ FinalStage_CloudColorsRow38:
 
 FinalStage_DispatchSecondaryStep:
     move.w  SceneSecondarySequenceStep.w, d0
-    bne.s  FinalStage_SecondaryPhaseIdle
+    bne.ps  FinalStage_SecondaryPhaseIdle
     rts
 FinalStage_SecondaryPhaseIdle:
     rts

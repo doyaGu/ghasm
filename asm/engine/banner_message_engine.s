@@ -219,9 +219,9 @@ BannerImpactEffect_InitialAnimationByVariant:
 BannerImpactEffect_FlightPhase:
     jsr  SpriteListAnimation_Advance.l
     move.w  recMotionX(a5), d0
-    bmi.s  BannerImpactEffect_SetFacingFromVelocity
+    bmi.ps  BannerImpactEffect_SetFacingFromVelocity
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a5)
-    bra.s  BannerImpactEffect_ProbeGroundContact
+    bra.ps  BannerImpactEffect_ProbeGroundContact
 BannerImpactEffect_SetFacingFromVelocity:
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
 BannerImpactEffect_ProbeGroundContact:
@@ -234,7 +234,7 @@ BannerImpactEffect_ProbeGroundContact:
     rts
 BannerImpactEffect_GravityDescentPhase:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  BannerImpactEffect_ReturnDuringDescent
+    bmi.ps  BannerImpactEffect_ReturnDuringDescent
     addq.w  #0x4, recState(a5)
 BannerImpactEffect_ReturnDuringDescent:
     rts
@@ -250,9 +250,9 @@ BannerImpactEffect_SpawnImpactParticlePhase:
     jsr  SpriteListAnimation_Advance.l
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  BannerImpactEffect_ReturnAfterImpactParticleSpawn
+    bne.ps  BannerImpactEffect_ReturnAfterImpactParticleSpawn
     jsr  FindFreeRecord_D400.l
-    bne.s  BannerImpactEffect_ReturnAfterImpactParticleSpawn
+    bne.ps  BannerImpactEffect_ReturnAfterImpactParticleSpawn
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), d0
     subq.w  #0x4, d0
@@ -279,7 +279,7 @@ BannerImpactEffect_SpawnLinkedCompanionPhase:
     move.b  #0x0, recMappingAdvanceTimer(a5)
     jsr  SpriteMapping_AdvancePreserveHighBit.l
     jsr  FindFreeRecord_D400.l
-    bne.s  BannerImpactEffect_ReturnAfterLinkedCompanionSpawn
+    bne.ps  BannerImpactEffect_ReturnAfterLinkedCompanionSpawn
     move.w  #ObjectSelector_ParentRelativeOrbitEffect, recType(a0)
     move.l  #BannerImpactEffect_PackedParticleAnimation, recMappingFrame(a0)
     move.w  #0x200, ParentRelativeOrbitEffect_Lifetime(a0)
@@ -295,7 +295,7 @@ BannerImpactEffect_ReturnAfterLinkedCompanionSpawn:
     rts
 BannerImpactEffect_ReverseMotionAfterTimerPhase:
     move.w  bannerImpactEffectTimer(a5), d0
-    bpl.s  BannerImpactEffect_ReturnAfterMotionReversal
+    bpl.ps  BannerImpactEffect_ReturnAfterMotionReversal
     move.w  #0xfffe, recMotionX(a5)
 BannerImpactEffect_ReturnAfterMotionReversal:
     rts
@@ -306,12 +306,15 @@ BannerImpactEffect_LoadRandomAnimationPhase:
     move.w  d0, recMotionXFraction(a5)
     movea.l  #BannerAnimations_Group3, a0
     jmp  BannerAnimation_LoadRecord(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
 BannerImpactEffect_FinalGravityBouncePhase:
     addi.l  #0x3000, recMotionY(a5)
-    bmi.s  BannerImpactEffect_ReturnDuringFinalBounce
+    bmi.ps  BannerImpactEffect_ReturnDuringFinalBounce
     move.w  #0x4, d1
     jsr  MapCollision_SettleVerticalAtYOffset.l
-    beq.s  BannerImpactEffect_ReturnDuringFinalBounce
+    beq.ps  BannerImpactEffect_ReturnDuringFinalBounce
     move.l  #-0x30000, recMotionY(a5)
 BannerImpactEffect_ReturnDuringFinalBounce:
     rts
@@ -325,7 +328,7 @@ BannerImpactEffect_BeginGroundBounce:
     move.w  SceneFrameCounter.w, d0
     asr.w  #0x2, d0
     andi.w  #0x1, d0
-    beq.s  BannerImpactEffect_BeginLeftwardGroundBounce
+    beq.ps  BannerImpactEffect_BeginLeftwardGroundBounce
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     move.l  #0x30000, recMotionX(a5)
     rts
@@ -335,7 +338,7 @@ BannerImpactEffect_BeginLeftwardGroundBounce:
 BannerImpactEffect_SelectPostCollisionPhase:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x40, d0
-    bne.s  BannerImpactEffect_BeginUpwardBounce
+    bne.ps  BannerImpactEffect_BeginUpwardBounce
     move.w  #BannerImpact_Landing, recState(a5)
     rts
 BannerImpactEffect_BeginUpwardBounce:
@@ -378,42 +381,42 @@ BannerTargetChaseEffect_Initialize:
     jmp  SpriteMapping_AdvancePreserveHighBit.l
 BannerTargetChaseEffect_TargetChasePhase:
     move.w  recMotionX(a5), d0
-    bmi.s  BannerTargetChaseEffect_SetFacingForLeftwardChase
+    bmi.ps  BannerTargetChaseEffect_SetFacingForLeftwardChase
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a5)
     move.b  #0x70, recRenderPriorityBucket(a5)
-    bra.s  BannerTargetChaseEffect_ProbeGroundContact
+    bra.ps  BannerTargetChaseEffect_ProbeGroundContact
 BannerTargetChaseEffect_SetFacingForLeftwardChase:
     ori.w  #VDP_TileHFlip, recTileAttributes(a5)
     move.b  #0x90, recRenderPriorityBucket(a5)
 BannerTargetChaseEffect_ProbeGroundContact:
     move.w  #0x4, d1
     jsr  MapCollision_SettleVerticalAtYOffset.l
-    bne.s  BannerTargetChaseEffect_UpdateTargetChase
+    bne.ps  BannerTargetChaseEffect_UpdateTargetChase
     jsr  PickTargetPlayerByRecordAddress.l
     bsr.w  BannerTargetChaseEffect_UpdateVerticalChase
     cmpi.w  #BannerChase_Track, recState(a5)
-    bne.s  BannerTargetChaseEffect_ArmVerticalChaseDelay
+    bne.ps  BannerTargetChaseEffect_ArmVerticalChaseDelay
     move.w  #0xffff, bannerTargetChaseLandingRecoveryTimer(a5)
     bra.w  BannerTargetChaseEffect_BeginDownwardChase
 BannerTargetChaseEffect_ArmVerticalChaseDelay:
     rts
 BannerTargetChaseEffect_GravityDescentPhase:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  BannerTargetChaseEffect_ReturnDuringDescent
+    bmi.ps  BannerTargetChaseEffect_ReturnDuringDescent
     addq.w  #0x4, recState(a5)
 BannerTargetChaseEffect_ReturnDuringDescent:
     rts
 BannerTargetChaseEffect_LandingRecoveryPhase:
     subq.w  #0x1, bannerTargetChaseLandingRecoveryTimer(a5)
-    bpl.s  BannerTargetChaseEffect_ApplyGravityDuringLandingRecovery
+    bpl.ps  BannerTargetChaseEffect_ApplyGravityDuringLandingRecovery
     move.w  #0x4, d1
     jsr  MapCollision_SettleVerticalAtYOffset.l
-    beq.s  BannerTargetChaseEffect_ApplyGravityDuringLandingRecovery
+    beq.ps  BannerTargetChaseEffect_ApplyGravityDuringLandingRecovery
     move.w  #BannerChase_Track, recState(a5)
     move.l  #BannerAnimations_Group0, SpriteListAnimation_CurrentCursor(a5)
     move.l  #BannerAnimations_Group0, SpriteListAnimation_LoopCursor(a5)
     jsr  SpriteMapping_AdvancePreserveHighBit.l
-    bra.s  BannerTargetChaseEffect_UpdateTargetChase
+    bra.ps  BannerTargetChaseEffect_UpdateTargetChase
 BannerTargetChaseEffect_ApplyGravityDuringLandingRecovery:
     addi.l  #0x4000, recMotionY(a5)
     rts
@@ -421,21 +424,21 @@ BannerTargetChaseEffect_UpdateTargetChase:
     jsr  PickTargetPlayerByRecordAddress.l
     move.w  recScreenX(a0), d0
     sub.w  recScreenX(a5), d0
-    bmi.s  BannerTargetChaseEffect_SetLeftwardChaseVelocity
+    bmi.ps  BannerTargetChaseEffect_SetLeftwardChaseVelocity
     cmpi.w  #0x20, d0
-    bmi.s  BannerTargetChaseEffect_UpdateVerticalChase
+    bmi.ps  BannerTargetChaseEffect_UpdateVerticalChase
     move.l  #0x22000, recMotionX(a5)
-    bra.s  BannerTargetChaseEffect_UpdateVerticalChase
+    bra.ps  BannerTargetChaseEffect_UpdateVerticalChase
 BannerTargetChaseEffect_SetLeftwardChaseVelocity:
     cmpi.w  #0xffe0, d0
-    bpl.s  BannerTargetChaseEffect_UpdateVerticalChase
+    bpl.ps  BannerTargetChaseEffect_UpdateVerticalChase
     move.l  #-0x22000, recMotionX(a5)
 BannerTargetChaseEffect_UpdateVerticalChase:
     move.w  recScreenY(a0), d0
     sub.w  recScreenY(a5), d0
-    bmi.s  BannerTargetChaseEffect_BeginUpwardChase
+    bmi.ps  BannerTargetChaseEffect_BeginUpwardChase
     cmpi.w  #0x28, d0
-    bmi.s  BannerTargetChaseEffect_ReturnAfterVerticalChase
+    bmi.ps  BannerTargetChaseEffect_ReturnAfterVerticalChase
 BannerTargetChaseEffect_BeginDownwardChase:
     jsr  SpriteMapping_AdvancePreserveHighBit.l
     move.w  #BannerChase_Recover, recState(a5)
@@ -443,7 +446,7 @@ BannerTargetChaseEffect_BeginDownwardChase:
     rts
 BannerTargetChaseEffect_BeginUpwardChase:
     cmpi.w  #0xffa0, d0
-    bpl.s  BannerTargetChaseEffect_ReturnAfterVerticalChase
+    bpl.ps  BannerTargetChaseEffect_ReturnAfterVerticalChase
     jsr  SpriteMapping_AdvancePreserveHighBit.l
     move.w  #BannerChase_Gravity, recState(a5)
     move.w  #0xffff, bannerTargetChaseLandingRecoveryTimer(a5)
@@ -497,7 +500,7 @@ BannerRadialLaunchEffect_CompleteInitialization:
 BannerRadialLaunchEffect_LaunchDelayPhase:
     jsr  SpriteMapping_AdvancePreserveHighBit.l
     subq.w  #0x1, bannerRadialLaunchPhaseTimer(a5)
-    bpl.s  BannerRadialLaunchEffect_ReturnDuringLaunchDelay
+    bpl.ps  BannerRadialLaunchEffect_ReturnDuringLaunchDelay
     addq.w  #0x4, recState(a5)
     move.l  #-0x4c000, recMotionY(a5)
     move.w  #0x30, bannerRadialLaunchPhaseTimer(a5)
@@ -506,7 +509,7 @@ BannerRadialLaunchEffect_ReturnDuringLaunchDelay:
 BannerRadialLaunchEffect_GravityDescentPhase:
     jsr  SpriteMapping_AdvancePreserveHighBit.l
     addi.l  #0x2000, recMotionY(a5)
-    bmi.s  BannerRadialLaunchEffect_ReturnDuringDescent
+    bmi.ps  BannerRadialLaunchEffect_ReturnDuringDescent
     addq.w  #0x4, recState(a5)
 BannerRadialLaunchEffect_ReturnDuringDescent:
     rts
@@ -515,7 +518,7 @@ BannerRadialLaunchEffect_LandingContactPhase:
     addi.l  #0x2000, recMotionY(a5)
     move.w  #0x4, d1
     jsr  MapCollision_SettleVerticalAtYOffset.l
-    beq.s  BannerRadialLaunchEffect_ReturnDuringLanding
+    beq.ps  BannerRadialLaunchEffect_ReturnDuringLanding
     addq.w  #0x4, recState(a5)
     move.b  #0x0, recMappingAdvanceTimer(a5)
 BannerRadialLaunchEffect_ReturnDuringLanding:
@@ -523,7 +526,7 @@ BannerRadialLaunchEffect_ReturnDuringLanding:
 BannerRadialLaunchEffect_ImpactPausePhase:
     jsr  SpriteMapping_AdvancePreserveHighBit.l
     subq.w  #0x1, bannerRadialLaunchPhaseTimer(a5)
-    bpl.s  BannerRadialLaunchEffect_ReturnDuringImpactPause
+    bpl.ps  BannerRadialLaunchEffect_ReturnDuringImpactPause
     move.w  #RecControl_CullOutsideExtendedBounds|RecControl_CameraLinked, recRenderState(a5)
     addq.w  #0x4, recState(a5)
     move.w  #0x168, bannerRadialLaunchPhaseTimer(a5)
@@ -535,24 +538,24 @@ BannerRadialLaunchEffect_ReturnDuringImpactPause:
     rts
 BannerRadialLaunchEffect_ParticleBurstPhase:
     subq.w  #0x1, bannerRadialLaunchPhaseTimer(a5)
-    bpl.s  BannerRadialLaunchEffect_UpdateParticleBurst
+    bpl.ps  BannerRadialLaunchEffect_UpdateParticleBurst
     addq.w  #0x4, recState(a5)
     move.w  #0x80, bannerRadialLaunchPhaseTimer(a5)
     rts
 BannerRadialLaunchEffect_UpdateParticleBurst:
     move.b  RandomState.w, d0
     andi.w  #0x3, d0
-    bne.s  BannerRadialLaunchEffect_CheckParticleFrame
+    bne.ps  BannerRadialLaunchEffect_CheckParticleFrame
     move.w  #0x8, ScreenShakeXCountdown.w
 BannerRadialLaunchEffect_CheckParticleFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  BannerRadialLaunchEffect_ReturnAfterParticleBurst
+    bne.ps  BannerRadialLaunchEffect_ReturnAfterParticleBurst
     jsr  RadialParticleEmitter_SpawnChild.l
-    bne.s  BannerRadialLaunchEffect_ReturnAfterParticleBurst
+    bne.ps  BannerRadialLaunchEffect_ReturnAfterParticleBurst
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    beq.s  BannerRadialLaunchEffect_ReturnAfterParticleBurst
+    beq.ps  BannerRadialLaunchEffect_ReturnAfterParticleBurst
     move.l  recMotionX(a0), d0
     asr.l  #0x1, d0
     move.l  d0, recMotionX(a0)
@@ -563,7 +566,7 @@ BannerRadialLaunchEffect_ReturnAfterParticleBurst:
     rts
 BannerRadialLaunchEffect_AnimationTransitionPhase:
     subq.w  #0x1, bannerRadialLaunchPhaseTimer(a5)
-    bpl.s  BannerRadialLaunchEffect_ReturnDuringAnimationTransition
+    bpl.ps  BannerRadialLaunchEffect_ReturnDuringAnimationTransition
     addq.w  #0x4, recState(a5)
     move.l  #PackedSpriteAnimation_PackedBankA_47, recMappingFrame(a5)
     move.w  #RecControl_RenderMovingTimedPackedCameraCulled, recRenderState(a5)
@@ -575,7 +578,7 @@ BannerRadialLaunchEffect_ReturnDuringAnimationTransition:
 BannerRadialLaunchEffect_FinalDescentPhase:
     addi.l  #0x4000, recMotionY(a5)
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.s  BannerRadialLaunchEffect_ReturnDuringFinalDescent
+    bmi.ps  BannerRadialLaunchEffect_ReturnDuringFinalDescent
     addq.w  #0x4, recState(a5)
     move.l  #0x0, recMotionY(a5)
     move.l  #0x0, recMotionX(a5)
@@ -597,7 +600,7 @@ BannerRadialLaunchPrimaryFollower_Update:
     move.w  recState(a5), d0
     beq.w  BannerRadialLaunchEffect_CompleteInitialization
     cmpi.w  #0x14, FixedRecordC980+recState.w
-    bne.s  BannerRadialLaunchPrimaryFollower_FollowSceneAnchor
+    bne.ps  BannerRadialLaunchPrimaryFollower_FollowSceneAnchor
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 BannerRadialLaunchPrimaryFollower_FollowSceneAnchor:
@@ -616,7 +619,7 @@ BannerRadialLaunchPrimaryFollower_FollowSceneAnchor:
  */
 BannerRadialLaunchSecondaryFollower_Update:
     move.w  recState(a5), d0
-    bne.s  BannerRadialLaunchSecondaryFollower_CheckSceneAnchorPhase
+    bne.ps  BannerRadialLaunchSecondaryFollower_CheckSceneAnchorPhase
     move.b  #0xb0, recRenderPriorityBucket(a5)
     addq.w  #0x1, recState(a5)
     move.w  #GameVram_CommonActorTileBase, recTileAttributes(a5)
@@ -625,7 +628,7 @@ BannerRadialLaunchSecondaryFollower_Update:
     rts
 BannerRadialLaunchSecondaryFollower_CheckSceneAnchorPhase:
     cmpi.w  #0x14, FixedRecordC980+recState.w
-    bne.s  BannerRadialLaunchSecondaryFollower_FollowSceneAnchor
+    bne.ps  BannerRadialLaunchSecondaryFollower_FollowSceneAnchor
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 BannerRadialLaunchSecondaryFollower_FollowSceneAnchor:
@@ -691,13 +694,13 @@ Gameplay_FrameStep:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_BBit, d0
-    beq.s  Gameplay_FrameStep_UpdateInputMirror
+    beq.ps  Gameplay_FrameStep_UpdateInputMirror
     move.w  #0x1, BannerBPressSeen.w
 Gameplay_FrameStep_UpdateInputMirror:
     clr.w  BannerHeldInputMirror.w
     clr.w  BannerPressedInputMirror.w
     tst.w  BannerInputInhibit.w
-    bne.s  Gameplay_FrameStep_DispatchBannerMode
+    bne.ps  Gameplay_FrameStep_DispatchBannerMode
     move.w  Controller1_Held.w, BannerHeldInputMirror.w
     move.w  Controller1_Pressed.w, BannerPressedInputMirror.w
 Gameplay_FrameStep_DispatchBannerMode:
@@ -764,11 +767,11 @@ BannerMessageController_HoldThenClear:
     tst.b  RuntimeControlFlags.w
     bmi.w  BannerMessageController_SubmitSpriteEntries
     tst.w  BannerBPressSeen.w
-    beq.s  BannerMessageController_HoldThenClear_TickTimer
+    beq.ps  BannerMessageController_HoldThenClear_TickTimer
     move.b  BannerHeldInputMirror.w, d0
     or.b  BannerHeldInputMirror+1.w, d0
     btst  #PadButton_BBit, d0
-    bne.s  BannerMessageController_ClearMessage
+    bne.ps  BannerMessageController_ClearMessage
 BannerMessageController_HoldThenClear_TickTimer:
     subq.w  #0x1, BannerTimer.w
     bpl.w  BannerMessageController_SubmitSpriteEntries
@@ -778,7 +781,7 @@ BannerMessageController_ClearMessage:
     rts
 BannerMessageController_HoldFlashing:
     subq.w  #0x1, BannerTimer.w
-    bmi.s  BannerMessageController_ClearMessage
+    bmi.ps  BannerMessageController_ClearMessage
     move.w  BannerTimer.w, d0
     andi.w  #0x4, d0
     bne.w  BannerMessageController_SubmitSpriteEntries
@@ -791,11 +794,11 @@ BannerMessageController_RevealGlyph:
     tst.b  RuntimeControlFlags.w
     bmi.w  BannerMessageController_SubmitSpriteEntries
     tst.w  BannerBPressSeen.w
-    beq.s  BannerMessageController_RevealGlyph_TickDelay
+    beq.ps  BannerMessageController_RevealGlyph_TickDelay
     move.b  BannerHeldInputMirror.w, d0
     or.b  BannerHeldInputMirror+1.w, d0
     btst  #PadButton_BBit, d0
-    beq.s  BannerMessageController_RevealGlyph_TickDelay
+    beq.ps  BannerMessageController_RevealGlyph_TickDelay
     clr.w  BannerTimer.w
 BannerMessageController_RevealGlyph_TickDelay:
     subq.w  #0x1, BannerTimer.w
@@ -811,18 +814,18 @@ BannerMessageController_RevealGlyph_TickDelay:
     moveq  #0, d0
 BannerMessageController_RevealGlyph_ReadNextCharacter:
     move.b  (a1)+, d0
-    bne.s  BannerMessageController_RevealGlyph_DecodeCharacter
+    bne.ps  BannerMessageController_RevealGlyph_DecodeCharacter
     addq.w  #0x8, d2
     addq.w  #0x8, BannerGlyphX.w
-    bra.s  BannerMessageController_RevealGlyph_ReadNextCharacter
+    bra.ps  BannerMessageController_RevealGlyph_ReadNextCharacter
 BannerMessageController_RevealGlyph_DecodeCharacter:
     btst  #0x7, d0
-    beq.s  BannerMessageController_RevealGlyph_AdvanceX
+    beq.ps  BannerMessageController_RevealGlyph_AdvanceX
     cmpi.w  #0xff, d0
-    bne.s  BannerMessageController_RevealGlyph_LoadNextRecord
+    bne.ps  BannerMessageController_RevealGlyph_LoadNextRecord
     move.w  #BannerMode_HoldThenClear, BannerMode.w
     move.w  #0x80, BannerTimer.w
-    bra.s  BannerMessageController_SubmitSpriteEntries
+    bra.ps  BannerMessageController_SubmitSpriteEntries
 BannerMessageController_RevealGlyph_LoadNextRecord:
     bclr  #0x7, d0
     movea.l  BannerMessageListCursor.w, a1
@@ -834,7 +837,7 @@ BannerMessageController_RevealGlyph_LoadNextRecord:
     moveq  #0, d5
     move.b  (a1)+, d3
     cmpi.w  #0xfe, d3
-    bne.s  BannerMessageController_RevealGlyph_LoadRecordHeader
+    bne.ps  BannerMessageController_RevealGlyph_LoadRecordHeader
     move.w  #SpriteRawEntryScratch, BannerRawEntryWriteCursor.w
     move.b  (a1)+, d3
 BannerMessageController_RevealGlyph_LoadRecordHeader:
@@ -845,7 +848,7 @@ BannerMessageController_RevealGlyph_LoadRecordHeader:
     move.w  d4, BannerGlyphY.w
     move.b  (a1)+, d5
     move.w  d5, BannerTimer.w
-    bra.s  BannerMessageController_RevealGlyph_AppendEntry
+    bra.ps  BannerMessageController_RevealGlyph_AppendEntry
 BannerMessageController_RevealGlyph_AdvanceX:
     addq.w  #0x8, BannerGlyphX.w
 BannerMessageController_RevealGlyph_AppendEntry:
@@ -870,12 +873,12 @@ BannerMessageController_BossBarBegin:
 BannerMessageController_BossBarHold:
     movea.w  BannerBossRecord.w, a5
     move.w  recVitality(a5), d0
-    bmi.s  BannerMessageController_BossBarDraw_ShowDefeated
+    bmi.ps  BannerMessageController_BossBarDraw_ShowDefeated
     subq.w  #0x1, BannerTimer.w
-    bmi.s  BannerMessageController_BossBarHold_BeginBar
+    bmi.ps  BannerMessageController_BossBarHold_BeginBar
     move.w  BannerTimer.w, d0
     andi.w  #0x4, d0
-    bne.s  BannerMessageController_SubmitSpriteEntries
+    bne.ps  BannerMessageController_SubmitSpriteEntries
     rts
 BannerMessageController_BossBarHold_BeginBar:
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
@@ -906,8 +909,8 @@ BannerMessageController_BossBarDraw:
     movea.w  BannerBossRecord.w, a5
     move.w  recVitality(a5), d0
     addq.w  #0x1, d0
-    beq.s  BannerMessageController_BossBarDraw_ShowDefeated
-    bpl.s  BannerMessageController_BossBarDraw_ConvertVitality
+    beq.ps  BannerMessageController_BossBarDraw_ShowDefeated
+    bpl.ps  BannerMessageController_BossBarDraw_ConvertVitality
 BannerMessageController_BossBarDraw_ShowDefeated:
     move.w  #BannerMode_HoldFlashing, BannerMode.w
     move.w  #0x60, BannerTimer.w
@@ -918,7 +921,7 @@ BannerMessageController_BossBarDraw_ConvertVitality:
 BannerMessageController_BossBarDraw_DigitLoop:
     ext.l  d0
     divu.w  #0xa, d0
-    beq.s  BannerMessageController_BossBarDraw_WriteFinalDigit
+    beq.ps  BannerMessageController_BossBarDraw_WriteFinalDigit
     swap  d0
     addi.w  #0x87b5, d0
     move.w  d0, (a0)
@@ -937,7 +940,7 @@ BannerMessageController_BossBarDraw_WriteFinalDigit:
 BannerMessageController_BossBarWaitForTarget:
     movea.w  BannerBossRecord.w, a5
     move.w  recVitality(a5), d0
-    bpl.s  BannerMessageController_BossBarWaitForTarget_BeginBar
+    bpl.ps  BannerMessageController_BossBarWaitForTarget_BeginBar
     move.w  #BannerMode_Idle, BannerMode.w
     move.w  #0xffff, SpriteRawEntryScratch.w
     rts
@@ -967,8 +970,8 @@ BannerMessageController_BossBarDrawUntilDefeated:
     movea.w  BannerBossRecord.w, a5
     move.w  recVitality(a5), d0
     addq.w  #0x1, d0
-    beq.s  BannerMessageController_BossBarDrawUntilDefeated_Clear
-    bpl.s  BannerMessageController_BossBarDrawUntilDefeated_ConvertVitality
+    beq.ps  BannerMessageController_BossBarDrawUntilDefeated_Clear
+    bpl.ps  BannerMessageController_BossBarDrawUntilDefeated_ConvertVitality
 BannerMessageController_BossBarDrawUntilDefeated_Clear:
     move.w  #BannerMode_Idle, BannerMode.w
     rts
@@ -991,9 +994,9 @@ BannerMessageController_BonusBegin:
     move.w  #0x100, BannerTimer.w
 BannerMessageController_BonusDisplay:
     tst.b  RuntimeControlFlags.w
-    bmi.s  BannerMessageController_BonusDisplay_DrawMessageAndDigits
+    bmi.ps  BannerMessageController_BonusDisplay_DrawMessageAndDigits
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_BonusDisplay_DrawMessageAndDigits
+    bpl.ps  BannerMessageController_BonusDisplay_DrawMessageAndDigits
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
 BannerMessageController_BonusDisplay_DrawMessageAndDigits:
     movea.l  BannerMessageListCursor.w, a0
@@ -1027,22 +1030,22 @@ BannerMessageController_BonusDisplay_AppendPackedDigitsLoop:
  * Remaining seven digits each select one packed-BCD power of ten. */
 BannerMessageController_BonusTransferToScore:
     tst.b  RuntimeControlFlags.w
-    bmi.s  BannerMessageController_BonusDisplay_DrawMessageAndDigits
+    bmi.ps  BannerMessageController_BonusDisplay_DrawMessageAndDigits
     tst.l  BannerBonusPackedBcd.w
-    bne.s  BannerMessageController_BonusTransferToScore_TransferScoreDigit
+    bne.ps  BannerMessageController_BonusTransferToScore_TransferScoreDigit
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
     move.w  #0x40, BannerTimer.w
-    bra.s  BannerMessageController_BonusDisplay_DrawMessageAndDigits
+    bra.ps  BannerMessageController_BonusDisplay_DrawMessageAndDigits
 BannerMessageController_BonusTransferToScore_TransferScoreDigit:
     cmpi.w  #Player1Record, BannerBonusScoreTarget.w
-    bne.s  BannerMessageController_BonusTransferToScore_SelectScoreTarget
+    bne.ps  BannerMessageController_BonusTransferToScore_SelectScoreTarget
 BannerMessageController_BonusTransferToScore_SelectPlayer1Score:
     bset  #HudRefresh_ScoreBit, Player1HudUpdateFlags.w
     lea.l  Player1ScoreBcdEnd.w, a0
-    bra.s  BannerMessageController_BonusTransferToScore_BeginDigitTransfer
+    bra.ps  BannerMessageController_BonusTransferToScore_BeginDigitTransfer
 BannerMessageController_BonusTransferToScore_SelectScoreTarget:
     cmpi.w  #Player2Record, BannerBonusScoreTarget.w
-    bne.s  BannerMessageController_BonusTransferToScore_SelectPlayer1Score
+    bne.ps  BannerMessageController_BonusTransferToScore_SelectPlayer1Score
     bset  #HudRefresh_ScoreBit, Player2HudUpdateFlags.w
     lea.l  Player2ScoreBcdEnd.w, a0
     bra.w  BannerMessageController_BonusTransferToScore_BeginDigitTransfer
@@ -1053,7 +1056,7 @@ BannerMessageController_BonusTransferToScore_BeginDigitTransfer:
     moveq  #16, d5
     move.b  BannerBonusPackedBcd+3.w, d0
     andi.w  #BannerBcd_LowNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CheckTensDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_CheckTensDigit
     andi.b  #0xef, ccr
     sbcd  d4, d0
     subq.b  #0x1, BannerBonusPackedBcd+3.w
@@ -1062,7 +1065,7 @@ BannerMessageController_BonusTransferToScore_BeginDigitTransfer:
 BannerMessageController_BonusTransferToScore_CheckTensDigit:
     move.b  BannerBonusPackedBcd+3.w, d0
     andi.w  #BannerBcd_HighNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CheckHundredsDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_CheckHundredsDigit
     andi.b  #0xef, ccr
     sbcd  d5, d0
     sub.b  d5, BannerBonusPackedBcd+3.w
@@ -1071,7 +1074,7 @@ BannerMessageController_BonusTransferToScore_CheckTensDigit:
 BannerMessageController_BonusTransferToScore_CheckHundredsDigit:
     move.b  BannerBonusPackedBcd+2.w, d0
     andi.w  #BannerBcd_LowNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CheckThousandsDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_CheckThousandsDigit
     andi.b  #0xef, ccr
     sbcd  d4, d0
     subq.b  #0x1, BannerBonusPackedBcd+2.w
@@ -1080,58 +1083,58 @@ BannerMessageController_BonusTransferToScore_CheckHundredsDigit:
 BannerMessageController_BonusTransferToScore_CheckThousandsDigit:
     move.b  BannerBonusPackedBcd+2.w, d0
     andi.w  #BannerBcd_HighNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CheckTenThousandsDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_CheckTenThousandsDigit
     andi.b  #0xef, ccr
     sbcd  d5, d0
     sub.b  d5, BannerBonusPackedBcd+2.w
     move.l  #0x1000, d0
-    bra.s  BannerMessageController_BonusTransferToScore_AddTransferredScore
+    bra.ps  BannerMessageController_BonusTransferToScore_AddTransferredScore
 BannerMessageController_BonusTransferToScore_CheckTenThousandsDigit:
     move.b  BannerBonusPackedBcd+1.w, d0
     andi.w  #BannerBcd_LowNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CheckHundredThousandsDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_CheckHundredThousandsDigit
     andi.b  #0xef, ccr
     sbcd  d4, d0
     subq.b  #0x1, BannerBonusPackedBcd+1.w
     move.l  #0x10000, d0
-    bra.s  BannerMessageController_BonusTransferToScore_AddTransferredScore
+    bra.ps  BannerMessageController_BonusTransferToScore_AddTransferredScore
 BannerMessageController_BonusTransferToScore_CheckHundredThousandsDigit:
     move.b  BannerBonusPackedBcd+1.w, d0
     andi.w  #BannerBcd_HighNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CheckMillionsDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_CheckMillionsDigit
     andi.b  #0xef, ccr
     sbcd  d5, d0
     sub.b  d5, BannerBonusPackedBcd+1.w
     move.l  #0x100000, d0
-    bra.s  BannerMessageController_BonusTransferToScore_AddTransferredScore
+    bra.ps  BannerMessageController_BonusTransferToScore_AddTransferredScore
 BannerMessageController_BonusTransferToScore_CheckMillionsDigit:
     move.b  BannerBonusPackedBcd.w, d0
     andi.w  #BannerBcd_LowNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_DiscardTenMillionsDigit
+    beq.ps  BannerMessageController_BonusTransferToScore_DiscardTenMillionsDigit
     andi.b  #0xef, ccr
     sbcd  d4, d0
     subq.b  #0x1, BannerBonusPackedBcd.w
     move.l  #0x1000000, d0
-    bra.s  BannerMessageController_BonusTransferToScore_AddTransferredScore
+    bra.ps  BannerMessageController_BonusTransferToScore_AddTransferredScore
 BannerMessageController_BonusTransferToScore_DiscardTenMillionsDigit:
     move.b  BannerBonusPackedBcd.w, d0
     andi.w  #BannerBcd_HighNibble, d0
-    beq.s  BannerMessageController_BonusTransferToScore_CompleteScoreTransfer
+    beq.ps  BannerMessageController_BonusTransferToScore_CompleteScoreTransfer
     andi.b  #0xef, ccr
     sbcd  d5, d0
     sub.b  d5, BannerBonusPackedBcd.w
     moveq  #0, d0
-    bra.s  BannerMessageController_BonusTransferToScore_AddTransferredScore
+    bra.ps  BannerMessageController_BonusTransferToScore_AddTransferredScore
 BannerMessageController_BonusTransferToScore_CompleteScoreTransfer:
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
     move.w  #0x40, BannerTimer.w
 BannerMessageController_BonusTransferToScore_AddTransferredScore:
-    bsr.s  BannerCounter_AddPackedBcdClamped
+    bsr.ps  BannerCounter_AddPackedBcdClamped
     tst.w  BannerBonusScoreTarget.w
     bne.w  BannerMessageController_BonusDisplay_DrawMessageAndDigits
     bset  #HudRefresh_ScoreBit, Player2HudUpdateFlags.w
     lea.l  Player2ScoreBcdEnd.w, a0
-    bsr.s  BannerCounter_AddPackedBcdClamped
+    bsr.ps  BannerCounter_AddPackedBcdClamped
     bra.w  BannerMessageController_BonusDisplay_DrawMessageAndDigits
 BannerMessageController_BonusClear:
     tst.b  RuntimeControlFlags.w
@@ -1158,16 +1161,16 @@ BannerCounter_AddPackedBcdClamped:
     abcd  -(a1), -(a0)
     abcd  -(a1), -(a0)
     cmpi.b  #0x10, (a0)
-    bcs.s  BannerCounter_AddPackedBcdReturn
+    bcs.ps  BannerCounter_AddPackedBcdReturn
     move.l  #0x9999999, (a0)
     move.b  #0x99, PackedBcdCounter_LeastSignificantByteOffset(a0)
 BannerCounter_AddPackedBcdReturn:
     rts
 BannerMessageController_ShowUntilTimeout:
     tst.b  RuntimeControlFlags.w
-    bmi.s  BannerMessageController_ShowUntilTimeout_CheckFlashPhase
+    bmi.ps  BannerMessageController_ShowUntilTimeout_CheckFlashPhase
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_ShowUntilTimeout_CheckFlashPhase
+    bpl.ps  BannerMessageController_ShowUntilTimeout_CheckFlashPhase
     move.w  #BannerMode_Idle, BannerMode.w
     move.w  #0xffff, SpriteRawEntryScratch.w
 BannerMessageController_ShowUntilTimeout_Return:
@@ -1175,7 +1178,7 @@ BannerMessageController_ShowUntilTimeout_Return:
 BannerMessageController_ShowUntilTimeout_CheckFlashPhase:
     move.w  BannerTimer.w, d0
     and.w  BannerTimingMask.w, d0
-    bne.s  BannerMessageController_ShowUntilTimeout_Return
+    bne.ps  BannerMessageController_ShowUntilTimeout_Return
     movea.l  BannerMessageListCursor.w, a0
     bra.w  BannerMessage_DrawWholeRecord
 BannerMessage_DrawWholeRecord:
@@ -1191,9 +1194,9 @@ BannerMessage_DrawWholeRecord_ReadGlyph:
     move.b  (a0)+, d0
     andi.w  #0xff, d0
     cmpi.w  #0x80, d0
-    beq.s  BannerMessage_DrawWholeRecord_ReadGroup
+    beq.ps  BannerMessage_DrawWholeRecord_ReadGroup
     cmpi.w  #0xff, d0
-    bne.s  BannerMessage_DrawWholeRecord_AppendGlyph
+    bne.ps  BannerMessage_DrawWholeRecord_AppendGlyph
     move.w  #0xffff, (a1)
     movea.w  #SpriteRawEntryScratch, a0
     jmp  SpriteRenderer_AppendRawEntries.l
@@ -1204,7 +1207,7 @@ BannerMessage_DrawWholeRecord_AppendGlyph:
     move.w  d0, (a1)+
     move.w  d2, (a1)+
     addq.w  #0x8, d2
-    bra.s  BannerMessage_DrawWholeRecord_ReadGlyph
+    bra.ps  BannerMessage_DrawWholeRecord_ReadGlyph
 /*
  * Begin a message conversion at the shared sprite-entry buffer.
  */
@@ -1228,9 +1231,9 @@ BannerMessage_AppendGroups_ReadGlyph:
     move.b  (a0)+, d0
     andi.w  #0xff, d0
     cmpi.w  #0x80, d0
-    beq.s  BannerMessage_AppendGroups
+    beq.ps  BannerMessage_AppendGroups
     cmpi.w  #0xff, d0
-    bne.s  BannerMessage_AppendGroups_AppendGlyph
+    bne.ps  BannerMessage_AppendGroups_AppendGlyph
     rts
 BannerMessage_AppendGroups_AppendGlyph:
     addi.w  #0x87b4, d0
@@ -1239,7 +1242,7 @@ BannerMessage_AppendGroups_AppendGlyph:
     move.w  d0, (a1)+
     move.w  d2, (a1)+
     addq.w  #0x8, d2
-    bra.s  BannerMessage_AppendGroups_ReadGlyph
+    bra.ps  BannerMessage_AppendGroups_ReadGlyph
 BannerMessageController_StageClearBegin:
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
     bclr  #VBlankControl_EnabledBit, RuntimeControlFlags.w
@@ -1252,7 +1255,7 @@ BannerMessageController_StageClearBegin:
     jmp  SoundCommandQueue_Enqueue.l
 BannerMessageController_StageClearRadial:
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_StageClearRadial_AnimateRadialMessage
+    bpl.ps  BannerMessageController_StageClearRadial_AnimateRadialMessage
     move.w  #StageClear_FadeNormal, PaletteEffectLine0Value.w
     move.w  #StageClear_FadeNormal, PaletteEffectLine1Value.w
     move.w  #StageClear_FadeNormal, PaletteEffectLine2Value.w
@@ -1265,19 +1268,22 @@ BannerMessageController_StageClearRadial:
     rts
 BannerMessageController_StageClearRadial_AnimateRadialMessage:
     tst.w  BannerStageClearExpansionPhase.w
-    bne.s  BannerMessageController_StageClearRadial_ExpandRadialMessage
+    bne.ps  BannerMessageController_StageClearRadial_ExpandRadialMessage
     subq.w  #0x8, BannerStageClearAngle.w
     andi.w  #TrigWave_OffsetMask, BannerStageClearAngle.w
     subq.w  #0x4, BannerStageClearRadius.w
-    bpl.s  BannerMessageController_StageClearRadial_DrawRadialMessage
+    bpl.ps  BannerMessageController_StageClearRadial_DrawRadialMessage
     move.w  #0x0, BannerStageClearAngle.w
     move.w  #StageClear_Expand, BannerStageClearExpansionPhase.w
 BannerMessageController_StageClearRadial_ExpandRadialMessage:
     cmpi.w  #0x14, BannerStageClearRadius.w
-    bpl.s  BannerMessageController_StageClearRadial_DrawRadialMessage
+    bpl.ps  BannerMessageController_StageClearRadial_DrawRadialMessage
     addq.w  #0x2, BannerStageClearRadius.w
 BannerMessageController_StageClearRadial_DrawRadialMessage:
     jsr  BannerStageClear_DrawRadialMessage(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     move.w  #StageClear_FadeDim, PaletteEffectLine0Value.w
     move.w  #StageClear_FadeDim, PaletteEffectLine1Value.w
     move.w  #StageClear_FadeDim, PaletteEffectLine2Value.w
@@ -1294,14 +1300,14 @@ BannerMessageController_WarningBegin:
     jsr  SoundCommandQueue_Enqueue.l
 BannerMessageController_WarningFlash:
     tst.b  RuntimeControlFlags.w
-    bmi.s  BannerMessageController_WarningFlash_DrawWarningPhase
+    bmi.ps  BannerMessageController_WarningFlash_DrawWarningPhase
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_WarningFlash_DrawWarningPhase
+    bpl.ps  BannerMessageController_WarningFlash_DrawWarningPhase
     move.w  #BannerMode_BeginMessage, BannerMode.w
 BannerMessageController_WarningFlash_DrawWarningPhase:
     move.w  BannerTimer.w, d0
     andi.w  #0x8, d0
-    bne.s  BannerMessageController_WarningFlash_Return
+    bne.ps  BannerMessageController_WarningFlash_Return
     bra.w  Banner_DrawWarningLabel
 BannerMessageController_WarningFlash_Return:
     rts
@@ -1311,14 +1317,14 @@ BannerMessageController_DicePalaceBegin:
     rts
 BannerMessageController_DicePalaceHold:
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_DicePalaceReveal_Return
+    bpl.ps  BannerMessageController_DicePalaceReveal_Return
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
     move.w  #0x100, BannerTimer.w
 BannerMessageController_DicePalaceReveal:
     tst.b  RuntimeControlFlags.w
-    bmi.s  BannerMessageController_DicePalaceReveal_DrawVisibleGroups
+    bmi.ps  BannerMessageController_DicePalaceReveal_DrawVisibleGroups
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_DicePalaceReveal_DrawVisibleGroups
+    bpl.ps  BannerMessageController_DicePalaceReveal_DrawVisibleGroups
     move.w  #BannerMode_BonusDisplay, BannerMode.w
     move.w  #0x40, BannerTimer.w
     move.l  #BannerText_SoulBonus, BannerMessageListCursor.w
@@ -1328,14 +1334,14 @@ BannerMessageController_DicePalaceReveal:
     rts
 BannerMessageController_DicePalaceReveal_DrawVisibleGroups:
     cmpi.w  #0xe0, BannerTimer.w
-    bpl.s  BannerMessageController_DicePalaceReveal_Return
+    bpl.ps  BannerMessageController_DicePalaceReveal_Return
     movea.l  BannerMessageListCursor.w, a0
     bsr.w  BannerMessage_BuildSpriteEntries
     cmpi.w  #0xc0, BannerTimer.w
-    bpl.s  BannerMessageController_DicePalaceReveal_SubmitGroups
+    bpl.ps  BannerMessageController_DicePalaceReveal_SubmitGroups
     bsr.w  BannerMessage_AppendGroups
     cmpi.w  #0xa0, BannerTimer.w
-    bpl.s  BannerMessageController_DicePalaceReveal_SubmitGroups
+    bpl.ps  BannerMessageController_DicePalaceReveal_SubmitGroups
     bsr.w  BannerMessage_AppendGroups
 BannerMessageController_DicePalaceReveal_SubmitGroups:
     move.w  #0xffff, (a1)
@@ -1362,7 +1368,7 @@ BannerEngine_ReturnWhenNoActivePlayers:
 CountdownTimer_Update:
     move.b  ActivePlayerMask.w, d0
     andi.w  #ActivePlayerBothMask, d0
-    beq.s  BannerEngine_ReturnWhenNoActivePlayers
+    beq.ps  BannerEngine_ReturnWhenNoActivePlayers
     movea.w  recState(a5), a0
     movea.l  CountdownTimer_PhaseDispatchTable(pc, a0.w), a0
     jmp  (a0)
@@ -1377,7 +1383,7 @@ CountdownTimer_PhaseDispatchTable:
 
 CountdownTimer_InitializePhase:
     tst.w  CommandInterpreterControl.w
-    bne.s  CountdownTimer_ReturnAfterInitialization
+    bne.ps  CountdownTimer_ReturnAfterInitialization
     addq.w  #0x4, recState(a5)
     move.w  #CountdownDisplay_Running, countdownDisplayExpirationFlag(a5)
     move.w  countdownDisplayGlyphTileBase(a5), d0
@@ -1397,7 +1403,7 @@ CountdownTimer_ReturnAfterInitialization:
     rts
 CountdownTimer_DisplayExpiredPhase:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  CountdownTimer_DrawCountdown
+    bne.ps  CountdownTimer_DrawCountdown
     rts
 CountdownTimer_CountDownPhase:
     move.w  #0x39, d0
@@ -1408,18 +1414,18 @@ CountdownTimer_CountDownPhase:
     moveq  #2, d5
     andi.b  #0xef, ccr
     sbcd  d5, d2
-    bcc.s  CountdownTimer_StorePackedDigits
+    bcc.ps  CountdownTimer_StorePackedDigits
     movem.l  d0-d7, -(a7)
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
     movem.l  (a7)+, d0-d7
     andi.b  #0xef, ccr
     sbcd  d1, d3
-    bcc.s  CountdownTimer_StorePackedDigits
+    bcc.ps  CountdownTimer_StorePackedDigits
     sbcd  d0, d3
     andi.b  #0xef, ccr
     sbcd  d1, d4
-    bcc.s  CountdownTimer_StorePackedDigits
+    bcc.ps  CountdownTimer_StorePackedDigits
     move.w  #Countdown_PhaseExpired, recState(a5)
     move.w  #CountdownDisplay_CountComplete, countdownDisplayExpirationFlag(a5)
     moveq  #0, d2
@@ -1437,26 +1443,26 @@ CountdownTimer_DrawCountdown:
     move.w  #0xffff, BannerSingleEntryEnd.w
 CountdownTimer_DrawCountdownCountdownDigits:
     move.b  countdownDisplayMinutesBcd(a5), d1
-    bsr.s  BannerCounter_AppendHexDigit
+    bsr.ps  BannerCounter_AppendHexDigit
     move.b  countdownDisplaySecondsBcd(a5), d1
     lsr.w  #0x4, d1
     addi.w  #0x1c, BannerSingleEntryX.w
-    bsr.s  BannerCounter_AppendHexDigit
+    bsr.ps  BannerCounter_AppendHexDigit
     move.b  countdownDisplaySecondsBcd(a5), d1
     addi.w  #0x10, BannerSingleEntryX.w
-    bsr.s  BannerCounter_AppendHexDigit
+    bsr.ps  BannerCounter_AppendHexDigit
     move.b  countdownDisplayHundredthsBcd(a5), d1
     lsr.w  #0x4, d1
     addi.w  #0x1c, BannerSingleEntryX.w
-    bsr.s  BannerCounter_AppendHexDigit
+    bsr.ps  BannerCounter_AppendHexDigit
     move.b  countdownDisplayHundredthsBcd(a5), d1
     addi.w  #0x10, BannerSingleEntryX.w
-    bsr.s  BannerCounter_AppendHexDigit
+    bsr.ps  BannerCounter_AppendHexDigit
     move.w  countdownDisplayPositionX(a5), BannerSingleEntryX.w
     cmpi.w  #ObjectSelector_CountdownDisplay, recType(a5)
-    beq.s  CountdownTimer_SelectWideDigitSpacing
+    beq.ps  CountdownTimer_SelectWideDigitSpacing
     addi.w  #0x10, BannerSingleEntryX.w
-    bra.s  CountdownTimer_DrawCountdownMarkers
+    bra.ps  CountdownTimer_DrawCountdownMarkers
 CountdownTimer_SelectWideDigitSpacing:
     addi.w  #0x20, BannerSingleEntryX.w
 CountdownTimer_DrawCountdownMarkers:
@@ -1517,10 +1523,10 @@ CountdownDisplay_InitializePhase:
     rts
 CountdownDisplay_RefreshPeriodicPhase:
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  CountdownDisplay_DrawCounter
+    bne.ps  CountdownDisplay_DrawCounter
     rts
 CountdownDisplay_RefreshContinuousPhase:
-    bra.s  CountdownDisplay_DrawCounter
+    bra.ps  CountdownDisplay_DrawCounter
 CountdownDisplay_CountUpPhase:
     move.w  #0x39, d0
     move.b  countdownDisplayHundredthsBcd(a5), d2
@@ -1529,7 +1535,7 @@ CountdownDisplay_CountUpPhase:
     moveq  #2, d1
     andi.b  #0xef, ccr
     abcd  d1, d2
-    bcc.s  CountdownDisplay_StorePackedDigits
+    bcc.ps  CountdownDisplay_StorePackedDigits
     movem.l  d0-d7, -(a7)
     move.b  #Sfx_MenuCursor, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -1538,11 +1544,11 @@ CountdownDisplay_CountUpPhase:
     andi.b  #0xef, ccr
     abcd  d1, d3
     cmpi.b  #0x60, d3
-    bmi.s  CountdownDisplay_StorePackedDigits
+    bmi.ps  CountdownDisplay_StorePackedDigits
     moveq  #0, d3
     andi.b  #0xef, ccr
     abcd  d1, d4
-    bcc.s  CountdownDisplay_StorePackedDigits
+    bcc.ps  CountdownDisplay_StorePackedDigits
     moveq  #0, d4
     move.w  #CountdownDisplay_Phase_RefreshPeriodic, recState(a5)
     move.w  #CountdownDisplay_CountComplete, countdownDisplayExpirationFlag(a5)
@@ -1590,18 +1596,18 @@ TimeronPhaseCounter_InitializePhase:
     bra.w  CountdownTimer_InitializePhase
 TimeronPhaseCounter_HoldBeforeStepPhase:
     subq.w  #0x1, timeronPhaseCounterHoldTimer(a5)
-    bpl.s  TimeronPhaseCounter_DrawCounter
+    bpl.ps  TimeronPhaseCounter_DrawCounter
     move.w  #0x31, timeronPhaseCounterStepTimer(a5)
     move.w  timeronPhaseCounterPackedBcdValue(a5), d0
-    bne.s  TimeronPhaseCounter_BeginCountdownPhase
+    bne.ps  TimeronPhaseCounter_BeginCountdownPhase
     addq.w  #0x4, timeronPhaseCounterDisplayPhase(a5)
-    bra.s  TimeronPhaseCounter_DrawCounter
+    bra.ps  TimeronPhaseCounter_DrawCounter
 TimeronPhaseCounter_BeginCountdownPhase:
     addq.w  #0x8, timeronPhaseCounterDisplayPhase(a5)
-    bra.s  TimeronPhaseCounter_DrawCounter
+    bra.ps  TimeronPhaseCounter_DrawCounter
 TimeronPhaseCounter_CountUpPhase:
     subq.w  #0x1, timeronPhaseCounterStepTimer(a5)
-    bpl.s  TimeronPhaseCounter_DrawCounter
+    bpl.ps  TimeronPhaseCounter_DrawCounter
     move.w  #0x31, timeronPhaseCounterStepTimer(a5)
     move.w  timeronPhaseCounterPackedBcdValue(a5), d0
     moveq  #1, d1
@@ -1609,18 +1615,18 @@ TimeronPhaseCounter_CountUpPhase:
     abcd  d1, d0
     move.w  d0, timeronPhaseCounterPackedBcdValue(a5)
     cmpi.w  #0x10, d0
-    beq.s  TimeronPhaseCounter_RestartCountCyclePhase
-    bra.s  TimeronPhaseCounter_DrawCounter
+    beq.ps  TimeronPhaseCounter_RestartCountCyclePhase
+    bra.ps  TimeronPhaseCounter_DrawCounter
 TimeronPhaseCounter_CountDownPhase:
     subq.w  #0x1, timeronPhaseCounterStepTimer(a5)
-    bpl.s  TimeronPhaseCounter_DrawCounter
+    bpl.ps  TimeronPhaseCounter_DrawCounter
     move.w  #0x31, timeronPhaseCounterStepTimer(a5)
     move.w  timeronPhaseCounterPackedBcdValue(a5), d0
     moveq  #1, d1
     andi.b  #0xef, ccr
     sbcd  d1, d0
     move.w  d0, timeronPhaseCounterPackedBcdValue(a5)
-    bne.s  TimeronPhaseCounter_DrawCounter
+    bne.ps  TimeronPhaseCounter_DrawCounter
 TimeronPhaseCounter_RestartCountCyclePhase:
     move.w  #TimeronPhaseCounter_Phase_HoldBeforeStepPhase, timeronPhaseCounterDisplayPhase(a5)
     move.w  #0x40, timeronPhaseCounterHoldTimer(a5)
@@ -1641,7 +1647,7 @@ BannerMessageController_LabelAt114A0Begin:
     move.w  #0x80, BannerTimer.w
     move.w  #0x114, BannerGlyphX.w
     move.w  #0xa0, BannerGlyphY.w
-    bra.s  BannerMessageController_DrawConfiguredLabel
+    bra.ps  BannerMessageController_DrawConfiguredLabel
 BannerMessageController_LabelAt188E8Begin:
     addq.w  #BannerMode_HoldThenClear, BannerMode.w
     move.w  #0x80, BannerTimer.w
@@ -1649,9 +1655,9 @@ BannerMessageController_LabelAt188E8Begin:
     move.w  #0xe8, BannerGlyphY.w
 BannerMessageController_DrawConfiguredLabel:
     tst.b  RuntimeControlFlags.w
-    bmi.s  BannerMessageController_DrawConfiguredLabel_DrawActiveLabel
+    bmi.ps  BannerMessageController_DrawConfiguredLabel_DrawActiveLabel
     subq.w  #0x1, BannerTimer.w
-    bpl.s  BannerMessageController_DrawConfiguredLabel_DrawActiveLabel
+    bpl.ps  BannerMessageController_DrawConfiguredLabel_DrawActiveLabel
     move.w  #BannerMode_Idle, BannerMode.w
     rts
 BannerMessageController_DrawConfiguredLabel_DrawActiveLabel:
@@ -1659,14 +1665,14 @@ BannerMessageController_DrawConfiguredLabel_DrawActiveLabel:
     bne.w  BannerMessageController_DrawConfiguredLabel_Return
     move.w  BannerTimer.w, d0
     andi.w  #0xf, d0
-    bne.s  BannerMessageController_DrawConfiguredLabel_SelectLabelLayout
+    bne.ps  BannerMessageController_DrawConfiguredLabel_SelectLabelLayout
     move.b  #0xc7, d0
     jsr  SoundCommandQueue_Enqueue.l
 BannerMessageController_DrawConfiguredLabel_SelectLabelLayout:
     lea.l  BannerSingleEntryY.w, a0
     move.w  #0xffff, BannerSingleEntryEnd.w
     cmpi.w  #BannerMode_LabelAt114A0Draw, BannerMode.w
-    beq.s  BannerMessageController_DrawConfiguredLabel_DrawAlternateLayout
+    beq.ps  BannerMessageController_DrawConfiguredLabel_DrawAlternateLayout
     move.w  BannerGlyphX.w, BannerSingleEntryX.w
     move.w  BannerGlyphY.w, BannerSingleEntryY.w
     move.w  #SingleSprite_Size24x8, BannerSingleEntrySizeAndLink.w
@@ -1737,33 +1743,33 @@ BannerStageClear_DrawRadialMessage:
     bsr.w  BannerStageClear_AppendRadialPiece
     move.w  #0x8038, BannerSingleEntryTile.w
     move.w  #0x2, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendRadialPiece
+    bsr.ps  BannerStageClear_AppendRadialPiece
     move.w  #0x8030, BannerSingleEntryTile.w
     move.w  #0x3, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendRadialPiece
+    bsr.ps  BannerStageClear_AppendRadialPiece
     move.w  #0x8028, BannerSingleEntryTile.w
     move.w  #0x4, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendRadialPiece
+    bsr.ps  BannerStageClear_AppendRadialPiece
     move.w  #0x803c, BannerSingleEntryTile.w
     move.w  #0x5, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendRadialPiece
+    bsr.ps  BannerStageClear_AppendRadialPiece
     cmpi.w  #0x18, StageSelectionOffset.w
-    bne.s  BannerStageClear_DrawRadialMessageReturn
+    bne.ps  BannerStageClear_DrawRadialMessageReturn
     move.w  #0x8040, BannerSingleEntryTile.w
     move.w  #0xfffe, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendMirroredRadialPiece
+    bsr.ps  BannerStageClear_AppendMirroredRadialPiece
     move.w  #0x8044, BannerSingleEntryTile.w
     move.w  #0xffff, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendMirroredRadialPiece
+    bsr.ps  BannerStageClear_AppendMirroredRadialPiece
     move.w  #0x8048, BannerSingleEntryTile.w
     move.w  #0x0, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendMirroredRadialPiece
+    bsr.ps  BannerStageClear_AppendMirroredRadialPiece
     move.w  #0x8028, BannerSingleEntryTile.w
     move.w  #0x1, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendMirroredRadialPiece
+    bsr.ps  BannerStageClear_AppendMirroredRadialPiece
     move.w  #0x8038, BannerSingleEntryTile.w
     move.w  #0x2, BannerStageClearPieceMultiplier.w
-    bsr.s  BannerStageClear_AppendMirroredRadialPiece
+    bsr.ps  BannerStageClear_AppendMirroredRadialPiece
 BannerStageClear_DrawRadialMessageReturn:
     rts
 /*
@@ -1881,11 +1887,11 @@ Banner_QueueGlyphTransferList:
 Banner_QueueGlyphTransferListLoop:
     movea.l  (a3)+, a1
     cmpa.l  #0xffffffff, a1
-    beq.s  Banner_QueueGlyphTransferListDone
+    beq.ps  Banner_QueueGlyphTransferListDone
     movem.l  a3, -(a7)
     jsr  VdpDmaQueue_AppendLengthPrefixedTransfer.l
     movem.l  (a7)+, a3
-    bra.s  Banner_QueueGlyphTransferListLoop
+    bra.ps  Banner_QueueGlyphTransferListLoop
 Banner_QueueGlyphTransferListDone:
     move.w  a0, VdpDmaQueue_Cursor.w
     rts

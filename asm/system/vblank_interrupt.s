@@ -31,10 +31,14 @@
     .extern VdpDmaQueue_EnqueueVScrollTable
     .extern HIntMode_UpdateForVBlank
     .extern ControllerInput_PollBoth
+    .if GH_PERF
     .extern ControllerInput_PollBoth_BusHeld
+    .endif
     .extern VBlank_RunDeferredAndSoundTasks
     .extern VBlank_FlushDmaQueue
+    .if GH_PERF
     .extern VBlank_FlushDmaQueue_KeepBus
+    .endif
     .extern VBlank_UpdateControlLatch
     .extern GameState_RunVBlankHandler
 
@@ -70,17 +74,25 @@ VBlankInterrupt_WaitForVBlank:
     move.w  VDP_Control.l,d0
     andi.w  #VDP_StatusVBlank,d0
     beq.s   VBlankInterrupt_WaitForVBlank
+    .if GH_PERF == 0
+    btst    #IO_Version_PalBit,ConsoleVersion.w
+    beq.w   VBlankInterrupt_BeginFrameServices
+    move.w  #VBlank_PalDelayDbraSeed,d0
+VBlankInterrupt_PalDelayLoop:
+    dbra    d0,VBlankInterrupt_PalDelayLoop
+    .endif
 VBlankInterrupt_BeginFrameServices:
     jsr     HIntMode_UpdateForVBlank.l
     bsr.w   VdpRegister0_ApplyCached
     tst.b   VBlankFullUpdateReady.w
-    bne.s   VBlankInterrupt_RunFullUpdate
+    bne.ps   VBlankInterrupt_RunFullUpdate
     move.w  #InterruptMask_FrameServices,sr
     bsr.w   VBlank_RunDeferredAndSoundTasks
     movem.l (a7)+,d0-d7/a0-a5
     rte
 VBlankInterrupt_RunFullUpdate:
     clr.b   VBlankFullUpdateReady.w
+    .if GH_PERF
     /* Delay PAL full-update VDP/CRAM DMA past visible bottom border
      * (avoiding CRAM dots) while skipping the 7,702-cycle wait on lag VBlanks. */
     btst    #IO_Version_PalBit,ConsoleVersion.w
@@ -89,10 +101,16 @@ VBlankInterrupt_RunFullUpdate:
 VBlankInterrupt_PalDelayLoop:
     dbra    d0,VBlankInterrupt_PalDelayLoop
 VBlankInterrupt_FlushVdp:
+    .endif
     bsr.w   VdpRegisters_FlushCached
+    .if GH_PERF
     /* Hold the Z80 bus once across both VDP DMA flush and controller polling. */
     bsr.w   VBlank_FlushDmaQueue_KeepBus
     bsr.w   ControllerInput_PollBoth_BusHeld
+    .else
+    bsr.w   VBlank_FlushDmaQueue
+    bsr.w   ControllerInput_PollBoth
+    .endif
     move.w  #InterruptMask_FrameServices,sr
     bsr.w   VBlank_UpdateControlLatch
     bsr.w   VBlank_RunDeferredAndSoundTasks

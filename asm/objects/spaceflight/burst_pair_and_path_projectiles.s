@@ -92,7 +92,7 @@ BurstPairScheduler_InitializeSpawnSchedule:
     rts
 BurstPairScheduler_SpawnShortBurstPairs:
     subq.w  #0x1, BurstPairScheduler_BurstTimer(a5)
-    bpl.s  BurstPairScheduler_ReturnWhileShortBurstTimerActive
+    bpl.ps  BurstPairScheduler_ReturnWhileShortBurstTimerActive
     move.w  #0x8, BurstPairScheduler_BurstTimer(a5)
     moveq  #4, d6
     bsr.w  SpawnBurstPathProjectileFromCE00
@@ -105,12 +105,12 @@ BurstPairScheduler_ReturnWhileShortBurstTimerActive:
     rts
 BurstPairScheduler_SpawnMediumBurstPairs:
     subq.w  #0x1, BurstPairScheduler_BurstTimer(a5)
-    bpl.s  BurstPairScheduler_ReturnWhileMediumBurstTimerActive
+    bpl.ps  BurstPairScheduler_ReturnWhileMediumBurstTimerActive
     move.w  #0xc, BurstPairScheduler_BurstTimer(a5)
     moveq  #52, d6
     bsr.w  SpawnBurstPathProjectileFromCE00
     moveq  #68, d6
-    bsr.s  SpawnBurstPathProjectileFromCE00
+    bsr.ps  SpawnBurstPathProjectileFromCE00
     addq.w  #0x1, BurstPairScheduler_PairAttempts(a5)
     cmpi.w  #0x5, BurstPairScheduler_PairAttempts(a5)
     bpl.w  BurstPathLifecycle_RetireAfterCompletion
@@ -118,12 +118,12 @@ BurstPairScheduler_ReturnWhileMediumBurstTimerActive:
     rts
 BurstPairScheduler_SpawnLongBurstPairs:
     subq.w  #0x1, BurstPairScheduler_BurstTimer(a5)
-    bpl.s  BurstPairScheduler_ReturnWhileLongBurstTimerActive
+    bpl.ps  BurstPairScheduler_ReturnWhileLongBurstTimerActive
     move.w  #0xa, BurstPairScheduler_BurstTimer(a5)
     moveq  #84, d6
-    bsr.s  SpawnBurstPathProjectileFromCE00
+    bsr.ps  SpawnBurstPathProjectileFromCE00
     moveq  #92, d6
-    bsr.s  SpawnBurstPathProjectileFromCE00
+    bsr.ps  SpawnBurstPathProjectileFromCE00
     addq.w  #0x1, BurstPairScheduler_PairAttempts(a5)
     cmpi.w  #0x5, BurstPairScheduler_PairAttempts(a5)
     bpl.w  BurstPathLifecycle_RetireAfterCompletion
@@ -131,13 +131,13 @@ BurstPairScheduler_ReturnWhileLongBurstTimerActive:
     rts
 BurstPairScheduler_SpawnExtendedBurstPairs:
     subq.w  #0x1, BurstPairScheduler_BurstTimer(a5)
-    bpl.s  BurstPairScheduler_ReturnWhileExtendedBurstTimerActive
+    bpl.ps  BurstPairScheduler_ReturnWhileExtendedBurstTimerActive
     subq.w  #0x4, BurstPairScheduler_ExtendedBurstOffset(a5)
     move.w  #0xf, BurstPairScheduler_BurstTimer(a5)
     moveq  #100, d6
-    bsr.s  SpawnBurstPathProjectileFromD400
+    bsr.ps  SpawnBurstPathProjectileFromD400
     moveq  #108, d6
-    bsr.s  SpawnBurstPathProjectileFromD400
+    bsr.ps  SpawnBurstPathProjectileFromD400
     addq.w  #0x1, BurstPairScheduler_PairAttempts(a5)
     cmpi.w  #0x50, BurstPairScheduler_PairAttempts(a5)
     bpl.w  BurstPathLifecycle_RetireAfterCompletion
@@ -145,10 +145,10 @@ BurstPairScheduler_ReturnWhileExtendedBurstTimerActive:
     rts
 BurstPairScheduler_SpawnFinalSequence:
     subq.w  #0x1, BurstPairScheduler_BurstTimer(a5)
-    bpl.s  BurstPairScheduler_AdvanceFinalSequenceIndex
+    bpl.ps  BurstPairScheduler_AdvanceFinalSequenceIndex
     move.w  #0x20, BurstPairScheduler_BurstTimer(a5)
     moveq  #116, d6
-    bsr.s  SpawnBurstPathProjectileFromCE00
+    bsr.ps  SpawnBurstPathProjectileFromCE00
 BurstPairScheduler_AdvanceFinalSequenceIndex:
     addq.w  #0x1, BurstPairScheduler_FinalLifetimeUpdates(a5)
     cmpi.w  #0x600, BurstPairScheduler_FinalLifetimeUpdates(a5)
@@ -163,14 +163,14 @@ BurstPairScheduler_AdvanceFinalSequenceIndex:
  */
 SpawnBurstPathProjectileFromCE00:
     jsr  FindFreeRecord_CE00.l
-    bne.s  BurstPairScheduler_ReturnAfterCE00ChildAllocationFailure
+    bne.ps  BurstPairScheduler_ReturnAfterCE00ChildAllocationFailure
     move.w  #ObjectSelector_BurstPathProjectile, recType(a0)
     move.w  d6, BurstPathProjectile_InitialLifecyclePhase(a0)
 BurstPairScheduler_ReturnAfterCE00ChildAllocationFailure:
     rts
 SpawnBurstPathProjectileFromD400:
     jsr  FindFreeRecord_D400.l
-    bne.s  BurstPairScheduler_ReturnAfterD400ChildAllocationFailure
+    bne.ps  BurstPairScheduler_ReturnAfterD400ChildAllocationFailure
     move.w  #ObjectSelector_BurstPathProjectile, recType(a0)
     move.w  d6, BurstPathProjectile_InitialLifecyclePhase(a0)
 BurstPairScheduler_ReturnAfterD400ChildAllocationFailure:
@@ -191,9 +191,9 @@ BurstPairScheduler_ReturnAfterD400ChildAllocationFailure:
  */
 BurstPathProjectile_Update:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  BurstPathProjectile_ConvertCollisionDefeat
+    bne.ps  BurstPathProjectile_ConvertCollisionDefeat
     tst.w  recVitality(a5)
-    bpl.s  BurstPathProjectile_DispatchNormalUpdate
+    bpl.ps  BurstPathProjectile_DispatchNormalUpdate
     moveq  #85, d0 /* 55 pts (BCD: 0x55) */
     jsr  AwardScore.l
     bra.w  OrbitingBank_PlayDefeatSoundAndSpawnExpertShot
@@ -269,7 +269,7 @@ BurstPathProjectile_SetLowerEntryLane:
 BurstPathProjectile_MoveToUpperTurn:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     cmpi.w  #0x15c, recScreenX(a5)
-    bpl.s  BurstPathProjectile_ReturnWhileApproachingUpperTurn
+    bpl.ps  BurstPathProjectile_ReturnWhileApproachingUpperTurn
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
     tst.w  d5
     bne.w  RadialProjectile_SpawnAimedAtPlayer
@@ -283,7 +283,7 @@ BurstPathProjectile_RotateTowardLowerArc:
     subq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
     andi.w  #0x1f8, BurstPathProjectile_HeadingAngle(a5)
     cmpi.w  #0x80, BurstPathProjectile_HeadingAngle(a5)
-    bne.s  BurstPathProjectile_ReturnWhileLowerArcRotationActive
+    bne.ps  BurstPathProjectile_ReturnWhileLowerArcRotationActive
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
 BurstPathProjectile_ReturnWhileLowerArcRotationActive:
     rts
@@ -292,21 +292,21 @@ BurstPathProjectile_RotateTowardUpperArc:
     addq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
     andi.w  #0x1f8, BurstPathProjectile_HeadingAngle(a5)
     cmpi.w  #0x180, BurstPathProjectile_HeadingAngle(a5)
-    bne.s  BurstPathProjectile_ReturnWhileUpperArcRotationActive
+    bne.ps  BurstPathProjectile_ReturnWhileUpperArcRotationActive
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
 BurstPathProjectile_ReturnWhileUpperArcRotationActive:
     rts
 BurstPathProjectile_MoveToCenterline:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.s  BurstPathProjectile_ReturnWhileCenterlineApproachActive
+    bmi.ps  BurstPathProjectile_ReturnWhileCenterlineApproachActive
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
 BurstPathProjectile_ReturnWhileCenterlineApproachActive:
     rts
 BurstPathProjectile_MoveBackToCenterline:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.s  BurstPathProjectile_ReturnWhileReverseCenterlineApproachActive
+    bpl.ps  BurstPathProjectile_ReturnWhileReverseCenterlineApproachActive
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
 BurstPathProjectile_ReturnWhileReverseCenterlineApproachActive:
     rts
@@ -315,7 +315,7 @@ BurstPathProjectile_RotateTowardCenter:
     addq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
     andi.w  #0x1f8, BurstPathProjectile_HeadingAngle(a5)
     cmpi.w  #0x100, BurstPathProjectile_HeadingAngle(a5)
-    bne.s  BurstPathProjectile_ReturnAfterCenterRotation
+    bne.ps  BurstPathProjectile_ReturnAfterCenterRotation
 BurstPathProjectile_AdvanceAfterCenterAlignment:
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
     cmpi.w  #0x4, d5
@@ -327,12 +327,12 @@ BurstPathProjectile_RotateTowardCenterFromUpper:
     subq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
     andi.w  #0x1f8, BurstPathProjectile_HeadingAngle(a5)
     cmpi.w  #0x100, BurstPathProjectile_HeadingAngle(a5)
-    beq.s  BurstPathProjectile_AdvanceAfterCenterAlignment
+    beq.ps  BurstPathProjectile_AdvanceAfterCenterAlignment
     rts
 BurstPathProjectile_MoveLeftUntilExit:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     cmpi.w  #0x78, recScreenX(a5)
-    bpl.s  BurstPathProjectile_ReturnWhileMovingLeft
+    bpl.ps  BurstPathProjectile_ReturnWhileMovingLeft
     move.w  #RecControl_Retire, recRenderState(a5)
 BurstPathProjectile_ReturnWhileMovingLeft:
     rts
@@ -351,7 +351,7 @@ BurstPathProjectile_SetLowerEntryLaneFromUpper:
 BurstPathProjectile_MoveToRightTurn:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     cmpi.w  #0x140, recScreenX(a5)
-    bpl.s  BurstPathProjectile_ReturnWhileApproachingRightTurn
+    bpl.ps  BurstPathProjectile_ReturnWhileApproachingRightTurn
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
 BurstPathProjectile_ReturnWhileApproachingRightTurn:
     rts
@@ -359,7 +359,7 @@ BurstPathProjectile_RotateAndMaybeSpawn:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     subq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
     andi.w  #0x1f8, BurstPathProjectile_HeadingAngle(a5)
-    bne.s  BurstPathProjectile_CheckRankedSpawnDuringRotation
+    bne.ps  BurstPathProjectile_CheckRankedSpawnDuringRotation
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
     rts
 BurstPathProjectile_CheckRankedSpawnDuringRotation:
@@ -382,13 +382,13 @@ BurstPathProjectile_RotateAndMaybeSpawnReverse:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     addq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
     andi.w  #0x1f8, BurstPathProjectile_HeadingAngle(a5)
-    bne.s  BurstPathProjectile_CheckRankedSpawnDuringRotation
+    bne.ps  BurstPathProjectile_CheckRankedSpawnDuringRotation
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
     rts
 BurstPathProjectile_MoveRightUntilExit:
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     cmpi.w  #0x1c8, recScreenX(a5)
-    bmi.s  BurstPathProjectile_ReturnWhileMovingRight
+    bmi.ps  BurstPathProjectile_ReturnWhileMovingRight
     move.w  #RecControl_Retire, recRenderState(a5)
 BurstPathProjectile_ReturnWhileMovingRight:
     rts
@@ -400,7 +400,7 @@ BurstPathProjectile_SetThirdEntryLane:
     rts
 BurstPathProjectile_RotateLeftWhileMoving:
     subq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
-    bra.s  BurstPathProjectile_AdvanceLeftwardSweep
+    bra.ps  BurstPathProjectile_AdvanceLeftwardSweep
 BurstPathProjectile_RotateRightWhileMoving:
     addq.w  #0x8, BurstPathProjectile_HeadingAngle(a5)
 BurstPathProjectile_AdvanceLeftwardSweep:
@@ -408,13 +408,13 @@ BurstPathProjectile_AdvanceLeftwardSweep:
      * from X while retaining its fraction. Left-edge cull uses the old X. */
     andi.w  #0x1fe, BurstPathProjectile_HeadingAngle(a5)
     cmpi.w  #0x78, recScreenX(a5)
-    bmi.s  BurstPathLifecycle_RetireAfterCompletion
+    bmi.ps  BurstPathLifecycle_RetireAfterCompletion
     bsr.w  BurstPathProjectile_IntegrateLookupVelocity
     subq.w  #0x2, recScreenX(a5)
     rts
 BurstPathProjectile_SetUpperSweepTarget:
     move.w  #0xa8, recScreenY(a5)
-    bra.s  BurstPathProjectile_BeginSweepTowardTarget
+    bra.ps  BurstPathProjectile_BeginSweepTowardTarget
 BurstPathProjectile_SetLowerSweepTarget:
     move.w  #0x14c, recScreenY(a5)
 BurstPathProjectile_BeginSweepTowardTarget:
@@ -433,24 +433,24 @@ BurstPathProjectile_AdvanceUpperSweep:
      * LONG steps carry fractions across the turns; no snap to the target. */
     move.w  BurstPathProjectile_SweepTargetX(a5), d0
     cmp.w  recScreenX(a5), d0
-    bpl.s  BurstPathProjectile_AdvanceSweepHorizontally
+    bpl.ps  BurstPathProjectile_AdvanceSweepHorizontally
     addi.l  #0x68000, recScreenY(a5)
     cmpi.w  #0x170, recScreenY(a5)
-    bpl.s  BurstPathLifecycle_RetireAfterCompletion
+    bpl.ps  BurstPathLifecycle_RetireAfterCompletion
     rts
 BurstPathProjectile_AdvanceLowerSweep:
     move.w  BurstPathProjectile_SweepTargetX(a5), d0
     cmp.w  recScreenX(a5), d0
-    bmi.s  BurstPathProjectile_AdvanceLowerSweepVertically
+    bmi.ps  BurstPathProjectile_AdvanceLowerSweepVertically
 BurstPathProjectile_AdvanceSweepHorizontally:
     addi.l  #0x64000, recScreenX(a5)
     cmpi.w  #0x1c8, recScreenX(a5)
-    bpl.s  BurstPathLifecycle_RetireAfterCompletion
+    bpl.ps  BurstPathLifecycle_RetireAfterCompletion
     rts
 BurstPathProjectile_AdvanceLowerSweepVertically:
     subi.l  #0x68000, recScreenY(a5)
     cmpi.w  #0x88, recScreenY(a5)
-    bpl.s  BurstPathProjectile_ReturnAfterMotionStep
+    bpl.ps  BurstPathProjectile_ReturnAfterMotionStep
 /* Shared lifetime terminal for 04C0 schedules and 04C4 trajectories: phase or
  * arena-bound exits branch here and write $1000 to +$02, retiring the record.
  */
@@ -461,7 +461,7 @@ BurstPathProjectile_UpdateTwoFrameAnimation:
     /* Two 4x4 pages at tile $300/$310, palette 3, hardware priority set.
      * Both fit the shared 6000 preload and later raw-blob installation. */
     btst  #SceneFrame_8FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  BurstPathProjectile_ApplyAlternateAnimationFrame
+    bne.ps  BurstPathProjectile_ApplyAlternateAnimationFrame
     move.w  #0x300|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a5)
     rts
 BurstPathProjectile_ApplyAlternateAnimationFrame:
@@ -504,14 +504,14 @@ BurstPathProjectile_SteerWandererByAltitude:
      * call enters $7C and installs the difficulty delay; it does not shoot.
      * Only the mid-altitude band explicitly advances the shared PRNG. */
     subq.w  #0x1, BurstPathProjectile_WanderTimer(a5)
-    bpl.s  BurstPathProjectile_SelectWanderHeadingBand
+    bpl.ps  BurstPathProjectile_SelectWanderHeadingBand
     addq.w  #0x4, BurstPathProjectile_PathPhase(a5)
     movea.l  #BurstPathProjectile_WanderTimerByDifficulty, a0
     move.w  DifficultySetting.w, d0
     move.w  (a0, d0.w), BurstPathProjectile_WanderTimer(a5)
 BurstPathProjectile_SelectWanderHeadingBand:
     cmpi.w  #0xa0, recScreenY(a5)
-    bpl.s  BurstPathProjectile_SteerHeadingForMidAltitude
+    bpl.ps  BurstPathProjectile_SteerHeadingForMidAltitude
 BurstPathProjectile_SteerHeadingTowardUpperBoundary:
     cmpi.w  #0xc0, BurstPathProjectile_HeadingAngle(a5)
     bmi.w  BurstPathProjectile_NormalizeHeadingBeforeIntegration
@@ -519,7 +519,7 @@ BurstPathProjectile_SteerHeadingTowardUpperBoundary:
     bra.w  BurstPathProjectile_NormalizeHeadingBeforeIntegration
 BurstPathProjectile_SteerHeadingForMidAltitude:
     cmpi.w  #0x160, recScreenY(a5)
-    bmi.s  BurstPathProjectile_SteerHeadingFromRandomPolarity
+    bmi.ps  BurstPathProjectile_SteerHeadingFromRandomPolarity
 BurstPathProjectile_SteerHeadingTowardLowerBoundary:
     cmpi.w  #0x140, BurstPathProjectile_HeadingAngle(a5)
     bpl.w  BurstPathProjectile_NormalizeHeadingBeforeIntegration
@@ -528,8 +528,8 @@ BurstPathProjectile_SteerHeadingTowardLowerBoundary:
 BurstPathProjectile_SteerHeadingFromRandomPolarity:
     jsr  Random_Next.l
     tst.w  RandomState.w
-    bpl.s  BurstPathProjectile_SteerHeadingTowardLowerBoundary
-    bra.s  BurstPathProjectile_SteerHeadingTowardUpperBoundary
+    bpl.ps  BurstPathProjectile_SteerHeadingTowardLowerBoundary
+    bra.ps  BurstPathProjectile_SteerHeadingTowardUpperBoundary
 
 /*
  * Difficulty offsets 0/2/4/6: 41/34/25/21 stationary calls through the single
@@ -548,7 +548,7 @@ BurstPathProjectile_SteerWandererWithinBounds:
     /* Pre-step Y cull [$88,$168), no X cull. Below center turn toward $180;
      * at/above center turn toward $80 in four-index steps before integrating. */
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.s  BurstPathProjectile_SteerWandererLowerHalfBounds
+    bpl.ps  BurstPathProjectile_SteerWandererLowerHalfBounds
     cmpi.w  #0x88, recScreenY(a5)
     bmi.w  BurstPathLifecycle_RetireAfterCompletion
     cmpi.w  #0x180, BurstPathProjectile_HeadingAngle(a5)

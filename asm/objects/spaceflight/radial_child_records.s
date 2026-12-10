@@ -59,12 +59,12 @@
 RadialBurstChild_Update:
 RadialBurstChild_UpdateEntry:
     tst.w  RadialChild_LifecyclePhase(a5)
-    beq.s  RadialChild_Update
+    beq.ps  RadialChild_Update
     subq.w  #0x1, RadialBurstChild_RingCooldownFrames(a5)
-    bpl.s  RadialChild_Update
+    bpl.ps  RadialChild_Update
 RadialBurstChild_EmitEightShotRing:
     bsr.w  RadialProjectile_SpawnEightShotRing
-    bra.s  RadialChild_ConvertToDefeatEffect
+    bra.ps  RadialChild_ConvertToDefeatEffect
 /* @input A5.l current $0454 or $0500 object record
  * @effect bounds cull, staged initialization, animation, or in-place conversion
  * @note cull does not return early: phase zero's full descriptor overwrites
@@ -80,7 +80,7 @@ RadialChild_Update:
 RadialChild_UpdateEntry:
     bsr.w  ArenaBounds_RetireOutside
     tst.w  RadialChild_LifecyclePhase(a5)
-    bne.s  RadialChild_UpdateActivePhase
+    bne.ps  RadialChild_UpdateActivePhase
     move.w  #RadialBurstChild_RingCooldownInitial, RadialBurstChild_RingCooldownFrames(a5)
     movea.l  #OrbitingInitializer_Record05, a0
     bra.w  OrbitingInitializer_FullRecordAndAdvance
@@ -88,9 +88,9 @@ RadialChild_UpdateActivePhase:
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center16x16, recSingleSpriteOffsets(a5)
     btst  #RadialChild_CollisionTriggeredBit, recCollisionStatus(a5)
-    beq.s  RadialChild_Animate
+    beq.ps  RadialChild_Animate
     cmpi.w  #ObjectSelector_RadialBurstChild, recType(a5)
-    beq.s  RadialBurstChild_EmitEightShotRing
+    beq.ps  RadialBurstChild_EmitEightShotRing
 /* @input A5.l current object record, including angle/follow timed-release bodies
  * @effect converts this slot to scripted appearance $0100 and queues sound $CA
  * @note clears both full motion LONGs, phase and membership, but keeps render,

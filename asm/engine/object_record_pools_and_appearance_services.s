@@ -137,10 +137,10 @@ FindFreeRecord_CE00:
     movea.w  #ObjectPoolCE00Start, a0
 RecordPool_CE00_Probe:
     move.w  recType(a0), d0
-    beq.s  RecordPool_CE00_Return
+    beq.ps  RecordPool_CE00_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #ObjectPoolD400Start, a0
-    bmi.s  RecordPool_CE00_Probe
+    bmi.ps  RecordPool_CE00_Probe
     moveq  #1, d0
 RecordPool_CE00_Return:
     rts
@@ -160,17 +160,17 @@ RecordPool_CE00_Return:
  * @note Z=1 on either success path; Z=0 only if no free or reclaimable slot exists
  */
 FindFreeRecordAndClearOne_D400:
-    bsr.s  FindFreeRecord_D400
-    beq.s  RecordPool_D400_Reclaim_Return
+    bsr.ps  FindFreeRecord_D400
+    beq.ps  RecordPool_D400_Reclaim_Return
     movea.w  #ObjectPoolD400Start, a0
 RecordPool_D400_ReclaimableProbe:
     cmpi.w  #ObjectSelector_ScriptedAppearance, recType(a0)
-    beq.s  RecordPool_D400_ClearReclaimable
+    beq.ps  RecordPool_D400_ClearReclaimable
     cmpi.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
-    beq.s  RecordPool_D400_ClearReclaimable
+    beq.ps  RecordPool_D400_ClearReclaimable
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #ObjectPoolDE80Start, a0
-    bmi.s  RecordPool_D400_ReclaimableProbe
+    bmi.ps  RecordPool_D400_ReclaimableProbe
     moveq  #1, d0
 RecordPool_D400_Reclaim_Return:
     rts
@@ -267,19 +267,19 @@ FindFreeRecord_CheckCurrentAndNext16:
 FindFreeRecord_D400_FromSlot0C:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot0D:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot0E:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot0F:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot10:
     lea.l  ObjectRecordSize(a0), a0
 /*
@@ -294,15 +294,15 @@ FindFreeRecord_D400_FromSlot10:
  */
 FindFreeRecord_CheckCurrentAndNext11:
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot11:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot12:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot13:
     lea.l  ObjectRecordSize(a0), a0
 /*
@@ -317,15 +317,15 @@ FindFreeRecord_D400_FromSlot13:
  */
 FindFreeRecord_CheckCurrentAndNext8:
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot14:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot15:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot16:
     lea.l  ObjectRecordSize(a0), a0
 /*
@@ -338,11 +338,11 @@ FindFreeRecord_D400_FromSlot16:
  */
 FindFreeRecord_CheckCurrentAndNext5:
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot17:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot18:
     lea.l  ObjectRecordSize(a0), a0
 /*
@@ -356,15 +356,15 @@ FindFreeRecord_D400_FromSlot18:
  */
 FindFreeRecord_CheckCurrentAndNext3:
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot19:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot1A:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  FindFreeRecord_Full
+    beq.ps  FindFreeRecord_Full
 FindFreeRecord_D400_FromSlot1B:
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
@@ -397,10 +397,10 @@ FindFreeRecord_C980:
 FindFreeRecord_C980_FromA0:
 RecordPool_C980_Probe:
     move.w  recType(a0), d0
-    beq.s  RecordPool_C980_Return
+    beq.ps  RecordPool_C980_Return
     lea.l  ObjectRecordSize(a0), a0
     cmpa.w  #MainObjectPoolEnd, a0
-    bmi.s  RecordPool_C980_Probe
+    bmi.ps  RecordPool_C980_Probe
     moveq  #1, d0
 RecordPool_C980_Return:
     rts
@@ -416,7 +416,7 @@ RecordPool_C980_Return:
  */
 AppearanceScript_Step:
     subq.w  #0x1, AppearanceRecord_FrameTimer(a5)
-    bne.s  AppearanceScript_Step_WaitForFrame
+    bne.ps  AppearanceScript_Step_WaitForFrame
     movea.l  AppearanceRecord_ScriptCursor(a5), a0
 /*
  * Direct install bypasses countdown; the orbs supply the first duration word.
@@ -427,7 +427,7 @@ AppearanceScript_Step:
  */
 AppearanceScript_StepFromA0:
     move.w  (a0)+, AppearanceRecord_FrameTimer(a5)
-    bmi.s  AppearanceScript_Step_HideOnEnd
+    bmi.ps  AppearanceScript_Step_HideOnEnd
     move.w  (a0)+, d0
     move.w  (a0)+, recSingleSpriteSizeAndLink(a5)
     move.w  (a0)+, recSingleSpriteOffsets(a5)
@@ -459,7 +459,7 @@ GravityFlickerAppearance_Update:
  */
 FlickeringAppearance_Update:
     move.w  AppearanceRecord_LifecyclePhase(a5), d0
-    bne.s  FlickeringAppearance_Animate
+    bne.ps  FlickeringAppearance_Animate
     addq.w  #0x1, AppearanceRecord_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingTimedPackedCamera, recRenderState(a5)
     move.b  #0xb0, recRenderPriorityBucket(a5)
@@ -470,18 +470,18 @@ FlickeringAppearance_Update:
     rts
 FlickeringAppearance_Animate:
     move.w  recWordMappingTimer(a5), d0
-    bpl.s  FlickeringAppearance_SelectFrame
+    bpl.ps  FlickeringAppearance_SelectFrame
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 FlickeringAppearance_SelectFrame:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  FlickeringAppearance_Return
+    bne.ps  FlickeringAppearance_Return
     move.w  SceneFrameCounter.w, d1
     move.w  a5, d0
     btst  #0x5, d0
-    bne.s  FlickeringAppearance_SelectPlayerTwoFrame
+    bne.ps  FlickeringAppearance_SelectPlayerTwoFrame
     btst  #0x0, d1
-    beq.s  FlickeringAppearance_SelectDefaultFrame
+    beq.ps  FlickeringAppearance_SelectDefaultFrame
     move.w  #RecControl_TimedMapping|RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CameraLinked, recRenderState(a5)
     rts
 /* No fall-through from this handler reaches the following shipped fragment. */
@@ -489,7 +489,7 @@ FlickeringAppearance_SelectFrame:
     rts
 FlickeringAppearance_SelectPlayerTwoFrame:
     btst  #0x0, d1
-    bne.s  FlickeringAppearance_SelectDefaultFrame
+    bne.ps  FlickeringAppearance_SelectDefaultFrame
     move.w  #RecControl_TimedMapping|RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CameraLinked, recRenderState(a5)
     rts
 FlickeringAppearance_SelectDefaultFrame:
@@ -509,7 +509,7 @@ FlickeringAppearance_Return:
 LifetimeRetirement_Update:
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CameraLinked, recRenderState(a5)
     subq.w  #0x1, LifetimeRetirement_LifetimeTimer(a5)
-    bpl.s  LifetimeRetirement_Return
+    bpl.ps  LifetimeRetirement_Return
     move.w  #0x0, AppearanceRecord_LifecyclePhase(a5)
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
 LifetimeRetirement_Return:
@@ -520,7 +520,7 @@ LifetimeRetirement_Return:
  * @effect runs install/step, then clears camera-linked control on resulting flags
  */
 MaskedScriptAppearance_Update:
-    bsr.s  ScriptedAppearance_Update
+    bsr.ps  ScriptedAppearance_Update
     andi.w  #RecControl_CameraLinkedClearMask, recRenderState(a5)
     rts
 /*
@@ -530,7 +530,7 @@ MaskedScriptAppearance_Update:
  */
 GravityScriptAppearance_Update:
     addi.l  #0x4000, recMotionY(a5)
-    bra.s  ScriptedAppearance_Update
+    bra.ps  ScriptedAppearance_Update
 /*
  * @input A5.l ordinary scripted appearance with signed motion deltas +$58/+$5C
  * @trash D0 A0
@@ -551,7 +551,7 @@ VelocityScriptAppearance_Update:
  */
 ScriptedAppearance_Update:
     move.w  AppearanceRecord_LifecyclePhase(a5), d0
-    bne.s  AppearanceScript_StepRetireOnEnd
+    bne.ps  AppearanceScript_StepRetireOnEnd
     addq.w  #0x1, AppearanceRecord_LifecyclePhase(a5)
     move.b  #0xb0, recRenderPriorityBucket(a5)
 /*
@@ -580,10 +580,10 @@ ScriptedAppearance_Install:
  */
 AppearanceScript_StepRetireOnEnd:
     subq.w  #0x1, AppearanceRecord_FrameTimer(a5)
-    bne.s  AppearanceScript_StepRetireOnEnd_WaitForFrame
+    bne.ps  AppearanceScript_StepRetireOnEnd_WaitForFrame
     movea.l  AppearanceRecord_ScriptCursor(a5), a0
     move.w  (a0)+, AppearanceRecord_FrameTimer(a5)
-    bmi.s  AppearanceScript_StepRetireOnEnd_RetireRecord
+    bmi.ps  AppearanceScript_StepRetireOnEnd_RetireRecord
     move.w  (a0)+, recTileAttributes(a5)
     move.w  (a0)+, recSingleSpriteSizeAndLink(a5)
     move.w  (a0)+, recSingleSpriteOffsets(a5)
@@ -606,7 +606,7 @@ AppearanceScript_StepRetireOnEnd_RetireRecord:
  */
 RewindingScriptAppearance_Update:
     move.w  AppearanceRecord_LifecyclePhase(a5), d0
-    bne.s  RewindingScriptAppearance_Animate
+    bne.ps  RewindingScriptAppearance_Animate
     addq.w  #0x1, AppearanceRecord_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingCamera, recRenderState(a5)
     move.b  #0xb0, recRenderPriorityBucket(a5)
@@ -622,10 +622,10 @@ RewindingScriptAppearance_Update:
     rts
 RewindingScriptAppearance_Animate:
     subq.w  #0x1, AppearanceRecord_FrameTimer(a5)
-    bne.s  RewindingScriptAppearance_Return
+    bne.ps  RewindingScriptAppearance_Return
     movea.l  AppearanceRecord_ScriptCursor(a5), a0
     move.w  (a0)+, AppearanceRecord_FrameTimer(a5)
-    bpl.s  RewindingScriptAppearance_LoadFrame
+    bpl.ps  RewindingScriptAppearance_LoadFrame
     move.l  AppearanceRecord_ScriptHead(a5), AppearanceRecord_ScriptCursor(a5)
     movea.l  AppearanceRecord_ScriptCursor(a5), a0
     move.w  (a0)+, AppearanceRecord_FrameTimer(a5)
@@ -651,7 +651,7 @@ RewindingScriptAppearance_Return:
 RenderOverrideScriptAppearance_Update:
     jsr  ScriptedAppearance_Update(pc)
     cmpi.w  #RecControl_Retire, recRenderState(a5)
-    beq.s  RenderOverrideScriptAppearance_Return
+    beq.ps  RenderOverrideScriptAppearance_Return
     move.w  RenderOverrideRecord_RenderState(a5), recRenderState(a5)
     andi.w  #VDP_TilePriorityClearMask, recTileAttributes(a5)
 RenderOverrideScriptAppearance_Return:
@@ -663,7 +663,7 @@ RenderOverrideScriptAppearance_Return:
  */
 GravityLifetimeScriptAppearance_Update:
     addi.l  #0x4000, recMotionY(a5)
-    bra.s  LifetimeScriptAppearance_Update
+    bra.ps  LifetimeScriptAppearance_Update
 /*
  * @input A5.l lifetime appearance with signed motion deltas +$58/+$5C
  * @trash D0 A0
@@ -685,7 +685,7 @@ VelocityLifetimeScriptAppearance_Update:
  */
 LifetimeScriptAppearance_Update:
     move.w  AppearanceRecord_LifecyclePhase(a5), d0
-    bne.s  LifetimeScriptAppearance_Animate
+    bne.ps  LifetimeScriptAppearance_Animate
     addq.w  #0x1, AppearanceRecord_LifecyclePhase(a5)
     move.b  #0xb0, recRenderPriorityBucket(a5)
     ori.w  #RecControl_RenderEnabled, recRenderState(a5)
@@ -700,7 +700,7 @@ LifetimeScriptAppearance_Update:
     rts
 LifetimeScriptAppearance_Animate:
     subq.w  #0x1, AppearanceRecord_LifetimeTimer(a5)
-    bmi.s  LifetimeScriptAppearance_RetireRecord
+    bmi.ps  LifetimeScriptAppearance_RetireRecord
 
 /*
  * Looping row stepper. Linked/polar/minion callers and the enclosing lifetime
@@ -721,10 +721,10 @@ LifetimeScriptAppearance_Animate:
  */
 AppearanceScript_StepLooping:
     subq.w  #0x1, AppearanceRecord_FrameTimer(a5)
-    bpl.s  AppearanceScript_StepLooping_WaitForFrame
+    bpl.ps  AppearanceScript_StepLooping_WaitForFrame
     movea.l  AppearanceRecord_ScriptCursor(a5), a0
     move.w  (a0)+, AppearanceRecord_FrameTimer(a5)
-    bpl.s  AppearanceScript_StepLooping_LoadFrame
+    bpl.ps  AppearanceScript_StepLooping_LoadFrame
     movea.l  (a0), a0
     move.w  (a0)+, AppearanceRecord_FrameTimer(a5)
 AppearanceScript_StepLooping_LoadFrame:

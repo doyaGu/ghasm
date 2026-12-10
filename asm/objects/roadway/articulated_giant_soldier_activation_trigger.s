@@ -33,7 +33,7 @@
 Stage5ArticulatedGiantSoldierActivationTrigger_Update:
     move.w  #RecControl_Retire, recRenderState(a5)
     btst  #Stage5ArticulatedGiantSoldier_ActiveBit, Stage5ArticulatedGiantSoldierAnchorRecord+Stage5ArticulatedGiantSoldier_ActivationFlags.w
-    bne.s  Stage5ArticulatedGiantSoldierActivationTrigger_Return
+    bne.ps  Stage5ArticulatedGiantSoldierActivationTrigger_Return
     move.b  PlacementParameter(a5), Stage5ArticulatedGiantSoldierAnchorRecord+Stage5ArticulatedGiantSoldier_ActivationFlags.w
 Stage5ArticulatedGiantSoldierActivationTrigger_Return:
     rts

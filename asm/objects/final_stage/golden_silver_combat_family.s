@@ -135,8 +135,14 @@
     .extern FindFreeRecord_C980
     .extern FindFreeRecord_CE00
     .extern FindFreeRecord_D400
+    .if GH_PERF == 0
+    .extern ImmediateCommandInterpreter_Run
+    .endif
     .extern ScriptedAppearance_Update
     .extern LinkedCombatController_FaceTargetHorizontally
+    .if GH_PERF == 0
+    .extern TileResampler_BuildScaleSeries
+    .endif
     .extern PaletteFade_SetTargetAndStep
     .extern PickTargetPlayerByVitality
     .extern Random_Next
@@ -145,6 +151,9 @@
     .extern SoundCommandQueue_Enqueue
     .extern SineTable
     .extern CosineTable
+    .if GH_PERF == 0
+    .extern FinalStageArena_ScaleSourceTileBitstream
+    .endif
     .extern VdpDmaQueue_Append4x4Block
 
     .extern FinalStageArena_VisibleIdleAnimation
@@ -171,7 +180,9 @@
     .extern FinalStageArena_CoreDescentFrame
     .include "../../gnu/shared_routines.inc"
 #include "../../gnu/hardware/vdp.inc"
+    .if GH_PERF
     .include "../../gnu/hardware/z80.inc"
+    .endif
     .include "../../gnu/game_ram.inc"
     .include "../../gnu/tile_resampler.inc"
     .include "../../gnu/objects/record_fields.inc"
@@ -198,10 +209,12 @@
 .equ GoldenSilver_ProjectionAngleHistory, SceneWorkspace8000+0x1800
 .equ GoldenSilver_ScaleDescriptor, SceneWorkspace8000+0x1E00
 .equ GoldenSilver_ScaleSource, SceneWorkspace8000+0x1C00
+    .if GH_PERF
 .equ GsScale_DmaChunkWords, 0x0100
 .equ GsScale_DmaChunkCount, 15
 .equ GsScale_VramBase, 0x6000
 .equ GsScale_VramChunkStep, 0x02000000
+    .endif
 .equ GoldenSilver_EntryPickups, MainObjectPoolStart
 .equ GoldenSilver_EntryHealthRecovery, GoldenSilver_EntryPickups+3*ObjectRecordSize+PlayerHealthPickup_RecoveryAmount
 .equ GoldenSilver_FirstSatellite, MainObjectPoolStart+0x240
@@ -345,24 +358,24 @@
  * @note private fields, integer-only stores and allocator-retained bytes persist
  */
 GoldenSilver_Update:
-    bsr.s  GoldenSilver_TickAndDispatch
+    bsr.ps  GoldenSilver_TickAndDispatch
     bsr.w  GoldenSilver_WriteRowOffsets
     bsr.w  GoldenSilver_JitterRowOffsets
     bsr.w  GoldenSilver_CyclePaletteEntry
     move.w  ScreenShakeXCountdown.w, ScreenShakeYCountdown.w
     btst  #GoldenSilverEvent_HitFlashBit, GoldenSilver_EventFlags(a5)
-    beq.s  GoldenSilver_SelectNormalPalette
+    beq.ps  GoldenSilver_SelectNormalPalette
     tst.w  GoldenSilver_PaletteFlashTimer(a5)
-    bmi.s  GoldenSilver_SelectBrightPalette
+    bmi.ps  GoldenSilver_SelectBrightPalette
     subq.w  #0x1, GoldenSilver_PaletteFlashTimer(a5)
-    bra.s  GoldenSilver_SelectNormalPalette
+    bra.ps  GoldenSilver_SelectNormalPalette
 GoldenSilver_SelectBrightPalette:
 GoldenSilver_ResolveBrightPalettePulse:
     bclr  #CollisionStatus_Damage2SubjectBit, GoldenSilver_SatelliteCollisionStatus(a5)
-    beq.s  GoldenSilver_SelectNormalPalette
+    beq.ps  GoldenSilver_SelectNormalPalette
     move.w  #0x4, GoldenSilver_PaletteFlashTimer(a5)
     movea.l  #GoldenSilver_PaletteWordsBright, a0
-    bra.s  GoldenSilver_WritePaletteWords
+    bra.ps  GoldenSilver_WritePaletteWords
 GoldenSilver_SelectNormalPalette:
 GoldenSilver_LoadNormalPalette:
     movea.l  #GoldenSilver_PaletteWords, a0
@@ -384,14 +397,14 @@ GoldenSilver_PaletteWordsBright:
 
 GoldenSilver_TickAndDispatch:
     subq.w  #0x1, GoldenSilver_UnusedSceneCountdown(a5)
-    bpl.s  GoldenSilver_CheckArenaClearCue
+    bpl.ps  GoldenSilver_CheckArenaClearCue
     move.w  #0x1800, GoldenSilver_UnusedSceneCountdown(a5)
 GoldenSilver_CheckArenaClearCue:
 GoldenSilver_CheckVitalityForDefeat:
     tst.w  GoldenSilver_WorldVitality.w
-    bpl.s  GoldenSilver_ClampArenaScreenX
+    bpl.ps  GoldenSilver_ClampArenaScreenX
     btst  #GoldenSilverEvent_DefeatCheckBit, GoldenSilver_EventFlags(a5)
-    beq.s  GoldenSilver_ClampArenaScreenX
+    beq.ps  GoldenSilver_ClampArenaScreenX
     move.l  #0x3714126, d0 /* 3,714,126 pts (BCD) */
     jsr  AwardScore.l
     bsr.w  GoldenSilver_EnterCoreDescentContinuation
@@ -399,39 +412,39 @@ GoldenSilver_CheckVitalityForDefeat:
 GoldenSilver_ClampArenaScreenX:
     andi.b  #~(1<<GoldenSilverBoundary_RightClampBit|1<<GoldenSilverBoundary_LeftClampBit)&0xFF, GoldenSilver_BoundaryAndScrollFlags(a5)
     cmpi.w  #0x1a0, recScreenX(a5)
-    bmi.s  GoldenSilver_CheckArenaCollision
+    bmi.ps  GoldenSilver_CheckArenaCollision
     move.w  #0x19e, recScreenX(a5)
     bset  #GoldenSilverBoundary_RightClampBit, GoldenSilver_BoundaryAndScrollFlags(a5)
-    bra.s  GoldenSilver_HandlePlayerCollision
+    bra.ps  GoldenSilver_HandlePlayerCollision
 GoldenSilver_CheckArenaCollision:
     cmpi.w  #0xa0, recScreenX(a5)
-    bpl.s  GoldenSilver_HandlePlayerCollision
+    bpl.ps  GoldenSilver_HandlePlayerCollision
     move.w  #0xa2, recScreenX(a5)
     bset  #GoldenSilverBoundary_LeftClampBit, GoldenSilver_BoundaryAndScrollFlags(a5)
 GoldenSilver_HandlePlayerCollision:
     btst  #GoldenSilverEvent_PlayerHitResponseBit, GoldenSilver_EventFlags(a5)
-    beq.s  GoldenSilver_CheckAnchorCollision
+    beq.ps  GoldenSilver_CheckAnchorCollision
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  GoldenSilver_CheckAnchorCollision
+    beq.ps  GoldenSilver_CheckAnchorCollision
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.s  GoldenSilver_CheckAnchorCollision
+    beq.ps  GoldenSilver_CheckAnchorCollision
     move.w  #GoldenSilver_Phase_DescendAfterLaunch, GoldenSilver_LifecyclePhase(a5)
     move.l  #-0x18000, recMotionY(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilver_ApplyMirroredLaunchVelocity
+    bne.ps  GoldenSilver_ApplyMirroredLaunchVelocity
     move.l  #-0x20000, recMotionX(a5)
-    bra.s  GoldenSilver_BeginLaunchTransition
+    bra.ps  GoldenSilver_BeginLaunchTransition
 GoldenSilver_ApplyMirroredLaunchVelocity:
     move.l  #0x20000, recMotionX(a5)
-    bra.s  GoldenSilver_BeginLaunchTransition
+    bra.ps  GoldenSilver_BeginLaunchTransition
 GoldenSilver_CheckAnchorCollision:
     bclr  #CollisionPolicy_HeldBit, recCollisionPolicy(a5)
-    beq.s  GoldenSilver_DispatchLifecyclePhase
+    beq.ps  GoldenSilver_DispatchLifecyclePhase
     move.w  recCollisionLink42(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.s  GoldenSilver_MatchAnchorCollisionRecord
+    beq.ps  GoldenSilver_MatchAnchorCollisionRecord
     cmpi.w  #Player2Record, d0
-    bne.s  GoldenSilver_DispatchLifecyclePhase
+    bne.ps  GoldenSilver_DispatchLifecyclePhase
 GoldenSilver_MatchAnchorCollisionRecord:
     movea.w  d0, a0
     move.w  recTileAttributes(a0), d0
@@ -582,14 +595,14 @@ GoldenSilver_InitializeChildRecordLoop:
 GoldenSilver_ShutdownChildRecords:
     bsr.w  GoldenSilver_FillRowBuffer9600
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_WaitForChildShutdown
+    bpl.ps  GoldenSilver_WaitForChildShutdown
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x40, GoldenSilver_PhaseCountdown(a5)
     movea.w  #GoldenSilver_EntryPickups, a0
     moveq  #3, d7
 GoldenSilver_FadeChildRecordsLoop:
     tst.w  recType(a0)
-    beq.s  GoldenSilver_SkipEmptyChildRecord
+    beq.ps  GoldenSilver_SkipEmptyChildRecord
     move.w  #RecControl_Retire, recRenderState(a0)
 GoldenSilver_SkipEmptyChildRecord:
     lea.l  ObjectRecordSize(a0), a0
@@ -662,7 +675,7 @@ GoldenSilver_StopMapScroll:
 GoldenSilver_AnimateTileBands:
     bsr.w  GoldenSilver_SpawnTransientEffectEveryFourthFrame
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_QueueTileBandFromStep
+    bpl.ps  GoldenSilver_QueueTileBandFromStep
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x40, GoldenSilver_PhaseCountdown(a5)
     rts
@@ -705,15 +718,15 @@ GoldenSilver_DescendArenaCore:
     bra.w  GoldenSilver_ContinueCoreDescent
 GoldenSilver_ShowPhaseBanner:
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_SpawnPhaseBannerEffects
+    bpl.ps  GoldenSilver_SpawnPhaseBannerEffects
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #BannerMode_StageClearBegin, BannerMode.w
     move.w  #0xa0, GoldenSilver_PhaseCountdown(a5)
     move.b  #0x70, recRenderPriorityBucket(a5)
-    bra.s  GoldenSilver_ApplyFinalSequenceShake
+    bra.ps  GoldenSilver_ApplyFinalSequenceShake
 GoldenSilver_LaunchFinalSequence:
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_AnimateFinalSequenceCue
+    bpl.ps  GoldenSilver_AnimateFinalSequenceCue
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x70, GoldenSilver_PhaseCountdown(a5)
     move.w  #GoldenSilver_FirstSatellite, GoldenSilver_FinaleSatelliteCursor(a5)
@@ -722,7 +735,7 @@ GoldenSilver_LaunchFinalSequence:
     move.w  #0xfffb, recMotionY(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  GoldenSilver_LoadFinalSequenceMapping
+    beq.ps  GoldenSilver_LoadFinalSequenceMapping
     neg.l  recMotionX(a5)
 GoldenSilver_LoadFinalSequenceMapping:
     move.l  #FinalStageArena_ActiveLaunchAnimation, recMappingFrame(a5)
@@ -730,22 +743,22 @@ GoldenSilver_LoadFinalSequenceMapping:
     rts
 GoldenSilver_AnimateFinalSequenceCue:
     bsr.w  GoldenSilverPhaseBurst_CueEvery16Frames
-    bra.s  GoldenSilver_UpdateFinalSequencePriority
+    bra.ps  GoldenSilver_UpdateFinalSequencePriority
 GoldenSilver_SpawnPhaseBannerEffects:
     bsr.w  GoldenSilverPhaseBurst_SpawnBoundaryFragmentOnOddFrames
 GoldenSilver_UpdateFinalSequencePriority:
     move.b  #0x70, recRenderPriorityBucket(a5)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilver_ApplyFinalSequenceShake
+    bne.ps  GoldenSilver_ApplyFinalSequenceShake
     move.b  #0xbc, recRenderPriorityBucket(a5)
 GoldenSilver_ApplyFinalSequenceShake:
     move.w  #0x4, ScreenShakeXCountdown.w
     rts
 GoldenSilver_LandFinalSequence:
     addi.l  #0x5000, recMotionY(a5)
-    bmi.s  GoldenSilver_ContinueFinalLanding
+    bmi.ps  GoldenSilver_ContinueFinalLanding
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.s  GoldenSilver_ContinueFinalLanding
+    bmi.ps  GoldenSilver_ContinueFinalLanding
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0xc, ScreenShakeXCountdown.w
     move.w  #0xfffd, recMotionY(a5)
@@ -758,9 +771,9 @@ GoldenSilver_ContinueFinalLanding:
     rts
 GoldenSilver_ResetAfterLanding:
     addi.l  #0x4000, recMotionY(a5)
-    bmi.s  GoldenSilver_ContinueFinalSettle
+    bmi.ps  GoldenSilver_ContinueFinalSettle
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.s  GoldenSilver_ContinueFinalSettle
+    bmi.ps  GoldenSilver_ContinueFinalSettle
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x80, GoldenSilver_PhaseCountdown(a5)
     move.w  #0x6, ScreenShakeXCountdown.w
@@ -772,9 +785,9 @@ GoldenSilver_ContinueFinalSettle:
     rts
 GoldenSilver_SpawnPhaseBurst:
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_WaitForPhaseBurstCadence
+    bpl.ps  GoldenSilver_WaitForPhaseBurstCadence
     subq.w  #0x1, GoldenSilver_FinaleSatellitesRemaining(a5)
-    bpl.s  GoldenSilver_SpawnNextPhaseBurst
+    bpl.ps  GoldenSilver_SpawnNextPhaseBurst
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x10, GoldenSilver_PhaseCountdown(a5)
     move.l  #FinalStageArena_PatternHoldAnimation, recMappingFrame(a5)
@@ -798,7 +811,7 @@ GoldenSilver_PlayPhaseTransition:
     bsr.w  GoldenSilver_SetRenderFields
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  GoldenSilver_CompletePhaseTransitionSetup
+    bpl.ps  GoldenSilver_CompletePhaseTransitionSetup
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 GoldenSilver_CompletePhaseTransitionSetup:
     rts
@@ -814,7 +827,7 @@ GoldenSilver_SpawnFinalHazards:
     move.l  #FinalStageArena_RingLaunchAnimation, recMappingFrame(a5)
     bsr.w  GoldenSilver_SetRenderFields
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  GoldenSilver_SetHazardMotionLeft
+    bpl.ps  GoldenSilver_SetHazardMotionLeft
     move.w  #0x2, recMotionX(a5)
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     rts
@@ -840,16 +853,16 @@ GoldenSilver_DismissPhaseActors:
     bra.w  GoldenSilver_SetRenderFields
 GoldenSilver_FadeOutArena:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilver_ContinueArenaFade
+    bne.ps  GoldenSilver_ContinueArenaFade
     addq.w  #0x1, PaletteEffectLine0Value.w
     addq.w  #0x1, PaletteEffectLine1Value.w
     addq.w  #0x1, PaletteEffectLine2Value.w
     addq.w  #0x1, PaletteEffectLine3Value.w
     cmpi.w  #PaletteFade_MaxWhite, PaletteEffectLine0Value.w
-    bmi.s  GoldenSilver_ContinueArenaFade
+    bmi.ps  GoldenSilver_ContinueArenaFade
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.b  #0x80, GoldenSilver_EventFlags(a5)
-    bsr.s  GoldenSilver_RunSetupCommandList
+    bsr.ps  GoldenSilver_RunSetupCommandList
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
@@ -864,6 +877,7 @@ GoldenSilver_ContinueArenaFade:
  * GoldenSilver_PrebakedScaleSeries stays within a single 128 KiB DMA bank,
  * so R23 and R21 remain constant while R22 increments by 1 per 512 B chunk. */
 GoldenSilver_RunSetupCommandList:
+    .if GH_PERF
     lea.l  VDP_Control.l, a0
     move.l  #GoldenSilver_PrebakedScaleSeries, d1
     lsr.l  #0x1, d1
@@ -907,18 +921,42 @@ GoldenSilver_WaitZ80Release:
     addq.w  #0x1, d3
     addi.l  #GsScale_VramChunkStep, d5
     dbra  d6, GoldenSilver_UploadScaleChunk
+    .else
+    movea.l  #GoldenSilver_SetupCommandList, a0
+    movem.l  a5, -(a7)
+    jsr  ImmediateCommandInterpreter_Run.l
+    movem.l  (a7)+, a5
+    movea.w  #GoldenSilver_ScaleDescriptor, a0
+    movea.w  #GoldenSilver_ScaleSource, a1
+    movea.w  #0x6000, a4
+    move.w  #0x1, TileResampler_WidthStep.w
+    movem.l  a5, -(a7)
+    jsr  TileResampler_BuildScaleSeries.l
+    movem.l  (a7)+, a5
+    .endif
     rts
+    .if GH_PERF == 0
+
+GoldenSilver_SetupCommandList:
+/*
+ * Decode 16 tiles / 512 packed bytes into the work-RAM staging buffer.
+ */
+    .2byte  0x0002
+    .4byte  FinalStageArena_ScaleSourceTileBitstream
+    .2byte  0x9C00 /* RAM $FFFF9C00 */
+    .2byte  0xFFFF /* end of list */
+    .endif
 
 /* Fade-out tests line 0 >=8; this fade-in advances when line 3 reaches zero,
  * not when all four lines are independently checked. */
 GoldenSilver_RepositionArena:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilver_ContinueArenaReposition
+    bne.ps  GoldenSilver_ContinueArenaReposition
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
     subq.w  #0x1, PaletteEffectLine3Value.w
-    bne.s  GoldenSilver_ContinueArenaReposition
+    bne.ps  GoldenSilver_ContinueArenaReposition
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     clr.l  recMotionX(a5)
@@ -927,7 +965,7 @@ GoldenSilver_RepositionArena:
     move.w  #0xac, recScreenY(a5)
     move.b  #0xbc, recRenderPriorityBucket(a5)
     move.w  #0x1e, GoldenSilver_ScalePoseIndex(a5)
-    bsr.s  GoldenSilver_PoseFromPhaseTimer
+    bsr.ps  GoldenSilver_PoseFromPhaseTimer
 GoldenSilver_ContinueArenaReposition:
     jmp  PaletteFade_SetTargetAndStep.l
 GoldenSilver_AdvanceToStageClear:
@@ -948,14 +986,14 @@ GoldenSilver_RequestStageClear:
     subi.l  #0x1c00, recMotionX(a5)
     subi.l  #0x800, recMotionY(a5)
     subq.w  #0x1, GoldenSilver_StageClearCountdown(a5)
-    bpl.s  GoldenSilver_UpdateStageClearPose
+    bpl.ps  GoldenSilver_UpdateStageClearPose
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     clr.w  recRenderState(a5)
     bset  #StageClear_RequestBit, StageClearRequestFlags.w
     rts
 GoldenSilver_UpdateStageClearPose:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilver_PoseFromPhaseTimer
+    bne.ps  GoldenSilver_PoseFromPhaseTimer
     subq.w  #0x1, GoldenSilver_ScalePoseIndex(a5)
 GoldenSilver_PoseFromPhaseTimer:
     move.w  #0x6300, d1
@@ -977,10 +1015,10 @@ GoldenSilver_EvaluatePatternByVitality:
     cmpi.w  #0x1964, GoldenSilver_WorldVitality.w
     bpl.w  GoldenSilver_SelectPatternTierBelow1964
     cmpi.w  #0x1068, GoldenSilver_WorldVitality.w
-    bpl.s  GoldenSilver_SelectPatternTierBelow1068
+    bpl.ps  GoldenSilver_SelectPatternTierBelow1068
     move.b  #0xf, d7
     or.b  d7, GoldenSilver_PatternSelectionScratch.w
-    bsr.s  GoldenSilver_SetRandomFlagBits
+    bsr.ps  GoldenSilver_SetRandomFlagBits
     cmpi.w  #RunningRank_Level3, RunningRank.w
     bmi.w  GoldenSilver_EnterVisibilityPulse
     cmpi.w  #0x18, d0
@@ -988,10 +1026,10 @@ GoldenSilver_EvaluatePatternByVitality:
     btst  #0x0, SceneFrameCounter.w
     beq.w  GoldenSilver_EnterTargetPattern
     cmpi.w  #RunningRank_Level4, RunningRank.w
-    bmi.s  GoldenSilver_EvaluateFrameCadencePattern
+    bmi.ps  GoldenSilver_EvaluateFrameCadencePattern
     move.w  SceneFrameCounter.w, d7
     andi.w  #0x7f, d7
-    bne.s  GoldenSilver_EvaluateFrameCadencePattern
+    bne.ps  GoldenSilver_EvaluateFrameCadencePattern
     cmpi.w  #0xa0, d0
     bpl.w  GoldenSilver_EnterPlayerFacing
 GoldenSilver_EvaluateFrameCadencePattern:
@@ -1003,7 +1041,7 @@ GoldenSilver_EvaluateFrameCadencePattern:
 GoldenSilver_SetRandomFlagBits:
     move.b  GoldenSilver_PatternSelectionScratch.w, d7
     andi.w  #GsPat_AnyAttackMask, d7
-    bne.s  GoldenSilver_RandomFlagsAlreadySet
+    bne.ps  GoldenSilver_RandomFlagsAlreadySet
     move.b  GoldenSilver_PatternSelectionScratch.w, d7
     andi.b  #GsPat_AllOrbitsMask, d7
     move.b  RandomState.w, d6
@@ -1024,7 +1062,7 @@ GoldenSilver_SelectPatternTierBelow1068:
     cmpi.w  #0x38, d0
     bmi.w  GoldenSilver_EnterContactPattern
     cmpi.w  #0x80, d0
-    bmi.s  GoldenSilver_SelectLowVitalityCloseRangePattern
+    bmi.ps  GoldenSilver_SelectLowVitalityCloseRangePattern
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
     bne.w  GoldenSilver_EnterMappingPattern
     btst  #0x1, RandomState_Byte1.w
@@ -1043,7 +1081,7 @@ GoldenSilver_SelectPatternTierBelow1964:
     cmpi.w  #0x20, d0
     bmi.w  GoldenSilver_EnterContactPattern
     cmpi.w  #0x80, d0
-    bmi.s  GoldenSilver_SelectMidVitalityCloseRangePattern
+    bmi.ps  GoldenSilver_SelectMidVitalityCloseRangePattern
     btst  #SceneFrame_32FrameToggleBit, SceneFrameCounter_LowByte.w
     bne.w  GoldenSilver_EnterMappingPattern
     move.w  RandomState.w, d7
@@ -1055,7 +1093,7 @@ GoldenSilver_SelectPatternTierBelow1964:
     bra.w  GoldenSilver_EnterTrackingPattern
 GoldenSilver_SelectMidVitalityCloseRangePattern:
     tst.w  RunningRank.w
-    beq.s  GoldenSilver_EnterTargetPatternFromMidRange
+    beq.ps  GoldenSilver_EnterTargetPatternFromMidRange
     cmpi.w  #0x50, d0
     bmi.w  GoldenSilver_EnterPursuitPattern
 GoldenSilver_EnterTargetPatternFromMidRange:
@@ -1065,7 +1103,7 @@ GoldenSilver_SelectPatternTierBelow1E14:
     cmpi.w  #0x30, d0
     bmi.w  GoldenSilver_EnterContactPattern
     cmpi.w  #0x80, d0
-    bmi.s  GoldenSilver_SelectHighVitalityCloseRangePattern
+    bmi.ps  GoldenSilver_SelectHighVitalityCloseRangePattern
     btst  #SceneFrame_64FrameToggleBit, SceneFrameCounter_LowByte.w
     bne.w  GoldenSilver_EnterMappingPattern
     move.w  SceneFrameCounter.w, d7
@@ -1076,7 +1114,7 @@ GoldenSilver_SelectPatternTierBelow1E14:
     bra.w  GoldenSilver_EnterTrackingPattern
 GoldenSilver_SelectHighVitalityCloseRangePattern:
     cmpi.w  #RunningRank_Level1, RunningRank.w
-    bmi.s  GoldenSilver_EnterTargetPatternFromNearRange
+    bmi.ps  GoldenSilver_EnterTargetPatternFromNearRange
     move.w  SceneFrameCounter.w, d7
     andi.w  #0xff, d7
     beq.w  GoldenSilver_EnterMappingWait
@@ -1097,7 +1135,7 @@ GoldenSilver_TrackPlayerAndSpawn:
     bsr.w  GoldenSilver_SpawnTransientEffectEveryFourthFrame
     bsr.w  GoldenSilver_FaceTargetHorizontally
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilver_SetTrackingMotionLeft
+    bne.ps  GoldenSilver_SetTrackingMotionLeft
     move.l  #0xe000, recMotionX(a5)
     bra.w  GoldenSilver_EvaluatePatternByVitality
 GoldenSilver_SetTrackingMotionLeft:
@@ -1105,12 +1143,12 @@ GoldenSilver_SetTrackingMotionLeft:
     bra.w  GoldenSilver_EvaluatePatternByVitality
 GoldenSilver_WaitForPlayerCapture:
     bclr  #CollisionStatus_MutualTargetBit, recCollisionStatus(a5)
-    beq.s  GoldenSilver_ContinueDamageRecovery
+    beq.ps  GoldenSilver_ContinueDamageRecovery
     move.w  recCollisionLink40(a5), d0
     cmpi.w  #Player1Record, d0
-    beq.s  GoldenSilver_BeginAnchorRelease
+    beq.ps  GoldenSilver_BeginAnchorRelease
     cmpi.w  #Player2Record, d0
-    beq.s  GoldenSilver_BeginAnchorRelease
+    beq.ps  GoldenSilver_BeginAnchorRelease
 GoldenSilver_ContinueDamageRecovery:
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
     bpl.w  GoldenSilver_ReturnFromLifecyclePhase
@@ -1140,7 +1178,7 @@ GoldenSilver_BeginAnchorRelease:
     move.w  recScreenY(a5), recScreenY(a0)
     subi.w  #0x16, recScreenY(a0)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  GoldenSilver_PositionLinkedAnchorOnLeft
+    bpl.ps  GoldenSilver_PositionLinkedAnchorOnLeft
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     addi.w  #0x20, recScreenX(a0)
     rts
@@ -1158,7 +1196,7 @@ GoldenSilver_HoldAndLaunchPlayer:
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a0)
     or.w  d0, recTileAttributes(a0)
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_WaitForAnchorRelease
+    bpl.ps  GoldenSilver_WaitForAnchorRelease
     move.w  #0x10, ScreenShakeXCountdown.w
     move.w  #GoldenSilver_Phase_SelectEncounterPattern, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x20, GoldenSilver_PhaseCountdown(a5)
@@ -1167,7 +1205,7 @@ GoldenSilver_HoldAndLaunchPlayer:
     move.l  #-0x38000, recMotionY(a0)
     clr.w  recCollisionLink40(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilver_LaunchLinkedAnchorLeft
+    bne.ps  GoldenSilver_LaunchLinkedAnchorLeft
     move.l  #0x64000, recMotionX(a0)
     rts
 GoldenSilver_LaunchLinkedAnchorLeft:
@@ -1188,9 +1226,9 @@ GoldenSilver_LaunchAfterPlayerRelease:
     eori.w  #VDP_TileHFlip, d0
     or.w  d0, recTileAttributes(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilver_SetLaunchMotionRight
+    bne.ps  GoldenSilver_SetLaunchMotionRight
     move.l  #-0x88000, recMotionX(a5)
-    bra.s  GoldenSilver_DescendAfterLaunch
+    bra.ps  GoldenSilver_DescendAfterLaunch
 GoldenSilver_SetLaunchMotionRight:
     move.l  #0x88000, recMotionX(a5)
 GoldenSilver_DescendAfterLaunch:
@@ -1222,23 +1260,23 @@ GoldenSilver_LandAndSettle:
     jmp  SoundCommandQueue_Enqueue.l
 GoldenSilver_WaitForPatternDecision:
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_TrackHorizontalMotion
+    bpl.ps  GoldenSilver_TrackHorizontalMotion
     move.b  #(1<<CollisionList0Bit|1<<CollisionList2Bit|1<<CollisionList6Bit), recCollisionMembership(a5)
 GoldenSilver_TrackHorizontalMotion:
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilver_DecelerateMotionTowardCenter
+    bpl.ps  GoldenSilver_DecelerateMotionTowardCenter
     addi.l  #0x1000, recMotionX(a5)
     cmpi.l  #-0x10000, recMotionX(a5)
-    bpl.s  GoldenSilver_FinishHorizontalDeceleration
+    bpl.ps  GoldenSilver_FinishHorizontalDeceleration
     rts
 GoldenSilver_DecelerateMotionTowardCenter:
     subi.l  #0x1000, recMotionX(a5)
     cmpi.l  #0x10000, recMotionX(a5)
-    bpl.s  GoldenSilver_ReturnAfterHorizontalMotion
+    bpl.ps  GoldenSilver_ReturnAfterHorizontalMotion
 GoldenSilver_FinishHorizontalDeceleration:
     clr.l  recMotionX(a5)
     cmpi.w  #GoldenSilver_Phase_WaitForPatternDecision, GoldenSilver_LifecyclePhase(a5)
-    bne.s  GoldenSilver_LoadPostPursuitTimer
+    bne.ps  GoldenSilver_LoadPostPursuitTimer
     move.w  #GoldenSilver_Phase_SelectEncounterPattern, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x10, GoldenSilver_PhaseCountdown(a5)
     move.l  #FinalStageArena_PostPursuitAnimation, recMappingFrame(a5)
@@ -1313,7 +1351,7 @@ GoldenSilver_DeployFallingHazards:
     move.w  DifficultySetting.w, d0
     asl.w  #0x1, d0
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  GoldenSilver_SetHazardMotionRight
+    beq.ps  GoldenSilver_SetHazardMotionRight
     move.l  GoldenSilver_SpeedByDifficultySetting(pc, d0.w), d0
     neg.l  d0
     move.l  d0, recMotionX(a5)
@@ -1389,7 +1427,7 @@ GoldenSilver_AdvanceRingSequence:
     bsr.w  GoldenSilver_SetRenderFields
     bsr.w  GoldenSilver_FaceTargetHorizontally
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilver_SetRingLaunchMotionLeft
+    bne.ps  GoldenSilver_SetRingLaunchMotionLeft
     move.l  #0x14000, recMotionX(a5)
     rts
 GoldenSilver_SetRingLaunchMotionLeft:
@@ -1401,7 +1439,7 @@ GoldenSilver_SpawnMappingA:
     bmi.w  GoldenSilver_EnterTargetPattern
     bsr.w  GoldenSilver_GetDeltaToNearerPlayer
     cmpi.w  #0x40, d0
-    bpl.s  GoldenSilver_ReturnWhileMappingAActive
+    bpl.ps  GoldenSilver_ReturnWhileMappingAActive
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
     beq.w  GoldenSilver_EnterRingWait
@@ -1414,10 +1452,10 @@ GoldenSilver_PositionPlayerFacing:
     jsr  PickTargetPlayerByVitality.l
     move.w  recScreenX(a0), d0
     cmpi.w  #0x120, d0
-    bpl.s  GoldenSilver_PositionTowardPlayerLeft
+    bpl.ps  GoldenSilver_PositionTowardPlayerLeft
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     addi.w  #0x40, d0
-    bra.s  GoldenSilver_CommitPlayerFacingPosition
+    bra.ps  GoldenSilver_CommitPlayerFacingPosition
 GoldenSilver_PositionTowardPlayerLeft:
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     subi.w  #0x40, d0
@@ -1437,16 +1475,16 @@ GoldenSilver_WaitForPlayerTarget:
     bra.w  GoldenSilver_EnterPursuitPattern
 GoldenSilver_PulseVisibility:
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_UpdateVisibilityPulsePhase
+    bpl.ps  GoldenSilver_UpdateVisibilityPulsePhase
     move.b  #0xdc, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x20, GoldenSilver_PhaseCountdown(a5)
     move.b  #0xc0, recRenderPriorityBucket(a5)
-    bra.s  GoldenSilver_SetVisibilityOn
+    bra.ps  GoldenSilver_SetVisibilityOn
 GoldenSilver_UpdateVisibilityPulsePhase:
     btst  #GsPulse_VisibleParityBit, GoldenSilver_PhaseCountdownLowByte(a5)
-    beq.s  GoldenSilver_SetVisibilityOff
+    beq.ps  GoldenSilver_SetVisibilityOff
 GoldenSilver_SetVisibilityOn:
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts
@@ -1456,7 +1494,7 @@ GoldenSilver_SetVisibilityOff:
 GoldenSilver_ResetArenaPosition:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     subq.w  #0x1, GoldenSilver_PhaseCountdown(a5)
-    bpl.s  GoldenSilver_WaitForArenaRecenter
+    bpl.ps  GoldenSilver_WaitForArenaRecenter
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x40, GoldenSilver_PhaseCountdown(a5)
     move.w  #0x120, recScreenX(a5)
@@ -1482,17 +1520,17 @@ GoldenSilver_EnterTargetPattern:
     move.b  #1<<GoldenSilverEvent_HitFlashBit|1<<GoldenSilverEvent_PlayerHitResponseBit|1<<GoldenSilverEvent_DefeatCheckBit, GoldenSilver_EventFlags(a5)
     movea.w  #FixedRecordC9E0, a4
     cmpi.w  #0x24b8, recVitality(a4)
-    bmi.s  GoldenSilver_SelectTargetMappingMidVitality
+    bmi.ps  GoldenSilver_SelectTargetMappingMidVitality
     move.l  #FinalStageArena_TargetPatternHighVitalityAnimation, recMappingFrame(a5)
     bra.w  GoldenSilver_ClearVelocity
 GoldenSilver_SelectTargetMappingMidVitality:
     cmpi.w  #0x1a90, recVitality(a4)
-    bmi.s  GoldenSilver_SelectTargetMappingLowVitality
+    bmi.ps  GoldenSilver_SelectTargetMappingLowVitality
     move.l  #FinalStageArena_TargetPatternMidVitalityAnimation, recMappingFrame(a5)
     bra.w  GoldenSilver_ClearVelocity
 GoldenSilver_SelectTargetMappingLowVitality:
     cmpi.w  #0xfa0, recVitality(a4)
-    bmi.s  GoldenSilver_SelectTargetMappingFinalTier
+    bmi.ps  GoldenSilver_SelectTargetMappingFinalTier
     move.l  #FinalStageArena_TargetPatternLowVitalityAnimation, recMappingFrame(a5)
     bra.w  GoldenSilver_ClearVelocity
 GoldenSilver_SelectTargetMappingFinalTier:
@@ -1515,13 +1553,13 @@ GoldenSilver_EnterPursuitPattern:
     move.l  #FinalStageArena_PursuitPatternAnimation, recMappingFrame(a5)
     bsr.w  GoldenSilver_ClearVelocity
     cmpi.w  #RunningRank_Level3, RunningRank.w
-    bmi.s  GoldenSilver_SetPursuitMotion
+    bmi.ps  GoldenSilver_SetPursuitMotion
     bsr.w  GoldenSilver_FaceTargetHorizontally
 GoldenSilver_SetPursuitMotion:
     move.w  #0x2, recMotionX(a5)
     move.l  #RecBounds(-32, -14, -1, 48), recSecondaryBoundsLocalTop(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  GoldenSilver_FinishPursuitMotionSetup
+    beq.ps  GoldenSilver_FinishPursuitMotionSetup
     neg.w  recMotionX(a5)
 GoldenSilver_FinishPursuitMotionSetup:
     rts
@@ -1552,10 +1590,10 @@ GoldenSilver_EnterCoreDescentContinuation:
     clr.w  GoldenSilver_WorldVitality.w
     move.b  #GsEvent_None, GoldenSilver_EventFlags(a5)
     cmpi.w  #0x140, recScreenY(a5)
-    bpl.s  GoldenSilver_ContinueCoreDescent
+    bpl.ps  GoldenSilver_ContinueCoreDescent
     move.l  #-0x20000, recMotionY(a5)
     move.l  #FinalStageArena_BounceOrDescentAnimation, recMappingFrame(a5)
-    bra.s  GoldenSilver_SetRenderFields
+    bra.ps  GoldenSilver_SetRenderFields
 GoldenSilver_ContinueCoreDescent:
     addq.w  #0x2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x60, GoldenSilver_PhaseCountdown(a5)
@@ -1572,7 +1610,7 @@ GoldenSilver_EnterRingPattern:
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.b  #1<<GoldenSilverEvent_HitFlashBit|1<<GoldenSilverEvent_DefeatCheckBit, GoldenSilver_EventFlags(a5)
     move.l  #FinalStageArena_RingPatternAnimation, recMappingFrame(a5)
-    bra.s  GoldenSilver_ClearVelocity
+    bra.ps  GoldenSilver_ClearVelocity
 GoldenSilver_EnterMappingPattern:
     move.w  #GoldenSilver_Phase_SpawnRing2, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x10, GoldenSilver_PhaseCountdown(a5)
@@ -1595,14 +1633,14 @@ GoldenSilver_EnterRingWait:
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.b  #1<<GoldenSilverEvent_HitFlashBit|1<<GoldenSilverEvent_DefeatCheckBit, GoldenSilver_EventFlags(a5)
     move.l  #FinalStageArena_ImpactPatternAnimation, recMappingFrame(a5)
-    bra.s  GoldenSilver_ClearVelocity
+    bra.ps  GoldenSilver_ClearVelocity
 GoldenSilver_EnterMappingWait:
     move.w  #GoldenSilver_Phase_SpawnMappingA, GoldenSilver_LifecyclePhase(a5)
     move.w  #0x28, GoldenSilver_PhaseCountdown(a5)
     move.b  #(1<<CollisionList2Bit), recCollisionMembership(a5)
     move.b  #1<<GoldenSilverEvent_HitFlashBit|1<<GoldenSilverEvent_DefeatCheckBit, GoldenSilver_EventFlags(a5)
     move.l  #FinalStageArena_AlternateHazardAnimation, recMappingFrame(a5)
-    bsr.s  GoldenSilver_ClearVelocity
+    bsr.ps  GoldenSilver_ClearVelocity
     bsr.w  GoldenSilver_FaceTargetHorizontally
     moveq  #0, d0
     move.w  DifficultySetting.w, d1
@@ -1610,7 +1648,7 @@ GoldenSilver_EnterMappingWait:
     move.b  GoldenSilver_SpeedBytesByDifficultySetting(pc, d1.w), d0
     move.w  d0, recMotionX(a5)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    beq.s  GoldenSilver_MirrorMappingWaitVelocity
+    beq.ps  GoldenSilver_MirrorMappingWaitVelocity
     neg.l  recMotionX(a5)
 GoldenSilver_MirrorMappingWaitVelocity:
     rts
@@ -1668,7 +1706,7 @@ GoldenSilver_FillRowBuffer9600:
     asr.w  #0x3, d2
     moveq  #17, d7
     sub.w  d2, d7
-    bpl.s  GoldenSilver_FillRowBuffer_WriteLeadingRows
+    bpl.ps  GoldenSilver_FillRowBuffer_WriteLeadingRows
     clr.w  d7
 GoldenSilver_FillRowBuffer_WriteLeadingRows:
     move.w  GoldenSilver_IntroVScroll(a5), d0
@@ -1682,7 +1720,7 @@ GoldenSilver_FillRowBuffer_WriteDescendingRowsLoop:
     move.w  d1, (a0)+
     subq.w  #0x8, d1
     cmpa.w  #GoldenSilver_HIntVScrollBuffer+0x26, a0
-    bmi.s  GoldenSilver_FillRowBuffer_WriteDescendingRowsLoop
+    bmi.ps  GoldenSilver_FillRowBuffer_WriteDescendingRowsLoop
     clr.w  (a0)
     rts
 GoldenSilver_ClearRowBuffer9600:
@@ -1701,7 +1739,7 @@ GoldenSilver_WriteRowOffsets:
     addq.w  #0x1, GoldenSilver_RowPhaseB.w
     move.w  GoldenSilver_RowPhaseB.w, d1
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilver_WriteRowOffsets_SelectPhase
+    bne.ps  GoldenSilver_WriteRowOffsets_SelectPhase
     exg  d0, d1
 GoldenSilver_WriteRowOffsets_SelectPhase:
     moveq  #16, d7
@@ -1716,7 +1754,7 @@ GoldenSilver_WriteRowOffsets_Loop:
     rts
 GoldenSilver_JitterRowOffsets:
     btst  #GoldenSilverBoundary_RowJitterBit, GoldenSilver_BoundaryAndScrollFlags(a5)
-    beq.s  GoldenSilver_JitterRowOffsets_Return
+    beq.ps  GoldenSilver_JitterRowOffsets_Return
     movea.w  #GoldenSilver_HScrollBandTable, a0
     moveq  #0, d0
     moveq  #23, d7
@@ -1731,14 +1769,14 @@ GoldenSilver_JitterRowOffsets_ApplyPatternLoop:
     moveq  #15, d7
 GoldenSilver_JitterRowOffsets_ResetTailLoop:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilver_JitterRowOffsets_AdvanceTail
+    bne.ps  GoldenSilver_JitterRowOffsets_AdvanceTail
     move.w  #0x140, (a0)
 GoldenSilver_JitterRowOffsets_AdvanceTail:
     lea.l  GoldenSilver_RowOffsetStride(a0), a0
     dbra  d7, GoldenSilver_JitterRowOffsets_ResetTailLoop
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  GoldenSilver_JitterRowOffsets_Return
+    bne.ps  GoldenSilver_JitterRowOffsets_Return
     moveq  #31, d7
 GoldenSilver_JitterRowOffsets_AdvanceScrollLoop:
     addq.w  #0x1, (a0)
@@ -1788,9 +1826,9 @@ GoldenSilver_TileBandRows:
  */
 GoldenSilver_QueueThreeTileBands:
     move.w  #0xe018, d1
-    bsr.s  GoldenSilver_QueueRepeatedMetatileBand
+    bsr.ps  GoldenSilver_QueueRepeatedMetatileBand
     move.w  #0xe218, d1
-    bsr.s  GoldenSilver_QueueRepeatedMetatileBand
+    bsr.ps  GoldenSilver_QueueRepeatedMetatileBand
     move.w  #0xe418, d1
 
 /*
@@ -1823,9 +1861,9 @@ GoldenSilver_TileBandBlank:
 GoldenSilver_SpawnTransientEffectEveryFourthFrame:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  GoldenSilver_ReturnAfterTransientEffect
+    bne.ps  GoldenSilver_ReturnAfterTransientEffect
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilver_ReturnAfterTransientEffect
+    bne.ps  GoldenSilver_ReturnAfterTransientEffect
     move.w  #0x20, LifetimeEffect_Lifetime(a0)
     move.w  #GoldenSilver_TransientEffectSelector, recType(a0)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a0)
@@ -1845,7 +1883,7 @@ GoldenSilver_SpawnTransientEffectEveryFourthFrame:
     move.w  recScreenY(a5), recScreenY(a0)
     addi.w  #0x10, recScreenY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilver_ApplyMirroredTransientEffectOffset
+    bne.ps  GoldenSilver_ApplyMirroredTransientEffectOffset
     addq.w  #0x4, recScreenX(a0)
     rts
 GoldenSilver_ApplyMirroredTransientEffectOffset:
@@ -1863,15 +1901,15 @@ GoldenSilver_ReturnAfterTransientEffect:
  * @note CCR path-dependent, not a result; SP balanced; no direct VDP/DMA write
  */
 GoldenSilverDamageSatellite_Update:
-    bsr.s  GoldenSilverDamageSatellite_ReactToOwnerPhase
+    bsr.ps  GoldenSilverDamageSatellite_ReactToOwnerPhase
     btst  #GsDefeatLatch_ActiveBit, GoldenSilver_DefeatLatch.w
-    bne.s  GoldenSilverDamageSatellite_DisableCollision
+    bne.ps  GoldenSilverDamageSatellite_DisableCollision
     tst.w  GsSat_HitCooldown(a5)
-    bpl.s  GoldenSilverDamageSatellite_CountdownActive
+    bpl.ps  GoldenSilverDamageSatellite_CountdownActive
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  GoldenSilverDamageSatellite_ClearBurstFlag
+    beq.ps  GoldenSilverDamageSatellite_ClearBurstFlag
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.s  GoldenSilverDamageSatellite_ClearBurstFlag
+    beq.ps  GoldenSilverDamageSatellite_ClearBurstFlag
     move.w  #0x20, GsSat_HitCooldown(a5)
 GoldenSilverDamageSatellite_ClearBurstFlag:
     bclr  #CollisionPolicy_IgnoreDamageBit, recCollisionPolicy(a5)
@@ -1887,16 +1925,16 @@ GoldenSilverDamageSatellite_DisableCollision:
 GoldenSilverDamageSatellite_ReactToOwnerPhase:
     movea.w  #FixedRecordC980, a1
     cmpi.w  #GoldenSilver_Phase_DescendArenaCore, GoldenSilver_LifecyclePhase(a1)
-    bmi.s  GoldenSilverDamageSatellite_ApplyOwnerDamage
+    bmi.ps  GoldenSilverDamageSatellite_ApplyOwnerDamage
     bsr.w  GoldenSilverPhaseBurst_ClearFlagByStep
-    bra.s  GoldenSilverDamageSatellite_UpdateWorldDamage
+    bra.ps  GoldenSilverDamageSatellite_UpdateWorldDamage
 GoldenSilverDamageSatellite_ApplyOwnerDamage:
     bclr  #CollisionStatus_MutualSubjectBit, recCollisionStatus(a5)
-    beq.s  GoldenSilverDamageSatellite_PublishStepFlags
+    beq.ps  GoldenSilverDamageSatellite_PublishStepFlags
     cmpi.w  #Player1Record, recCollisionLink42(a5)
-    beq.s  GoldenSilverDamageSatellite_SubtractDamage
+    beq.ps  GoldenSilverDamageSatellite_SubtractDamage
     cmpi.w  #Player2Record, recCollisionLink42(a5)
-    bne.s  GoldenSilverDamageSatellite_PublishStepFlags
+    bne.ps  GoldenSilverDamageSatellite_PublishStepFlags
 GoldenSilverDamageSatellite_SubtractDamage:
     subi.w  #0x50, GsSat_DamageAccum(a5)
     bsr.w  GoldenSilverPhaseBurst_ClearFlagByStep
@@ -1905,7 +1943,7 @@ GoldenSilverDamageSatellite_PublishStepFlags:
     or.b  d0, GoldenSilver_SatelliteCollisionStatus(a1)
     move.w  GsSat_SavedTileAttr(a5), recTileAttributes(a5)
     btst  #CollisionStatus_Damage2SubjectBit, recCollisionStatus(a5)
-    beq.s  GoldenSilverDamageSatellite_CommitDamage
+    beq.ps  GoldenSilverDamageSatellite_CommitDamage
     movea.l  #GoldenSilverDamageSatellite_ContactTileAttributesByStep, a0
     move.w  GoldenSilverDamageSatellite_StepOffset(a5), d0
     move.w  (a0, d0.w), recTileAttributes(a5)
@@ -1915,22 +1953,22 @@ GoldenSilverDamageSatellite_CommitDamage:
     add.w  d0, GoldenSilver_WorldVitality.w
 GoldenSilverDamageSatellite_UpdateWorldDamage:
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_UpperVerticalLimit
+    bmi.ps  GoldenSilverDamageSatellite_UpperVerticalLimit
     cmpi.w  #0x150, recScreenY(a5)
-    bpl.s  GoldenSilverDamageSatellite_ReverseVerticalAtBoundary
-    bra.s  GoldenSilverDamageSatellite_CheckHorizontalBounds
+    bpl.ps  GoldenSilverDamageSatellite_ReverseVerticalAtBoundary
+    bra.ps  GoldenSilverDamageSatellite_CheckHorizontalBounds
 GoldenSilverDamageSatellite_UpperVerticalLimit:
     cmpi.w  #0x90, recScreenY(a5)
-    bmi.s  GoldenSilverDamageSatellite_ReverseVerticalAtBoundary
+    bmi.ps  GoldenSilverDamageSatellite_ReverseVerticalAtBoundary
 GoldenSilverDamageSatellite_CheckHorizontalBounds:
     tst.w  recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_LeftHorizontalLimit
+    bmi.ps  GoldenSilverDamageSatellite_LeftHorizontalLimit
     cmpi.w  #0x1b0, recScreenX(a5)
-    bpl.s  GoldenSilverDamageSatellite_ReverseHorizontalAtBoundary
-    bra.s  GoldenSilverDamageSatellite_DispatchMotionPhase
+    bpl.ps  GoldenSilverDamageSatellite_ReverseHorizontalAtBoundary
+    bra.ps  GoldenSilverDamageSatellite_DispatchMotionPhase
 GoldenSilverDamageSatellite_LeftHorizontalLimit:
     cmpi.w  #0x90, recScreenX(a5)
-    bmi.s  GoldenSilverDamageSatellite_ReverseHorizontalAtBoundary
+    bmi.ps  GoldenSilverDamageSatellite_ReverseHorizontalAtBoundary
 GoldenSilverDamageSatellite_DispatchMotionPhase:
     move.w  GoldenSilverDamageSatellite_MotionPhase(a5), d0
     movea.w  GoldenSilverDamageSatellite_MotionPhaseOffsets(pc, d0.w), a0
@@ -1965,10 +2003,10 @@ GoldenSilverDamageSatellite_AttackBitByStep:
 
 GoldenSilverDamageSatellite_ReverseHorizontalAtBoundary:
     neg.l  recMotionX(a5)
-    bra.s  GoldenSilverDamageSatellite_DispatchMotionPhase
+    bra.ps  GoldenSilverDamageSatellite_DispatchMotionPhase
 GoldenSilverDamageSatellite_ReverseVerticalAtBoundary:
     neg.l  recMotionY(a5)
-    bra.s  GoldenSilverDamageSatellite_CheckHorizontalBounds
+    bra.ps  GoldenSilverDamageSatellite_CheckHorizontalBounds
 GoldenSilverDamageSatellite_TrackOwnerAndAccelerate:
     bsr.w  GoldenSilverPhaseBurst_SpawnRandomAtPhase
     move.w  recScreenX(a1), d0
@@ -1981,7 +2019,7 @@ GoldenSilverDamageSatellite_TrackOwnerAndAccelerate:
     cmpi.w  #0x2, GoldenSilverDamageSatellite_StepOffset(a5)
     beq.w  GoldenSilverDamageSatellite_TrackStep2
     btst  #GsPat_Step0AttackBit, GoldenSilver_PatternSelectionScratch.w
-    beq.s  GoldenSilverDamageSatellite_TrackStep0
+    beq.ps  GoldenSilverDamageSatellite_TrackStep0
     move.w  #GsSatPhase_TrackPlayer, GoldenSilverDamageSatellite_MotionPhase(a5)
     move.w  #0xa0, GoldenSilverDamageSatellite_PhaseCountdown(a5)
     move.w  #0x4, GoldenSilverDamageSatellite_PhaseCounter(a5)
@@ -1990,43 +2028,43 @@ GoldenSilverDamageSatellite_TrackStep0:
     btst  #GsPat_Step0OrbitBit, GoldenSilver_PatternSelectionScratch.w
     bne.w  GoldenSilverDamageSatellite_SelectOrbitPhase0
     cmp.w  recScreenX(a5), d0
-    bpl.s  GoldenSilverDamageSatellite_Step0AccelerateRight
+    bpl.ps  GoldenSilverDamageSatellite_Step0AccelerateRight
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step0AccelerateLeft
+    bpl.ps  GoldenSilverDamageSatellite_Step0AccelerateLeft
     cmpi.l  #-0x50000, recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step0AccelerateVertical
+    bmi.ps  GoldenSilverDamageSatellite_Step0AccelerateVertical
 GoldenSilverDamageSatellite_Step0AccelerateLeft:
     subi.l  #0x2800, recMotionX(a5)
-    bra.s  GoldenSilverDamageSatellite_Step0AccelerateVertical
+    bra.ps  GoldenSilverDamageSatellite_Step0AccelerateVertical
 GoldenSilverDamageSatellite_Step0AccelerateRight:
     tst.w  recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step0ContinueRightward
+    bmi.ps  GoldenSilverDamageSatellite_Step0ContinueRightward
     cmpi.l  #0x50000, recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step0AccelerateVertical
+    bpl.ps  GoldenSilverDamageSatellite_Step0AccelerateVertical
 GoldenSilverDamageSatellite_Step0ContinueRightward:
     addi.l  #0x2800, recMotionX(a5)
 GoldenSilverDamageSatellite_Step0AccelerateVertical:
     cmp.w  recScreenY(a5), d1
-    bpl.s  GoldenSilverDamageSatellite_Step0AccelerateDown
+    bpl.ps  GoldenSilverDamageSatellite_Step0AccelerateDown
     tst.w  recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step0AccelerateUp
+    bpl.ps  GoldenSilverDamageSatellite_Step0AccelerateUp
     cmpi.l  #-0x10000, recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step0Return
+    bmi.ps  GoldenSilverDamageSatellite_Step0Return
 GoldenSilverDamageSatellite_Step0AccelerateUp:
     subi.l  #0x800, recMotionY(a5)
     rts
 GoldenSilverDamageSatellite_Step0AccelerateDown:
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step0ContinueDownward
+    bmi.ps  GoldenSilverDamageSatellite_Step0ContinueDownward
     cmpi.l  #0x10000, recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step0Return
+    bpl.ps  GoldenSilverDamageSatellite_Step0Return
 GoldenSilverDamageSatellite_Step0ContinueDownward:
     addi.l  #0x8000, recMotionY(a5)
 GoldenSilverDamageSatellite_Step0Return:
     rts
 GoldenSilverDamageSatellite_TrackStep2:
     btst  #GsPat_Step2AttackBit, GoldenSilver_PatternSelectionScratch.w
-    beq.s  GoldenSilverDamageSatellite_Step2SteerTowardOwner
+    beq.ps  GoldenSilverDamageSatellite_Step2SteerTowardOwner
     move.w  #GsSatPhase_ApproachCenter, GoldenSilverDamageSatellite_MotionPhase(a5)
     move.w  #0x80, GoldenSilverDamageSatellite_PhaseCountdown(a5)
     rts
@@ -2034,43 +2072,43 @@ GoldenSilverDamageSatellite_Step2SteerTowardOwner:
     btst  #GsPat_Step2OrbitBit, GoldenSilver_PatternSelectionScratch.w
     bne.w  GoldenSilverDamageSatellite_SelectOrbitPhase90
     cmp.w  recScreenX(a5), d0
-    bpl.s  GoldenSilverDamageSatellite_Step2AccelerateRight
+    bpl.ps  GoldenSilverDamageSatellite_Step2AccelerateRight
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step2AccelerateLeft
+    bpl.ps  GoldenSilverDamageSatellite_Step2AccelerateLeft
     cmpi.l  #-0x30000, recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step2AccelerateVertical
+    bmi.ps  GoldenSilverDamageSatellite_Step2AccelerateVertical
 GoldenSilverDamageSatellite_Step2AccelerateLeft:
     subi.l  #0x1800, recMotionX(a5)
-    bra.s  GoldenSilverDamageSatellite_Step2AccelerateVertical
+    bra.ps  GoldenSilverDamageSatellite_Step2AccelerateVertical
 GoldenSilverDamageSatellite_Step2AccelerateRight:
     tst.w  recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step2ContinueRightward
+    bmi.ps  GoldenSilverDamageSatellite_Step2ContinueRightward
     cmpi.l  #0x30000, recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step2AccelerateVertical
+    bpl.ps  GoldenSilverDamageSatellite_Step2AccelerateVertical
 GoldenSilverDamageSatellite_Step2ContinueRightward:
     addi.l  #0x1800, recMotionX(a5)
 GoldenSilverDamageSatellite_Step2AccelerateVertical:
     cmp.w  recScreenY(a5), d1
-    bpl.s  GoldenSilverDamageSatellite_Step2AccelerateDown
+    bpl.ps  GoldenSilverDamageSatellite_Step2AccelerateDown
     tst.w  recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step2AccelerateUp
+    bpl.ps  GoldenSilverDamageSatellite_Step2AccelerateUp
     cmpi.l  #-0x40000, recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step2Return
+    bmi.ps  GoldenSilverDamageSatellite_Step2Return
 GoldenSilverDamageSatellite_Step2AccelerateUp:
     subi.l  #0x2000, recMotionY(a5)
     rts
 GoldenSilverDamageSatellite_Step2AccelerateDown:
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step2ContinueDownward
+    bmi.ps  GoldenSilverDamageSatellite_Step2ContinueDownward
     cmpi.l  #0x40000, recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step2Return
+    bpl.ps  GoldenSilverDamageSatellite_Step2Return
 GoldenSilverDamageSatellite_Step2ContinueDownward:
     addi.l  #0x2000, recMotionY(a5)
 GoldenSilverDamageSatellite_Step2Return:
     rts
 GoldenSilverDamageSatellite_TrackStep4:
     btst  #GsPat_Step4AttackBit, GoldenSilver_PatternSelectionScratch.w
-    beq.s  GoldenSilverDamageSatellite_Step4SteerTowardOwner
+    beq.ps  GoldenSilverDamageSatellite_Step4SteerTowardOwner
     move.w  #GsSatPhase_FireHoming, GoldenSilverDamageSatellite_MotionPhase(a5)
     move.w  #0x80, GoldenSilverDamageSatellite_PhaseCountdown(a5)
     move.w  #0x5, GoldenSilverDamageSatellite_PhaseCounter(a5)
@@ -2079,43 +2117,43 @@ GoldenSilverDamageSatellite_Step4SteerTowardOwner:
     btst  #GsPat_Step4OrbitBit, GoldenSilver_PatternSelectionScratch.w
     bne.w  GoldenSilverDamageSatellite_SelectOrbitPhase180
     cmp.w  recScreenX(a5), d0
-    bpl.s  GoldenSilverDamageSatellite_Step4AccelerateRight
+    bpl.ps  GoldenSilverDamageSatellite_Step4AccelerateRight
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step4AccelerateLeft
+    bpl.ps  GoldenSilverDamageSatellite_Step4AccelerateLeft
     cmpi.l  #-0x20000, recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step4AccelerateVertical
+    bmi.ps  GoldenSilverDamageSatellite_Step4AccelerateVertical
 GoldenSilverDamageSatellite_Step4AccelerateLeft:
     subi.l  #0x1000, recMotionX(a5)
-    bra.s  GoldenSilverDamageSatellite_Step4AccelerateVertical
+    bra.ps  GoldenSilverDamageSatellite_Step4AccelerateVertical
 GoldenSilverDamageSatellite_Step4AccelerateRight:
     tst.w  recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step4ContinueRightward
+    bmi.ps  GoldenSilverDamageSatellite_Step4ContinueRightward
     cmpi.l  #0x20000, recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step4AccelerateVertical
+    bpl.ps  GoldenSilverDamageSatellite_Step4AccelerateVertical
 GoldenSilverDamageSatellite_Step4ContinueRightward:
     addi.l  #0x1000, recMotionX(a5)
 GoldenSilverDamageSatellite_Step4AccelerateVertical:
     cmp.w  recScreenY(a5), d1
-    bpl.s  GoldenSilverDamageSatellite_Step4AccelerateDown
+    bpl.ps  GoldenSilverDamageSatellite_Step4AccelerateDown
     tst.w  recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step4AccelerateUp
+    bpl.ps  GoldenSilverDamageSatellite_Step4AccelerateUp
     cmpi.l  #-0x20000, recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step4Return
+    bmi.ps  GoldenSilverDamageSatellite_Step4Return
 GoldenSilverDamageSatellite_Step4AccelerateUp:
     subi.l  #0x1000, recMotionY(a5)
     rts
 GoldenSilverDamageSatellite_Step4AccelerateDown:
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step4ContinueDownward
+    bmi.ps  GoldenSilverDamageSatellite_Step4ContinueDownward
     cmpi.l  #0x20000, recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step4Return
+    bpl.ps  GoldenSilverDamageSatellite_Step4Return
 GoldenSilverDamageSatellite_Step4ContinueDownward:
     addi.l  #0x1000, recMotionY(a5)
 GoldenSilverDamageSatellite_Step4Return:
     rts
 GoldenSilverDamageSatellite_TrackStep6:
     btst  #GsPat_Step6AttackBit, GoldenSilver_PatternSelectionScratch.w
-    beq.s  GoldenSilverDamageSatellite_Step6SteerTowardOwner
+    beq.ps  GoldenSilverDamageSatellite_Step6SteerTowardOwner
     addq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
     move.w  #0x40, GoldenSilverDamageSatellite_PhaseCountdown(a5)
     rts
@@ -2123,49 +2161,49 @@ GoldenSilverDamageSatellite_Step6SteerTowardOwner:
     btst  #GsPat_Step6OrbitBit, GoldenSilver_PatternSelectionScratch.w
     bne.w  GoldenSilverDamageSatellite_SelectOrbitPhase270
     cmp.w  recScreenX(a5), d0
-    bpl.s  GoldenSilverDamageSatellite_Step6AccelerateRight
+    bpl.ps  GoldenSilverDamageSatellite_Step6AccelerateRight
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step6AccelerateLeft
+    bpl.ps  GoldenSilverDamageSatellite_Step6AccelerateLeft
     cmpi.l  #-0x10000, recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step6AccelerateVertical
+    bmi.ps  GoldenSilverDamageSatellite_Step6AccelerateVertical
 GoldenSilverDamageSatellite_Step6AccelerateLeft:
     subi.l  #0x2000, recMotionX(a5)
-    bra.s  GoldenSilverDamageSatellite_Step6AccelerateVertical
+    bra.ps  GoldenSilverDamageSatellite_Step6AccelerateVertical
 GoldenSilverDamageSatellite_Step6AccelerateRight:
     tst.w  recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step6ContinueRightward
+    bmi.ps  GoldenSilverDamageSatellite_Step6ContinueRightward
     cmpi.l  #0x10000, recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step6AccelerateVertical
+    bpl.ps  GoldenSilverDamageSatellite_Step6AccelerateVertical
 GoldenSilverDamageSatellite_Step6ContinueRightward:
     addi.l  #0x2000, recMotionX(a5)
 GoldenSilverDamageSatellite_Step6AccelerateVertical:
     cmp.w  recScreenY(a5), d1
-    bpl.s  GoldenSilverDamageSatellite_Step6AccelerateDown
+    bpl.ps  GoldenSilverDamageSatellite_Step6AccelerateDown
     tst.w  recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step6AccelerateUp
+    bpl.ps  GoldenSilverDamageSatellite_Step6AccelerateUp
     cmpi.l  #-0x40000, recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step6Return
+    bmi.ps  GoldenSilverDamageSatellite_Step6Return
 GoldenSilverDamageSatellite_Step6AccelerateUp:
     subi.l  #0x2000, recMotionY(a5)
     rts
 GoldenSilverDamageSatellite_Step6AccelerateDown:
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_Step6ContinueDownward
+    bmi.ps  GoldenSilverDamageSatellite_Step6ContinueDownward
     cmpi.l  #0x40000, recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_Step6Return
+    bpl.ps  GoldenSilverDamageSatellite_Step6Return
 GoldenSilverDamageSatellite_Step6ContinueDownward:
     addi.l  #0x2000, recMotionY(a5)
 GoldenSilverDamageSatellite_Step6Return:
     rts
 GoldenSilverDamageSatellite_SelectOrbitPhase0:
     move.w  #0x0, d0
-    bra.s  GoldenSilverDamageSatellite_BuildOrbitTarget
+    bra.ps  GoldenSilverDamageSatellite_BuildOrbitTarget
 GoldenSilverDamageSatellite_SelectOrbitPhase90:
     move.w  #0x80, d0
-    bra.s  GoldenSilverDamageSatellite_BuildOrbitTarget
+    bra.ps  GoldenSilverDamageSatellite_BuildOrbitTarget
 GoldenSilverDamageSatellite_SelectOrbitPhase180:
     move.w  #0x100, d0
-    bra.s  GoldenSilverDamageSatellite_BuildOrbitTarget
+    bra.ps  GoldenSilverDamageSatellite_BuildOrbitTarget
 GoldenSilverDamageSatellite_SelectOrbitPhase270:
     move.w  #0x180, d0
 GoldenSilverDamageSatellite_BuildOrbitTarget:
@@ -2187,36 +2225,36 @@ GoldenSilverDamageSatellite_BuildOrbitTarget:
     addi.w  #0x120, d2
 GoldenSilverDamageSatellite_AccelerateTowardTarget:
     cmp.w  recScreenX(a5), d2
-    bpl.s  GoldenSilverDamageSatellite_HandleRightwardTarget
+    bpl.ps  GoldenSilverDamageSatellite_HandleRightwardTarget
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_ApplyLeftwardAcceleration
+    bpl.ps  GoldenSilverDamageSatellite_ApplyLeftwardAcceleration
     cmpi.l  #-0x10001, recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_SteerVerticalTowardTarget
+    bmi.ps  GoldenSilverDamageSatellite_SteerVerticalTowardTarget
 GoldenSilverDamageSatellite_ApplyLeftwardAcceleration:
     subi.l  #0x1000, recMotionX(a5)
-    bra.s  GoldenSilverDamageSatellite_SteerVerticalTowardTarget
+    bra.ps  GoldenSilverDamageSatellite_SteerVerticalTowardTarget
 GoldenSilverDamageSatellite_HandleRightwardTarget:
     tst.w  recMotionX(a5)
-    bmi.s  GoldenSilverDamageSatellite_ApplyRightwardAcceleration
+    bmi.ps  GoldenSilverDamageSatellite_ApplyRightwardAcceleration
     cmpi.l  #0x10000, recMotionX(a5)
-    bpl.s  GoldenSilverDamageSatellite_SteerVerticalTowardTarget
+    bpl.ps  GoldenSilverDamageSatellite_SteerVerticalTowardTarget
 GoldenSilverDamageSatellite_ApplyRightwardAcceleration:
     addi.l  #0x1000, recMotionX(a5)
 GoldenSilverDamageSatellite_SteerVerticalTowardTarget:
     cmp.w  recScreenY(a5), d1
-    bpl.s  GoldenSilverDamageSatellite_HandleDownwardTarget
+    bpl.ps  GoldenSilverDamageSatellite_HandleDownwardTarget
     tst.w  recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_ApplyUpwardAcceleration
+    bpl.ps  GoldenSilverDamageSatellite_ApplyUpwardAcceleration
     cmpi.l  #-0x10001, recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_FinishTargetAcceleration
+    bmi.ps  GoldenSilverDamageSatellite_FinishTargetAcceleration
 GoldenSilverDamageSatellite_ApplyUpwardAcceleration:
     subi.l  #0x1000, recMotionY(a5)
     rts
 GoldenSilverDamageSatellite_HandleDownwardTarget:
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverDamageSatellite_ApplyDownwardAcceleration
+    bmi.ps  GoldenSilverDamageSatellite_ApplyDownwardAcceleration
     cmpi.l  #0x10000, recMotionY(a5)
-    bpl.s  GoldenSilverDamageSatellite_FinishTargetAcceleration
+    bpl.ps  GoldenSilverDamageSatellite_FinishTargetAcceleration
 GoldenSilverDamageSatellite_ApplyDownwardAcceleration:
     addi.l  #0x1000, recMotionY(a5)
 GoldenSilverDamageSatellite_FinishTargetAcceleration:
@@ -2224,7 +2262,7 @@ GoldenSilverDamageSatellite_FinishTargetAcceleration:
 GoldenSilverDamageSatellite_DescendToSpawn:
     bsr.w  GoldenSilverPhaseBurst_SetPoseOnOddFrames
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCountdown(a5)
-    bpl.s  GoldenSilverDamageSatellite_ContinueDescentTowardCenter
+    bpl.ps  GoldenSilverDamageSatellite_ContinueDescentTowardCenter
     addq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
     move.w  #0x2, GoldenSilverDamageSatellite_PhaseCounter(a5)
     move.l  #-0x20000, recMotionY(a5)
@@ -2238,19 +2276,19 @@ GoldenSilverDamageSatellite_AdvanceRight:
     addq.w  #0x6, GoldenSilverDamageSatellite_OrbitAngle(a5)
     move.w  #0x1a0, d2
     cmpi.w  #0x190, recScreenX(a5)
-    bmi.s  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
+    bmi.ps  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
     cmpi.w  #0x118, recScreenY(a5)
-    bmi.s  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
+    bmi.ps  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
     addq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
-    bra.s  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
+    bra.ps  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
 GoldenSilverDamageSatellite_AdvanceLeft:
     bsr.w  GoldenSilverPhaseBurst_SetPoseOnOddFrames
     subq.w  #0x6, GoldenSilverDamageSatellite_OrbitAngle(a5)
     move.w  #0xa0, d2
     cmpi.w  #0xb0, recScreenX(a5)
-    bpl.s  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
+    bpl.ps  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
     cmpi.w  #0x118, recScreenY(a5)
-    bmi.s  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
+    bmi.ps  GoldenSilverDamageSatellite_UpdateSweepTrailAndTarget
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCounter(a5)
     bmi.w  GoldenSilverPhaseBurst_ClearFlagByStep
     subq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
@@ -2268,7 +2306,7 @@ GoldenSilverDamageSatellite_CopySweepHistoryLoop:
 GoldenSilverDamageSatellite_TrackPlayerAfterSpawn:
     bsr.w  GoldenSilverPhaseBurst_SetPoseOnOddFrames
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCountdown(a5)
-    bpl.s  GoldenSilverDamageSatellite_TrackPlayerDuringSpawnDelay
+    bpl.ps  GoldenSilverDamageSatellite_TrackPlayerDuringSpawnDelay
     addq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
     move.w  #0x80, GoldenSilverDamageSatellite_PhaseCountdown(a5)
     clr.l  recMotionX(a5)
@@ -2282,7 +2320,7 @@ GoldenSilverDamageSatellite_TrackPlayerDuringSpawnDelay:
 GoldenSilverDamageSatellite_FireFallingFragment:
     bsr.w  GoldenSilverPhaseBurst_SetPoseOnOddFrames
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCountdown(a5)
-    bpl.s  GoldenSilverDamageSatellite_SpawnFallingFragmentBurst
+    bpl.ps  GoldenSilverDamageSatellite_SpawnFallingFragmentBurst
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCounter(a5)
     bmi.w  GoldenSilverPhaseBurst_ClearFlagByStep
     subq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
@@ -2291,12 +2329,12 @@ GoldenSilverDamageSatellite_FireFallingFragment:
 GoldenSilverDamageSatellite_SpawnFallingFragmentBurst:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  GoldenSilverDamageSatellite_InitializeFallingFragmentChild
+    bne.ps  GoldenSilverDamageSatellite_InitializeFallingFragmentChild
     move.b  #0xb6, d0
     jsr  SoundCommandQueue_Enqueue.l
 GoldenSilverDamageSatellite_InitializeFallingFragmentChild:
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverDamageSatellite_FinishFallingFragmentBurst
+    bne.ps  GoldenSilverDamageSatellite_FinishFallingFragmentBurst
     move.w  #ObjectSelector_GoldenSilverFallingFragment, recType(a0)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionY|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a0)
     move.w  #0x4AB|VDP_TilePriority|VDP_TilePalette2, recTileAttributes(a0)
@@ -2323,7 +2361,7 @@ GoldenSilverDamageSatellite_FireHomingBurst:
     move.b  #0xc7, d0
     jsr  SoundCommandQueue_Enqueue.l
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverDamageSatellite_FinishHomingBurst
+    bne.ps  GoldenSilverDamageSatellite_FinishHomingBurst
     move.w  #ObjectSelector_GoldenSilverHomingBurst, recType(a0)
     move.w  #RecControl_RenderEnabled|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a0)
     move.w  #0x44C|VDP_TilePriority, recTileAttributes(a0)
@@ -2353,7 +2391,7 @@ GoldenSilverDamageSatellite_TrackPlayerForHomingBurst:
 GoldenSilverDamageSatellite_WaitBetweenBursts:
     bsr.w  GoldenSilverPhaseBurst_SetPoseOnOddFrames
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCountdown(a5)
-    bpl.s  GoldenSilverDamageSatellite_ContinueBurstPause
+    bpl.ps  GoldenSilverDamageSatellite_ContinueBurstPause
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCounter(a5)
     bmi.w  GoldenSilverPhaseBurst_ClearFlagByStep
     subq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
@@ -2363,11 +2401,11 @@ GoldenSilverDamageSatellite_ContinueBurstPause:
 GoldenSilverDamageSatellite_ApproachCenter:
     bsr.w  GoldenSilverPhaseBurst_SetPoseOnOddFrames
     subq.w  #0x1, GoldenSilverDamageSatellite_PhaseCountdown(a5)
-    bpl.s  GoldenSilverDamageSatellite_ContinueCenterApproach
+    bpl.ps  GoldenSilverDamageSatellite_ContinueCenterApproach
     move.w  #0x180, GoldenSilverDamageSatellite_PhaseCountdown(a5)
     addq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
     btst  #0x2, RandomState_Byte1.w
-    bne.s  GoldenSilverDamageSatellite_ContinueCenterApproach
+    bne.ps  GoldenSilverDamageSatellite_ContinueCenterApproach
     addq.w  #0x2, GoldenSilverDamageSatellite_MotionPhase(a5)
 GoldenSilverDamageSatellite_ContinueCenterApproach:
     move.w  #0xf0, d1
@@ -2376,7 +2414,7 @@ GoldenSilverDamageSatellite_ContinueCenterApproach:
 GoldenSilverDamageSatellite_SweepTowardRight:
     move.w  #0x19e, d2
     moveq  #-10, d7
-    bra.s  GoldenSilverDamageSatellite_SpawnExitTrail
+    bra.ps  GoldenSilverDamageSatellite_SpawnExitTrail
 GoldenSilverDamageSatellite_SweepTowardLeft:
     move.w  #0xa2, d2
     moveq  #10, d7
@@ -2416,7 +2454,7 @@ GoldenSilverDamageSatellite_SpawnExitTrail:
 GoldenSilverProjection_Update:
     jsr  Random_Next.l
     btst  #GsPat_Step6AttackBit, GoldenSilver_PatternSelectionScratch.w
-    bne.s  GoldenSilverProjection_ProcessActiveProjectionFrame
+    bne.ps  GoldenSilverProjection_ProcessActiveProjectionFrame
     bset  #RecControl_RetireBit, recRenderState(a5)
     rts
 GoldenSilverProjection_ProcessActiveProjectionFrame:
@@ -2424,7 +2462,7 @@ GoldenSilverProjection_ProcessActiveProjectionFrame:
     suba.w  #ObjectRecordSize, a4
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilverProjection_CopyPreviousProjectionFields
+    bne.ps  GoldenSilverProjection_CopyPreviousProjectionFields
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 GoldenSilverProjection_CopyPreviousProjectionFields:
     movea.w  a5, a0
@@ -2439,30 +2477,30 @@ GoldenSilverProjection_CopyPreviousProjectionFieldsLoop:
     move.w  GoldenSilverProjection_PreviousScreenX(a5), recScreenX(a5)
     moveq  #0, d2
     cmpi.w  #0x148, recScreenY(a5)
-    bmi.s  GoldenSilverProjection_ClampLeftArenaWall
+    bmi.ps  GoldenSilverProjection_ClampLeftArenaWall
     addq.w  #0x1, d2
     move.w  #0x150, recScreenY(a5)
 GoldenSilverProjection_ClampLeftArenaWall:
     cmpi.w  #0x90, recScreenX(a5)
-    bpl.s  GoldenSilverProjection_ClampRightArenaWall
+    bpl.ps  GoldenSilverProjection_ClampRightArenaWall
     addq.w  #0x2, d2
     move.w  #0x90, recScreenX(a5)
 GoldenSilverProjection_ClampRightArenaWall:
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.s  GoldenSilverProjection_HandleBoundaryCorrection
+    bmi.ps  GoldenSilverProjection_HandleBoundaryCorrection
     addq.w  #0x4, d2
     move.w  #0x1b0, recScreenX(a5)
 GoldenSilverProjection_HandleBoundaryCorrection:
     bset  #RecControl_RenderEnabledBit, recRenderState(a5)
     tst.w  d2
-    beq.s  GoldenSilverProjection_UpdateProjectedCenter
+    beq.ps  GoldenSilverProjection_UpdateProjectedCenter
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilverProjection_UpdateProjectedCenter
+    bne.ps  GoldenSilverProjection_UpdateProjectedCenter
     move.b  #Sfx_GoldenSilverProjection, d0
     jsr  SoundCommandQueue_Enqueue.l
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverProjection_UpdateProjectedCenter
+    bne.ps  GoldenSilverProjection_UpdateProjectedCenter
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScriptStep_BurstPal0LargeTail, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2474,14 +2512,14 @@ GoldenSilverProjection_HandleBoundaryCorrection:
     addi.l  #-0x50000, d0
     move.l  d0, recMotionY(a0)
     btst  #0x2, d2
-    beq.s  GoldenSilverProjection_SelectRightwardBoundaryDrift
+    beq.ps  GoldenSilverProjection_SelectRightwardBoundaryDrift
     move.w  #0xfffe, recMotionX(a0)
-    bra.s  GoldenSilverProjection_UpdateProjectedCenter
+    bra.ps  GoldenSilverProjection_UpdateProjectedCenter
 GoldenSilverProjection_SelectRightwardBoundaryDrift:
     btst  #0x1, d2
-    beq.s  GoldenSilverProjection_SelectRandomBoundaryDrift
+    beq.ps  GoldenSilverProjection_SelectRandomBoundaryDrift
     move.w  #0x2, recMotionX(a0)
-    bra.s  GoldenSilverProjection_UpdateProjectedCenter
+    bra.ps  GoldenSilverProjection_UpdateProjectedCenter
 GoldenSilverProjection_SelectRandomBoundaryDrift:
     move.b  RandomState.w, d0
     andi.w  #0x3, d0
@@ -2515,7 +2553,7 @@ GoldenSilverProjection_UpdateProjectedCenter:
  */
 GoldenSilverFallingFragment_Update:
     cmpi.w  #0x140, recScreenY(a5)
-    bmi.s  GoldenSilverFallingFragment_ContinueFalling
+    bmi.ps  GoldenSilverFallingFragment_ContinueFalling
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a5)
     move.l  #AppearanceScriptStep_GoldenSilverCombatFamily_02, AppearanceRecord_ScriptCursor(a5)
     move.w  #0x140, recScreenY(a5)
@@ -2546,9 +2584,9 @@ GoldenSilverFallingFragment_ContinueFalling:
 GoldenSilverHomingBurst_Update:
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x3, d1
-    bne.s  GoldenSilverHomingBurst_CheckArenaBounds
+    bne.ps  GoldenSilverHomingBurst_CheckArenaBounds
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverHomingBurst_CheckArenaBounds
+    bne.ps  GoldenSilverHomingBurst_CheckArenaBounds
     move.w  #ObjectSelector_GoldenSilverHomingBurstTrail, recType(a0)
     move.b  #0x8, recRenderPriorityBucket(a0)
     move.w  #0x1e, GsHomingTrail_RowOffset(a0)
@@ -2556,17 +2594,17 @@ GoldenSilverHomingBurst_Update:
     move.w  recScreenY(a5), recScreenY(a0)
 GoldenSilverHomingBurst_CheckArenaBounds:
     cmpi.w  #0x80, recScreenY(a5)
-    bmi.s  GoldenSilverHomingBurst_RetireAboveArena
+    bmi.ps  GoldenSilverHomingBurst_RetireAboveArena
     move.w  recVitality(a5), d0
-    bmi.s  GoldenSilverHomingBurst_RetireOutsideArena
+    bmi.ps  GoldenSilverHomingBurst_RetireOutsideArena
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  GoldenSilverHomingBurst_RetireOutsideArena
+    bne.ps  GoldenSilverHomingBurst_RetireOutsideArena
     cmpi.w  #0x150, recScreenY(a5)
-    bpl.s  GoldenSilverHomingBurst_RetireOutsideArena
+    bpl.ps  GoldenSilverHomingBurst_RetireOutsideArena
     cmpi.w  #0x90, recScreenX(a5)
-    bmi.s  GoldenSilverHomingBurst_RetireOutsideArena
+    bmi.ps  GoldenSilverHomingBurst_RetireOutsideArena
     cmpi.w  #0x1b0, recScreenX(a5)
-    bmi.s  GoldenSilverHomingBurst_TrackTargetInsideArena
+    bmi.ps  GoldenSilverHomingBurst_TrackTargetInsideArena
 GoldenSilverHomingBurst_RetireOutsideArena:
     move.w  #ObjectSelector_OrbitingImpactBurst, recType(a5)
     clr.w  GoldenSilverHomingBurst_LifecyclePhase(a5)
@@ -2590,7 +2628,7 @@ GoldenSilverHomingBurst_TrackTargetInsideArena:
     add.l  d0, recScreenY(a5)
     add.l  d1, recScreenX(a5)
     subq.w  #0x1, GoldenSilverHomingBurst_AimRefreshTimer(a5)
-    bmi.s  GoldenSilverHomingBurst_CompleteSteeringTick
+    bmi.ps  GoldenSilverHomingBurst_CompleteSteeringTick
     jsr  PickTargetPlayerByVitality.l
     move.w  recScreenX(a0), d0
     move.w  recScreenY(a0), d1
@@ -2601,16 +2639,16 @@ GoldenSilverHomingBurst_TrackTargetInsideArena:
     asr.w  #0x7, d2
     andi.w  #0x1fe, d2
     sub.w  GoldenSilverHomingBurst_HeadingAngle(a5), d2
-    bmi.s  GoldenSilverHomingBurst_TurnHeadingCounterclockwiseThreshold
+    bmi.ps  GoldenSilverHomingBurst_TurnHeadingCounterclockwiseThreshold
     cmpi.w  #0x100, d2
-    bpl.s  GoldenSilverHomingBurst_TurnHeadingCounterclockwise
+    bpl.ps  GoldenSilverHomingBurst_TurnHeadingCounterclockwise
 GoldenSilverHomingBurst_TurnHeadingClockwise:
     addq.w  #0x8, GoldenSilverHomingBurst_HeadingAngle(a5)
     andi.w  #TrigWave_OffsetMask, GoldenSilverHomingBurst_HeadingAngle(a5)
     rts
 GoldenSilverHomingBurst_TurnHeadingCounterclockwiseThreshold:
     cmpi.w  #0xff00, d2
-    bmi.s  GoldenSilverHomingBurst_TurnHeadingClockwise
+    bmi.ps  GoldenSilverHomingBurst_TurnHeadingClockwise
 GoldenSilverHomingBurst_TurnHeadingCounterclockwise:
     subq.w  #0x8, GoldenSilverHomingBurst_HeadingAngle(a5)
     andi.w  #TrigWave_OffsetMask, GoldenSilverHomingBurst_HeadingAngle(a5)
@@ -2627,9 +2665,9 @@ GoldenSilverHomingBurst_CompleteSteeringTick:
  */
 GoldenSilverHomingBurstTrail_Update:
     subq.w  #0x1, GoldenSilverHomingBurstTrail_AnimationTimer(a5)
-    bpl.s  GoldenSilverHomingBurstTrail_ApplyAnimationFrame
+    bpl.ps  GoldenSilverHomingBurstTrail_ApplyAnimationFrame
     subq.w  #0x6, GsHomingTrail_RowOffset(a5)
-    bpl.s  GoldenSilverHomingBurstTrail_ResetAnimationTimer
+    bpl.ps  GoldenSilverHomingBurstTrail_ResetAnimationTimer
     bset  #RecControl_RetireBit, recRenderState(a5)
     rts
 GoldenSilverHomingBurstTrail_ResetAnimationTimer:
@@ -2654,13 +2692,13 @@ GoldenSilverHomingBurstTrail_ApplyAnimationFrame:
  */
 GoldenSilverExitTrail_Update:
     tst.w  recVitality(a5)
-    bmi.s  GoldenSilverExitTrail_RetireAndSpawnDrift
+    bmi.ps  GoldenSilverExitTrail_RetireAndSpawnDrift
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  GoldenSilverExitTrail_RetireAndSpawnDrift
+    bne.ps  GoldenSilverExitTrail_RetireAndSpawnDrift
     cmpi.w  #0x1a8, recScreenX(a5)
-    bpl.s  GoldenSilverExitTrail_RetireAndSpawnDrift
+    bpl.ps  GoldenSilverExitTrail_RetireAndSpawnDrift
     cmpi.w  #0x98, recScreenX(a5)
-    bpl.s  GoldenSilverExitTrail_ContinueInsideBounds
+    bpl.ps  GoldenSilverExitTrail_ContinueInsideBounds
 GoldenSilverExitTrail_RetireAndSpawnDrift:
     move.l  recMotionX(a5), d0
     asr.l  #0x2, d0
@@ -2688,9 +2726,9 @@ GoldenSilverExitTrail_ContinueInsideBounds:
 GoldenSilverBouncingDebris_Update:
     jsr  ScriptedAppearance_Update.l
     tst.w  recMotionY(a5)
-    bmi.s  GoldenSilverBouncingDebris_UpdateHorizontalMotion
+    bmi.ps  GoldenSilverBouncingDebris_UpdateHorizontalMotion
     cmpi.w  #0x148, recScreenY(a5)
-    bmi.s  GoldenSilverBouncingDebris_UpdateHorizontalMotion
+    bmi.ps  GoldenSilverBouncingDebris_UpdateHorizontalMotion
     neg.l  recMotionY(a5)
     move.w  RandomState.w, d0
     asl.l  #0x3, d0
@@ -2698,13 +2736,13 @@ GoldenSilverBouncingDebris_Update:
     add.l  d0, recMotionY(a5)
 GoldenSilverBouncingDebris_UpdateHorizontalMotion:
     tst.w  recMotionX(a5)
-    bpl.s  GoldenSilverBouncingDebris_CheckRightWall
+    bpl.ps  GoldenSilverBouncingDebris_CheckRightWall
     cmpi.w  #0x9c, recScreenX(a5)
-    bmi.s  GoldenSilverBouncingDebris_StopAtWall
+    bmi.ps  GoldenSilverBouncingDebris_StopAtWall
     rts
 GoldenSilverBouncingDebris_CheckRightWall:
     cmpi.w  #0x1a4, recScreenX(a5)
-    bmi.s  GoldenSilver_ContinueWithoutEffect
+    bmi.ps  GoldenSilver_ContinueWithoutEffect
 GoldenSilverBouncingDebris_StopAtWall:
     clr.l  recMotionX(a5)
 GoldenSilver_ContinueWithoutEffect:
@@ -2719,7 +2757,7 @@ GoldenSilver_ContinueWithoutEffect:
  */
 GoldenSilverAnimatedDebris_Update:
     tst.w  GoldenSilverAnimatedDebris_LifecyclePhase(a5)
-    bne.s  GoldenSilverAnimatedDebris_AnimateAppearance
+    bne.ps  GoldenSilverAnimatedDebris_AnimateAppearance
     addq.w  #0x4, GoldenSilverAnimatedDebris_LifecyclePhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
@@ -2730,7 +2768,7 @@ GoldenSilverAnimatedDebris_Update:
     clr.w  GsDebris_RowOffset(a5)
 GoldenSilverAnimatedDebris_AnimateAppearance:
     subq.w  #0x1, GoldenSilverAnimatedDebris_AppearanceTimer(a5)
-    bpl.s  GoldenSilver_ContinueWithoutEffect
+    bpl.ps  GoldenSilver_ContinueWithoutEffect
     move.w  #0x4, GoldenSilverAnimatedDebris_AppearanceTimer(a5)
     movea.w  GsDebris_RowOffset(a5), a0
     adda.l  #GoldenSilverHomingBurstTrail_AppearanceRows, a0
@@ -2739,7 +2777,7 @@ GoldenSilverAnimatedDebris_AnimateAppearance:
     move.w  (a0)+, recSingleSpriteOffsets(a5)
     addq.w  #0x6, GsDebris_RowOffset(a5)
     cmpi.w  #0x1e, GsDebris_RowOffset(a5)
-    bmi.s  GoldenSilver_ContinueWithoutEffect
+    bmi.ps  GoldenSilver_ContinueWithoutEffect
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a5)
     clr.w  GoldenSilverAnimatedDebris_LifecyclePhase(a5)
@@ -2794,9 +2832,9 @@ GoldenSilverImpactBurst_Initialize:
 GoldenSilverImpactBurst_TrackArenaWall:
     jsr  RequestSoundCAEveryEighthFrame.l
     cmpi.w  #0x1a8, recScreenX(a5)
-    bpl.s  GoldenSilverImpactBurst_BeginSpawnWindow
+    bpl.ps  GoldenSilverImpactBurst_BeginSpawnWindow
     cmpi.w  #0x98, recScreenX(a5)
-    bpl.s  GoldenSilverImpactBurst_SpawnBoundaryDebris
+    bpl.ps  GoldenSilverImpactBurst_SpawnBoundaryDebris
 GoldenSilverImpactBurst_BeginSpawnWindow:
     addq.w  #0x2, GoldenSilverImpactBurst_ImpactBurstPhase(a5)
     clr.l  recMotionX(a5)
@@ -2805,9 +2843,9 @@ GoldenSilverImpactBurst_BeginSpawnWindow:
     rts
 GoldenSilverImpactBurst_SpawnBoundaryDebris:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilverImpactBurst_ReturnAfterBoundaryDebris
+    bne.ps  GoldenSilverImpactBurst_ReturnAfterBoundaryDebris
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverImpactBurst_ReturnAfterBoundaryDebris
+    bne.ps  GoldenSilverImpactBurst_ReturnAfterBoundaryDebris
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScriptStep_GoldenSilverCombatFamily_02, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2826,15 +2864,15 @@ GoldenSilverImpactBurst_ReturnAfterBoundaryDebris:
     rts
 GoldenSilverImpactBurst_RetireAfterSpawnWindow:
     subq.w  #0x1, GoldenSilverImpactBurst_AppearanceTimer(a5)
-    bpl.s  GoldenSilverImpactBurst_SpawnRetirementDebris
+    bpl.ps  GoldenSilverImpactBurst_SpawnRetirementDebris
     bset  #RecControl_RetireBit, recRenderState(a5)
 GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris:
     rts
 GoldenSilverImpactBurst_SpawnRetirementDebris:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris
+    bne.ps  GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris
+    bne.ps  GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2847,7 +2885,7 @@ GoldenSilverImpactBurst_SpawnRetirementDebris:
     move.l  d0, recMotionY(a0)
     move.l  #0x24000, recMotionX(a0)
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.s  GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris
+    bmi.ps  GoldenSilverImpactBurst_ReturnAfterRetireOrSkippedDebris
     neg.l  recMotionX(a0)
     rts
 
@@ -2905,12 +2943,12 @@ GoldenSilverPhaseBurst_SpawnRadialParticles:
     move.w  #0x80, d5
     moveq  #0, d6
     moveq  #3, d7
-    bsr.s  GoldenSilverPhaseBurst_SpawnVelocityDriftParticle
+    bsr.ps  GoldenSilverPhaseBurst_SpawnVelocityDriftParticle
     moveq  #4, d4
     move.w  #0x40, d5
     moveq  #0, d6
     moveq  #7, d7
-    bsr.s  GoldenSilverPhaseBurst_SpawnVelocityDriftParticle
+    bsr.ps  GoldenSilverPhaseBurst_SpawnVelocityDriftParticle
     moveq  #6, d4
     move.w  #0x20, d5
     moveq  #0, d6
@@ -2918,7 +2956,7 @@ GoldenSilverPhaseBurst_SpawnRadialParticles:
     bsr.w  GoldenSilverPhaseBurst_SpawnVelocityDriftParticle
 GoldenSilverPhaseBurst_SpawnVelocityDriftParticle:
     jsr  FindFreeRecord_C980.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterVelocityDriftParticle
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterVelocityDriftParticle
     move.w  #0x2c, VelDriftPart_AngleLife(a0)
     move.w  #GoldenSilver_VelocityDriftParticleSelector, recType(a0)
     move.w  #RecControl_RenderEnabled|RecControl_ApplyMotionX|RecControl_ApplyMotionY|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a0)
@@ -2949,9 +2987,9 @@ GoldenSilverPhaseBurst_SpawnRandomAtPhase:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
     cmp.w  GoldenSilverPhaseBurst_PhaseOrSatelliteStep(a5), d0
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterRandomPhaseSpawn
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterRandomPhaseSpawn
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterRandomPhaseSpawn
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterRandomPhaseSpawn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_FontSparkleOnce, AppearanceRecord_ScriptCursor(a0)
     move.b  RandomState_Byte1.w, d0
@@ -2968,9 +3006,9 @@ GoldenSilverPhaseBurst_ReturnAfterRandomPhaseSpawn:
     rts
 GoldenSilverPhaseBurst_SpawnFallingDebris:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterFallingDebris
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterFallingDebris
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterFallingDebris
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterFallingDebris
     move.w  #ObjectSelector_GoldenSilverBouncingDebris, recType(a0)
     move.l  #AppearanceScriptStep_GoldenSilverCombatFamily_01, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -2978,7 +3016,7 @@ GoldenSilverPhaseBurst_SpawnFallingDebris:
     subi.w  #0x10, recScreenY(a0)
     move.l  #0x50000, recMotionY(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilverPhaseBurst_SetFallingDebrisRightwardMotion
+    bne.ps  GoldenSilverPhaseBurst_SetFallingDebrisRightwardMotion
     move.l  #-0x50000, recMotionX(a0)
     rts
 GoldenSilverPhaseBurst_SetFallingDebrisRightwardMotion:
@@ -2988,9 +3026,9 @@ GoldenSilverPhaseBurst_ReturnAfterFallingDebris:
 GoldenSilverPhaseBurst_SpawnScriptedFallingDebris:
     move.w  #0x8, ScreenShakeXCountdown.w
     cmpi.w  #0x78, recScreenY(a5)
-    bmi.s  GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris
+    bmi.ps  GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris
     move.w  #ObjectSelector_GoldenSilverBouncingDebris, recType(a0)
     move.l  #GoldenSilverBouncingDebris_AppearanceScript, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -3005,7 +3043,7 @@ GoldenSilverPhaseBurst_SpawnScriptedFallingDebris:
     andi.w  #0x3, d0
     move.w  d0, recMotionX(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris
     neg.l  recMotionX(a0)
 GoldenSilverPhaseBurst_ReturnAfterScriptedFallingDebris:
     rts
@@ -3037,16 +3075,16 @@ GoldenSilverPhaseBurst_SpawnRingByDifficultySetting:
     move.w  GoldenSilverPhaseBurst_CountByDifficultySetting(pc, d1.w), d7
 GoldenSilverPhaseBurst_SpawnNextDifficultyRing:
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterRingSpawn
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterRingSpawn
     move.w  #ObjectSelector_GoldenSilverAnimatedDebris, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     subi.w  #0x1e, recScreenY(a0)
     move.w  GoldenSilverPhaseBurst_SpawnPoints(pc, d2.w), d6
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilverPhaseBurst_MirrorRingSpawnPoint
+    bne.ps  GoldenSilverPhaseBurst_MirrorRingSpawnPoint
     addi.w  #0x23, recScreenX(a0)
-    bra.s  GoldenSilverPhaseBurst_ApplyRingSpawnVelocity
+    bra.ps  GoldenSilverPhaseBurst_ApplyRingSpawnVelocity
 GoldenSilverPhaseBurst_MirrorRingSpawnPoint:
     subi.w  #0x23, recScreenX(a0)
     addi.w  #0x100, d6
@@ -3078,7 +3116,7 @@ GoldenSilverPhaseBurst_SpawnPoints:
 
 GoldenSilverPhaseBurst_SpawnImpactBurstByDifficulty:
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterImpactBurst
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterImpactBurst
     move.w  #ObjectSelector_GoldenSilverImpactBurst, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -3091,7 +3129,7 @@ GoldenSilverPhaseBurst_SpeedFromDifficultySetting:
     swap  d0
     move.l  d0, recMotionX(a0)
     btst  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bne.s  GoldenSilverPhaseBurst_MirrorImpactBurstVelocity
+    bne.ps  GoldenSilverPhaseBurst_MirrorImpactBurstVelocity
     addi.w  #0x10, recScreenX(a0)
     rts
 GoldenSilverPhaseBurst_MirrorImpactBurstVelocity:
@@ -3108,15 +3146,15 @@ GoldenSilverPhaseBurst_SpeedByDifficultySetting:
 
 GoldenSilverPhaseBurst_SpawnMappedTimedFlashRecordA:
     move.l  #FinalStageArena_TimedFlashFrameA, d1
-    bra.s  GoldenSilverPhaseBurst_CommitMappedTimedFlashRecord
+    bra.ps  GoldenSilverPhaseBurst_CommitMappedTimedFlashRecord
 GoldenSilverPhaseBurst_SpawnMappedTimedFlashRecordB:
     move.l  #FinalStageArena_TimedFlashFrameB, d1
 GoldenSilverPhaseBurst_CommitMappedTimedFlashRecord:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterMappedTimedFlashRecord
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterMappedTimedFlashRecord
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterMappedTimedFlashRecord
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterMappedTimedFlashRecord
     move.w  #ObjectSelector_TimedFlashRecord, recType(a0)
     move.w  #RecControl_RenderMovingPacked, recRenderState(a0)
     move.w  recTileAttributes(a5), recTileAttributes(a0)
@@ -3139,17 +3177,17 @@ GoldenSilverPhaseBurst_ReturnAfterMappedTimedFlashRecord:
 GoldenSilverPhaseBurst_SpawnTimedFlashRecordPairAtOffsets:
     moveq  #4, d1
     moveq  #-24, d2
-    bsr.s  GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset
+    bsr.ps  GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset
     moveq  #-4, d1
-    bra.s  GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset
+    bra.ps  GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset
 GoldenSilverPhaseBurst_SpawnTimedFlashRecordPair:
     moveq  #4, d1
     moveq  #0, d2
-    bsr.s  GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset
+    bsr.ps  GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset
     move.w  #0xfffc, d1
 GoldenSilverPhaseBurst_SpawnTimedFlashRecordAtOffset:
     jsr  FindFreeRecord_CE00.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterTimedFlashRecordOffset
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterTimedFlashRecordOffset
     move.w  #ObjectSelector_TimedFlashRecord, recType(a0)
     move.w  #RecControl_RenderEnabled|RecControl_PackedMapping|RecControl_ApplyMotionX, recRenderState(a0)
     move.w  recTileAttributes(a5), recTileAttributes(a0)
@@ -3209,19 +3247,19 @@ GoldenSilver_SetScaledSpritePose:
     or.w  d3, d2
     move.w  d2, recSingleSpriteOffsets(a5)
     cmpi.w  #0x18, d0
-    bpl.s  GoldenSilver_SetScaledSpritePose_UseFrameBand24Plus
+    bpl.ps  GoldenSilver_SetScaledSpritePose_UseFrameBand24Plus
     cmpi.w  #0x10, d0
-    bpl.s  GoldenSilver_SetScaledSpritePose_UseFrameBand16To23
+    bpl.ps  GoldenSilver_SetScaledSpritePose_UseFrameBand16To23
     cmpi.w  #0x8, d0
-    bpl.s  GoldenSilver_SetScaledSpritePose_UseFrameBand8To15
+    bpl.ps  GoldenSilver_SetScaledSpritePose_UseFrameBand8To15
     move.w  #SingleSprite_Size32x32, recSingleSpriteSizeAndLink(a5)
-    bra.s  GoldenSilver_SetScaledSpritePose_ApplyTilePose
+    bra.ps  GoldenSilver_SetScaledSpritePose_ApplyTilePose
 GoldenSilver_SetScaledSpritePose_UseFrameBand8To15:
     move.w  #SingleSprite_Size24x24, recSingleSpriteSizeAndLink(a5)
-    bra.s  GoldenSilver_SetScaledSpritePose_ApplyTilePose
+    bra.ps  GoldenSilver_SetScaledSpritePose_ApplyTilePose
 GoldenSilver_SetScaledSpritePose_UseFrameBand16To23:
     move.w  #SingleSprite_Size16x16, recSingleSpriteSizeAndLink(a5)
-    bra.s  GoldenSilver_SetScaledSpritePose_ApplyTilePose
+    bra.ps  GoldenSilver_SetScaledSpritePose_ApplyTilePose
 GoldenSilver_SetScaledSpritePose_UseFrameBand24Plus:
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a5)
 GoldenSilver_SetScaledSpritePose_ApplyTilePose:
@@ -3242,14 +3280,14 @@ GoldenSilverPhaseBurst_PoseByteRow:
 GoldenSilverPhaseBurst_CueEvery16Frames:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  GoldenSilverPhaseBurst_SpawnBoundaryFragmentOnOddFrames
+    bne.ps  GoldenSilverPhaseBurst_SpawnBoundaryFragmentOnOddFrames
     move.b  #0xbe, d0
     jsr  SoundCommandQueue_Enqueue.l
 GoldenSilverPhaseBurst_SpawnBoundaryFragmentOnOddFrames:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.s  GoldenSilverPhaseBurst_ReturnAfterBoundaryFragment
+    beq.ps  GoldenSilverPhaseBurst_ReturnAfterBoundaryFragment
     jsr  FindFreeRecord_D400.l
-    bne.s  GoldenSilverPhaseBurst_ReturnAfterBoundaryFragment
+    bne.ps  GoldenSilverPhaseBurst_ReturnAfterBoundaryFragment
     move.w  #ObjectSelector_GravityScriptAppearance, recType(a0)
     move.l  #AppearanceScriptStep_BurstPal0FlickerMediumTail, AppearanceRecord_ScriptCursor(a0)
     move.w  recScreenX(a5), recScreenX(a0)
@@ -3272,7 +3310,7 @@ GoldenSilverPhaseBurst_ReturnAfterBoundaryFragment:
 GoldenSilverPhaseBurst_PlaceTwoAnchorRecords:
     movea.w  #GoldenSilver_RightPlatform, a0
     move.w  #0x180, recScreenX(a0)
-    bsr.s  GoldenSilverPhaseBurst_InitializeAnchorRecord
+    bsr.ps  GoldenSilverPhaseBurst_InitializeAnchorRecord
     movea.w  #GoldenSilver_LeftPlatform, a0
     move.w  #0xc0, recScreenX(a0)
 GoldenSilverPhaseBurst_InitializeAnchorRecord:
@@ -3338,10 +3376,10 @@ GoldenSilverPhaseBurst_ClearFlagByStep:
     move.w  GoldenSilverDamageSatellite_StepOffset(a5), d0
     move.w  (a0, d0.w), d0
     bclr  d0, GoldenSilver_PatternSelectionScratch.w
-    bra.s  GoldenSilverPhaseBurst_RestoreDamageSatellitePose
+    bra.ps  GoldenSilverPhaseBurst_RestoreDamageSatellitePose
 GoldenSilverPhaseBurst_SetPoseOnOddFrames:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    beq.s  GoldenSilverPhaseBurst_RestoreDamageSatellitePose
+    beq.ps  GoldenSilverPhaseBurst_RestoreDamageSatellitePose
     move.w  #0x4B9|VDP_TilePriority, recTileAttributes(a5)
     move.w  #SingleSprite_Size24x24, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center24x24, recSingleSpriteOffsets(a5)
@@ -3351,9 +3389,11 @@ GoldenSilverPhaseBurst_RestoreDamageSatellitePose:
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a5)
     move.w  #SingleSprite_Center8x8, recSingleSpriteOffsets(a5)
     rts
+    .if GH_PERF
 
 /* Build-time pre-baked 240-tile (7,680-byte) scale series (widths 32..1).
  * Linked into existing pre-DPCM alignment slack right before 0x078000. */
     .section .rodata.golden_silver_scale_series,"a",@progbits
 GoldenSilver_PrebakedScaleSeries:
     .incbin "../../../assets/generated/golden_silver_scale_series.bin"
+    .endif

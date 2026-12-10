@@ -52,7 +52,7 @@
  */
 InputProvider_Dispatch:
     move.w  playerInputInhibitTimer(a5), d0
-    bne.s  InputProvider_ConsumeInhibitTick
+    bne.ps  InputProvider_ConsumeInhibitTick
     move.w  playerInputProviderOffset(a5), d0
     movea.l  InputProvider_Table(pc, d0.w), a0
     jmp  (a0)
@@ -76,9 +76,9 @@ InputProvider_Table:
  * input fields; CMPA compares the full A5 against a sign-extended word. */
 InputProvider_ReadPhysicalPad:
     cmpa.w  #Player1Record, a5
-    beq.s  InputProvider_ReadPlayer1
+    beq.ps  InputProvider_ReadPlayer1
     cmpa.w  #Player2Record, a5
-    beq.s  InputProvider_ReadPlayer2
+    beq.ps  InputProvider_ReadPlayer2
     rts
 InputProvider_ConsumeInhibitTick:
 /* D0.w is nonzero from Dispatch. Word wrap is deliberate; this call never
@@ -111,9 +111,9 @@ DemoInput_Update:
  * playback branch. A nonzero byte selects the original RAM recording path.
  */
     tst.b  DemoInputRecordingEnabled.w
-    beq.s  DemoInput_Playback
+    beq.ps  DemoInput_Playback
     move.b  playerDemoInputRunLength(a5), d0
-    bne.s  DemoInput_RecordFrame
+    bne.ps  DemoInput_RecordFrame
 /*
  * Begin a run with current published physical input and duration one. No pair
  * is written yet; stopping/changing mode does not flush the active run.
@@ -132,10 +132,10 @@ DemoInput_RecordFrame:
     move.b  playerHeldInput(a5), d0
     bsr.s  InputProvider_ReadPhysicalPad
     cmp.b  playerHeldInput(a5), d0
-    bne.s  DemoInput_FlushRecordedRun
+    bne.ps  DemoInput_FlushRecordedRun
     move.b  playerDemoInputRunLength(a5), d1
     addq.b  #0x1, d1
-    bcs.s  DemoInput_FlushRecordedRun
+    bcs.ps  DemoInput_FlushRecordedRun
     move.b  d1, playerDemoInputRunLength(a5)
     rts
 DemoInput_FlushRecordedRun:
@@ -153,9 +153,9 @@ DemoInput_Playback:
  * The next pair derives edges from zero, not from the lost pre-inhibit mask.
  */
     move.b  playerDemoInputRunLength(a5), d0
-    beq.s  DemoInput_LoadNextRecord
+    beq.ps  DemoInput_LoadNextRecord
     subq.b  #0x1, d0
-    beq.s  DemoInput_LoadNextRecord
+    beq.ps  DemoInput_LoadNextRecord
     move.b  d0, playerDemoInputRunLength(a5)
     clr.b  playerPressedInput(a5)
     clr.b  playerReleasedInput(a5)
@@ -194,26 +194,26 @@ InputProvider_MoveTowardPosition:
     move.w  recScreenX(a5), d0
     andi.w  #0xFFF8, d0
     cmpi.w  #0xE0, d0
-    beq.s  InputProvider_MoveTowardPositionVertical
-    bgt.s  InputProvider_MoveTowardPositionLeft
+    beq.ps  InputProvider_MoveTowardPositionVertical
+    bgt.ps  InputProvider_MoveTowardPositionLeft
     bset  #PadButton_RightBit, playerHeldInput(a5)
-    bra.s  InputProvider_MoveTowardPositionVertical
+    bra.ps  InputProvider_MoveTowardPositionVertical
 InputProvider_MoveTowardPositionLeft:
     bset  #PadButton_LeftBit, playerHeldInput(a5)
     cmpi.w  #PlayerState_AttachedAirborne, playerState(a5)
-    beq.s  InputProvider_MoveTowardPositionVertical
+    beq.ps  InputProvider_MoveTowardPositionVertical
     bset  #PadButton_CBit, playerPressedInput(a5)
 InputProvider_MoveTowardPositionVertical:
     move.w  #0x108, d1
     cmpa.w  #Player1Record, a5
-    bne.s  InputProvider_MoveTowardPositionUseY
+    bne.ps  InputProvider_MoveTowardPositionUseY
     move.w  #0x118, d1
 InputProvider_MoveTowardPositionUseY:
     move.w  recScreenY(a5), d0
     andi.w  #0xFFF8, d0
     cmp.w  d1, d0
-    beq.s  InputProvider_MoveTowardPositionDone
-    bgt.s  InputProvider_MoveTowardPositionUp
+    beq.ps  InputProvider_MoveTowardPositionDone
+    bgt.ps  InputProvider_MoveTowardPositionUp
     bset  #PadButton_DownBit, playerHeldInput(a5)
     rts
 InputProvider_MoveTowardPositionUp:
@@ -231,15 +231,15 @@ InputProvider_EventControl:
     cmpi.w  #0x38, ScenePrimarySequenceStep.w
     beq.w  InputProvider_ClearPublishedInput
     cmpi.w  #0x48, ScenePrimarySequenceStep.w
-    blt.s  InputProvider_HorizontalOnly
+    blt.ps  InputProvider_HorizontalOnly
     cmpi.w  #PlayerPose_Stand, playerInstalledPose(a5)
     bne.w  InputProvider_ClearPublishedInput
     btst  #SceneTransition_SecondaryEventCompleteBit, SceneTransitionFlags.w
     beq.w  InputProvider_ClearPublishedInput
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  InputProvider_EventControlPlayer1
+    bne.ps  InputProvider_EventControlPlayer1
     cmpa.w  #Player1Record, a5
-    beq.s  InputProvider_EventControlPlayer1
+    beq.ps  InputProvider_EventControlPlayer1
     bsr.w  InputProvider_AssignTransitionRoutine
     move.w  #ScriptedDisplayRole_WaitCompletion, scriptedDisplayRole(a5)
     clr.w  playerState(a5)
@@ -258,12 +258,12 @@ InputProvider_EventControlPlayer1:
  */
 InputProvider_HorizontalOnly:
     cmpa.w  #Player1Record, a5
-    bne.s  InputProvider_HorizontalOnlyCheckPlayer2
+    bne.ps  InputProvider_HorizontalOnlyCheckPlayer2
     bsr.w  InputProvider_ReadPlayer1
-    bra.s  InputProvider_HorizontalOnlyMask
+    bra.ps  InputProvider_HorizontalOnlyMask
 InputProvider_HorizontalOnlyCheckPlayer2:
     cmpa.w  #Player2Record, a5
-    bne.s  InputProvider_HorizontalOnlyDone
+    bne.ps  InputProvider_HorizontalOnlyDone
     bsr.w  InputProvider_ReadPlayer2
 InputProvider_HorizontalOnlyMask:
     andi.b  #PadButton_HorizontalMask, playerPressedInput(a5)
@@ -279,7 +279,7 @@ InputProvider_HorizontalOnlyDone:
  */
 InputProvider_ForceDownC:
     cmpi.w  #PlayerPose_Hang, playerInstalledPose(a5)
-    bne.s  InputProvider_ForceDownCWait
+    bne.ps  InputProvider_ForceDownCWait
 InputProvider_ForceDownCPress:
     move.b  #PadButton_DownMask+PadButton_CMask, playerPressedInput(a5)
     move.b  #PadButton_DownMask+PadButton_CMask, playerHeldInput(a5)
@@ -301,7 +301,7 @@ InputProvider_ForceDownCWait:
 InputProvider_WaitThenPlayer2Transition:
     cmpi.w  #PlayerPose_Stand, playerInstalledPose(a5)
     bne.w  InputProvider_ClearPublishedInput
-    bsr.s  InputProvider_AssignTransitionRoutine
+    bsr.ps  InputProvider_AssignTransitionRoutine
     move.w  #ScriptedDisplayRole_WaitCompletion, scriptedDisplayRole(a5)
     clr.w  playerState(a5)
     move.w  #PlayerInputProvider_Disabled, playerInputProviderOffset(a5)
@@ -314,7 +314,7 @@ InputProvider_WaitThenPlayer2Transition:
  */
 InputProvider_MoveRightThenTransition:
     cmpi.w  #0xDC, recScreenX(a5)
-    bge.s  InputProvider_MoveRightCheckPhase
+    bge.ps  InputProvider_MoveRightCheckPhase
     clr.b  playerPressedInput(a5)
     move.b  #PadButton_RightMask, playerHeldInput(a5)
     clr.b  playerReleasedInput(a5)
@@ -322,7 +322,7 @@ InputProvider_MoveRightThenTransition:
 InputProvider_MoveRightCheckPhase:
     cmpi.w  #0x3C, ScenePrimarySequenceStep.w
     blt.w  InputProvider_ClearPublishedInput
-    bsr.s  InputProvider_AssignTransitionRoutine
+    bsr.ps  InputProvider_AssignTransitionRoutine
     move.w  #ScriptedDisplayRole_EventDeparture, scriptedDisplayRole(a5)
     clr.w  playerState(a5)
     move.w  #PlayerInputProvider_Disabled, playerInputProviderOffset(a5)
@@ -345,7 +345,7 @@ InputProvider_MoveRightUntilBC:
  */
 InputProvider_AssignTransitionRoutine:
     cmpa.w  #Player1Record, a5
-    bne.s  InputProvider_AssignPlayer2Transition
+    bne.ps  InputProvider_AssignPlayer2Transition
     move.w  #ObjectSelector_ScriptedPlayerDisplayA, recType(a5)
     rts
 InputProvider_AssignPlayer2Transition:

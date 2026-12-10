@@ -42,6 +42,9 @@ Menu_InitializeVScrollDmaPattern:
     movea.l  VScrollDmaSource.w, a0
     addq.w  #0x2, a0
     lea.l  Menu_VScrollPlaneBOffsets(pc), a1
+    .if GH_PERF == 0
+    nop
+    .endif
     move.w  #0x1F, d0
 Menu_VScrollCopyLoop:
     move.w  (a1)+, (a0)

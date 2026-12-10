@@ -51,9 +51,11 @@
     .equ TextPlane_RowStride, 0x80
     .equ TextRenderer_AtomicSR, 0x2700
     .equ TextRenderer_ReturnSR, 0x2300
+    .if GH_PERF
     .equ TextRenderer_VCounter, 0xC00008
     .equ TextRenderer_VBlankFirstLine, 0xE0
     .equ TextRenderer_SafeFirstLine, 2
+    .endif
 
 /* @input A5.l text-script record; phase is 0 or 4, request is reset/zero or
  *           a positive aligned byte offset into a 44-pointer language table
@@ -97,8 +99,8 @@ TextScriptRecord_ProcessRequestAndDelay:
     tst.w  PaletteTransitionStep.w
     bne.w  TextScriptRecord_DispatchReturn
     move.w  TextScriptRecord_ScriptRequest(a5), d0
-    beq.s  TextScriptRecord_ProcessWaitState
-    bmi.s  TextScriptRecord_ClearResetRequest
+    beq.ps  TextScriptRecord_ProcessWaitState
+    bmi.ps  TextScriptRecord_ClearResetRequest
 /*
  * Positive request: byte offset $04..$AC, stride 4. Zero means no request;
  * selector $08 duplicates table slot zero. ConsoleVersion bit 7 chooses English.
@@ -109,11 +111,19 @@ TextScriptRecord_ProcessRequestAndDelay:
     clr.w  TextScriptRecord_ScriptRequest(a5)
     move.w  d0, TextScriptRecord_ActiveScriptSelector(a5)
     tst.b  ConsoleVersion.w
-    bmi.s  TextScriptRecord_SelectEnglishScriptTable
+    bmi.ps  TextScriptRecord_SelectEnglishScriptTable
     lea.l  TextScriptPointerTable_Japanese(pc), a0
+    .if GH_PERF
     bra.s  TextScriptRecord_SelectRequestedScript
+    .else
+    nop
+    bra.w  TextScriptRecord_SelectRequestedScript
+    .endif
 TextScriptRecord_SelectEnglishScriptTable:
     lea.l  TextScriptPointerTable_English(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
 TextScriptRecord_SelectRequestedScript:
     move.l  (a0, d0.w), TextScriptRecord_ScriptCursor(a5)
     clr.w  TextScriptRecord_DelayCountdown(a5)
@@ -123,10 +133,10 @@ TextScriptRecord_ClearResetRequest:
     clr.w  TextScriptRecord_ScriptRequest(a5)
     clr.w  TextScriptRecord_ActiveScriptSelector(a5)
     clr.w  TextScriptRecord_AdvanceWaitCountdown(a5)
-    bra.s  TextScriptRecord_WaitForAdvanceRelease
+    bra.ps  TextScriptRecord_WaitForAdvanceRelease
 TextScriptRecord_ProcessWaitState:
     move.w  TextScriptRecord_ActiveScriptSelector(a5), d0
-    bne.s  TextScriptRecord_ProcessDelay
+    bne.ps  TextScriptRecord_ProcessDelay
 TextScriptRecord_WaitForAdvanceRelease:
 /* Completion readers already see request/active both zero. A nonzero value
  * suppresses another selection prompt; enabled held A/B/C freezes it, otherwise
@@ -134,9 +144,9 @@ TextScriptRecord_WaitForAdvanceRelease:
  * and cannot hide a marker retained by a negative cancellation request. */
     bsr.w  TextScriptRecord_ReadPrimaryInput
     andi.b  #PadButton_BCAndAMask, d0
-    bne.s  TextScriptRecord_DispatchReturn
+    bne.ps  TextScriptRecord_DispatchReturn
     move.w  TextScriptRecord_AdvanceWaitCountdown(a5), d0
-    beq.s  TextScriptRecord_DispatchReturn
+    beq.ps  TextScriptRecord_DispatchReturn
     subq.w  #0x1, d0
     move.w  d0, TextScriptRecord_AdvanceWaitCountdown(a5)
     rts
@@ -147,23 +157,23 @@ TextScriptRecord_ProcessDelay:
  * A countdown reaching zero without held yields until the next update.
  * HELD and PRESSED are separate OR reductions: no same-player/button pairing. */
     move.w  TextScriptRecord_DelayCountdown(a5), d1
-    beq.s  TextRenderer_Run
-    bmi.s  TextScriptRecord_UpdateBlinkVisibility
+    beq.ps  TextRenderer_Run
+    bmi.ps  TextScriptRecord_UpdateBlinkVisibility
     cmp.w  TextScriptRecord_DelaySkipThreshold(a5), d1
-    ble.s  TextScriptRecord_CountDownDelay
+    ble.ps  TextScriptRecord_CountDownDelay
     bsr.w  TextScriptRecord_ReadPrimaryInput
     andi.b  #PadButton_BCAndAMask, d0
-    beq.s  TextScriptRecord_CountDownDelay
+    beq.ps  TextScriptRecord_CountDownDelay
     bsr.w  TextScriptRecord_ReadSecondaryInput
     andi.b  #PadButton_BCAndAMask, d0
-    bne.s  TextRenderer_Run
+    bne.ps  TextRenderer_Run
     rts
 TextScriptRecord_CountDownDelay:
     subq.w  #0x1, d1
     move.w  d1, TextScriptRecord_DelayCountdown(a5)
     bsr.w  TextScriptRecord_ReadPrimaryInput
     andi.b  #PadButton_BCAndAMask, d0
-    bne.s  TextRenderer_Run
+    bne.ps  TextRenderer_Run
 TextScriptRecord_DispatchReturn:
     rts
 TextScriptRecord_UpdateBlinkVisibility:
@@ -172,9 +182,9 @@ TextScriptRecord_UpdateBlinkVisibility:
  */
     bsr.w  TextScriptRecord_ReadSecondaryInput
     andi.b  #PadButton_BCAndAMask, d0
-    bne.s  TextRenderer_Run
+    bne.ps  TextRenderer_Run
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  TextScriptRecord_ShowBlinkFrame
+    bne.ps  TextScriptRecord_ShowBlinkFrame
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
     rts
 TextScriptRecord_ShowBlinkFrame:
@@ -197,10 +207,13 @@ TextRenderer_Run:
  * Row-clear callbacks set 2 for their continuous stores and leave it installed.
  * No DMA enqueue. Callback register/SR obligations belong to the token loop.
  */
+    .if GH_PERF
     bsr.s  TextRenderer_WaitPastFrameTop
+    .endif
     move.w  #TextRenderer_AtomicSR, sr
-    bsr.s  TextRenderer_ConsumeNextToken
+    bsr.ps  TextRenderer_ConsumeNextToken
     move.w  #TextRenderer_ReturnSR, sr
+    .if GH_PERF
     rts
 /*
  * Keep the masked section out of VBlank and display lines 0-1. Letterboxed
@@ -217,6 +230,7 @@ TextRenderer_WaitPastFrameTop:
     bcc.s  TextRenderer_WaitPastFrameTop
     cmpi.b  #TextRenderer_SafeFirstLine, d0
     bcs.s  TextRenderer_WaitPastFrameTop
+    .endif
     rts
 TextRenderer_ConsumeNextToken:
     bclr  #RecControl_RenderEnabledBit, recRenderState(a5)
@@ -226,23 +240,23 @@ TextRenderer_ConsumeNextToken:
     movea.l  TextScriptRecord_ScriptCursor(a5), a2
 TextRenderer_ConsumeTokenLoop:
     move.w  (a2)+, d0
-    bpl.s  TextRenderer_DrawFontGlyph
+    bpl.ps  TextRenderer_DrawFontGlyph
 /*
  * $FFFF=end, $FFFE=set cursor, $FFFD=pause, $FFFC=callback,
  * $FFFB=next line, $FFFA=reset line offset and set cursor.
  */
     cmpi.w  #TextScriptCommand_End, d0
-    beq.s  TextRenderer_EndScript
+    beq.ps  TextRenderer_EndScript
     cmpi.w  #TextScriptCommand_SetCursor, d0
-    beq.s  TextRenderer_SetCursor
+    beq.ps  TextRenderer_SetCursor
     cmpi.w  #TextScriptCommand_Pause, d0
-    beq.s  TextRenderer_PauseScript
+    beq.ps  TextRenderer_PauseScript
     cmpi.w  #TextScriptCommand_Call, d0
-    beq.s  TextRenderer_InvokeCallback
+    beq.ps  TextRenderer_InvokeCallback
     cmpi.w  #TextScriptCommand_NextLine, d0
-    beq.s  TextRenderer_StartNextLine
+    beq.ps  TextRenderer_StartNextLine
     cmpi.w  #TextScriptCommand_ResetCursor, d0
-    bne.s  TextRenderer_DrawRecordRelativeTile
+    bne.ps  TextRenderer_DrawRecordRelativeTile
     clr.w  TextLineVerticalOffset.w
     move.w  (a2)+, TextScriptRecord_PlaneCursor(a5)
     bra.s  TextRenderer_ConsumeTokenLoop
@@ -292,25 +306,25 @@ TextRenderer_DrawRecordRelativeTile:
  * wrap). Bit 8 selects upper-row tile $2E before bit 9's $2F; if both are set,
  * $2E wins. Write current cell then row above; logical cursor ends at old+2.
  */
-    bsr.s  TextRenderer_NotifyGlyph
+    bsr.ps  TextRenderer_NotifyGlyph
     move.l  a2, TextScriptRecord_ScriptCursor(a5)
     btst  #0x8, d0
-    bne.s  TextRenderer_DrawContinuationTile2E
+    bne.ps  TextRenderer_DrawContinuationTile2E
     btst  #0x9, d0
-    bne.s  TextRenderer_DrawContinuationTile2F
+    bne.ps  TextRenderer_DrawContinuationTile2F
     andi.w  #0xFF, d0
     add.w  recTileAttributes(a5), d0
-    bsr.s  TextRenderer_SetVdpWriteAddress
+    bsr.ps  TextRenderer_SetVdpWriteAddress
     move.w  d0, (a0)
     addq.w  #0x2, TextScriptRecord_PlaneCursor(a5)
     rts
 TextRenderer_DrawContinuationTile2E:
     andi.w  #0xFF, d0
     add.w  recTileAttributes(a5), d0
-    bsr.s  TextRenderer_SetVdpWriteAddress
+    bsr.ps  TextRenderer_SetVdpWriteAddress
     move.w  d0, (a0)
     subi.w  #TextPlane_RowStride, TextScriptRecord_PlaneCursor(a5)
-    bsr.s  TextRenderer_SetVdpWriteAddress
+    bsr.ps  TextRenderer_SetVdpWriteAddress
     move.w  #0x802E, d0
     andi.w  #0xFF, d0
     add.w  recTileAttributes(a5), d0
@@ -320,10 +334,10 @@ TextRenderer_DrawContinuationTile2E:
 TextRenderer_DrawContinuationTile2F:
     andi.w  #0xFF, d0
     add.w  recTileAttributes(a5), d0
-    bsr.s  TextRenderer_SetVdpWriteAddress
+    bsr.ps  TextRenderer_SetVdpWriteAddress
     move.w  d0, (a0)
     subi.w  #TextPlane_RowStride, TextScriptRecord_PlaneCursor(a5)
-    bsr.s  TextRenderer_SetVdpWriteAddress
+    bsr.ps  TextRenderer_SetVdpWriteAddress
     move.w  #0x802F, d0
     andi.w  #0xFF, d0
     add.w  recTileAttributes(a5), d0
@@ -336,7 +350,7 @@ TextRenderer_NotifyGlyph:
  */
     move.w  d0, -(a7)
     move.b  TextScriptRecord_GlyphNotificationCommand(a5), d0
-    beq.s  TextRenderer_NotifyGlyphReturn
+    beq.ps  TextRenderer_NotifyGlyphReturn
     jsr  SoundCommandQueue_Enqueue.l
 TextRenderer_NotifyGlyphReturn:
     move.w  (a7)+, d0
@@ -362,13 +376,13 @@ TextScriptRecord_ReadPrimaryInput:
  */
     clr.b  d0
     tst.b  TextScriptRecord_InputPollingFlagsByte(a5)
-    bpl.s  TextScriptRecord_ReadHeldInputReturn
+    bpl.ps  TextScriptRecord_ReadHeldInputReturn
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.s  TextScriptRecord_ReadHeldInput_CheckPlayer2
+    beq.ps  TextScriptRecord_ReadHeldInput_CheckPlayer2
     or.b  Controller1_Held.w, d0
 TextScriptRecord_ReadHeldInput_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.s  TextScriptRecord_ReadHeldInputReturn
+    beq.ps  TextScriptRecord_ReadHeldInputReturn
     or.b  Controller2_Held.w, d0
 TextScriptRecord_ReadHeldInputReturn:
     rts
@@ -379,13 +393,13 @@ TextScriptRecord_ReadSecondaryInput:
  */
     clr.b  d0
     tst.b  TextScriptRecord_InputPollingFlagsByte(a5)
-    bpl.s  TextScriptRecord_ReadPressedInputReturn
+    bpl.ps  TextScriptRecord_ReadPressedInputReturn
     btst  #ActivePlayer1Bit, ActivePlayerMask.w
-    beq.s  TextScriptRecord_ReadPressedInput_CheckPlayer2
+    beq.ps  TextScriptRecord_ReadPressedInput_CheckPlayer2
     or.b  Controller1_Pressed.w, d0
 TextScriptRecord_ReadPressedInput_CheckPlayer2:
     btst  #ActivePlayer2Bit, ActivePlayerMask.w
-    beq.s  TextScriptRecord_ReadPressedInputReturn
+    beq.ps  TextScriptRecord_ReadPressedInputReturn
     or.b  Controller2_Pressed.w, d0
 TextScriptRecord_ReadPressedInputReturn:
     rts

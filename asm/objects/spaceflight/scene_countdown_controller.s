@@ -97,11 +97,11 @@
  */
 SceneCountdownController_Update:
     btst  #RecControl_RenderEnabledBit, recRenderState(a5)
-    beq.s  SceneCountdownController_ContinueAfterBlinkUpdate
+    beq.ps  SceneCountdownController_ContinueAfterBlinkUpdate
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  SceneCountdownController_SetBlinkTileAttribute
+    bne.ps  SceneCountdownController_SetBlinkTileAttribute
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
-    bra.s  SceneCountdownController_ContinueAfterBlinkUpdate
+    bra.ps  SceneCountdownController_ContinueAfterBlinkUpdate
 SceneCountdownController_SetBlinkTileAttribute:
     bset  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
 SceneCountdownController_ContinueAfterBlinkUpdate:
@@ -115,11 +115,11 @@ SceneCountdownController_ContinueAfterBlinkUpdate:
     tst.b  LivingPlayerMask.w
     beq.w  SceneCountdownController_AnimateCountdownTile
     tst.w  countdownDisplayExpirationFlag(a6)
-    beq.s  SceneCountdownController_HandleCountdownEnd
+    beq.ps  SceneCountdownController_HandleCountdownEnd
     cmpi.w  #ObjectSelector_CountdownDisplay, recType(a6)
-    bne.s  SceneCountdownController_HandleCountdownEnd
+    bne.ps  SceneCountdownController_HandleCountdownEnd
     btst  #SceneCountdownController_CompletionHandledFlag, SceneCountdownController_EventFlags(a5)
-    bne.s  SceneCountdownController_DispatchScenePhase
+    bne.ps  SceneCountdownController_DispatchScenePhase
     move.b  #1<<SceneCountdownController_CompletionHandledFlag, SceneCountdownController_EventFlags(a5)
     move.w  #SceneCountdownController_Phase_ShowFirstCompletionBanner, SceneCountdownController_LifecyclePhase(a5)
     move.w  #BannerMode_ShowUntilTimeout, BannerMode.w
@@ -128,12 +128,12 @@ SceneCountdownController_ContinueAfterBlinkUpdate:
     move.w  #BannerTiming_Blink, BannerTimingMask.w
     move.b  #0xa3, d0
     jsr  SoundCommandQueue_Enqueue.l
-    bra.s  SceneCountdownController_RetireOtherArenaRecords
+    bra.ps  SceneCountdownController_RetireOtherArenaRecords
 SceneCountdownController_HandleCountdownEnd:
     tst.w  recVitality(a5)
-    bpl.s  SceneCountdownController_DispatchScenePhase
+    bpl.ps  SceneCountdownController_DispatchScenePhase
     btst  #SceneCountdownController_CountdownActiveFlag, SceneCountdownController_EventFlags(a5)
-    beq.s  SceneCountdownController_DispatchScenePhase
+    beq.ps  SceneCountdownController_DispatchScenePhase
     bclr  #SceneCountdownController_CountdownActiveFlag, SceneCountdownController_EventFlags(a5)
     move.w  #CountdownDisplay_Phase_RefreshPeriodic, countdownDisplayLifecyclePhase(a6)
     move.w  #SceneCountdownController_Phase_SpawnTimedEffects, SceneCountdownController_LifecyclePhase(a5)
@@ -212,7 +212,7 @@ SceneCountdownController_WaitForInitialTileUpload:
     bra.w  OrbitingInitializer_ApplyAndAdvance
 SceneCountdownController_DescendIntoArena:
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.s  SceneCountdownController_ContinueDescent
+    bpl.ps  SceneCountdownController_ContinueDescent
     addq.w  #0x4, SceneCountdownController_LifecyclePhase(a5)
     move.w  #0x20, SceneCountdownController_EntryHoldTimer(a5)
     clr.l  recMotionY(a5)
@@ -220,7 +220,7 @@ SceneCountdownController_ContinueDescent:
     rts
 SceneCountdownController_HoldBeforeCountdown:
     subq.w  #0x1, SceneCountdownController_EntryHoldTimer(a5)
-    bpl.s  SceneCountdownController_WaitEntryHoldTimer
+    bpl.ps  SceneCountdownController_WaitEntryHoldTimer
     addq.w  #0x4, SceneCountdownController_LifecyclePhase(a5)
     move.w  #BannerMode_ShowUntilTimeout, BannerMode.w
     move.l  #BannerText_Ready, BannerMessageListCursor.w
@@ -232,7 +232,7 @@ SceneCountdownController_WaitEntryHoldTimer:
  * the four BCD count-up bytes; phase 0 and +$4E are explicitly reset here. */
 SceneCountdownController_StartCountdownDisplay:
     tst.w  BannerMode.w
-    bne.s  SceneCountdownController_WaitCountdownBanner
+    bne.ps  SceneCountdownController_WaitCountdownBanner
     bset  #SceneCountdownController_CountdownActiveFlag, SceneCountdownController_EventFlags(a5)
     move.w  #0xc8, recVitality(a5)
     move.w  #0x3e8, SceneCountdownController_UnconsumedCountSeed(a5)
@@ -268,7 +268,7 @@ SceneCountdownController_SpawnTimedEffects:
      * Repeat seed $FFFF still makes one attempt, then returns to the prompt. */
     jsr  TimedEffectRecord_SpawnNearCurrentRecord.l
     subq.w  #0x1, SceneCountdownController_ScriptedAppearanceSpawnTimer(a5)
-    bpl.s  SceneCountdownController_ContinueTimedEffects
+    bpl.ps  SceneCountdownController_ContinueTimedEffects
     addq.w  #0x4, SceneCountdownController_LifecyclePhase(a5)
     move.w  #CountdownDisplay_Phase_RefreshContinuous, countdownDisplayLifecyclePhase(a6)
     move.w  #BannerMode_ShowUntilTimeout, BannerMode.w
@@ -282,13 +282,13 @@ SceneCountdownController_WaitForContinueInput:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_BBit, d0
-    beq.s  SceneCountdownController_AnimateContinuePrompt
+    beq.ps  SceneCountdownController_AnimateContinuePrompt
     addq.w  #0x4, SceneCountdownController_LifecyclePhase(a5)
     move.w  #BannerMode_BonusDisplay, BannerMode.w
     move.w  #0x40, BannerTimer.w
     clr.w  BannerBonusScoreTarget.w
     tst.w  countdownDisplayExpirationFlag(a6)
-    bne.s  SceneCountdownController_ShowCounterResultBanner
+    bne.ps  SceneCountdownController_ShowCounterResultBanner
     move.l  #BannerText_TimerBonus, BannerMessageListCursor.w
     move.l  countdownDisplayCounterDigits(a6), BannerBonusPackedBcd.w
     rts
@@ -299,7 +299,7 @@ SceneCountdownController_ShowCounterResultBanner:
 SceneCountdownController_AnimateContinuePrompt:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x8, d0
-    bne.s  SceneCountdownController_ClearContinuePromptBlink
+    bne.ps  SceneCountdownController_ClearContinuePromptBlink
     move.w  #0xffff, BannerTimingMask.w
     rts
 SceneCountdownController_ClearContinuePromptBlink:
@@ -308,7 +308,7 @@ SceneCountdownController_ClearContinuePromptBlink:
 SceneCountdownController_LoadExitTileCommand:
     /* Unlike entry upload, this does not wait for command interpreter idle. */
     tst.w  BannerMode.w
-    bne.s  SceneCountdownController_WaitExitBanner
+    bne.ps  SceneCountdownController_WaitExitBanner
     addq.w  #0x4, SceneCountdownController_LifecyclePhase(a5)
     move.w  #0x40, SceneCountdownController_ExitTileRestoreTimer(a5)
     move.w  #RecControl_Retire, recRenderState(a6)
@@ -329,7 +329,7 @@ SceneCountdownController_ExitTileRestoreCommand:
 SceneCountdownController_WaitExitRetirementDelay:
     /* 65 updates from seed $40; command completion is not tested. */
     subq.w  #0x1, SceneCountdownController_ExitTileRestoreTimer(a5)
-    bpl.s  SceneCountdownController_ContinueExitRestoreDelay
+    bpl.ps  SceneCountdownController_ContinueExitRestoreDelay
     move.w  #RecControl_Retire, recRenderState(a5)
 SceneCountdownController_ContinueExitRestoreDelay:
     rts
@@ -364,7 +364,7 @@ SceneCountdownController_ShowSecondCompletionBanner:
     jmp  SoundCommandQueue_Enqueue.l
 SceneCountdownController_WaitThenRepeatEffects:
     tst.w  BannerMode.w
-    bne.s  SceneCountdownController_WaitRepeatBanner
+    bne.ps  SceneCountdownController_WaitRepeatBanner
     move.w  #SceneCountdownController_Phase_SpawnTimedEffects, SceneCountdownController_LifecyclePhase(a5)
     move.w  #0xffff, SceneCountdownController_RepeatEffectTimer(a5)
 SceneCountdownController_WaitRepeatBanner:

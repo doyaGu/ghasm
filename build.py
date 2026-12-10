@@ -44,10 +44,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", default="config/segments.toml")
     parser.add_argument("--rom-output", default="build/gas/game.bin")
     parser.add_argument("--sjasm", default="sjasm", help="SjASM 0.39j command or executable path")
+    enhancements = parser.add_argument_group(
+        "optional enhancements",
+        "build and reloc enable every enhancement by default; verify always builds vanilla",
+    )
+    enhancements.add_argument("--perf", action=argparse.BooleanOptionalAction, default=True,
+                              help="CPU/DMA optimizations (GH_PERF)")
+    enhancements.add_argument("--hd-pcm", action=argparse.BooleanOptionalAction, default=True,
+                              help="2 MiB ROM with the Z80 3-channel HD PCM mixer (GH_HD_PCM)")
+    enhancements.add_argument("--stage-tables", action=argparse.BooleanOptionalAction, default=True,
+                              help="per-stage HD PCM descriptor tables (GH_HD_PCM_STAGE_TABLES; needs --hd-pcm)")
+    enhancements.add_argument("--gfx-mod", action=argparse.BooleanOptionalAction, default=True,
+                              help="apply edited PNGs from assets/source/gfx_mod")
+    enhancements.add_argument("--vanilla", action="store_true",
+                              help="disable every enhancement (the original game, byte for byte)")
     toolchain = parser.add_mutually_exclusive_group()
     toolchain.add_argument("--tool-prefix", default="m68k-elf-", help="GNU m68k command or path prefix")
     toolchain.add_argument("--sgdk", type=Path, help="explicit SGDK-style tool directory")
     args = parser.parse_args(argv)
+    if args.vanilla or args.command == "verify":
+        args.perf = args.hd_pcm = args.stage_tables = args.gfx_mod = False
+    if not args.hd_pcm:
+        args.stage_tables = False
     if args.sgdk is not None:
         args.sgdk = (ROOT / args.sgdk).resolve()
     args.tool_prefix = project_command(args.tool_prefix)
@@ -89,23 +107,42 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / "build/gas").mkdir(parents=True, exist_ok=True)
         run(str(sjasm), "-q", "asm/system/z80_bootstrap.z80", "build/gas/z80_bootstrap.bin")
         python("tools/resource_pipeline.py", "build", *config)
-        python("tools/gfx_mod_pipeline.py", "apply")
-        python("tools/hd_pcm_pipeline.py", "pack")
-        run(str(sjasm), "-q", "-i./", "asm/sound/z80_driver.z80", "build/gas/z80_driver.bin")
+        if args.gfx_mod:
+            python("tools/gfx_mod_pipeline.py", "apply")
+        z80_source = "asm/sound/z80_driver.z80"
+        if args.hd_pcm:
+            python("tools/hd_pcm_pipeline.py", "pack")
+            z80_source = "asm/sound/z80_hd_pcm_driver.z80"
+        run(str(sjasm), "-q", "-i./", z80_source, "build/gas/z80_driver.bin")
         if args.command == "assets":
             return 0
 
         python(*symbols)
+        defines = {"GH_PERF": args.perf, "GH_HD_PCM": args.hd_pcm, "GH_HD_PCM_STAGE_TABLES": args.stage_tables}
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(value)}" for name, value in defines.items())
+              + f", gfx_mod={int(args.gfx_mod)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
-                  *manifest, "--require-no-bridge", "--offline", *tool_args, *config]
-        expansion = ["--expansion-bank", "assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x100000"]
+                  *manifest, "--require-no-bridge", "--offline", *tool_args, *config,
+                  "--force-include", "asm/gnu/enhancements.inc",
+                  *(f"--define={name}={int(value)}" for name, value in defines.items())]
+        expansion = (["--expansion-bank", "assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x100000"]
+                     if args.hd_pcm else [])
+        # Vanilla code keeps the original fixed addresses; perf and HD PCM change
+        # code size or ROM size and link contiguously instead.
+        relocatable = args.perf or args.hd_pcm
+        if args.hd_pcm and not args.perf:
+            # Vanilla-size code leaves no slack before the main DPCM bank, which
+            # ends exactly at a Z80 window boundary. The HD PCM driver never
+            # streams that bank, so let it straddle the window instead of
+            # padding 30 KiB up to the next one.
+            common.append("--no-dpcm-window-alignment")
         if args.command == "reloc":
             python("tools/gas_build.py", *common, "--relocatable", *expansion,
                    "--pad-before", ".rom.interrupt_system.head=0x100",
                    "--pad-before", ".rom.resource.main_rom_dpcm_sample_bank=0x100",
                    "--rom-output", "build/gas/reloc/game-shifted.bin", "--output-dir", "build/gas/reloc")
-        elif args.command == "build":
+        elif args.command == "build" and relocatable:
             python("tools/gas_build.py", *common, "--relocatable", *expansion,
                    "--bridge-report", "summary", "--no-external-provide",
                    "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")

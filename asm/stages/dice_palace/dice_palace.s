@@ -89,11 +89,20 @@ DicePalace_Load:
     move.w  d0, StageEntryOption.w
     bne.w  DicePalace_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  DicePalace_BoardResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  DicePalace_PaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -124,18 +133,27 @@ DicePalace_Load:
     move.l  #DicePalacePrimaryObjectPlacementList, ObjectPlacementListCursor.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  DicePalace_LoadDone
+    beq.ps  DicePalace_LoadDone
     move.b  #Song_DicePalace, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 DicePalace_LoadDone:
     rts
 DicePalace_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  DicePalace_InteriorResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  DicePalace_PaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -168,7 +186,7 @@ DicePalace_LoadAlternateEntry:
     move.w  #ObjectSelector_DicePalaceBoardController, FixedRecordC980.w
     jsr  Palette_LoadStageSecondaryTriple.l
     cmpi.w  #GameState_AttractGameplay, GameStateTableOffset.w
-    beq.s  DicePalace_LoadAlternateDone
+    beq.ps  DicePalace_LoadAlternateDone
     move.b  #Song_DicePalace, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
 DicePalace_LoadAlternateDone:
@@ -190,7 +208,7 @@ DicePalace_LoadAlternateDone:
  *       balanced stack. Neither hold clears a record or exits the scene.
  */
 DicePalace_Update:
-    bsr.s  DicePalace_DispatchPrimaryPhase
+    bsr.ps  DicePalace_DispatchPrimaryPhase
     bra.w  DicePalace_DispatchSecondaryPhase
 DicePalace_DispatchPrimaryPhase:
     move.w  ScenePrimarySequenceStep.w, d0
@@ -220,7 +238,7 @@ DicePalace_PrimaryPhase_ApproachFirstCameraGate:
     move.l  #DicePalace_FirstGateX, MapCamera_PlaneA_X.w
 DicePalace_PrimaryPhase_AwaitFirstSceneEvent:
     tst.b  SceneEventFlags.w
-    bpl.s  DicePalace_AdvanceAfterFirstEvent
+    bpl.ps  DicePalace_AdvanceAfterFirstEvent
     rts
 DicePalace_AdvanceAfterFirstEvent:
     addq.w  #DicePalace_PhaseStep, ScenePrimarySequenceStep.w
@@ -236,12 +254,12 @@ DicePalace_PrimaryPhase_ApproachSecondCameraGate:
     move.l  #DicePalace_SecondGateX, MapCamera_PlaneA_X.w
 DicePalace_PrimaryPhase_ApproachAreaTransitionRegion:
     tst.b  SceneEventFlags.w
-    bmi.s  DicePalace_WaitForTransitionRegion
+    bmi.ps  DicePalace_WaitForTransitionRegion
     bsr.w  SceneCamera_GetActivePlayerCenter
     cmpi.w  #DicePalace_InteriorRegionX, d0
-    blt.s  DicePalace_WaitForTransitionRegion
+    blt.ps  DicePalace_WaitForTransitionRegion
     cmpi.w  #DicePalace_InteriorRegionY, d1
-    bge.s  DicePalace_BeginAreaTransition
+    bge.ps  DicePalace_BeginAreaTransition
 DicePalace_WaitForTransitionRegion:
     rts
 DicePalace_BeginAreaTransition:
@@ -250,7 +268,7 @@ DicePalace_BeginAreaTransition:
     clr.w  PaletteTransitionLevel.w
 DicePalace_PrimaryPhase_AwaitAreaTransitionFadeCompletion:
     tst.w  PaletteTransitionStep.w
-    beq.s  DicePalace_LoadInteriorArea
+    beq.ps  DicePalace_LoadInteriorArea
     rts
 DicePalace_LoadInteriorArea:
     /* Palette frame service has reached black. Place players lower than
@@ -259,8 +277,14 @@ DicePalace_LoadInteriorArea:
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
     move.w  StageEntryOption.w, DicePalacePersistentEntryOption.w
     lea.l  DicePalace_InteriorResourceCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  DicePalace_PaletteTable(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0xC0, d0
     move.w  #0x140, d1
@@ -286,7 +310,7 @@ DicePalace_LoadInteriorArea:
     move.w  #PaletteTransition_FullyFadedLevel, PaletteTransitionLevel.w
 DicePalace_PrimaryPhase_AwaitInteriorPaletteFadeCompletion:
     tst.w  PaletteTransitionStep.w
-    beq.s  DicePalace_EnterStageClearWait
+    beq.ps  DicePalace_EnterStageClearWait
     rts
 DicePalace_EnterStageClearWait:
     addq.w  #DicePalace_PhaseStep, ScenePrimarySequenceStep.w
@@ -295,7 +319,7 @@ DicePalace_EnterStageClearWait:
     move.b  #0x80, DisplayUpdatesEnabled.w
 DicePalace_PrimaryPhase_AwaitStageClearSignal:
     tst.b  DicePalaceCompletionSignal.w
-    bmi.s  DicePalace_WaitForStageClearSignal
+    bmi.ps  DicePalace_WaitForStageClearSignal
     bne.w  StageProgress_BeginStageClear
 DicePalace_WaitForStageClearSignal:
     rts
@@ -315,7 +339,7 @@ DicePalace_SecondaryScenePhaseTable:
 
 DicePalace_SecondaryPhase_AnimateApproachTileRows:
     tst.w  DicePalace_InteriorScrollReady.w
-    beq.s  DicePalace_WriteApproachPlaneBHScrollRows
+    beq.ps  DicePalace_WriteApproachPlaneBHScrollRows
     addq.w  #DicePalace_PhaseStep, SceneSecondarySequenceStep.w
     move.b  #PlaneScroll_ManualBothAxes, PlaneB_ScrollControlFlags.w
     bsr.w  SceneCamera_ClearPlaneBVelocities

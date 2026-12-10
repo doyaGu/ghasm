@@ -47,7 +47,7 @@ PaletteEffect_UpdateSelectedColors:
 PaletteEffect_UpdateSelectedColorsLoop:
     addq.w  #0x2, a0
     add.w  d0, d0
-    bcc.s  PaletteEffect_AdvanceSelectedColor
+    bcc.ps  PaletteEffect_AdvanceSelectedColor
     moveq  #0x0, d2
     move.w  (a0), d3
     move.w  a2, d4
@@ -84,28 +84,28 @@ PaletteFade_Step:
     move.w  PaletteEffectLineMask.w, d0
     movea.w  PaletteEffectStep.w, a3
     add.w  d0, d0
-    bcc.s  PaletteFade_CheckLine1
+    bcc.ps  PaletteFade_CheckLine1
     movea.w  PaletteEffectLine0Value.w, a2
     lea.l  TargetPaletteBuffer.w, a0
     lea.l  CurrentPaletteBuffer.w, a1
     bsr.w  PaletteFade_StepLine
 PaletteFade_CheckLine1:
     add.w  d0, d0
-    bcc.s  PaletteFade_CheckLine2
+    bcc.ps  PaletteFade_CheckLine2
     movea.w  PaletteEffectLine1Value.w, a2
     lea.l  TargetPaletteBuffer+PaletteEffect_LineBytes.w, a0
     lea.l  CurrentPaletteBuffer+PaletteEffect_LineBytes.w, a1
     bsr.w  PaletteFade_StepLine
 PaletteFade_CheckLine2:
     add.w  d0, d0
-    bcc.s  PaletteFade_CheckLine3
+    bcc.ps  PaletteFade_CheckLine3
     movea.w  PaletteEffectLine2Value.w, a2
     lea.l  TargetPaletteBuffer+2*PaletteEffect_LineBytes.w, a0
     lea.l  CurrentPaletteBuffer+2*PaletteEffect_LineBytes.w, a1
     bsr.w  PaletteFade_StepLine
 PaletteFade_CheckLine3:
     add.w  d0, d0
-    bcc.s  PaletteFade_Return
+    bcc.ps  PaletteFade_Return
     movea.w  PaletteEffectLine3Value.w, a2
     lea.l  TargetPaletteBuffer+3*PaletteEffect_LineBytes.w, a0
     lea.l  CurrentPaletteBuffer+3*PaletteEffect_LineBytes.w, a1
@@ -126,28 +126,28 @@ PaletteTint_XorLines:
     movem.l  d0-d7/a0-a3, -(a7)
     move.w  PaletteEffectLineMask.w, d0
     add.w  d0, d0
-    bcc.s  PaletteTint_CheckLine1
+    bcc.ps  PaletteTint_CheckLine1
     move.w  PaletteEffectLine0Value.w, d4
     lea.l  TargetPaletteBuffer.w, a0
     lea.l  CurrentPaletteBuffer.w, a1
     bsr.w  PaletteTint_XorLine
 PaletteTint_CheckLine1:
     add.w  d0, d0
-    bcc.s  PaletteTint_CheckLine2
+    bcc.ps  PaletteTint_CheckLine2
     move.w  PaletteEffectLine1Value.w, d4
     lea.l  TargetPaletteBuffer+PaletteEffect_LineBytes.w, a0
     lea.l  CurrentPaletteBuffer+PaletteEffect_LineBytes.w, a1
     bsr.w  PaletteTint_XorLine
 PaletteTint_CheckLine2:
     add.w  d0, d0
-    bcc.s  PaletteTint_CheckLine3
+    bcc.ps  PaletteTint_CheckLine3
     move.w  PaletteEffectLine2Value.w, d4
     lea.l  TargetPaletteBuffer+2*PaletteEffect_LineBytes.w, a0
     lea.l  CurrentPaletteBuffer+2*PaletteEffect_LineBytes.w, a1
     bsr.w  PaletteTint_XorLine
 PaletteTint_CheckLine3:
     add.w  d0, d0
-    bcc.s  PaletteTint_Return
+    bcc.ps  PaletteTint_Return
     move.w  PaletteEffectLine3Value.w, d4
     lea.l  TargetPaletteBuffer+3*PaletteEffect_LineBytes.w, a0
     lea.l  CurrentPaletteBuffer+3*PaletteEffect_LineBytes.w, a1
@@ -171,44 +171,44 @@ PaletteColor_StepChannels:
     moveq  #0x0, d2
     asl.w  #0x1, d4
     add.w  d5, d5
-    bcc.s  PaletteColor_StepMidComponent
+    bcc.ps  PaletteColor_StepMidComponent
     move.w  d3, d6
     andi.w  #0xfff1, d3
     andi.w  #PaletteEffect_LowComponentMask, d6
     add.w  d4, d6
-    bmi.s  PaletteColor_StepMidComponent
+    bmi.ps  PaletteColor_StepMidComponent
     cmpi.w  #0xf, d6
-    bcs.s  PaletteColor_StoreLowComponent
+    bcs.ps  PaletteColor_StoreLowComponent
     moveq  #0xe, d2
-    bra.s  PaletteColor_StepMidComponent
+    bra.ps  PaletteColor_StepMidComponent
 PaletteColor_StoreLowComponent:
     or.w  d6, d2
 PaletteColor_StepMidComponent:
     asl.w  #0x4, d4
     add.w  d5, d5
-    bcc.s  PaletteColor_StepHighComponent
+    bcc.ps  PaletteColor_StepHighComponent
     move.w  d3, d6
     andi.w  #0xff1f, d3
     andi.w  #PaletteEffect_MidComponentMask, d6
     add.w  d4, d6
-    bmi.s  PaletteColor_StepHighComponent
+    bmi.ps  PaletteColor_StepHighComponent
     cmpi.w  #0xe1, d6
-    bcs.s  PaletteColor_StoreMidComponent
+    bcs.ps  PaletteColor_StoreMidComponent
     ori.w  #0xe0, d2
-    bra.s  PaletteColor_StepHighComponent
+    bra.ps  PaletteColor_StepHighComponent
 PaletteColor_StoreMidComponent:
     or.w  d6, d2
 PaletteColor_StepHighComponent:
     asl.w  #0x4, d4
     add.w  d5, d5
-    bcc.s  PaletteColor_StepChannelsReturn
+    bcc.ps  PaletteColor_StepChannelsReturn
     move.w  d3, d6
     andi.w  #0xf1ff, d3
     andi.w  #PaletteEffect_HighComponentMask, d6
     add.w  d4, d6
-    bmi.s  PaletteColor_StepChannelsReturn
+    bmi.ps  PaletteColor_StepChannelsReturn
     cmpi.w  #0xe01, d6
-    bcs.s  PaletteColor_StoreHighComponent
+    bcs.ps  PaletteColor_StoreHighComponent
     ori.w  #0xe00, d2
     or.w  d3, d2
     rts
@@ -253,7 +253,7 @@ PaletteTint_XorLine:
     moveq  #PaletteEffect_TintColorCount-1, d7
 PaletteTint_XorLineLoop:
     move.w  (a0)+, d3
-    bsr.s  PaletteColor_XorChannels
+    bsr.ps  PaletteColor_XorChannels
     move.w  d2, (a1)+
     dbra  d7, PaletteTint_XorLineLoop
     rts
@@ -262,17 +262,17 @@ PaletteTint_XorLineLoop:
  * last taken adjustment/test; no palette-output/hardware/queue writes. */
 PaletteDebug_AdjustFadeParameters:
     btst  #PadButton_LeftBit, Controller2_Held.w
-    beq.s  PaletteDebug_CheckDecreaseStep
+    beq.ps  PaletteDebug_CheckDecreaseStep
     addq.w  #0x2, PaletteEffectLine0Value.w
     andi.w  #PaletteDebug_LevelWrapMask, PaletteEffectLine0Value.w
 PaletteDebug_CheckDecreaseStep:
     btst  #PadButton_RightBit, Controller2_Held.w
-    beq.s  PaletteDebug_CheckRotateTarget
+    beq.ps  PaletteDebug_CheckRotateTarget
     subq.w  #0x2, PaletteEffectLine0Value.w
     andi.w  #PaletteDebug_LevelWrapMask, PaletteEffectLine0Value.w
 PaletteDebug_CheckRotateTarget:
     btst  #PadButton_UpBit, Controller2_Held.w
-    beq.s  PaletteDebug_AdjustFadeParametersReturn
+    beq.ps  PaletteDebug_AdjustFadeParametersReturn
     addi.w  #0x2000, PaletteEffectStep.w
     andi.w  #PaletteEffect_AllChannels, PaletteEffectStep.w
 PaletteDebug_AdjustFadeParametersReturn:
@@ -282,16 +282,16 @@ PaletteDebug_AdjustFadeParametersReturn:
  * The editor/table consumer is unidentified; do not treat this as live UI. */
 PaletteDebug_AdjustSelection:
     btst  #PadButton_ABit, Controller2_Held.w
-    beq.s  PaletteDebug_CheckPreviousSelection
+    beq.ps  PaletteDebug_CheckPreviousSelection
     addq.w  #0x4, SceneWorkspace8000.w
     cmpi.w  #0x30, SceneWorkspace8000.w
-    bcs.s  PaletteDebug_AdjustSelectionReturn
+    bcs.ps  PaletteDebug_AdjustSelectionReturn
     move.w  #0x0, SceneWorkspace8000.w
 PaletteDebug_CheckPreviousSelection:
     btst  #PadButton_BBit, Controller2_Held.w
-    beq.s  PaletteDebug_AdjustSelectionReturn
+    beq.ps  PaletteDebug_AdjustSelectionReturn
     subq.w  #0x4, SceneWorkspace8000.w
-    bpl.s  PaletteDebug_AdjustSelectionReturn
+    bpl.ps  PaletteDebug_AdjustSelectionReturn
     move.w  #0x2c, SceneWorkspace8000.w
 PaletteDebug_AdjustSelectionReturn:
     rts
@@ -300,17 +300,17 @@ PaletteDebug_AdjustSelectionReturn:
  * follows taken arithmetic/test paths, with no palette-output publication. */
 PaletteDebug_AdjustTint:
     btst  #PadButton_ABit, Controller2_Held.w
-    beq.s  PaletteDebug_CheckNextTintIndex
+    beq.ps  PaletteDebug_CheckNextTintIndex
     addi.w  #0x2000, PaletteEffectStep.w
     andi.w  #PaletteEffect_AllChannels, PaletteEffectStep.w
 PaletteDebug_CheckNextTintIndex:
     btst  #PadButton_BBit, Controller2_Held.w
-    beq.s  PaletteDebug_CheckPreviousTintIndex
+    beq.ps  PaletteDebug_CheckPreviousTintIndex
     addi.w  #0x1, (SceneWorkspace8000+0xC).w
     andi.w  #0x1f, (SceneWorkspace8000+0xC).w
 PaletteDebug_CheckPreviousTintIndex:
     btst  #PadButton_CBit, Controller2_Held.w
-    beq.s  PaletteDebug_AdjustTintReturn
+    beq.ps  PaletteDebug_AdjustTintReturn
     addi.w  #0x1, (SceneWorkspace8000+0x8).w
     andi.w  #0x1f, (SceneWorkspace8000+0x8).w
 PaletteDebug_AdjustTintReturn:

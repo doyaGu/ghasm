@@ -38,9 +38,15 @@
  */
 Angle_FromDeltaXY_PreserveInputs:
     movem.l  d0-d1/a0, -(a7)
+    .if GH_PERF
     bsr.s  Angle_FromDeltaXY
+    .else
+    jsr  Angle_FromDeltaXY(pc)
+    nop
+    .endif
     movem.l  (a7)+, d0-d1/a0
     rts
+    .if GH_PERF
 /*
  * Fold into the first octant, truncate the slope to 1/256, then restore the
  * quadrant. Axis/diagonal constants are exact; (0,0) returns right ($0000).
@@ -55,13 +61,31 @@ Angle_FromDeltaXY_PreserveInputs:
  * @effect reads the local reciprocal/arctangent tables; no RAM/hardware writes
  * @note No uniform public CCR result; D0/D1 high words are path-dependent.
  */
+    .else
+/*
+ * Fold into the first octant, truncate the slope to 1/256, then restore the
+ * quadrant. Axis/diagonal constants are exact; (0,0) returns right ($0000).
+ * Word negation of -32768 yields unsigned magnitude $8000. Unsigned compares
+ * keep min/max<1 on division paths: no divide by zero or DIVU quotient overflow.
+ * @input D0.w signed X delta; positive right
+ * @input D1.w signed Y delta; positive down, same units as X
+ * @output D2.w angle ($0000 right, $4000 down); high word unchanged
+ * @trash D0 D1 A0
+ * @effect reads the local arctangent table; no persistent RAM/hardware writes
+ * @note No uniform public CCR result; D0/D1 high words are path-dependent.
+ */
+    .endif
 Angle_FromDeltaXY:
+    .if GH_PERF == 0
+    lea.l  ArctangentSlopeTable(pc), a0
+    nop
+    .endif
     tst.w  d0
-    bmi.s  Angle_FromDeltaXY_LeftHalf
-    bne.s  Angle_FromDeltaXY_RightHalf
+    bmi.ps  Angle_FromDeltaXY_LeftHalf
+    bne.ps  Angle_FromDeltaXY_RightHalf
     tst.w  d1
-    bmi.s  Angle_FromDeltaXY_Up
-    bne.s  Angle_FromDeltaXY_Down
+    bmi.ps  Angle_FromDeltaXY_Up
+    bne.ps  Angle_FromDeltaXY_Down
 Angle_FromDeltaXY_Right:
     clr.w  d2
     rts
@@ -77,14 +101,15 @@ Angle_FromDeltaXY_Left:
 Angle_FromDeltaXY_RightHalf:
     tst.w  d1
     beq.s  Angle_FromDeltaXY_Right
-    bmi.s  Angle_FromDeltaXY_UpperRight
+    bmi.ps  Angle_FromDeltaXY_UpperRight
     cmp.w  d0, d1
-    bcs.s  Angle_FromDeltaXY_LowerRight_Shallow
-    bne.s  Angle_FromDeltaXY_LowerRight_Steep
+    bcs.ps  Angle_FromDeltaXY_LowerRight_Shallow
+    bne.ps  Angle_FromDeltaXY_LowerRight_Steep
     move.w  #0x2000, d2
     rts
 Angle_FromDeltaXY_LowerRight_Shallow:
     clr.w  d2
+    .if GH_PERF
     bra.s  Angle_FromDeltaXY_ComputeSlope
 Angle_FromDeltaXY_LowerRight_Steep:
     move.w  #0x4001, d2
@@ -172,22 +197,38 @@ Angle_FromDeltaXY_TierSmall:
     add.w  d0, d0
     bra.s  Angle_FromDeltaXY_Combine
 Angle_FromDeltaXY_SlowDivu:
+    .endif
     swap  d1
     clr.w  d1
     divu.w  d0, d1
     lsr.w  #0x8, d1
     add.w  d1, d1
+    .if GH_PERF
     move.w  d1, d0
 Angle_FromDeltaXY_Combine:
     lea.l  ArctangentSlopeTable(pc), a0
     tst.b  d2
     bne.s  Angle_FromDeltaXY_CombineSub
     add.w  (a0, d0.w), d2
+    .else
+    add.w  (a0, d1.w), d2
+    .endif
     rts
+    .if GH_PERF
 Angle_FromDeltaXY_CombineSub:
     subq.w  #0x1, d2
+    .else
+Angle_FromDeltaXY_LowerRight_Steep:
+    move.w  #0x4000, d2
+    swap  d0
+    clr.w  d0
+    divu.w  d1, d0
+    lsr.w  #0x8, d0
+    add.w  d0, d0
+    .endif
     sub.w  (a0, d0.w), d2
     rts
+    .if GH_PERF
 
 /*
  * 330-word exact reciprocal multipliers for den = 0..329:
@@ -238,6 +279,86 @@ Angle_RecipTable:
     .2byte  0x6907,0x68B1,0x685C,0x6800,0x67B3,0x675F,0x670C,0x66B8
     .2byte  0x6667,0x6614,0x65C4,0x6573,0x6523,0x64D3,0x6484,0x6435
     .2byte  0x63E8,0x638F
+    .else
+Angle_FromDeltaXY_UpperRight:
+    neg.w  d1
+    cmp.w  d0, d1
+    bcs.w  Angle_FromDeltaXY_UpperRight_Shallow
+    bne.w  Angle_FromDeltaXY_UpperRight_Steep
+    move.w  #0xe000, d2
+    rts
+Angle_FromDeltaXY_UpperRight_Shallow:
+    clr.w  d2
+    swap  d1
+    clr.w  d1
+    divu.w  d0, d1
+    lsr.w  #0x8, d1
+    add.w  d1, d1
+    sub.w  (a0, d1.w), d2
+    rts
+Angle_FromDeltaXY_UpperRight_Steep:
+    move.w  #0xc000, d2
+    swap  d0
+    clr.w  d0
+    divu.w  d1, d0
+    lsr.w  #0x8, d0
+    add.w  d0, d0
+    add.w  (a0, d0.w), d2
+    rts
+Angle_FromDeltaXY_LeftHalf:
+    neg.w  d0
+    tst.w  d1
+    beq.w  Angle_FromDeltaXY_Left
+    bmi.w  Angle_FromDeltaXY_UpperLeft
+    cmp.w  d0, d1
+    bcs.w  Angle_FromDeltaXY_LowerLeft_Shallow
+    bne.w  Angle_FromDeltaXY_LowerLeft_Steep
+    move.w  #0x6000, d2
+    rts
+Angle_FromDeltaXY_LowerLeft_Shallow:
+    move.w  #0x8000, d2
+    swap  d1
+    clr.w  d1
+    divu.w  d0, d1
+    lsr.w  #0x8, d1
+    add.w  d1, d1
+    sub.w  (a0, d1.w), d2
+    rts
+Angle_FromDeltaXY_LowerLeft_Steep:
+    move.w  #0x4000, d2
+    swap  d0
+    clr.w  d0
+    divu.w  d1, d0
+    lsr.w  #0x8, d0
+    add.w  d0, d0
+    add.w  (a0, d0.w), d2
+    rts
+Angle_FromDeltaXY_UpperLeft:
+    neg.w  d1
+    cmp.w  d0, d1
+    bcs.w  Angle_FromDeltaXY_UpperLeft_Shallow
+    bne.w  Angle_FromDeltaXY_UpperLeft_Steep
+    move.w  #0xa000, d2
+    rts
+Angle_FromDeltaXY_UpperLeft_Shallow:
+    move.w  #0x8000, d2
+    swap  d1
+    clr.w  d1
+    divu.w  d0, d1
+    lsr.w  #0x8, d1
+    add.w  d1, d1
+    add.w  (a0, d1.w), d2
+    rts
+Angle_FromDeltaXY_UpperLeft_Steep:
+    move.w  #0xc000, d2
+    swap  d0
+    clr.w  d0
+    divu.w  d1, d0
+    lsr.w  #0x8, d0
+    add.w  d0, d0
+    sub.w  (a0, d0.w), d2
+    rts
+    .endif
 
 /*
  * 256 words: floor(atan(n/256) * 65536/(2*pi)), n=0..255.
@@ -394,13 +515,13 @@ IntegerSquareRoot_LongBitPair16Done:
  */
 AwardScore:
     btst  #CollisionPolicy_Player1OwnerBit, recCollisionPolicy(a5)
-    beq.s  AwardScore_CheckPlayer2
+    beq.ps  AwardScore_CheckPlayer2
     bset  #HudRefresh_ScoreBit, Player1HudUpdateFlags.w
     lea.l  Player1ScoreBcdEnd.w, a0
-    bsr.s  AwardScore_AddToBcdDigits
+    bsr.ps  AwardScore_AddToBcdDigits
 AwardScore_CheckPlayer2:
     btst  #CollisionPolicy_Player2OwnerBit, recCollisionPolicy(a5)
-    beq.s  AwardScore_Return
+    beq.ps  AwardScore_Return
     bset  #HudRefresh_ScoreBit, Player2HudUpdateFlags.w
     lea.l  Player2ScoreBcdEnd.w, a0
 AwardScore_AddToBcdDigits:
@@ -419,7 +540,7 @@ AwardScore_AddToBcdDigits:
     abcd  -(a1), -(a0)
     abcd  -(a1), -(a0)
     cmpi.b  #0x10, (a0)
-    bcs.s  AwardScore_Return
+    bcs.ps  AwardScore_Return
     move.l  #0x9999999, (a0)
     move.b  #0x99, PackedBcdCounter_LeastSignificantByteOffset(a0)
 AwardScore_Return:

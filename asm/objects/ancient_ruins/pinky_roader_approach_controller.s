@@ -215,9 +215,9 @@ PinkyRoaderApproachController_SelectFormationOffset:
     move.w  recScreenX(a5), d0
     add.w  PinkyAppr_FormOffX(a5), d0
     cmpi.w  #0xE0, d0
-    bpl.s  PinkyRoaderApproachController_FormationOffsetSelected
+    bpl.ps  PinkyRoaderApproachController_FormationOffsetSelected
     addq.w  #0x2, PinkyAppr_FormIndex(a5)
-    bra.s  PinkyRoaderApproachController_SelectFormationOffset
+    bra.ps  PinkyRoaderApproachController_SelectFormationOffset
 PinkyRoaderApproachController_FormationOffsetSelected:
     move.w  #0x20, PinkyAppr_ProgTimer(a5)
     rts
@@ -228,7 +228,7 @@ PinkyRoaderApproachController_FormationOffsetSelected:
  */
 PinkyRoaderApproachController_EmitMovingRecord:
     subq.w  #0x1, PinkyAppr_ProgTimer(a5)
-    bpl.s  PinkyRoaderApproachController_EmitMovingRecordAfterTimer
+    bpl.ps  PinkyRoaderApproachController_EmitMovingRecordAfterTimer
     addq.w  #0x4, PinkyAppr_Phase(a5)
 PinkyRoaderApproachController_EmitMovingRecordAfterTimer:
     bra.w  PinkyRoaderApproachController_SpawnMovingRecord
@@ -256,7 +256,7 @@ PinkyRoaderApproachController_AdvanceFormationProgress:
     move.w  (a0, d0.w), d0
     add.w  d0, PinkyAppr_ProgTimer(a5)
     cmpi.w  #0x70, PinkyAppr_ProgTimer(a5)
-    bmi.s  PinkyRoaderApproachController_AdvanceFormationProgressFrame
+    bmi.ps  PinkyRoaderApproachController_AdvanceFormationProgressFrame
     move.w  #0x70, PinkyAppr_ProgTimer(a5)
     addq.w  #0x4, PinkyAppr_Phase(a5)
     move.w  #0x20, PinkyAppr_ProgMode(a5)
@@ -274,7 +274,7 @@ PinkyRoaderApproachController_HoldFormationProgress:
     move.l  #PinkyRoaderApproachController_DefaultPackedFrame, (PinkyAppr_AtkAnchor+recMappingFrame).w
     bsr.w  PinkyRoaderApproachController_AdvanceAnimationAndMaybePlaySound
     subq.w  #0x1, PinkyAppr_ProgMode(a5)
-    bpl.s  PinkyRoaderApproachController_HoldFormationProgressFrame
+    bpl.ps  PinkyRoaderApproachController_HoldFormationProgressFrame
     addq.w  #0x4, PinkyAppr_Phase(a5)
 PinkyRoaderApproachController_HoldFormationProgressFrame:
     bra.w  PinkyRoaderApproachController_UpdateFixedFormationRecords
@@ -284,7 +284,7 @@ PinkyRoaderApproachController_EmitFormationBurst:
     bsr.w  PinkyRoaderApproachController_UpdateFixedFormationOrientationFlags
     bsr.w  PinkyRoaderApproachController_SpawnMovingRecord
     subq.w  #0x8, PinkyAppr_ProgTimer(a5)
-    bpl.s  PinkyRoaderApproachController_EmitFormationBurstFrame
+    bpl.ps  PinkyRoaderApproachController_EmitFormationBurstFrame
     move.w  #0x4, PinkyAppr_Phase(a5)
     bsr.w  PinkyRoaderApproachController_DisableAttackAnchorCollision
     move.w  #0x0, d0
@@ -333,18 +333,18 @@ PinkyRoaderApproachController_WaitForSceneEvent:
     move.w  #0x20, (PinkyAppr_SoldierL+PinkyAppr_SoldierVar).w
     move.w  #0x20, (PinkyAppr_SoldierM+PinkyAppr_SoldierVar).w
     move.w  #0x20, (PinkyAppr_SoldierR+PinkyAppr_SoldierVar).w
-    bra.s  PinkyRoaderApproachController_RunLateFormationWave
+    bra.ps  PinkyRoaderApproachController_RunLateFormationWave
 
 PinkyRoaderApproachController_WaitForRecordAnchors:
     /* Continue while ANY slot still has the Soldier selector; a different
      * selector is enough to release the gate, not a vitality/defeat check.
      * The release tick still runs the late wave before entering rewind. */
     cmpi.w  #ObjectSelector_MeleeGrabEnemy, (PinkyAppr_SoldierL+recType).w
-    beq.s  PinkyRoaderApproachController_RunLateFormationWave
+    beq.ps  PinkyRoaderApproachController_RunLateFormationWave
     cmpi.w  #ObjectSelector_MeleeGrabEnemy, (PinkyAppr_SoldierM+recType).w
-    beq.s  PinkyRoaderApproachController_RunLateFormationWave
+    beq.ps  PinkyRoaderApproachController_RunLateFormationWave
     cmpi.w  #ObjectSelector_MeleeGrabEnemy, (PinkyAppr_SoldierR+recType).w
-    beq.s  PinkyRoaderApproachController_RunLateFormationWave
+    beq.ps  PinkyRoaderApproachController_RunLateFormationWave
     addq.w  #0x4, PinkyAppr_Phase(a5)
 PinkyRoaderApproachController_RunLateFormationWave:
     move.l  #PinkyRoaderApproachController_LatePhasePackedFrame, (PinkyAppr_AtkAnchor+recMappingFrame).w
@@ -353,13 +353,13 @@ PinkyRoaderApproachController_RunLateFormationWave:
     bsr.w  PinkyRoaderApproachController_SpawnMovingRecord
     addq.w  #0x6, PinkyAppr_EmitAngle(a5)
     andi.w  #0x1FE, PinkyAppr_EmitAngle(a5)
-    bra.s  PinkyRoaderApproachController_UpdateFixedFormationRecords
+    bra.ps  PinkyRoaderApproachController_UpdateFixedFormationRecords
 
 PinkyRoaderApproachController_RewindEmissionAngle:
     subq.w  #0x8, PinkyAppr_EmitAngle(a5)
     andi.w  #0x1FE, PinkyAppr_EmitAngle(a5)
     subq.w  #0x8, PinkyAppr_ProgTimer(a5)
-    bpl.s  PinkyRoaderApproachController_UpdateFixedFormationRecords
+    bpl.ps  PinkyRoaderApproachController_UpdateFixedFormationRecords
     addq.w  #0x4, PinkyAppr_Phase(a5)
     move.w  #0x80, PinkyAppr_ProgTimer(a5)
     move.b  #Sound_FadeOut, d0
@@ -368,7 +368,7 @@ PinkyRoaderApproachController_RewindEmissionAngle:
 
 PinkyRoaderApproachController_CompleteAndReset:
     subq.w  #0x1, PinkyAppr_ProgTimer(a5)
-    bpl.s  PinkyRoaderApproachController_CompleteAndResetReturn
+    bpl.ps  PinkyRoaderApproachController_CompleteAndResetReturn
     move.b  #Song_PinkyRoader, d0
     jsr  SoundCommandQueue_Enqueue.l
 /*
@@ -399,20 +399,35 @@ PinkyRoaderApproachController_UpdateFixedFormationRecords:
     move.w  d0, (PinkyAppr_FormAnchor+recScreenX).w
     move.w  d1, (PinkyAppr_FormAnchor+recScreenY).w
     move.w  PinkyAppr_ProgTimer(a5), d2
+    .if GH_PERF
     lsl.w  #0x5, d2
+    .else
+    andi.l  #0xFFFF, d2
+    asl.l  #0x8, d2
+    divs.w  #0x8, d2
+    .endif
     move.w  d2, d3
 /*
  * Eight trail writes CB60..CE00, NOT init's CB00..CDA0 set. CE00 history is
  * retained input. Sine/cosine are Q14; increasing Q8.8 radii become integer
  * distances, then products shift left two/swap to recover integer XY.
  */
+    .if GH_PERF
     moveq  #0x7, d7
+    .else
+    move.w  #0x7, d7
+    .endif
     movea.w  #PinkyAppr_FirstTrail, a0
+    .if GH_PERF
     moveq  #0x58, d4
     move.w  PinkyAppr_EmitAngle(a5), d6
     lea.l  SineTable.l, a1
     lea.l  CosineTable.l, a2
+    .else
+    move.w  #0x58, d4
+    .endif
 PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop:
+    .if GH_PERF
     /* Shift eight angle-history words backward (+48..+56 -> +4A..+58) inline. */
     move.w  d6, recAngle(a0)
     move.l  PinkyAppr_AngleLag5(a0), PinkyAppr_AngleLag6(a0)
@@ -420,8 +435,22 @@ PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop:
     move.l  PinkyAppr_AngleLag1(a0), PinkyAppr_AngleLag2(a0)
     move.l  recAngle(a0), PinkyAppr_AngleNewest(a0)
     move.w  (a0, d4.w), d5
+    .else
+    bsr.w  PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory
+    movea.w  a0, a1
+    adda.w  d4, a1
+    move.w  (a1), d5
+    movea.l  #SineTable, a1
+    .endif
     move.w  (a1, d5.w), d0
+    .if GH_PERF
     move.w  (a2, d5.w), d1
+    .else
+    movea.l  #CosineTable, a1
+    move.w  (a1, d5.w), d1
+    ext.l  d0
+    ext.l  d1
+    .endif
     move.w  d3, d5
     add.w  d2, d3
     asr.w  #0x8, d5
@@ -438,6 +467,20 @@ PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop:
     subq.w  #0x2, d4
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, PinkyRoaderApproachController_UpdateFixedFormationRecords_Loop
+    .if GH_PERF == 0
+    rts
+
+PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory:
+    move.w  PinkyAppr_EmitAngle(a5), recAngle(a0)
+    movea.w  a0, a1
+    adda.w  #PinkyAppr_AngleOldest, a1
+    movea.w  a1, a2
+    adda.w  #0x2, a2
+    move.w  #0x7, d6
+PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory_Loop:
+    move.w  -(a1), -(a2)
+    dbra  d6, PinkyRoaderApproachController_AdvanceFixedRecordAngleHistory_Loop
+    .endif
     rts
 
 PinkyRoaderApproachController_AimFixedFormationAtSelectedPlayer:
@@ -502,7 +545,7 @@ PinkyRoaderApproachController_SpawnMovingRecord:
     andi.w  #0x3, d0
     bne.w  PinkyRoaderApproachController_ReturnAfterMovingRecordSpawn
     jsr  FindFreeRecord_D400.l
-    bne.s  PinkyRoaderApproachController_ReturnAfterMovingRecordSpawn
+    bne.ps  PinkyRoaderApproachController_ReturnAfterMovingRecordSpawn
 /* Initialize the returned record as a FlashingGravityEffect. */
     move.w  #ObjectSelector_FlashingGravityEffect, recType(a0)
     move.w  #RecControl_RenderMovingCamera, recRenderState(a0)
@@ -523,7 +566,7 @@ PinkyRoaderApproachController_SpawnMovingRecord:
     move.b  RandomState.w, d0
     andi.w  #0x3, d0
     btst  #0x5, RandomState.w
-    beq.s  PinkyRoaderApproachController_StoreMovingRecordHorizontalMotion
+    beq.ps  PinkyRoaderApproachController_StoreMovingRecordHorizontalMotion
     eori.w  #0xFFFF, d0
     addq.w  #0x1, d0
 PinkyRoaderApproachController_StoreMovingRecordHorizontalMotion:
@@ -568,16 +611,16 @@ PinkyRoaderApproachController_UpdateProgressTimer:
     /* Mode 0 decrements through $20 to $1F before switching to mode 2.
      * Any nonzero mode increments to $7E, then selects decrement mode. */
     move.w  PinkyAppr_ProgMode(a5), d0
-    bne.s  PinkyRoaderApproachController_IncreaseProgressTimer
+    bne.ps  PinkyRoaderApproachController_IncreaseProgressTimer
     subq.w  #0x1, PinkyAppr_ProgTimer(a5)
     cmpi.w  #0x20, PinkyAppr_ProgTimer(a5)
-    bpl.s  PinkyRoaderApproachController_ReturnAfterProgressTimerUpdate
+    bpl.ps  PinkyRoaderApproachController_ReturnAfterProgressTimerUpdate
     move.w  #0x2, PinkyAppr_ProgMode(a5)
     rts
 PinkyRoaderApproachController_IncreaseProgressTimer:
     addq.w  #0x1, PinkyAppr_ProgTimer(a5)
     cmpi.w  #0x7E, PinkyAppr_ProgTimer(a5)
-    bmi.s  PinkyRoaderApproachController_ReturnAfterProgressTimerUpdate
+    bmi.ps  PinkyRoaderApproachController_ReturnAfterProgressTimerUpdate
     move.w  #0x0, PinkyAppr_ProgMode(a5)
 PinkyRoaderApproachController_ReturnAfterProgressTimerUpdate:
     rts
@@ -606,10 +649,10 @@ PinkyRoaderApproachController_AdvanceAnimationAndMaybePlaySound:
      * With bit3 set and low three frame bits clear, queue B8. */
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x8, d0
-    beq.s  PinkyRoaderApproachController_UpdateFixedFormationOrientationFlags
+    beq.ps  PinkyRoaderApproachController_UpdateFixedFormationOrientationFlags
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  PinkyRoaderApproachController_AdvanceAnimationFrame
+    bne.ps  PinkyRoaderApproachController_AdvanceAnimationFrame
     move.b  #0xB8, d0
     jsr  SoundCommandQueue_Enqueue.l
 PinkyRoaderApproachController_AdvanceAnimationFrame:
@@ -623,15 +666,15 @@ PinkyRoaderApproachController_UpdateFixedFormationOrientationFlags:
 PinkyRoaderApproachController_CompareFixedFormationRecordOrientation:
     move.w  recScreenX(a1), d2
     cmp.w  recScreenX(a0), d2
-    bmi.s  PinkyRoaderApproachController_ClearHorizontalOrientationFlag
+    bmi.ps  PinkyRoaderApproachController_ClearHorizontalOrientationFlag
     ori.w  #VDP_TileHFlip, recTileAttributes(a0)
-    bra.s  PinkyRoaderApproachController_CompareVerticalOrientation
+    bra.ps  PinkyRoaderApproachController_CompareVerticalOrientation
 PinkyRoaderApproachController_ClearHorizontalOrientationFlag:
     andi.w  #VDP_TileHFlipClearMask, recTileAttributes(a0)
 PinkyRoaderApproachController_CompareVerticalOrientation:
     move.w  recScreenY(a1), d2
     cmp.w  recScreenY(a0), d2
-    bmi.s  PinkyRoaderApproachController_ClearVerticalOrientationFlag
+    bmi.ps  PinkyRoaderApproachController_ClearVerticalOrientationFlag
     ori.w  #VDP_TileVFlip, recTileAttributes(a0)
     rts
 PinkyRoaderApproachController_ClearVerticalOrientationFlag:

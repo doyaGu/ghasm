@@ -282,12 +282,12 @@
 LinkedPlayerDriver_Update:
     jsr  PlayerAPressModeCycle_Update.l
     tst.b  RuntimeControlFlags.w
-    bpl.s  LinkedPlayerDriver_RunFrame
+    bpl.ps  LinkedPlayerDriver_RunFrame
     rts
 
 LinkedPlayerDriver_RunFrame:
     jsr  PlayerBoundary_ResolveEnabledAxes.l
-    bsr.s  LinkedPlayerDriver_TrackHealthAndDispatch
+    bsr.ps  LinkedPlayerDriver_TrackHealthAndDispatch
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     jmp  PlayerTimer7C_UpdateFlags.l
 
@@ -298,23 +298,23 @@ LinkedPlayerDriver_TrackHealthAndDispatch:
  * alone does not enter death. Policy bit 3 requests the B-gated item exchange.
  */
     move.w  recVitality(a5), d0
-    beq.s  LinkedPlayerDriver_PublishHealthChange
+    beq.ps  LinkedPlayerDriver_PublishHealthChange
     cmp.w  playerHealthMirror(a5), d0
-    beq.s  LinkedPlayerDriver_CheckDeferredRequests
+    beq.ps  LinkedPlayerDriver_CheckDeferredRequests
 LinkedPlayerDriver_PublishHealthChange:
     move.w  d0, playerHealthMirror(a5)
     bset  #HudRefresh_VitalityBit, playerHudUpdateFlags(a5)
 LinkedPlayerDriver_CheckDeferredRequests:
     bclr  #CollisionStatus_Damage0SubjectBit, recCollisionStatus(a5)
-    beq.s  LinkedPlayerDriver_CheckCarriedItemExchange
-    bsr.s  PlayerLinked_FlagDeathWhenHealthGone
+    beq.ps  LinkedPlayerDriver_CheckCarriedItemExchange
+    bsr.ps  PlayerLinked_FlagDeathWhenHealthGone
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
     beq.w  LinkedPlayerDriver_EnterDamageKnockback
     bra.w  LinkedPlayerDriver_EnterDeathThrow
 LinkedPlayerDriver_CheckCarriedItemExchange:
     bclr  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
-    beq.s  LinkedPlayerDriver_DispatchLifecyclePhase
-    bsr.s  PlayerLinked_ExchangeContactPickup
+    beq.ps  LinkedPlayerDriver_DispatchLifecyclePhase
+    bsr.ps  PlayerLinked_ExchangeContactPickup
 LinkedPlayerDriver_DispatchLifecyclePhase:
     move.w  playerState(a5), d0
     movea.l  LinkedPlayerDriverLifecyclePhaseTable(pc, d0.w), a0
@@ -347,8 +347,8 @@ PlayerLinked_FlagDeathWhenHealthGone:
  * it; the driver reaction request chooses damage/throw from this policy bit.
  */
     tst.w  recVitality(a5)
-    bmi.s  PlayerLinked_MarkDeath
-    bne.s  PlayerLinked_DeathCheckReturn
+    bmi.ps  PlayerLinked_MarkDeath
+    bne.ps  PlayerLinked_DeathCheckReturn
 PlayerLinked_MarkDeath:
     bset  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
 PlayerLinked_DeathCheckReturn:
@@ -377,22 +377,22 @@ PlayerLinked_ExchangeContactPickup:
     clr.w  playerAttackStep(a5)
     move.b  playerWeaponSelectionMode(a5), d0
     cmpi.b  #PlayerWeaponMode_Both, d0
-    beq.s  PlayerLinked_RotateWeapons
+    beq.ps  PlayerLinked_RotateWeapons
     btst  #PlayerWeaponMode_SecondaryBit, playerWeaponSelectionMode(a5)
-    bne.s  PlayerLinked_ExchangeSecondWeapon
+    bne.ps  PlayerLinked_ExchangeSecondWeapon
     btst  #PlayerWeaponMode_PrimaryBit, playerWeaponSelectionMode(a5)
-    beq.s  PlayerLinked_RotateWeapons
+    beq.ps  PlayerLinked_RotateWeapons
     move.w  playerPrimaryWeapon(a5), d2
     move.w  recType(a2), d1
     subi.w  #0x54, d1
     move.w  d1, playerPrimaryWeapon(a5)
-    bra.s  PlayerLinked_DropReplacedWeapon
+    bra.ps  PlayerLinked_DropReplacedWeapon
 PlayerLinked_ExchangeSecondWeapon:
     move.w  playerSecondaryWeapon(a5), d2
     move.w  recType(a2), d1
     subi.w  #0x54, d1
     move.w  d1, playerSecondaryWeapon(a5)
-    bra.s  PlayerLinked_DropReplacedWeapon
+    bra.ps  PlayerLinked_DropReplacedWeapon
 PlayerLinked_RotateWeapons:
     move.w  playerSecondaryWeapon(a5), d2
     move.w  playerPrimaryWeapon(a5), playerSecondaryWeapon(a5)
@@ -400,7 +400,7 @@ PlayerLinked_RotateWeapons:
     subi.w  #0x54, d1
     move.w  d1, playerPrimaryWeapon(a5)
     tst.w  d2
-    beq.s  PlayerLinked_ConsumeCarriedItem
+    beq.ps  PlayerLinked_ConsumeCarriedItem
 PlayerLinked_DropReplacedWeapon:
     asr.w  #0x1, d2
     move.w  PlayerLinked_CarriedWeaponRecordSelectorTable-2(pc, d2.w), recType(a2)
@@ -413,7 +413,7 @@ PlayerLinked_AddSmallHealth:
     move.b  #Sfx_Pickup, d0
     jsr  SoundCommandQueue_Enqueue.l
     addi.w  #0x14, recVitality(a5)
-    bra.s  PlayerLinked_ConsumeCarriedItem
+    bra.ps  PlayerLinked_ConsumeCarriedItem
 PlayerLinked_AddLargeHealth:
     addi.w  #0x32, recVitality(a5)
 PlayerLinked_ConsumeCarriedItem:
@@ -455,13 +455,13 @@ LinkedPlayerDriver_AttachmentIntro:
     move.w  playerActionTimer(a5), d0
     subq.w  #0x1, d0
     move.w  d0, playerActionTimer(a5)
-    beq.s  LinkedPlayerDriver_EnterLinkedMovement
+    beq.ps  LinkedPlayerDriver_EnterLinkedMovement
     cmpi.w  #0x10, d0
-    bne.s  LinkedPlayerDriver_AttachmentIntro_UpdateVelocity
+    bne.ps  LinkedPlayerDriver_AttachmentIntro_UpdateVelocity
     move.l  #LinkedPlayerDriver_AttachmentIntro_AnimationMidpoint, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
 LinkedPlayerDriver_AttachmentIntro_UpdateVelocity:
-    bra.s  PlayerLinked_SetVelocityFromPad
+    bra.ps  PlayerLinked_SetVelocityFromPad
 
 LinkedPlayerDriver_EnterLinkedMovement:
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
@@ -472,7 +472,7 @@ LinkedPlayerDriver_EnterLinkedMovement:
 
 LinkedPlayerDriver_LinkedMovement:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerDriver_LinkedMovement_CheckVerticalInput
+    beq.ps  LinkedPlayerDriver_LinkedMovement_CheckVerticalInput
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
     bne.w  LinkedPlayerDriver_EnterSatelliteBurst
@@ -488,7 +488,7 @@ LinkedPlayerDriver_LinkedMovement_CheckVerticalInput:
     bsr.w  PlayerLinked_SnapAngleToPad
     move.w  d0, playerInputAimAngle(a5)
     move.w  d0, playerWeaponAimAngle(a5)
-    bsr.s  PlayerLinked_SetVelocityFromPad
+    bsr.ps  PlayerLinked_SetVelocityFromPad
     bsr.w  PlayerLinked_AimVelocityAtPartner
     bra.w  LinkedPlayerDriver_SelectLevelAnimation
 
@@ -503,7 +503,7 @@ PlayerLinked_SetVelocityFromPad:
     andi.w  #PadButton_DirectionMask, d0
     asl.w  #0x1, d0
     move.w  PlayerLinkedPadAngleTable(pc, d0.w), d0
-    bpl.s  PlayerLinked_SetVelocityFromDirection
+    bpl.ps  PlayerLinked_SetVelocityFromDirection
     clr.l  recMotionX(a5)
     clr.l  recMotionY(a5)
     rts
@@ -541,7 +541,7 @@ LinkedPlayerDriver_EnterUpwardMovement:
 
 LinkedPlayerDriver_UpwardMovement:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerDriver_UpwardMovement_CheckFire
+    beq.ps  LinkedPlayerDriver_UpwardMovement_CheckFire
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
     bne.w  LinkedPlayerDriver_EnterSatelliteBurst
@@ -550,7 +550,7 @@ LinkedPlayerDriver_UpwardMovement_CheckFire:
     btst  #PadButton_UpBit, d0
     beq.w  LinkedPlayerDriver_EnterLinkedMovement
     btst  #PadButton_BBit, d0
-    bne.s  LinkedPlayerDriver_EnterLevelFire
+    bne.ps  LinkedPlayerDriver_EnterLevelFire
     move.w  playerInputAimAngle(a5), d0
     bsr.w  PlayerLinked_SnapAngleToPad
     move.w  d0, playerInputAimAngle(a5)
@@ -568,7 +568,7 @@ LinkedPlayerDriver_EnterDownwardMovement:
 
 LinkedPlayerDriver_DownwardMovement:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerDriver_DownwardMovement_CheckFire
+    beq.ps  LinkedPlayerDriver_DownwardMovement_CheckFire
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
     bne.w  LinkedPlayerDriver_EnterSatelliteBurst
@@ -577,7 +577,7 @@ LinkedPlayerDriver_DownwardMovement_CheckFire:
     btst  #PadButton_DownBit, d0
     beq.w  LinkedPlayerDriver_EnterLinkedMovement
     btst  #PadButton_BBit, d0
-    bne.s  LinkedPlayerDriver_EnterLevelFire
+    bne.ps  LinkedPlayerDriver_EnterLevelFire
     move.w  playerInputAimAngle(a5), d0
     bsr.w  PlayerLinked_SnapAngleToPad
     move.w  d0, playerInputAimAngle(a5)
@@ -593,24 +593,24 @@ LinkedPlayerDriver_EnterLevelFire:
     clr.w  playerFrameOffsetX(a5)
     clr.w  playerFrameOffsetY(a5)
     move.w  #LinkedDriverPhase_LevelFire, playerState(a5)
-    bsr.s  PlayerLinked_SetKeepFacingAndAim
+    bsr.ps  PlayerLinked_SetKeepFacingAndAim
 
 LinkedPlayerDriver_LevelFire:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerDriver_LevelFire_CheckVerticalInput
+    beq.ps  LinkedPlayerDriver_LevelFire_CheckVerticalInput
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
     bne.w  LinkedPlayerDriver_EnterSatelliteBurst
 LinkedPlayerDriver_LevelFire_CheckVerticalInput:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_UpBit, d0
-    bne.s  LinkedPlayerDriver_EnterUpwardFire
+    bne.ps  LinkedPlayerDriver_EnterUpwardFire
     btst  #PadButton_DownBit, d0
     bne.w  LinkedPlayerDriver_EnterDownwardFire
     jsr  PlayerShot_UpdateAndSelectHitbox.l
     tst.w  playerAttackStep(a5)
     beq.w  LinkedPlayerDriver_EnterLinkedMovement
-    bsr.s  PlayerLinked_SetVelocityFromPadTail
+    bsr.ps  PlayerLinked_SetVelocityFromPadTail
     bsr.w  PlayerLinked_AimVelocityAtPartner
     bsr.w  LinkedPlayerDriver_SelectLevelShotAnimation
     bra.w  PlayerLinked_SetFrameOffsetsFromAngle
@@ -647,7 +647,7 @@ LinkedPlayerDriver_EnterUpwardFire:
 
 LinkedPlayerDriver_UpwardFire:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerDriver_UpwardFire_UpdateAttack
+    beq.ps  LinkedPlayerDriver_UpwardFire_UpdateAttack
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
     bne.w  LinkedPlayerDriver_EnterSatelliteBurst
@@ -675,10 +675,10 @@ LinkedPlayerDriver_EnterDownwardFire:
 
 LinkedPlayerDriver_DownwardFire:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerDriver_DownwardFire_UpdateAttack
+    beq.ps  LinkedPlayerDriver_DownwardFire_UpdateAttack
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
-    bne.s  LinkedPlayerDriver_EnterSatelliteBurst
+    bne.ps  LinkedPlayerDriver_EnterSatelliteBurst
 LinkedPlayerDriver_DownwardFire_UpdateAttack:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_DownBit, d0
@@ -713,17 +713,17 @@ LinkedPlayerDriver_SatelliteBurst:
     bsr.w  PlayerLinked_AimVelocityAtPartner
     movea.w  linkedRecordAssociatedPlayer(a5), a4
     tst.w  linkedPlayerSatelliteBurstLatch(a4)
-    beq.s  LinkedPlayerDriver_SatelliteBurst_Return
+    beq.ps  LinkedPlayerDriver_SatelliteBurst_Return
     move.w  playerInputAimAngle(a4), d0
     cmp.w  playerInputAimAngle(a5), d0
-    bne.s  LinkedPlayerDriver_SatelliteBurst_Return
+    bne.ps  LinkedPlayerDriver_SatelliteBurst_Return
     move.b  #(1<<CollisionList1Bit), recCollisionMembership(a5)
 LinkedPlayerDriver_SatelliteBurst_Return:
     rts
 
 LinkedPlayerDriver_EnterDamageKnockback:
     cmpi.w  #LinkedDriverPhase_DamageKnockback, playerState(a5)
-    beq.s  LinkedPlayerDriver_DamageKnockback
+    beq.ps  LinkedPlayerDriver_DamageKnockback
     move.w  #LinkedDriverPhase_DamageKnockback, playerState(a5)
     move.b  #Sfx_FlightPlayerHurt, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -746,19 +746,19 @@ PlayerLinked_ScaleVelocityByThreeQuarters:
  * wraps and this path returns +$60000000. Keep those truncation points.
  */
     move.l  recMotionX(a5), d0
-    bsr.s  PlayerLinked_ScaleLongByThreeQuarters
+    bsr.ps  PlayerLinked_ScaleLongByThreeQuarters
     move.l  d0, recMotionX(a5)
     move.l  recMotionY(a5), d0
-    bsr.s  PlayerLinked_ScaleLongByThreeQuarters
+    bsr.ps  PlayerLinked_ScaleLongByThreeQuarters
     move.l  d0, recMotionY(a5)
     rts
 
 PlayerLinked_ScaleLongByThreeQuarters:
 /* D0.l and entry N/Z must agree (the caller's MOVE supplies them). */
-    beq.s  PlayerLinked_ScaleMotionReturn
-    bpl.s  PlayerLinked_ScaleMotionThreeQuarters
+    beq.ps  PlayerLinked_ScaleMotionReturn
+    bpl.ps  PlayerLinked_ScaleMotionThreeQuarters
     neg.l  d0
-    bsr.s  PlayerLinked_ScaleMotionThreeQuarters
+    bsr.ps  PlayerLinked_ScaleMotionThreeQuarters
     neg.l  d0
     rts
 PlayerLinked_ScaleMotionThreeQuarters:
@@ -771,7 +771,7 @@ PlayerLinked_ScaleMotionReturn:
 
 LinkedPlayerDriver_EnterDeathThrow:
     cmpi.w  #LinkedDriverPhase_DeathThrow, playerState(a5)
-    beq.s  LinkedPlayerDriver_DeathThrow
+    beq.ps  LinkedPlayerDriver_DeathThrow
     move.w  #LinkedDriverPhase_DeathThrow, playerState(a5)
     move.b  #Sfx_FlightPlayerHurt, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -780,13 +780,13 @@ LinkedPlayerDriver_EnterDeathThrow:
     clr.b  recCollisionMembership(a5)
     clr.b  recCollisionStatus(a5)
     clr.w  linkedPlayerSatelliteBurstLatch(a5)
-    bsr.s  PlayerLinked_SetThrowVelocityAwayFromContact
+    bsr.ps  PlayerLinked_SetThrowVelocityAwayFromContact
     move.w  #0x10, playerActionTimer(a5)
 
 LinkedPlayerDriver_DeathThrow:
     subq.w  #0x1, playerActionTimer(a5)
-    bmi.s  LinkedPlayerDriver_DeathThrow_CountdownExpired
-    bra.s  PlayerLinked_DecelerateAlongOwnAngle
+    bmi.ps  LinkedPlayerDriver_DeathThrow_CountdownExpired
+    bra.ps  PlayerLinked_DecelerateAlongOwnAngle
 LinkedPlayerDriver_DeathThrow_CountdownExpired:
     tst.w  recVitality(a5)
     beq.w  LinkedPlayerDriver_EnterDeathAftermath
@@ -801,7 +801,7 @@ PlayerLinked_SetThrowVelocityAwayFromContact:
  * velocity shifted left five (nominal 8.0 with this table's $4000 amplitude).
  */
     btst  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
-    beq.s  PlayerLinked_SetVelocityReturn
+    beq.ps  PlayerLinked_SetVelocityReturn
     movea.w  recCollisionLink42(a5), a0
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
@@ -845,7 +845,7 @@ PlayerLinked_DecelerateAlongOwnAngle:
 
 LinkedPlayerDriver_EnterDeathAftermath:
     cmpi.w  #LinkedDriverPhase_DeathAftermath, playerState(a5)
-    beq.s  LinkedPlayerDriver_DeathAftermath
+    beq.ps  LinkedPlayerDriver_DeathAftermath
     cmpi.w  #LinkedDriverPhase_PairTeardown, playerState(a5)
     beq.w  LinkedPlayerDriver_PairTeardownWait
     move.w  #LinkedDriverPhase_DeathAftermath, playerState(a5)
@@ -864,16 +864,16 @@ LinkedPlayerDriver_EnterDeathAftermath:
 
 LinkedPlayerDriver_DeathAftermath:
     subq.w  #0x1, playerActionTimer(a5)
-    bmi.s  LinkedPlayerDriver_DeathAftermath_CountdownExpired
+    bmi.ps  LinkedPlayerDriver_DeathAftermath_CountdownExpired
     bra.w  PlayerLinked_SpawnVelocityScriptAppearanceForActivePlayers
 LinkedPlayerDriver_DeathAftermath_CountdownExpired:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.s  LinkedPlayerDriver_EnterPairTeardownWait
-    bra.s  LinkedPlayerDriver_Retire
+    beq.ps  LinkedPlayerDriver_EnterPairTeardownWait
+    bra.ps  LinkedPlayerDriver_Retire
 
 LinkedPlayerDriver_EnterPairTeardownWait:
     cmpi.w  #LinkedDriverPhase_PairTeardown, playerState(a5)
-    beq.s  LinkedPlayerDriver_PairTeardownWait
+    beq.ps  LinkedPlayerDriver_PairTeardownWait
     move.w  #LinkedDriverPhase_PairTeardown, playerState(a5)
     clr.b  playerAttackFlags(a5)
     clr.w  playerAttackStep(a5)
@@ -890,10 +890,10 @@ LinkedPlayerDriver_EnterPairTeardownWait:
 
 LinkedPlayerDriver_PairTeardownWait:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  LinkedPlayerDriver_Retire
+    bne.ps  LinkedPlayerDriver_Retire
     movea.w  linkedRecordAssociatedPlayer(a5), a4
     tst.w  linkedOrbitDistance(a4)
-    beq.s  LinkedPlayerDriver_Retire
+    beq.ps  LinkedPlayerDriver_Retire
     rts
 
 LinkedPlayerDriver_Retire:
@@ -906,7 +906,7 @@ LinkedPlayerDriver_Retire:
     move.w  #RecControl_Retire, recRenderState(a5)
     bset  #HudRefresh_RemoveBit, playerHudUpdateFlags(a5)
     cmpa.w  #Player1Record, a5
-    bne.s  LinkedPlayerDriver_RetirePlayer2
+    bne.ps  LinkedPlayerDriver_RetirePlayer2
     bclr  #ActivePlayer1Bit, ActivePlayerMask.w
     bclr  #VBlankControl_Player1Bit, RuntimeControlFlags.w
     rts
@@ -933,9 +933,9 @@ LinkedPlayerDriver_EnterStageHandoffWait:
 LinkedPlayerDriver_StageHandoffWait:
     move.w  SpaceflightLinkedPlayerHandoff.w, d0
     cmpi.w  #0x8, d0
-    blt.s  LinkedPlayerDriver_StageHandoffWait_Return
-    bgt.s  LinkedPlayerDriver_EnterStageHandoffFinish
-    bsr.s  PlayerLinked_SpawnScoreScriptedAppearance
+    blt.ps  LinkedPlayerDriver_StageHandoffWait_Return
+    bgt.ps  LinkedPlayerDriver_EnterStageHandoffFinish
+    bsr.ps  PlayerLinked_SpawnScoreScriptedAppearance
 LinkedPlayerDriver_StageHandoffWait_Return:
     rts
 
@@ -949,14 +949,14 @@ LinkedPlayerDriver_StageHandoffFinish:
     move.w  playerActionTimer(a5), d0
     subq.w  #0x1, d0
     move.w  d0, playerActionTimer(a5)
-    beq.s  LinkedPlayerDriver_StageHandoffFinish_ResetSequence
+    beq.ps  LinkedPlayerDriver_StageHandoffFinish_ResetSequence
     cmpi.w  #0x40, d0
-    blt.s  LinkedPlayerDriver_StageHandoffFinish_NoResetReturn
-    bgt.s  LinkedPlayerDriver_StageHandoffFinish_Return
+    blt.ps  LinkedPlayerDriver_StageHandoffFinish_NoResetReturn
+    bgt.ps  LinkedPlayerDriver_StageHandoffFinish_Return
     move.l  #LinkedPlayerDriver_StageHandoffFinish_AnimationMidpoint, recMappingFrame(a5)
     clr.w  recByteMappingPlaybackState(a5)
     bsr.w  PlayerLinked_SpawnFallingChildPair
-    bsr.s  PlayerLinked_SpawnDebrisPair
+    bsr.ps  PlayerLinked_SpawnDebrisPair
     move.b  #0xd2, d0
     jsr  SoundCommandQueue_Enqueue.l
 LinkedPlayerDriver_StageHandoffFinish_Return:
@@ -975,11 +975,11 @@ PlayerLinked_SpawnScoreScriptedAppearance:
  */
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  PlayerLinked_SpawnScoreScriptedAppearanceReturn
+    bne.ps  PlayerLinked_SpawnScoreScriptedAppearanceReturn
     move.b  #0xcb, d0
     jsr  SoundCommandQueue_Enqueue.l
     bsr.w  PlayerAuxiliaryRecordPool_FindFree
-    bne.s  PlayerLinked_SpawnScoreScriptedAppearanceReturn
+    bne.ps  PlayerLinked_SpawnScoreScriptedAppearanceReturn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal3, ScriptedAppearanceRecord_ScriptCursor(a0)
     clr.w  recState(a0)
@@ -992,7 +992,7 @@ PlayerLinked_SpawnScoreScriptedAppearanceReturn:
 
 PlayerLinked_SpawnDebrisPair:
     bsr.w  PlayerAuxiliaryRecordPool_FindFree
-    bne.s  PlayerLinked_SpawnDebrisPairReturn
+    bne.ps  PlayerLinked_SpawnDebrisPairReturn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, ScriptedAppearanceRecord_ScriptCursor(a0)
     clr.w  recState(a0)
@@ -1003,7 +1003,7 @@ PlayerLinked_SpawnDebrisPair:
     subi.w  #0x8, d1
     move.w  d1, recScreenY(a0)
     bsr.w  PlayerAuxiliaryRecordPool_FindFree
-    bne.s  PlayerLinked_SpawnDebrisPairReturn
+    bne.ps  PlayerLinked_SpawnDebrisPairReturn
     move.w  #ObjectSelector_ScriptedAppearance, recType(a0)
     move.l  #AppearanceScript_BurstPal0, ScriptedAppearanceRecord_ScriptCursor(a0)
     clr.w  recState(a0)
@@ -1066,7 +1066,7 @@ LinkedPlayerDriver_LinkPartnerRecord:
  * so this never needs a player-count test.
  */
     cmpa.w  #Player2Record, a5
-    beq.s  PlayerLinked_SelectPlayer1Partner
+    beq.ps  PlayerLinked_SelectPlayer1Partner
     move.w  #Player2Record, linkedRecordAssociatedPlayer(a5)
     rts
 PlayerLinked_SelectPlayer1Partner:
@@ -1080,9 +1080,9 @@ PlayerLinked_SwapLinkedPlayerRecordAssignment:
  * in two-player play, hence the ActivePlayerMask test.
  */
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  PlayerLinked_SwapAssignmentReturn
+    bne.ps  PlayerLinked_SwapAssignmentReturn
     cmpa.w  #Player2Record, a5
-    beq.s  PlayerLinked_ClearPairArrangement
+    beq.ps  PlayerLinked_ClearPairArrangement
     move.w  #0x4, PlayerPairArrangementOffset.w
     rts
 PlayerLinked_ClearPairArrangement:
@@ -1099,7 +1099,7 @@ PlayerLinked_SpawnFallingChildPair:
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  Projectile_FindFreeRecordBelowOwnerPool.l
-    bne.s  PlayerLinked_SpawnFallingChildPairReturn
+    bne.ps  PlayerLinked_SpawnFallingChildPairReturn
     move.w  #ObjectSelector_LinkedPlayerFallingChild, recType(a4)
     clr.w  recState(a4)
     moveq  #-16, d2
@@ -1111,7 +1111,7 @@ PlayerLinked_SpawnFallingChildPair:
     move.l  #-0x20000, recMotionX(a4)
     move.l  #-0x20000, recMotionY(a4)
     jsr  Projectile_FindFreeRecordBelowOwnerPool.l
-    bne.s  PlayerLinked_SpawnFallingChildPairReturn
+    bne.ps  PlayerLinked_SpawnFallingChildPairReturn
     move.w  #ObjectSelector_LinkedPlayerFallingChild, recType(a4)
     clr.w  recState(a4)
     moveq  #-16, d2
@@ -1137,14 +1137,14 @@ PlayerLinked_SpawnCornerSatellitePair:
     asr.w  #0x4, d0
     andi.w  #0xe, d0
     jsr  Projectile_FindFreeRecordBelowOwnerPool.l
-    bne.s  PlayerLinked_SpawnCornerSatellitePairReturn
+    bne.ps  PlayerLinked_SpawnCornerSatellitePairReturn
     move.w  #ObjectSelector_LinkedPlayerCornerSatellite, recType(a4)
     clr.w  recState(a4)
     move.w  LinkedPlayerCornerSatelliteCornerIndexTable(pc, d0.w), linkedCornerSatelliteIndex(a4)
     move.w  a5, linkedRecordAssociatedPlayer(a4)
     clr.w  linkedCornerSatelliteRadius(a4)
     jsr  Projectile_FindFreeRecordBelowOwnerPool.l
-    bne.s  PlayerLinked_SpawnCornerSatellitePairReturn
+    bne.ps  PlayerLinked_SpawnCornerSatellitePairReturn
     move.w  #ObjectSelector_LinkedPlayerCornerSatellite, recType(a4)
     clr.w  recState(a4)
     move.w  LinkedPlayerCornerSatelliteCornerIndexTableOffset(pc, d0.w), linkedCornerSatelliteIndex(a4)
@@ -1169,14 +1169,14 @@ PlayerLinked_SpawnCornerSatellitePairAtRadius4:
     asr.w  #0x4, d0
     andi.w  #0xe, d0
     jsr  Projectile_FindFreeRecordBelowOwnerPool.l
-    bne.s  PlayerLinked_SpawnCornerSatelliteRadius4PairReturn
+    bne.ps  PlayerLinked_SpawnCornerSatelliteRadius4PairReturn
     move.w  #ObjectSelector_LinkedPlayerCornerSatellite, recType(a4)
     clr.w  recState(a4)
     move.w  LinkedPlayerCornerSatelliteCornerIndexTable(pc, d0.w), linkedCornerSatelliteIndex(a4)
     move.w  a5, linkedRecordAssociatedPlayer(a4)
     move.w  #0x4, linkedCornerSatelliteRadius(a4)
     jsr  Projectile_FindFreeRecordBelowOwnerPool.l
-    bne.s  PlayerLinked_SpawnCornerSatelliteRadius4PairReturn
+    bne.ps  PlayerLinked_SpawnCornerSatelliteRadius4PairReturn
     move.w  #ObjectSelector_LinkedPlayerCornerSatellite, recType(a4)
     clr.w  recState(a4)
     move.w  LinkedPlayerCornerSatelliteCornerIndexTableOffset(pc, d0.w), linkedCornerSatelliteIndex(a4)
@@ -1201,7 +1201,7 @@ LinkedPlayerDriver_SelectLevelAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerDriverLevelAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerDriver_SelectLevelAnimationReturn
+    beq.ps  LinkedPlayerDriver_SelectLevelAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1228,7 +1228,7 @@ LinkedPlayerDriver_SelectUpwardAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerDriverUpwardAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerDriver_SelectUpwardAnimationReturn
+    beq.ps  LinkedPlayerDriver_SelectUpwardAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1255,7 +1255,7 @@ LinkedPlayerDriver_SelectDownwardAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerDriverDownwardAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerDriver_SelectDownwardAnimationReturn
+    beq.ps  LinkedPlayerDriver_SelectDownwardAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1284,7 +1284,7 @@ LinkedPlayerDriver_SelectLevelShotAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerDriverLevelShotAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerDriver_SelectLevelShotAnimationReturn
+    beq.ps  LinkedPlayerDriver_SelectLevelShotAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1313,7 +1313,7 @@ LinkedPlayerDriver_SelectUpwardShotAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerDriverUpwardShotAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerDriver_SelectUpwardShotAnimationReturn
+    beq.ps  LinkedPlayerDriver_SelectUpwardShotAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1342,7 +1342,7 @@ LinkedPlayerDriver_SelectDownwardShotAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerDriverDownwardShotAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerDriver_SelectDownwardShotAnimationReturn
+    beq.ps  LinkedPlayerDriver_SelectDownwardShotAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1395,12 +1395,12 @@ PlayerLinked_SetFrameOffsetsFromAngle:
 LinkedPlayerOrbitingPartner_Update:
     jsr  PlayerAPressModeCycle_Update.l
     tst.b  RuntimeControlFlags.w
-    bpl.s  LinkedPlayerOrbitingPartner_RunFrame
+    bpl.ps  LinkedPlayerOrbitingPartner_RunFrame
     rts
 
 LinkedPlayerOrbitingPartner_RunFrame:
     jsr  PlayerBoundary_ResolveEnabledAxes.l
-    bsr.s  LinkedPlayerOrbitingPartner_TrackHealthAndDispatch
+    bsr.ps  LinkedPlayerOrbitingPartner_TrackHealthAndDispatch
     bclr  #VDP_TileHFlipHighByteBit, recTileAttributes(a5)
     jmp  PlayerTimer7C_UpdateFlags.l
 
@@ -1409,12 +1409,12 @@ LinkedPlayerOrbitingPartner_TrackHealthAndDispatch:
     beq.w  LinkedPlayerOrbitingPartner_EnterDeathFall
     bmi.w  LinkedPlayerOrbitingPartner_EnterDeathFall
     cmp.w  playerHealthMirror(a5), d0
-    beq.s  LinkedPlayerOrbitingPartner_CheckCarriedItemExchange
+    beq.ps  LinkedPlayerOrbitingPartner_CheckCarriedItemExchange
     move.w  d0, playerHealthMirror(a5)
     bset  #HudRefresh_VitalityBit, playerHudUpdateFlags(a5)
 LinkedPlayerOrbitingPartner_CheckCarriedItemExchange:
     bclr  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
-    beq.s  LinkedPlayerOrbitingPartner_DispatchLifecyclePhase
+    beq.ps  LinkedPlayerOrbitingPartner_DispatchLifecyclePhase
     bsr.w  PlayerLinked_ExchangeContactPickup
 LinkedPlayerOrbitingPartner_DispatchLifecyclePhase:
     movea.w  linkedRecordAssociatedPlayer(a5), a4
@@ -1448,12 +1448,12 @@ LinkedPlayerOrbitingPartner_InitializeLinkedPairOrbit:
     clr.l  linkedPlayerAnimationSelectionCache(a5)
     bsr.w  LinkedPlayerOrbitingPartner_LinkPartnerRecord
     tst.w  SpaceflightLinkedPlayerHandoff.w
-    beq.s  LinkedPlayerOrbitingPartner_EnterOrbitApproach
+    beq.ps  LinkedPlayerOrbitingPartner_EnterOrbitApproach
     rts
 
 LinkedPlayerOrbitingPartner_EnterOrbitApproach:
     cmpi.w  #LinkedOrbitPhase_OrbitApproach, playerState(a5)
-    beq.s  LinkedPlayerOrbitingPartner_OrbitApproach
+    beq.ps  LinkedPlayerOrbitingPartner_OrbitApproach
     move.w  #LinkedOrbitPhase_OrbitApproach, playerState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     clr.b  recCollisionMembership(a5)
@@ -1467,12 +1467,12 @@ LinkedPlayerOrbitingPartner_OrbitApproach:
     addi.w  #0x400, linkedOrbitAngle(a5)
     move.w  SceneFrameCounter.w, d1
     andi.w  #0x3, d1
-    bne.s  LinkedPlayerOrbitingPartner_OrbitApproach_UpdatePosition
+    bne.ps  LinkedPlayerOrbitingPartner_OrbitApproach_UpdatePosition
     move.w  linkedOrbitDistance(a5), d0
     addq.w  #0x1, d0
     move.w  d0, linkedOrbitDistance(a5)
     cmpi.w  #0x18, d0
-    bge.s  LinkedPlayerOrbitingPartner_EnterOrbitControl
+    bge.ps  LinkedPlayerOrbitingPartner_EnterOrbitControl
 LinkedPlayerOrbitingPartner_OrbitApproach_UpdatePosition:
     bsr.w  LinkedPlayerOrbitingPartner_PositionOnOrbit
     bsr.w  LinkedPlayerOrbitingPartner_CarryPartnerVelocity
@@ -1489,16 +1489,16 @@ LinkedPlayerOrbitingPartner_EnterOrbitControl:
 
 LinkedPlayerOrbitingPartner_OrbitControl:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerOrbitingPartner_OrbitControl_CheckFire
+    beq.ps  LinkedPlayerOrbitingPartner_OrbitControl_CheckFire
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
     bne.w  LinkedPlayerOrbitingPartner_EnterSatelliteBurst
 LinkedPlayerOrbitingPartner_OrbitControl_CheckFire:
     move.b  playerHeldInput(a5), d0
     btst  #PadButton_BBit, d0
-    bne.s  LinkedPlayerOrbitingPartner_EnterOrbitAttack
+    bne.ps  LinkedPlayerOrbitingPartner_EnterOrbitAttack
     tst.w  playerShotVariant(a5)
-    bne.s  LinkedPlayerOrbitingPartner_OrbitControl_FixedShot
+    bne.ps  LinkedPlayerOrbitingPartner_OrbitControl_FixedShot
     bsr.w  LinkedPlayerOrbitingPartner_MeasureAngleToPartner
     move.w  linkedOrbitAngle(a5), d0
     bsr.w  PlayerLinked_SnapAngleToPad
@@ -1539,13 +1539,13 @@ LinkedPlayerOrbitingPartner_EnterOrbitAttack:
 
 LinkedPlayerOrbitingPartner_OrbitAttack:
     btst  #PadButton_CBit, playerPressedInput(a5)
-    beq.s  LinkedPlayerOrbitingPartner_OrbitAttack_Update
+    beq.ps  LinkedPlayerOrbitingPartner_OrbitAttack_Update
     move.b  playerHeldInput(a5), d0
     andi.b  #PadButton_DirectionMask, d0
-    bne.s  LinkedPlayerOrbitingPartner_EnterSatelliteBurst
+    bne.ps  LinkedPlayerOrbitingPartner_EnterSatelliteBurst
 LinkedPlayerOrbitingPartner_OrbitAttack_Update:
     tst.w  playerShotVariant(a5)
-    bne.s  LinkedPlayerOrbitingPartner_OrbitAttack_FixedShot
+    bne.ps  LinkedPlayerOrbitingPartner_OrbitAttack_FixedShot
     jsr  PlayerShot_UpdateAndSelectHitbox.l
     tst.w  playerAttackStep(a5)
     beq.w  LinkedPlayerOrbitingPartner_EnterOrbitControl
@@ -1590,10 +1590,10 @@ LinkedPlayerOrbitingPartner_SatelliteBurst:
     bsr.w  LinkedPlayerOrbitingPartner_CarryPartnerVelocity
     movea.w  linkedRecordAssociatedPlayer(a5), a4
     tst.w  linkedPlayerSatelliteBurstLatch(a4)
-    beq.s  LinkedPlayerOrbitingPartner_SatelliteBurst_Return
+    beq.ps  LinkedPlayerOrbitingPartner_SatelliteBurst_Return
     move.w  playerInputAimAngle(a4), d0
     cmp.w  playerInputAimAngle(a5), d0
-    bne.s  LinkedPlayerOrbitingPartner_SatelliteBurst_Return
+    bne.ps  LinkedPlayerOrbitingPartner_SatelliteBurst_Return
     move.b  #(1<<CollisionList1Bit), recCollisionMembership(a5)
 LinkedPlayerOrbitingPartner_SatelliteBurst_Return:
     rts
@@ -1605,7 +1605,7 @@ LinkedPlayerOrbitingPartner_EnterDamageKnockbackVariant:
  * proof. Their original sound, timer and velocity effects remain available.
  */
     cmpi.w  #LinkedOrbitPhase_DamageKnockback, playerState(a5)
-    beq.s  LinkedPlayerOrbitingPartner_DamageKnockbackVariant
+    beq.ps  LinkedPlayerOrbitingPartner_DamageKnockbackVariant
     move.w  #LinkedOrbitPhase_DamageKnockback, playerState(a5)
     move.b  #Sfx_FlightPlayerHurt, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -1627,7 +1627,7 @@ LinkedPlayerOrbitingPartner_DamageKnockbackVariant:
 
 LinkedPlayerOrbitingPartner_EnterDeathThrow:
     cmpi.w  #LinkedOrbitPhase_DeathThrow, playerState(a5)
-    beq.s  LinkedPlayerOrbitingPartner_DeathThrow
+    beq.ps  LinkedPlayerOrbitingPartner_DeathThrow
     move.w  #LinkedOrbitPhase_DeathThrow, playerState(a5)
     move.b  #Sfx_FlightPlayerHurt, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -1641,20 +1641,20 @@ LinkedPlayerOrbitingPartner_EnterDeathThrow:
 
 LinkedPlayerOrbitingPartner_DeathThrow:
     subq.w  #0x1, playerActionTimer(a5)
-    bmi.s  LinkedPlayerOrbitingPartner_DeathThrow_CountdownExpired
+    bmi.ps  LinkedPlayerOrbitingPartner_DeathThrow_CountdownExpired
     bsr.w  PlayerLinked_DecelerateAlongOwnAngle
     bsr.w  LinkedPlayerOrbitingPartner_MeasureAngleToPartner
     bra.w  LinkedPlayerOrbitingPartner_MeasureDistanceToPartner
 LinkedPlayerOrbitingPartner_DeathThrow_CountdownExpired:
     tst.w  recVitality(a5)
-    beq.s  LinkedPlayerOrbitingPartner_EnterDeathFall
-    bmi.s  LinkedPlayerOrbitingPartner_EnterDeathFall
+    beq.ps  LinkedPlayerOrbitingPartner_EnterDeathFall
+    bmi.ps  LinkedPlayerOrbitingPartner_EnterDeathFall
     move.w  #0x40, playerTimedEffectTimer(a5)
     bra.w  LinkedPlayerOrbitingPartner_EnterOrbitControl
 
 LinkedPlayerOrbitingPartner_EnterDeathFall:
     cmpi.w  #LinkedOrbitPhase_DeathFall, playerState(a5)
-    beq.s  LinkedPlayerOrbitingPartner_DeathFall
+    beq.ps  LinkedPlayerOrbitingPartner_DeathFall
     move.w  #LinkedOrbitPhase_DeathFall, playerState(a5)
     move.b  #Sfx_PlayerDeath, d0
     jsr  SoundCommandQueue_Enqueue.l
@@ -1672,7 +1672,7 @@ LinkedPlayerOrbitingPartner_EnterDeathFall:
 
 LinkedPlayerOrbitingPartner_DeathFall:
     cmpi.w  #0x160, recScreenY(a5)
-    bgt.s  LinkedPlayerOrbitingPartner_Retire
+    bgt.ps  LinkedPlayerOrbitingPartner_Retire
     bsr.w  PlayerLinked_SpawnVelocityScriptAppearance
     bsr.w  LinkedPlayerOrbitingPartner_MeasureAngleToPartner
     bra.w  LinkedPlayerOrbitingPartner_MeasureDistanceToPartner
@@ -1681,7 +1681,7 @@ LinkedPlayerOrbitingPartner_Retire:
     move.w  #RecControl_Retire, recRenderState(a5)
     bset  #HudRefresh_RemoveBit, playerHudUpdateFlags(a5)
     cmpa.w  #Player1Record, a5
-    bne.s  LinkedPlayerOrbitingPartner_RetirePlayer2
+    bne.ps  LinkedPlayerOrbitingPartner_RetirePlayer2
     bclr  #ActivePlayer1Bit, ActivePlayerMask.w
     bclr  #VBlankControl_Player1Bit, RuntimeControlFlags.w
     rts
@@ -1692,7 +1692,7 @@ LinkedPlayerOrbitingPartner_RetirePlayer2:
 
 LinkedPlayerOrbitingPartner_EnterLandingReattachment:
     cmpi.w  #LinkedOrbitPhase_Reattachment, playerState(a5)
-    beq.s  LinkedPlayerOrbitingPartner_LandingReattachment
+    beq.ps  LinkedPlayerOrbitingPartner_LandingReattachment
     move.w  #LinkedOrbitPhase_Reattachment, playerState(a5)
     move.w  #RecControl_RenderMovingTimedPacked, recRenderState(a5)
     clr.b  recCollisionMembership(a5)
@@ -1704,7 +1704,7 @@ LinkedPlayerOrbitingPartner_LandingReattachment:
 /* Predecrement before zero test: entering with radius zero wraps, not completes. */
     addi.w  #0x400, linkedOrbitAngle(a5)
     subq.w  #0x1, linkedOrbitDistance(a5)
-    beq.s  LinkedPlayerOrbitingPartner_CompleteLandingReattachment
+    beq.ps  LinkedPlayerOrbitingPartner_CompleteLandingReattachment
     move.w  #0x2, playerTimedEffectTimer(a5)
     bra.w  LinkedPlayerOrbitingPartner_PositionOnOrbit
 LinkedPlayerOrbitingPartner_CompleteLandingReattachment:
@@ -1721,9 +1721,9 @@ PlayerLinked_SpawnVelocityScriptAppearanceForActivePlayers:
  */
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  PlayerLinked_SpawnVelocityScriptAppearanceReturn
+    bne.ps  PlayerLinked_SpawnVelocityScriptAppearanceReturn
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    beq.s  PlayerLinked_SpawnVelocityScriptAppearanceForTwoPlayers
+    beq.ps  PlayerLinked_SpawnVelocityScriptAppearanceForTwoPlayers
     jmp  SpawnVelocityScriptAppearance_WithScript0563EE.l
 PlayerLinked_SpawnVelocityScriptAppearanceForTwoPlayers:
     jmp  SpawnVelocityScriptAppearance_WithScript056450.l
@@ -1733,14 +1733,14 @@ PlayerLinked_SpawnVelocityScriptAppearanceReturn:
 PlayerLinked_SpawnVelocityScriptAppearance:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  PlayerLinked_SpawnVelocityScriptAppearanceFrameReturn
+    bne.ps  PlayerLinked_SpawnVelocityScriptAppearanceFrameReturn
     jmp  SpawnVelocityScriptAppearance_WithScript056450.l
 PlayerLinked_SpawnVelocityScriptAppearanceFrameReturn:
     rts
 
 LinkedPlayerOrbitingPartner_LinkPartnerRecord:
     cmpa.w  #Player2Record, a5
-    beq.s  LinkedPlayerOrbitingPartner_LinkPlayer1
+    beq.ps  LinkedPlayerOrbitingPartner_LinkPlayer1
     move.w  #Player2Record, linkedRecordAssociatedPlayer(a5)
     rts
 LinkedPlayerOrbitingPartner_LinkPlayer1:
@@ -1767,11 +1767,11 @@ LinkedPlayerOrbitingPartner_StepAngleToward:
     move.w  #0x800, d2
     move.w  linkedOrbitAngle(a5), d1
     cmp.w  d1, d0
-    beq.s  LinkedPlayerOrbitingPartner_StepAngleReturn
-    bpl.s  LinkedPlayerOrbitingPartner_StepAngleForward
+    beq.ps  LinkedPlayerOrbitingPartner_StepAngleReturn
+    bpl.ps  LinkedPlayerOrbitingPartner_StepAngleForward
     sub.w  d2, d1
     cmp.w  d1, d0
-    bmi.s  LinkedPlayerOrbitingPartner_StoreSteppedAngle
+    bmi.ps  LinkedPlayerOrbitingPartner_StoreSteppedAngle
 LinkedPlayerOrbitingPartner_StoreMeasuredAngle:
     move.w  d0, linkedOrbitAngle(a5)
     rts
@@ -1804,11 +1804,11 @@ LinkedPlayerOrbitingPartner_MeasureDistanceToPartner:
 LinkedPlayerOrbitingPartner_StepDistanceToward18:
     move.w  linkedOrbitDistance(a5), d0
     cmpi.w  #0x18, d0
-    beq.s  LinkedPlayerOrbitingPartner_StepRadiusReturn
-    blt.s  LinkedPlayerOrbitingPartner_StepRadiusOutward
+    beq.ps  LinkedPlayerOrbitingPartner_StepRadiusReturn
+    blt.ps  LinkedPlayerOrbitingPartner_StepRadiusOutward
     subi.w  #0x4, d0
     cmpi.w  #0x18, d0
-    bge.s  LinkedPlayerOrbitingPartner_StoreRadius
+    bge.ps  LinkedPlayerOrbitingPartner_StoreRadius
 LinkedPlayerOrbitingPartner_ClampRadius18:
     move.w  #0x18, linkedOrbitDistance(a5)
     rts
@@ -1831,7 +1831,7 @@ PlayerLinked_SnapAngleToPad:
     asl.w  #0x1, d1
     move.w  PlayerLinkedPadSnapAngleTable(pc, d1.w), d1
     btst  #0x0, d1
-    bne.s  PlayerLinked_SnapAngleReturn
+    bne.ps  PlayerLinked_SnapAngleReturn
     move.w  d1, d0
 PlayerLinked_SnapAngleReturn:
     rts
@@ -1878,10 +1878,10 @@ LinkedPlayerOrbitingPartner_CarryPartnerVelocity:
  * into this record's 16.16 position, so the pair moves as one body.
  */
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  LinkedPlayerOrbitingPartner_CarryVelocityReturn
+    bne.ps  LinkedPlayerOrbitingPartner_CarryVelocityReturn
     movea.w  linkedRecordAssociatedPlayer(a5), a4
     tst.w  linkedPlayerSatelliteBurstLatch(a4)
-    beq.s  LinkedPlayerOrbitingPartner_CarryVelocityReturn
+    beq.ps  LinkedPlayerOrbitingPartner_CarryVelocityReturn
     move.l  recMotionX(a4), d0
     move.l  recMotionY(a4), d1
     add.l  d0, recScreenX(a5)
@@ -1891,10 +1891,10 @@ LinkedPlayerOrbitingPartner_CarryVelocityReturn:
 
 PlayerLinked_AimVelocityAtPartner:
     cmpi.b  #ActivePlayerBothMask, ActivePlayerMask.w
-    bne.s  PlayerLinked_AimVelocityReturn
+    bne.ps  PlayerLinked_AimVelocityReturn
     movea.w  linkedRecordAssociatedPlayer(a5), a4
     tst.w  linkedPlayerSatelliteBurstLatch(a4)
-    beq.s  PlayerLinked_AimVelocityReturn
+    beq.ps  PlayerLinked_AimVelocityReturn
     move.w  recScreenX(a4), d0
     move.w  recScreenY(a4), d1
     sub.w  recScreenX(a5), d0
@@ -1923,7 +1923,7 @@ LinkedPlayerOrbitingPartner_SelectOrbitAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerOrbitingPartnerOrbitAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerOrbitingPartner_SelectOrbitAnimationReturn
+    beq.ps  LinkedPlayerOrbitingPartner_SelectOrbitAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1952,7 +1952,7 @@ LinkedPlayerOrbitingPartner_SelectOrbitShotAnimation:
     andi.w  #0x1c, d0
     move.l  LinkedPlayerOrbitingPartnerOrbitShotAnimation(pc, d0.w), d1
     cmp.l  linkedPlayerAnimationSelectionCache(a5), d1
-    beq.s  LinkedPlayerOrbitingPartner_SelectOrbitShotAnimationReturn
+    beq.ps  LinkedPlayerOrbitingPartner_SelectOrbitShotAnimationReturn
     move.l  d1, recMappingFrame(a5)
     move.l  d1, linkedPlayerAnimationSelectionCache(a5)
     clr.w  recByteMappingPlaybackState(a5)
@@ -1984,7 +1984,7 @@ LinkedPlayerOrbitingPartnerOrbitShotAnimation:
  */
 LinkedPlayerCornerSatellite_Update:
     move.w  recState(a5), d0
-    bne.s  LinkedPlayerCornerSatellite_UpdateFromOwner
+    bne.ps  LinkedPlayerCornerSatellite_UpdateFromOwner
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a5)
     move.b  #(1<<CollisionList1Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-8, 8, -8, 8), recSecondaryBoundsLocalTop(a5)
@@ -1995,17 +1995,17 @@ LinkedPlayerCornerSatellite_Update:
 LinkedPlayerCornerSatellite_UpdateFromOwner:
     movea.w  linkedRecordAssociatedPlayer(a5), a4
     tst.w  recVitality(a4)
-    beq.s  LinkedPlayerCornerSatellite_Remove
-    bmi.s  LinkedPlayerCornerSatellite_Remove
+    beq.ps  LinkedPlayerCornerSatellite_Remove
+    bmi.ps  LinkedPlayerCornerSatellite_Remove
     tst.w  linkedPlayerSatelliteBurstLatch(a4)
-    bne.s  LinkedPlayerCornerSatellite_PositionAtCornerRadius8
+    bne.ps  LinkedPlayerCornerSatellite_PositionAtCornerRadius8
 LinkedPlayerCornerSatellite_Remove:
     bset  #RecControl_RetireBit, recRenderState(a5)
     rts
 
 LinkedPlayerCornerSatellite_PositionAtCornerRadius8:
     tst.w  linkedCornerSatelliteRadius(a5)
-    bne.s  LinkedPlayerCornerSatellite_PositionAtCornerRadius4
+    bne.ps  LinkedPlayerCornerSatellite_PositionAtCornerRadius4
     move.w  linkedCornerSatelliteIndex(a5), d2
     move.w  recScreenX(a4), d0
     move.w  recScreenY(a4), d1
@@ -2074,7 +2074,7 @@ LinkedPlayerCornerSatelliteFrame1:
  */
 LinkedPlayerFallingChild_Update:
     move.w  recState(a5), d0
-    bne.s  LinkedPlayerFallingChild_Decelerate
+    bne.ps  LinkedPlayerFallingChild_Decelerate
     move.w  #LinkedChildPhase_Active, recState(a5)
     move.w  #RecControl_RenderMovingPackedCulled, recRenderState(a5)
     clr.b  recCollisionMembership(a5)
@@ -2084,10 +2084,10 @@ LinkedPlayerFallingChild_Update:
 LinkedPlayerFallingChild_Decelerate:
     move.l  #0x1000, d1
     move.l  recMotionY(a5), d0
-    beq.s  LinkedPlayerFallingChild_Return
-    bmi.s  LinkedPlayerFallingChild_NegativeVelocity
+    beq.ps  LinkedPlayerFallingChild_Return
+    bmi.ps  LinkedPlayerFallingChild_NegativeVelocity
     sub.l  d1, d0
-    bpl.s  LinkedPlayerFallingChild_StoreVerticalVelocity
+    bpl.ps  LinkedPlayerFallingChild_StoreVerticalVelocity
 LinkedPlayerFallingChild_ClearVerticalVelocity:
     clr.l  recMotionY(a5)
     rts

@@ -47,20 +47,20 @@
 VBlank_UpdateControlLatch:
     move.b  RuntimeControlFlags.w,d0
     btst    #VBlankControl_EnabledBit,d0
-    beq.s   VBlankControl_Return
+    beq.ps   VBlankControl_Return
     clr.b   d1
     btst    #VBlankControl_Player1Bit,d0
-    beq.s   VBlankControl_CheckPlayer2
+    beq.ps   VBlankControl_CheckPlayer2
     or.b    Controller1_Pressed.w,d1
 VBlankControl_CheckPlayer2:
     btst    #VBlankControl_Player2Bit,d0
-    beq.s   VBlankControl_EvaluatePressed
+    beq.ps   VBlankControl_EvaluatePressed
     or.b    Controller2_Pressed.w,d1
 VBlankControl_EvaluatePressed:
     tst.b   d1
-    bpl.s   VBlankControl_Return
+    bpl.ps   VBlankControl_Return
     tst.b   d0
-    bmi.s   VBlankControl_ClearLatch
+    bmi.ps   VBlankControl_ClearLatch
     bset    #VBlankControl_PausedBit,d0
     move.b  d0,RuntimeControlFlags.w
     move.b  #VBlankControl_PauseRequest,RuntimeControlTransitionCode.w
@@ -77,8 +77,9 @@ VBlankControl_Return:
  * @trash D0-D7 A0-A6
  * @effect Decrement any nonzero delay word (including negative/wrapped values),
  *         or retry the pending byte; clear it only on enqueue Z=0. Independently
- *         bracket a non-busy SoundDriver_Update with the in-progress byte,
- *         first syncing the resident HD PCM table to the current game state.
+ *         bracket a non-busy SoundDriver_Update with the in-progress byte;
+ *         with per-stage HD PCM tables, first sync the resident table to the
+ *         current game state.
  *         Inherits driver channel RAM and Z80/YM2612/PSG hardware effects.
  * @note No retry on the decrement-to-zero call: earliest enqueue is next call.
  *       Sound guard tests nonzero, not sign; it guards only driver reentry.
@@ -97,27 +98,30 @@ VBlankControl_Return:
  */
 VBlank_RunDeferredAndSoundTasks:
     move.w  DeferredSoundDelay.w,d0
-    beq.s   VBlankDeferred_TryCommand
+    beq.ps   VBlankDeferred_TryCommand
     subq.w  #1,d0
     move.w  d0,DeferredSoundDelay.w
-    bra.s   VBlankDeferred_RunSoundDriver
+    bra.ps   VBlankDeferred_RunSoundDriver
 VBlankDeferred_TryCommand:
     move.b  DeferredSoundCommand.w,d0
-    beq.s   VBlankDeferred_RunSoundDriver
+    beq.ps   VBlankDeferred_RunSoundDriver
     jsr     SoundCommandQueue_Enqueue.l
-    beq.s   VBlankDeferred_RunSoundDriver
+    beq.ps   VBlankDeferred_RunSoundDriver
     clr.b   DeferredSoundCommand.w
 VBlankDeferred_RunSoundDriver:
     tst.b   SoundDriverUpdateInProgress.w
-    bne.s   VBlankDeferred_Return
+    bne.ps   VBlankDeferred_Return
     move.b  #1,SoundDriverUpdateInProgress.w
+    .if GH_HD_PCM_STAGE_TABLES
     bsr.s   VBlank_SelectHdPcmTable
     jsr     SoundDriver_SyncHdPcmTable.l
+    .endif
     jsr     SoundDriver_Update.l
     clr.b   SoundDriverUpdateInProgress.w
 VBlankDeferred_Return:
     rts
 
+    .if GH_HD_PCM_STAGE_TABLES
 /* @trash D1-D2
  * @effect D0.l = HD PCM table index: StageSelectionOffset/4 + 1 in stage game
  *         states with a valid selection ($00..$18), else 0 (global table).
@@ -137,3 +141,4 @@ VBlank_SelectHdPcmTable:
     move.w  d1,d0
 VBlankHdPcm_Return:
     rts
+    .endif

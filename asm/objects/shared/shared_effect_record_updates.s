@@ -124,12 +124,12 @@
  */
 TimedFlashRecord_Update:
     subq.w  #0x1, TimedFlashRecord_Lifetime(a5)
-    bpl.s  TimedFlashRecord_UpdateRenderVisibility
+    bpl.ps  TimedFlashRecord_UpdateRenderVisibility
     move.w  #RecControl_Retire, recRenderState(a5)
 TimedFlashRecord_UpdateRenderVisibility:
     move.w  SceneFrameCounter.w, d0
     and.w  TimedFlashRecord_FlashMask(a5), d0
-    bne.s  TimedFlashRecord_DisableRenderingForFlashFrame
+    bne.ps  TimedFlashRecord_DisableRenderingForFlashFrame
     ori.w  #RecControl_RenderEnabled, recRenderState(a5)
     rts
 TimedFlashRecord_DisableRenderingForFlashFrame:
@@ -147,7 +147,7 @@ TimedFlashRecord_DisableRenderingForFlashFrame:
  */
 ParentLinkedOffsetEffect_Update:
     move.w  ParentLinkedOffsetEffect_LifecyclePhase(a5), d0
-    bne.s  ParentLinkedOffsetEffect_UpdateLinkedChild
+    bne.ps  ParentLinkedOffsetEffect_UpdateLinkedChild
     addq.w  #0x1, ParentLinkedOffsetEffect_LifecyclePhase(a5)
     move.w  #RecControl_ApplyMotionX|RecControl_ApplyMotionY|RecControl_CameraLinked, recRenderState(a5)
     move.b  #CollisionPolicy_AttackTagMask, recCollisionPolicy(a5)
@@ -156,9 +156,9 @@ ParentLinkedOffsetEffect_UpdateLinkedChild:
     movea.w  ParentLinkedOffsetEffect_ParentRecord(a5), a0
     move.w  ParentLinkedOffsetEffect_ParentRecord(a0), d0
     cmpa.w  d0, a5
-    bne.s  ParentLinkedOffsetEffect_RetireAfterParentLoss
+    bne.ps  ParentLinkedOffsetEffect_RetireAfterParentLoss
     subq.w  #0x1, ParentLinkedOffsetEffect_Lifetime(a5)
-    bpl.s  ParentLinkedOffsetEffect_ApplyParentOffset
+    bpl.ps  ParentLinkedOffsetEffect_ApplyParentOffset
     move.w  #0x0, ParentLinkedOffsetEffect_ParentRecord(a0)
 ParentLinkedOffsetEffect_RetireAfterParentLoss:
     move.w  #RecControl_Retire, recRenderState(a5)
@@ -172,7 +172,7 @@ ParentLinkedOffsetEffect_ApplyParentOffset:
     add.w  ParentLinkedOffsetEffect_OffsetY(a5), d0
     move.w  d0, recScreenY(a5)
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    beq.s  ParentLinkedOffsetEffect_ReturnAfterRetire
+    beq.ps  ParentLinkedOffsetEffect_ReturnAfterRetire
     move.w  #ParentOffset_Phase_Active, ParentLinkedOffsetEffect_LifecyclePhase(a5)
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_ImpactFlashPal0, ParentLinkedOffsetEffect_AppearanceScript(a5)
@@ -187,9 +187,9 @@ ParentLinkedOffsetEffect_ApplyParentOffset:
  */
 GravityFallingChild_Update:
     move.w  FallingChild_LifecyclePhase(a5), d0
-    beq.s  FallingChild_InitializeFallingChild
+    beq.ps  FallingChild_InitializeFallingChild
     addi.l  #0x4000, recMotionY(a5)
-    bra.s  FallingChild_UpdateLifetime
+    bra.ps  FallingChild_UpdateLifetime
 /*
  * Same initialize/countdown contract without gravity; motion remains supplied.
  * @input A5.l falling child with mapping, motion and lifetime supplied
@@ -198,7 +198,7 @@ GravityFallingChild_Update:
  */
 FallingChild_Update:
     move.w  FallingChild_LifecyclePhase(a5), d0
-    bne.s  FallingChild_UpdateLifetime
+    bne.ps  FallingChild_UpdateLifetime
 FallingChild_InitializeFallingChild:
     addq.w  #0x1, FallingChild_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingTimedPackedCameraCulled, recRenderState(a5)
@@ -208,7 +208,7 @@ FallingChild_InitializeFallingChild:
     rts
 FallingChild_UpdateLifetime:
     subq.w  #0x1, FallingChild_Lifetime(a5)
-    bpl.s  FallingChild_ReturnAlive
+    bpl.ps  FallingChild_ReturnAlive
     move.w  #RecControl_Retire, recRenderState(a5)
 FallingChild_ReturnAlive:
     rts
@@ -221,7 +221,7 @@ FallingChild_ReturnAlive:
 GravityLifetimeEffect_Update:
     addi.l  #0x4000, recMotionY(a5)
     move.w  LifetimeEffect_LifecyclePhase(a5), d0
-    bne.s  LifetimeEffect_UpdateLifetime
+    bne.ps  LifetimeEffect_UpdateLifetime
 /*
  * Phase 0 installs $CF00 render/motion flags; later ticks retire on negative.
  * @input A5.l record with producer-supplied packed mapping and +$48 lifetime
@@ -230,13 +230,13 @@ GravityLifetimeEffect_Update:
  */
 LifetimeEffect_Update:
     move.w  LifetimeEffect_LifecyclePhase(a5), d0
-    bne.s  LifetimeEffect_UpdateLifetime
+    bne.ps  LifetimeEffect_UpdateLifetime
     addq.w  #0x1, LifetimeEffect_LifecyclePhase(a5)
     move.w  #RecControl_RenderMovingPackedCameraCulled, recRenderState(a5)
     rts
 LifetimeEffect_UpdateLifetime:
     subq.w  #0x1, LifetimeEffect_Lifetime(a5)
-    bpl.s  LifetimeEffect_ReturnAlive
+    bpl.ps  LifetimeEffect_ReturnAlive
     move.w  #RecControl_Retire, recRenderState(a5)
 LifetimeEffect_ReturnAlive:
     rts
@@ -249,21 +249,21 @@ LifetimeEffect_ReturnAlive:
  */
 FlashingGravityEffect_Update:
     move.w  FlashingGravityEffect_LifecyclePhase(a5), d0
-    bne.s  FlashingGravityEffect_UpdateLifetime
+    bne.ps  FlashingGravityEffect_UpdateLifetime
     addq.w  #0x1, FlashingGravityEffect_LifecyclePhase(a5)
     move.b  #0x80, recRenderPriorityBucket(a5)
     move.w  d0, recWordMappingTimer(a5)
     rts
 FlashingGravityEffect_UpdateLifetime:
     subq.w  #0x1, FlashingGravityEffect_Lifetime(a5)
-    bpl.s  FlashingGravityEffect_UpdateFallingFlash
+    bpl.ps  FlashingGravityEffect_UpdateFallingFlash
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 FlashingGravityEffect_UpdateFallingFlash:
     addi.l  #0x4000, recMotionY(a5)
     move.w  SceneFrameCounter.w, d0
     and.w  FlashingGravityEffect_FlashMask(a5), d0
-    beq.s  FlashingGravityEffect_EnableRenderingForFlashFrame
+    beq.ps  FlashingGravityEffect_EnableRenderingForFlashFrame
 FlashingGravityEffect_DisableRenderingForFlashFrame:
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a5)
     rts
@@ -291,7 +291,7 @@ VelocityDriftParticle_Update:
  */
 TimedRetireEffect_Update:
     subq.w  #0x1, TimedRetireEffect_Lifetime(a5)
-    bpl.s  TimedRetireEffect_ReturnAlive
+    bpl.ps  TimedRetireEffect_ReturnAlive
     bset  #RecControl_RetireBit, recRenderState(a5)
 TimedRetireEffect_ReturnAlive:
     rts
@@ -305,24 +305,24 @@ TimedRetireEffect_ReturnAlive:
  */
 ParentVisibilityFlashEffect_Update:
     move.w  ParentVisibilityFlashEffect_LifecyclePhase(a5), d0
-    bne.s  ParentVisibilityFlashEffect_UpdateLifetime
+    bne.ps  ParentVisibilityFlashEffect_UpdateLifetime
     addq.w  #0x1, ParentVisibilityFlashEffect_LifecyclePhase(a5)
     move.b  #0x80, recRenderPriorityBucket(a5)
     move.w  d0, recWordMappingTimer(a5)
     rts
 ParentVisibilityFlashEffect_UpdateLifetime:
     subq.w  #0x1, ParentVisibilityFlashEffect_Lifetime(a5)
-    bpl.s  ParentVisibilityFlashEffect_UpdateParentVisibility
+    bpl.ps  ParentVisibilityFlashEffect_UpdateParentVisibility
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
 ParentVisibilityFlashEffect_UpdateParentVisibility:
     movea.w  ParentVisibilityFlashEffect_ParentRecord(a5), a0
     move.w  ParentVisibilityFlashEffect_LifecyclePhase(a0), d0
     cmp.w  ParentVisibilityFlashEffect_ParentLifecyclePhase(a5), d0
-    bne.s  ParentVisibilityFlashEffect_DisableRendering
+    bne.ps  ParentVisibilityFlashEffect_DisableRendering
     move.w  SceneFrameCounter.w, d0
     and.w  ParentVisibilityFlashEffect_FlashMask(a5), d0
-    beq.s  ParentVisibilityFlashEffect_EnableRendering
+    beq.ps  ParentVisibilityFlashEffect_EnableRendering
 ParentVisibilityFlashEffect_DisableRendering:
     andi.w  #RecControl_RenderEnabledClearMask, recRenderState(a5)
     rts
@@ -342,7 +342,7 @@ ParentVisibilityFlashEffect_EnableRendering:
  */
 ParentRelativeOrbitEffect_Update:
     move.w  ParentRelativeOrbitEffect_LifecyclePhase(a5), d0
-    bne.s  ParentRelativeOrbitEffect_UpdateOrbitMotion
+    bne.ps  ParentRelativeOrbitEffect_UpdateOrbitMotion
     addq.w  #0x1, ParentRelativeOrbitEffect_LifecyclePhase(a5)
     move.w  #0x480, recTileAttributes(a5)
     move.w  #RecControl_RenderMovingTimedPackedCamera, recRenderState(a5)
@@ -367,9 +367,9 @@ ParentRelativeOrbitEffect_UpdateOrbitMotion:
     movea.w  ParentRelativeOrbitEffect_ParentRecord(a5), a0
     move.w  ParentRelativeOrbitEffect_ParentRecord(a0), d0
     cmpa.w  d0, a5
-    bne.s  ParentRelativeOrbitEffect_RetireAfterParentLoss
+    bne.ps  ParentRelativeOrbitEffect_RetireAfterParentLoss
     subq.w  #0x1, ParentRelativeOrbitEffect_Lifetime(a5)
-    bpl.s  ParentRelativeOrbitEffect_ApplyParentRelativeMotion
+    bpl.ps  ParentRelativeOrbitEffect_ApplyParentRelativeMotion
 ParentRelativeOrbitEffect_RetireAfterParentLoss:
     move.w  #0x0, ParentRelativeOrbitEffect_ParentRecord(a0)
     move.w  #RecControl_Retire, recRenderState(a5)
@@ -398,7 +398,7 @@ ParentRelativeOrbitEffect_ApplyParentRelativeMotion:
 GravityLandingEffect_Update:
     addi.l  #0x4000, recMotionY(a5)
     subq.w  #0x1, GravityLandingEffect_Lifetime(a5)
-    bpl.s  GravityLandingEffect_ReturnWhileFalling
+    bpl.ps  GravityLandingEffect_ReturnWhileFalling
     move.l  #0x0, recMotionY(a5)
     jmp  LandingTransition_SelectNextBehaviour.l
 GravityLandingEffect_ReturnWhileFalling:
@@ -448,7 +448,7 @@ AimAtRecordInA0:
  */
 SpawnRecordFromD400AtOffset:
     jsr  FindFreeRecord_D400(pc)
-    beq.s  SpawnRecord_InstallOffsetRecord
+    beq.ps  SpawnRecord_InstallOffsetRecord
     rts
 /*
  * Same child layout as SpawnRecordFromD400AtOffset, using the CE00 pool.
@@ -464,7 +464,7 @@ SpawnRecordFromD400AtOffset:
  */
 SpawnRecordFromCE00AtOffset:
     jsr  FindFreeRecord_CE00(pc)
-    bne.s  SpawnRecord_Return
+    bne.ps  SpawnRecord_Return
 SpawnRecord_InstallOffsetRecord:
     move.w  d4, recType(a0)
     add.w  recScreenX(a5), d6
@@ -482,7 +482,7 @@ SpawnRecord_Return:
  * @effect updates the orb and clears its render priority, including conversion
  */
 BouncingOrbAttack_ClearPriority_Update:
-    bsr.s  BouncingOrbAttack_Update
+    bsr.ps  BouncingOrbAttack_Update
     clr.b  recRenderPriorityBucket(a5)
     rts
 /*
@@ -492,7 +492,7 @@ BouncingOrbAttack_ClearPriority_Update:
  * @effect updates the orb and removes camera displacement on the resulting type
  */
 BouncingOrbAttack_ClearCameraLink_Update:
-    bsr.s  BouncingOrbAttack_Update
+    bsr.ps  BouncingOrbAttack_Update
     andi.w  #RecControl_CameraLinkedClearMask, recRenderState(a5)
     rts
 /*
@@ -511,7 +511,7 @@ BouncingOrbAttack_Update:
     cmpi.w  #OrbAttack_Phase_Active, d0
     beq.w  BouncingOrbAttack_UpdateActiveTileFlash
     cmpi.w  #OrbAttack_Phase_Startup, d0
-    beq.s  BouncingOrbAttack_UpdateStartupAnimation
+    beq.ps  BouncingOrbAttack_UpdateStartupAnimation
     addq.w  #0x1, BouncingOrbAttack_LifecyclePhase(a5)
     move.w  #0x7, BouncingOrbAttack_StartupTimer(a5)
     move.w  #RecControl_RenderMovingCameraCulled, recRenderState(a5)
@@ -524,7 +524,7 @@ BouncingOrbAttack_Update:
     rts
 BouncingOrbAttack_UpdateStartupAnimation:
     subq.w  #0x1, BouncingOrbAttack_StartupTimer(a5)
-    bmi.s  BouncingOrbAttack_ActivateOrbAttack
+    bmi.ps  BouncingOrbAttack_ActivateOrbAttack
     cmpi.w  #0x3, BouncingOrbAttack_StartupTimer(a5)
     bpl.w  BouncingOrbAttack_Return
     move.w  #0x546, recTileAttributes(a5)
@@ -551,32 +551,32 @@ BouncingOrbAttack_ActivateOrbAttack:
     jmp  SoundCommandQueue_Enqueue.l
 BouncingOrbAttack_UpdateActiveTileFlash:
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  BouncingOrbAttack_EnableTileFlash
+    bne.ps  BouncingOrbAttack_EnableTileFlash
     andi.w  #VDP_TilePaletteClearMask, recTileAttributes(a5)
-    bra.s  BouncingOrbAttack_UpdateCollisionMembership
+    bra.ps  BouncingOrbAttack_UpdateCollisionMembership
 BouncingOrbAttack_EnableTileFlash:
     ori.w  #VDP_TilePalette3, recTileAttributes(a5)
 BouncingOrbAttack_UpdateCollisionMembership:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  BouncingOrbAttack_ConvertToReboundEffect
+    bne.ps  BouncingOrbAttack_ConvertToReboundEffect
     move.w  a5, d0
     btst  #0x5, d0
-    bne.s  BouncingOrbAttack_CheckCollisionPhase
+    bne.ps  BouncingOrbAttack_CheckCollisionPhase
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  BouncingOrbAttack_EnableCollisionMembership
+    bne.ps  BouncingOrbAttack_EnableCollisionMembership
 BouncingOrbAttack_DisableCollisionMembership:
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     rts
 BouncingOrbAttack_CheckCollisionPhase:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  BouncingOrbAttack_DisableCollisionMembership
+    bne.ps  BouncingOrbAttack_DisableCollisionMembership
 BouncingOrbAttack_EnableCollisionMembership:
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     move.w  recScreenX(a5), d0
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
     btst  #0x3, d2
-    beq.s  BouncingOrbAttack_Return
+    beq.ps  BouncingOrbAttack_Return
 BouncingOrbAttack_ConvertToReboundEffect:
     move.w  #OrbAttack_Phase_Init, BouncingOrbAttack_LifecyclePhase(a5)
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
@@ -608,7 +608,7 @@ BouncingOrbAttack_Bounded_Update:
     cmpi.w  #OrbAttack_Phase_Active, d0
     beq.w  BouncingOrbAttack_Bounded_UpdateActiveTileFlash
     cmpi.w  #OrbAttack_Phase_Startup, d0
-    beq.s  BouncingOrbAttack_Bounded_UpdateStartupAnimation
+    beq.ps  BouncingOrbAttack_Bounded_UpdateStartupAnimation
     addq.w  #0x1, BouncingOrbAttack_Bounded_LifecyclePhase(a5)
     move.w  #0x4, BouncingOrbAttack_Bounded_StartupTimer(a5)
     move.w  #RecControl_RenderEnabled|RecControl_CameraLinked, recRenderState(a5)
@@ -619,7 +619,7 @@ BouncingOrbAttack_Bounded_Update:
     or.w  d0, recTileAttributes(a5)
 BouncingOrbAttack_Bounded_UpdateStartupAnimation:
     subq.w  #0x1, BouncingOrbAttack_Bounded_StartupTimer(a5)
-    bmi.s  BouncingOrbAttack_Bounded_ActivateOrbAttack
+    bmi.ps  BouncingOrbAttack_Bounded_ActivateOrbAttack
     move.w  BouncingOrbAttack_Bounded_StartupTimer(a5), d0
     asl.w  #0x1, d0
     andi.w  #0x6, d0
@@ -636,9 +636,9 @@ BouncingOrbAttack_Bounded_ActivateOrbAttack:
     movea.l  #CosineCycleLong, a0
     move.l  (a0, d0.w), d1
     cmpi.w  #ObjectSelector_BouncingOrbAttackBounded, recType(a5)
-    bne.s  BouncingOrbAttack_Bounded_InstallOrbAttackProperties
+    bne.ps  BouncingOrbAttack_Bounded_InstallOrbAttackProperties
     tst.w  DifficultySetting.w
-    beq.s  BouncingOrbAttack_Bounded_InstallOrbAttackProperties
+    beq.ps  BouncingOrbAttack_Bounded_InstallOrbAttackProperties
     asl.l  #0x1, d1
     asl.l  #0x1, d2
 BouncingOrbAttack_Bounded_InstallOrbAttackProperties:
@@ -659,31 +659,31 @@ BouncingOrbAttack_Bounded_UpdateActiveTileFlash:
     cmpi.w  #0x1c0, recScreenX(a5)
     bpl.w  BouncingOrbAttack_Bounded_RetireOutOfBounds
     cmpi.w  #0x80, recScreenX(a5)
-    bmi.s  BouncingOrbAttack_Bounded_RetireOutOfBounds
+    bmi.ps  BouncingOrbAttack_Bounded_RetireOutOfBounds
     cmpi.w  #0x98, recScreenY(a5)
-    bmi.s  BouncingOrbAttack_Bounded_RetireOutOfBounds
+    bmi.ps  BouncingOrbAttack_Bounded_RetireOutOfBounds
     cmpi.w  #0x160, recScreenY(a5)
-    bpl.s  BouncingOrbAttack_Bounded_RetireOutOfBounds
+    bpl.ps  BouncingOrbAttack_Bounded_RetireOutOfBounds
     btst  #SceneFrame_4FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  BouncingOrbAttack_Bounded_EnableTileFlash
+    bne.ps  BouncingOrbAttack_Bounded_EnableTileFlash
     andi.w  #~VDP_TilePalette1&0xFFFF, recTileAttributes(a5)
-    bra.s  BouncingOrbAttack_Bounded_UpdateCollisionMembership
+    bra.ps  BouncingOrbAttack_Bounded_UpdateCollisionMembership
 BouncingOrbAttack_Bounded_EnableTileFlash:
     ori.w  #VDP_TilePalette3, recTileAttributes(a5)
 BouncingOrbAttack_Bounded_UpdateCollisionMembership:
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    bne.s  BouncingOrbAttack_Bounded_ConvertToDefeatEffect
+    bne.ps  BouncingOrbAttack_Bounded_ConvertToDefeatEffect
     move.w  a5, d0
     btst  #0x5, d0
-    bne.s  BouncingOrbAttack_Bounded_CheckCollisionPhase
+    bne.ps  BouncingOrbAttack_Bounded_CheckCollisionPhase
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  BouncingOrbAttack_Bounded_EnableCollisionMembership
+    bne.ps  BouncingOrbAttack_Bounded_EnableCollisionMembership
 BouncingOrbAttack_Bounded_DisableCollisionMembership:
     move.b  #CollisionMembership_None, recCollisionMembership(a5)
     rts
 BouncingOrbAttack_Bounded_CheckCollisionPhase:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  BouncingOrbAttack_Bounded_DisableCollisionMembership
+    bne.ps  BouncingOrbAttack_Bounded_DisableCollisionMembership
 BouncingOrbAttack_Bounded_EnableCollisionMembership:
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     rts
@@ -715,7 +715,7 @@ BouncingOrbAttack_Contact_Update:
     cmpi.w  #OrbAttack_Phase_Active, d0
     beq.w  BouncingOrbAttack_Contact_UpdateActiveCollision
     cmpi.w  #OrbAttack_Phase_Startup, d0
-    beq.s  BouncingOrbAttack_Contact_UpdateStartupAnimation
+    beq.ps  BouncingOrbAttack_Contact_UpdateStartupAnimation
     addq.w  #0x1, BouncingOrbAttack_Contact_LifecyclePhase(a5)
     move.w  #0x4, BouncingOrbAttack_Contact_StartupTimer(a5)
     move.w  #RecControl_RenderEnabled|RecControl_CameraLinked, recRenderState(a5)
@@ -726,7 +726,7 @@ BouncingOrbAttack_Contact_Update:
     or.w  d0, recTileAttributes(a5)
 BouncingOrbAttack_Contact_UpdateStartupAnimation:
     subq.w  #0x1, BouncingOrbAttack_Contact_StartupTimer(a5)
-    bmi.s  BouncingOrbAttack_Contact_ActivateOrbAttack
+    bmi.ps  BouncingOrbAttack_Contact_ActivateOrbAttack
     move.w  BouncingOrbAttack_Contact_StartupTimer(a5), d0
     asl.w  #0x1, d0
     andi.w  #0x6, d0
@@ -738,7 +738,7 @@ BouncingOrbAttack_Contact_ActivateOrbAttack:
     addq.w  #0x1, BouncingOrbAttack_Contact_LifecyclePhase(a5)
     move.w  #RecControl_RenderMoving, recRenderState(a5)
     tst.w  DifficultySetting.w
-    bne.s  BouncingOrbAttack_Contact_InstallOrbAttackProperties
+    bne.ps  BouncingOrbAttack_Contact_InstallOrbAttackProperties
     move.l  recMotionX(a5), d1
     move.l  recMotionY(a5), d2
     asr.l  #0x1, d1
@@ -758,11 +758,11 @@ BouncingOrbAttack_Contact_InstallOrbAttackProperties:
     jmp  SoundCommandQueue_Enqueue.l
 BouncingOrbAttack_Contact_UpdateActiveCollision:
     cmpi.w  #0x1c0, recScreenX(a5)
-    bpl.s  BouncingOrbAttack_Contact_RetireOutOfBounds
+    bpl.ps  BouncingOrbAttack_Contact_RetireOutOfBounds
     cmpi.w  #0x80, recScreenX(a5)
-    bmi.s  BouncingOrbAttack_Contact_RetireOutOfBounds
+    bmi.ps  BouncingOrbAttack_Contact_RetireOutOfBounds
     btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a5)
-    beq.s  BouncingOrbAttack_Contact_Return
+    beq.ps  BouncingOrbAttack_Contact_Return
     move.w  #ObjectSelector_ScriptedAppearance, recType(a5)
     move.l  #AppearanceScript_SparkPal0Fade, BouncingOrbAttack_Contact_AppearanceScript(a5)
     clr.w  BouncingOrbAttack_Contact_LifecyclePhase(a5)
@@ -787,7 +787,7 @@ BouncingOrbAttack_Contact_Return:
  */
 AirborneTerrainEffect_Update:
     move.w  AirborneTerrainEffect_LifecyclePhase(a5), d0
-    bne.s  AirborneTerrainEffect_UpdateMotionAndTerrain
+    bne.ps  AirborneTerrainEffect_UpdateMotionAndTerrain
     addq.w  #0x1, AirborneTerrainEffect_LifecyclePhase(a5)
     move.w  AirborneTerrainEffect_AnglePhase(a5), d0
     andi.w  #LongwordCycleIndexMask, d0
@@ -802,7 +802,7 @@ AirborneTerrainEffect_Update:
     move.w  #0x0, recWordMappingTimer(a5)
     move.w  a5, d0
     btst  #0x5, d0
-    beq.s  AirborneTerrainEffect_ReturnAfterInitialization
+    beq.ps  AirborneTerrainEffect_ReturnAfterInitialization
     move.w  #0x6, recDamage(a5)
     move.b  #(1<<CollisionList3Bit), recCollisionMembership(a5)
     move.l  #RecBounds(-4, 3, -4, 4), recSecondaryBoundsLocalTop(a5)
@@ -811,7 +811,7 @@ AirborneTerrainEffect_ReturnAfterInitialization:
 AirborneTerrainEffect_UpdateMotionAndTerrain:
     subi.l  #0x1800, recMotionY(a5)
     move.w  recWordMappingTimer(a5), d0
-    bpl.s  AirborneTerrainEffect_CheckTerrainCollision
+    bpl.ps  AirborneTerrainEffect_CheckTerrainCollision
 AirborneTerrainEffect_Retire:
     move.w  #RecControl_Retire, recRenderState(a5)
     rts
@@ -820,5 +820,5 @@ AirborneTerrainEffect_CheckTerrainCollision:
     move.w  recScreenY(a5), d1
     jsr  MapCollision_QueryPoint.l
     btst  #0x3, d2
-    bne.s  AirborneTerrainEffect_Retire
+    bne.ps  AirborneTerrainEffect_Retire
     rts

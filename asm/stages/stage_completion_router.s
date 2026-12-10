@@ -47,12 +47,12 @@ StageCompletion_RouteNextState:
     jsr  SoundCommandQueue_Enqueue.l
     clr.w  StageEntryOption.w
     bsr.w  StageCompletion_MarkCompletedMask
-    bsr.s  StageCompletion_MarkMonitorTransitionMask
+    bsr.ps  StageCompletion_MarkMonitorTransitionMask
     move.w  StageSelectionOffset.w, d0
     cmpi.w  #StageSelection_DicePalace, d0
-    bgt.s  StageCompletion_CheckFinalSequence
+    bgt.ps  StageCompletion_CheckFinalSequence
     cmpi.b  #CompletedStage_AllFourMask, CompletedStageMask.w
-    beq.s  StageCompletion_UnlockFinalSequence
+    beq.ps  StageCompletion_UnlockFinalSequence
     clr.w  StageSelectionOffset.w
     move.w  #GameState_StageSelectLoad, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
@@ -67,9 +67,9 @@ StageCompletion_UnlockFinalSequence:
     rts
 StageCompletion_CheckFinalSequence:
     cmpi.w  #StageSelection_SmasherChallenge, d0
-    beq.s  StageCompletion_AdvanceFinalSequence
+    beq.ps  StageCompletion_AdvanceFinalSequence
     cmpi.w  #StageSelection_Spaceflight, d0
-    beq.s  StageCompletion_EnterFinalStage
+    beq.ps  StageCompletion_EnterFinalStage
     move.w  #GameState_Ending, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
     rts
@@ -89,7 +89,7 @@ StageCompletion_MarkMonitorTransitionMask:
     move.w  StageSelectionOffset.w, d0
     asr.w  #0x2, d0
     move.b  StageCompletion_MonitorTransitionBitMasks(pc, d0.w), d1
-    beq.s  StageCompletion_MarkMonitorTransitionMask_Return
+    beq.ps  StageCompletion_MarkMonitorTransitionMask_Return
     or.b  d1, PendingStageMonitorTransitionMask.w
 StageCompletion_MarkMonitorTransitionMask_Return:
     rts
@@ -101,7 +101,7 @@ StageCompletion_MarkCompletedMask:
     move.w  StageSelectionOffset.w, d0
     asr.w  #0x2, d0
     move.b  StageCompletion_CompletedBitMasks(pc, d0.w), d1
-    beq.s  StageCompletion_MarkCompletedMask_Return
+    beq.ps  StageCompletion_MarkCompletedMask_Return
     or.b  d1, CompletedStageMask.w
 StageCompletion_MarkCompletedMask_Return:
     rts

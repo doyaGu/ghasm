@@ -1,11 +1,11 @@
-# ghasm (`hd-audio` branch)
+# ghasm (`enhanced` branch)
 
-2 MiB HD PCM remaster branch built on top of the performance-optimized `perf` GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis.
+The GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis, with every improvement branch merged in as an **optional enhancement**: CPU/DMA optimizations (`perf`), a 2 MiB HD PCM remaster (`hd-audio`), per-stage HD PCM tables and drop-in graphics replacement (`gfx-mod`). `python build.py build` enables all of them; `python build.py build --vanilla` (or `verify`) still produces the original ROM byte for byte. See [Optional Enhancements](#optional-enhancements).
 
-This branch preserves all `perf` CPU/DMA optimizations and vanilla gameplay cues with **zero new gameplay triggers**, while upgrading all 25 active PCM sample cues (12 BGM drum/tom slots + 17 active SFX/voice slots) from 4-bit DPCM to **signed 8-bit PCM** streamed by a **Z80 3-channel 15.1 kHz real-time mixer** from an upper 1 MiB ROM expansion bank (`0x100000`-`0x1FFFFF`). For the strictly equivalent 1 MiB performance branch, use **`perf`**; for the unmodified byte-exact USA ROM match, use **`main`**.
+The HD PCM enhancement keeps vanilla gameplay cues with **zero new gameplay triggers**, while upgrading all 25 active PCM sample cues (12 BGM drum/tom slots + 17 active SFX/voice slots) from 4-bit DPCM to **signed 8-bit PCM** streamed by a **Z80 3-channel 15.1 kHz real-time mixer** from an upper 1 MiB ROM expansion bank (`0x100000`-`0x1FFFFF`). `--no-hd-pcm` builds the 1 MiB `perf` ROM instead, and `main` remains the plain disassembly without enhancement switches.
 
 - **2 MiB relocatable ROM build**: exact `2,097,152` bytes (`RomEnd=0x1FFFFF`) with updated Genesis header checksum and automatic upper-bank pinning (`0x100000`-`0x1FFFFF`, Z80 banks `$20`-`$3F`)
-- **Z80 3-channel 15.1 kHz signed 8-bit PCM mixer** (`asm/sound/z80_driver.z80`): mixes BGM drums (Ch0 via `DrumMailbox` `$1FFE`), BGM accents/explosions/SFX (Ch1), and character/boss voices (Ch2) simultaneously with inlined hardware signed-overflow saturation and 2-sample anti-click retrigger ramps
+- **Z80 3-channel 15.1 kHz signed 8-bit PCM mixer** (`asm/sound/z80_hd_pcm_driver.z80`): mixes BGM drums (Ch0 via `DrumMailbox` `$1FFE`), BGM accents/explosions/SFX (Ch1), and character/boss voices (Ch2) simultaneously with inlined hardware signed-overflow saturation and 2-sample anti-click retrigger ramps
 - **Faithful high-resolution restoration + drop-in custom WAV workflow**: `tools/hd_pcm_pipeline.py` defaults to `--pack-mode faithful`, restoring all 29 original ROM cues at their exact hardware pitch (`199.5 / 202.5 + 13 * delay` T-states) via polyphase anti-aliased resampling, gentle STFT 4-bit DPCM de-hissing, and 15.1 kHz linear 8-bit TPDF-dithered packing into gitignored `assets/source/hd_pcm/` (optional `--pack-mode hybrid` / `--pack-mode synth` also available); replace any `.wav` listed in `assets/source/hd_pcm/manifest.json` and re-run `build.py build` to pack your own kit automatically
 - **Drop-in sprite, tile and palette replacements** (`tools/gfx_mod_pipeline.py`): export editable PNGs of all 36 extracted graphics banks and every palette into gitignored `assets/source/gfx_mod/`, edit them in any image editor, and re-run `build.py build`; see [Graphics Replacement (gfx_mod)](#graphics-replacement-gfx_mod)
 - **Per-stage descriptor tables**: optional `stage_tables` in the HD PCM manifest give each of the seven stages its own drum kit, SFX or voices on the same command numbers, using the free expansion-bank space instead of the fixed 32 descriptor slots (see [Per-Stage HD PCM Tables](#per-stage-hd-pcm-tables))
@@ -76,9 +76,13 @@ python build.py public-check
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
 python build.py import-assets
 
-# 3. Assemble the 2 MiB HD-audio ROM offline (2,097,152 bytes, RomEnd=0x1FFFFF)
+# 3. Assemble the 2 MiB ROM with every enhancement offline (2,097,152 bytes, RomEnd=0x1FFFFF)
 #    Auto-generates assets/source/hd_pcm/ (if absent) and packs assets/generated/hd_pcm/
 python build.py build
+#    ...or pick enhancements (see Optional Enhancements), e.g. the 1 MiB perf ROM:
+python build.py build --no-hd-pcm
+#    ...or the original game, checked against the vanilla SHA-256:
+python build.py verify
 
 # 4. Optionally build the shifted 2 MiB ROM with injected section padding
 python build.py reloc
@@ -94,8 +98,10 @@ python build.py clean
 ```
 
 After extraction, `build` and `reloc` use local resource files and do not read
-the original ROM. (`python build.py verify` checks the unmodified vanilla SHA-256
-and therefore targets `main`.) `check-symbols` is also available separately.
+the original ROM. `python build.py verify` always builds with every enhancement
+off and checks the unmodified vanilla SHA-256. `check-symbols` is also available
+separately; it checks the sources as both the vanilla and the all-enhanced build
+assemble them.
 `public-check` checks tracked paths, binary files, known credential patterns,
 personal paths, references to sibling tool checkouts and CLI imports. These
 checks do not determine copyright ownership or licensing rights.
@@ -107,6 +113,60 @@ in Make.
 
 Git preserves the tracked source bytes on all hosts, including historical
 assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`.
+
+## Optional Enhancements
+
+Every improvement is a build switch. `build` and `reloc` enable them all by
+default; turn any of them off with its `--no-...` flag, or all of them with
+`--vanilla`.
+
+| Flag | Assembler symbol | What it changes | Off |
+|---|---|---|---|
+| `--perf` | `GH_PERF` | CPU/DMA optimizations, collision/sprite/decoder fast paths, shortened branches (see [Optimization Summary](#optimization-summary)) | original 68000 code and timing |
+| `--hd-pcm` | `GH_HD_PCM` | 2 MiB ROM, Z80 3-channel HD PCM mixer and its 68000 drum routing | 1 MiB ROM with the original DPCM driver |
+| `--stage-tables` | `GH_HD_PCM_STAGE_TABLES` | per-stage HD PCM descriptor tables (requires `--hd-pcm`) | the global table only; `stage_tables` in the manifest are not used |
+| `--gfx-mod` | (build step) | applies edited PNGs from `assets/source/gfx_mod/` | extracted graphics and palettes |
+
+```text
+python build.py build                         # everything (default)
+python build.py build --no-hd-pcm             # 1 MiB perf ROM
+python build.py build --no-perf               # original code + HD PCM (2 MiB)
+python build.py build --no-stage-tables       # perf + HD PCM with the global table
+python build.py build --vanilla               # the original ROM
+python build.py verify                        # the original ROM, checked against its SHA-256
+```
+
+Guarantees, checked by building against the pre-merge branches:
+
+- With every switch off the ROM is the original USA ROM (`verify` passes).
+- `--no-hd-pcm` reproduces the former `perf` branch ROM, and the default build
+  reproduces the former `hd-audio`/`gfx-mod` ROM, byte for byte.
+- Every combination assembles and links; untouched `gfx_mod` PNGs never change
+  the ROM.
+
+How the switches are wired:
+
+- `build.py` passes each switch to every module as `--defsym NAME=0|1`, and
+  force-includes [`asm/gnu/enhancements.inc`](asm/gnu/enhancements.inc), which
+  defaults missing switches to 0 and rejects stage tables without HD PCM.
+- Changed code sits in `.if GH_PERF` / `.else` / `.endif` blocks (likewise for
+  the HD PCM symbols). Shared code is written once.
+- A branch that only the perf build shortens is written `Bcc.ps label`: a macro
+  from `enhancements.inc` that assembles as `Bcc.s` with `GH_PERF` and as the
+  original `Bcc.w` otherwise. This covers about 9,100 of the perf branch's
+  changes; the remaining ~760 differences are explicit `.if` blocks.
+- `--hd-pcm` selects the Z80 driver: `asm/sound/z80_hd_pcm_driver.z80`
+  instead of the original `asm/sound/z80_driver.z80`, both `$1F28` bytes.
+- Without `--perf` or `--hd-pcm` the link uses the original fixed addresses;
+  with either it is relocatable. HD PCM without perf has only vanilla-sized
+  code below the 1 MiB bank, so two rules make room: the base ROM's trailing
+  `$FF` fill is dropped whenever a bank is pinned at 1 MiB (the gap is filled
+  with `$FF` anyway), and the original DPCM sample bank may straddle a 32 KiB
+  Z80 window because the HD PCM driver never streams it. That build has about
+  50 bytes left below the bank.
+- Tools that read the sources as text (`check-symbols`) view one build mode at
+  a time through `src/tools/enhancements.py`, so a label defined in both
+  branches of a `.if` is not a duplicate.
 
 ## Graphics Replacement (gfx_mod)
 

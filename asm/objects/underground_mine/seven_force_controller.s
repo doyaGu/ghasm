@@ -886,21 +886,21 @@ SevenForce_TickSoldierTweenAndSpreadAngles_TimerExpired:
     rts
 SevenForce_CueSoundOnScriptPhase:
     cmpi.l  #SevenForceSoldier_AngleTweenScript_Step1, SevenForce_TweenCursorOrTargetRow(a5)
-    bne.s  SevenForce_CueSoundOnScriptPhase_CheckStep3Script
+    bne.ps  SevenForce_CueSoundOnScriptPhase_CheckStep3Script
     cmpi.w  #0x4, SevenForce_TweenStep(a5)
-    beq.s  SevenForce_CueSoundOnScriptPhase_QueueCue
+    beq.ps  SevenForce_CueSoundOnScriptPhase_QueueCue
 SevenForce_CueSoundOnScriptPhase_CheckStep3Script:
     cmpi.l  #SevenForceSoldier_AngleTweenScript_Step3, SevenForce_TweenCursorOrTargetRow(a5)
-    bne.s  SevenForce_CueSoundOnScriptPhase_NoCue
+    bne.ps  SevenForce_CueSoundOnScriptPhase_NoCue
     cmpi.w  #0x4, SevenForce_TweenStep(a5)
-    bne.s  SevenForce_CueSoundOnScriptPhase_NoCue
+    bne.ps  SevenForce_CueSoundOnScriptPhase_NoCue
 SevenForce_CueSoundOnScriptPhase_QueueCue:
     move.b  #0xd0, d0
     jmp  SoundCommandQueue_Enqueue.l
 SevenForce_CueSoundOnScriptPhase_NoCue:
     rts
 SevenForce_TailsFormSetup:
-    bsr.s  SevenForce_BuildRecordsAndClearAngleBuffers
+    bsr.ps  SevenForce_BuildRecordsAndClearAngleBuffers
     move.w  #ObjectSelector_SevenForce, recType(a5)
     move.l  #0xf40cf40c, (SevenForce_ChildRecordGrid+ObjectRecordSize*14+recSecondaryBoundsLocalTop).w
     move.w  #0xa, (SevenForce_ChildRecordGrid+ObjectRecordSize*14+recDamage).w
@@ -998,7 +998,7 @@ SevenForce_ClearAngleBuffers_Loop:
 SevenForce_ChasePatternTween:
     bsr.w  SevenForce_AdvanceThreeSlotTweenAndSpreadAngles
     move.w  SevenForce_AnglePhase(a5), d0
-    bne.s  SevenForce_ChasePatternTween_WaitForAnglePhase
+    bne.ps  SevenForce_ChasePatternTween_WaitForAnglePhase
     jsr  PickTargetPlayerByFrameBit.l
     move.l  a0, SevenForce_SceneTargetRecord.w
     moveq  #0, d0
@@ -1027,18 +1027,18 @@ SevenForce_ChasePatternTarget:
     bsr.w  SevenForce_AccelerateByHorizontalBand
     bsr.w  SevenForce_StepSceneAngleAwayFromCentre
     move.w  SevenForce_SceneTimer.w, d0
-    bmi.s  SevenForce_ChasePatternTarget_SelectNextChasePhase
+    bmi.ps  SevenForce_ChasePatternTarget_SelectNextChasePhase
     subq.w  #0x1, SevenForce_SceneTimer.w
-    bra.s  SevenForce_AccelerateTowardTarget
+    bra.ps  SevenForce_AccelerateTowardTarget
 SevenForce_ChasePatternTarget_SelectNextChasePhase:
     move.w  #0x100, SevenForce_SceneTimer.w
     movea.l  SevenForce_SceneTargetRecord.w, a0
     cmpi.w  #0x130, recScreenY(a0)
-    bpl.s  SevenForce_ChasePatternTarget_ChooseDirectChase
+    bpl.ps  SevenForce_ChasePatternTarget_ChooseDirectChase
     btst  #0x0, RandomState_Byte1.w
-    bne.s  SevenForce_ChasePatternTarget_ChooseDirectChase
+    bne.ps  SevenForce_ChasePatternTarget_ChooseDirectChase
     move.w  #SevenForce_Phase_ChasePatternRecovery, SevenForce_LifecyclePhaseOffset(a5)
-    bra.s  SevenForce_AccelerateTowardTarget
+    bra.ps  SevenForce_AccelerateTowardTarget
 SevenForce_ChasePatternTarget_ChooseDirectChase:
     move.w  #SevenForce_Phase_ChasePatternDirectApproach, SevenForce_LifecyclePhaseOffset(a5)
 SevenForce_AccelerateTowardTarget:
@@ -1048,22 +1048,22 @@ SevenForce_AccelerateTowardTarget:
     move.w  recScreenY(a0), d3
     addi.w  #0x20, d3
     cmpi.w  #0xb8, recScreenY(a5)
-    bmi.s  SevenForce_AccelerateTowardTarget_AccelerateY
+    bmi.ps  SevenForce_AccelerateTowardTarget_AccelerateY
     cmpi.w  #0x110, recScreenY(a5)
-    bpl.s  SevenForce_AccelerateTowardTarget_DecelerateY
+    bpl.ps  SevenForce_AccelerateTowardTarget_DecelerateY
     cmp.w  recScreenY(a5), d3
-    bpl.s  SevenForce_AccelerateTowardTarget_AccelerateY
-    bra.s  SevenForce_AccelerateTowardTarget_DecelerateY
+    bpl.ps  SevenForce_AccelerateTowardTarget_AccelerateY
+    bra.ps  SevenForce_AccelerateTowardTarget_DecelerateY
 SevenForce_ChasePatternAngleSweep:
     bsr.w  SevenForce_AccelerateByHorizontalBand
     bsr.w  SevenForce_SweepAngleWithRandomTurns
     move.w  SevenForce_SceneTimer.w, d0
-    bmi.s  SevenForce_ChasePatternAngleSweep_BeginAngleSweep
+    bmi.ps  SevenForce_ChasePatternAngleSweep_BeginAngleSweep
     subq.w  #0x1, SevenForce_SceneTimer.w
-    bra.s  SevenForce_ChasePatternAngleSweep_ApplyVerticalAcceleration
+    bra.ps  SevenForce_ChasePatternAngleSweep_ApplyVerticalAcceleration
 SevenForce_ChasePatternAngleSweep_BeginAngleSweep:
     move.w  SevenForce_SceneAngle.w, d0
-    bne.s  SevenForce_ChasePatternAngleSweep_ApplyVerticalAcceleration
+    bne.ps  SevenForce_ChasePatternAngleSweep_ApplyVerticalAcceleration
     move.w  #0x100, SevenForce_SceneTimer.w
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x0, SevenForce_SceneSpawnTimer.w
@@ -1075,14 +1075,14 @@ SevenForce_ChasePatternAngleSweep_ApplyVerticalAcceleration:
     move.l  #0x2000, d1
     move.w  RandomState.w, d2
     cmpi.w  #0xc0, recScreenY(a5)
-    bmi.s  SevenForce_AccelerateTowardTarget_AccelerateY
+    bmi.ps  SevenForce_AccelerateTowardTarget_AccelerateY
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.s  SevenForce_AccelerateTowardTarget_DecelerateY
+    bpl.ps  SevenForce_AccelerateTowardTarget_DecelerateY
     andi.w  #0x8, d2
-    bne.s  SevenForce_AccelerateTowardTarget_AccelerateY
+    bne.ps  SevenForce_AccelerateTowardTarget_AccelerateY
 SevenForce_AccelerateTowardTarget_DecelerateY:
     bsr.w  AngleFollowRecord_AccelerateYToLimitNegative
-    bra.s  SevenForce_AccelerateTowardTarget_AdvanceTween
+    bra.ps  SevenForce_AccelerateTowardTarget_AdvanceTween
 SevenForce_AccelerateTowardTarget_AccelerateY:
     bsr.w  AngleFollowRecord_AccelerateYToLimit
 SevenForce_AccelerateTowardTarget_AdvanceTween:
@@ -1110,7 +1110,7 @@ SevenForce_ChasePatternAngleRise:
     andi.w  #TrigWave_OffsetMask, d0
     move.w  d0, SevenForce_AnglePhase(a5)
     cmpi.w  #0x60, d0
-    bmi.s  SevenForce_ChasePatternAngleRise_ContinuePhase
+    bmi.ps  SevenForce_ChasePatternAngleRise_ContinuePhase
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     movea.l  #SevenForceTails_AngleTargets0, a0
     move.w  #0x10, d3
@@ -1124,7 +1124,7 @@ SevenForce_ChasePatternAngleRotate:
     subq.w  #0x8, d0
     andi.w  #TrigWave_Mask8, d0
     move.w  d0, SevenForce_AnglePhase(a5)
-    bne.s  SevenForce_ChasePatternAngleRotate_ContinueRotation
+    bne.ps  SevenForce_ChasePatternAngleRotate_ContinueRotation
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.b  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*14+recCollisionMembership).w
 SevenForce_ChasePatternAngleRotate_ContinueRotation:
@@ -1135,9 +1135,9 @@ SevenForce_ChasePatternSpawnWindows:
     bsr.w  SevenForce_SetVelocityFromAngleShort
     move.w  #0x1fe, d7
     move.w  SevenForce_SceneSpawnTimer.w, d0
-    bne.s  SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowOne
+    bne.ps  SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowOne
     cmpi.w  #0xb8, recScreenY(a5)
-    bpl.s  SevenForce_ChasePatternSpawnWindows_PrimeFirstSpawnWindow
+    bpl.ps  SevenForce_ChasePatternSpawnWindows_PrimeFirstSpawnWindow
     addq.w  #0x1, SevenForce_SceneSpawnTimer.w
 SevenForce_ChasePatternSpawnWindows_PrimeFirstSpawnWindow:
     move.w  SevenForce_AnglePhase(a5), d0
@@ -1145,45 +1145,45 @@ SevenForce_ChasePatternSpawnWindows_PrimeFirstSpawnWindow:
     bne.w  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
 SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowOne:
     cmpi.w  #0x1, d0
-    bne.s  SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowTwo
+    bne.ps  SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowTwo
     cmpi.w  #0xe0, recScreenX(a5)
-    bpl.s  SevenForce_ChasePatternSpawnWindows_PrimeSecondSpawnWindow
+    bpl.ps  SevenForce_ChasePatternSpawnWindows_PrimeSecondSpawnWindow
     addq.w  #0x1, SevenForce_SceneSpawnTimer.w
 SevenForce_ChasePatternSpawnWindows_PrimeSecondSpawnWindow:
     move.w  SevenForce_AnglePhase(a5), d0
     cmpi.w  #0x80, d0
     beq.w  SevenForce_AdvanceThreeSlotTweenAndSpreadAngles
-    bne.s  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
+    bne.ps  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
 SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowTwo:
     cmpi.w  #0x2, d0
-    bne.s  SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowThree
+    bne.ps  SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowThree
     cmpi.w  #0x130, recScreenY(a5)
-    bmi.s  SevenForce_ChasePatternSpawnWindows_PrimeThirdSpawnWindow
+    bmi.ps  SevenForce_ChasePatternSpawnWindows_PrimeThirdSpawnWindow
     addq.w  #0x1, SevenForce_SceneSpawnTimer.w
 SevenForce_ChasePatternSpawnWindows_PrimeThirdSpawnWindow:
     move.w  SevenForce_AnglePhase(a5), d0
     cmpi.w  #0x100, d0
     beq.w  SevenForce_AdvanceThreeSlotTweenAndSpreadAngles
-    bne.s  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
+    bne.ps  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
 SevenForce_ChasePatternSpawnWindows_CheckSpawnWindowThree:
     cmpi.w  #0x3, d0
-    bne.s  SevenForce_ChasePatternSpawnWindows_ReturnToChaseAtLowHeight
+    bne.ps  SevenForce_ChasePatternSpawnWindows_ReturnToChaseAtLowHeight
     cmpi.w  #0x160, recScreenX(a5)
-    bmi.s  SevenForce_ChasePatternSpawnWindows_CheckFourthSpawnAngle
+    bmi.ps  SevenForce_ChasePatternSpawnWindows_CheckFourthSpawnAngle
     subq.w  #0x1, SevenForce_SceneDirection.w
-    bpl.s  SevenForce_ChasePatternSpawnWindows_HoldFourthSpawnDirection
+    bpl.ps  SevenForce_ChasePatternSpawnWindows_HoldFourthSpawnDirection
     addq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bra.s  SevenForce_ChasePatternSpawnWindows_CheckFourthSpawnAngle
+    bra.ps  SevenForce_ChasePatternSpawnWindows_CheckFourthSpawnAngle
 SevenForce_ChasePatternSpawnWindows_HoldFourthSpawnDirection:
     move.w  #0x0, SevenForce_SceneSpawnTimer.w
 SevenForce_ChasePatternSpawnWindows_CheckFourthSpawnAngle:
     move.w  SevenForce_AnglePhase(a5), d0
     cmpi.w  #0x180, d0
     beq.w  SevenForce_AdvanceThreeSlotTweenAndSpreadAngles
-    bne.s  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
+    bne.ps  SevenForce_ChasePatternSpawnWindows_AdvanceAnglePhase
 SevenForce_ChasePatternSpawnWindows_ReturnToChaseAtLowHeight:
     cmpi.w  #0xc0, recScreenY(a5)
-    bpl.s  SevenForce_ChasePatternSpawnWindows_CheckFinalAnglePhase
+    bpl.ps  SevenForce_ChasePatternSpawnWindows_CheckFinalAnglePhase
     move.w  #SevenForce_Phase_ChasePatternTarget, SevenForce_LifecyclePhaseOffset(a5)
 SevenForce_ChasePatternSpawnWindows_CheckFinalAnglePhase:
     move.w  SevenForce_AnglePhase(a5), d0
@@ -1210,9 +1210,9 @@ SevenForce_ChasePatternRecovery:
     bra.w  AngleTween_BeginNoCounter
 SevenForce_ChasePatternAimTransition:
     move.w  SevenForce_SceneAngleTarget.w, d0
-    beq.s  SevenForce_ChasePatternAimTransition_LowerSceneAngleTarget
+    beq.ps  SevenForce_ChasePatternAimTransition_LowerSceneAngleTarget
     cmpi.w  #0x190, d0
-    bpl.s  SevenForce_ChasePatternAimTransition_LowerSceneAngleTarget
+    bpl.ps  SevenForce_ChasePatternAimTransition_LowerSceneAngleTarget
     move.w  #0x18c, SevenForce_SceneAngleTarget.w
 SevenForce_ChasePatternAimTransition_DecayAndAdvancePhase:
     move.l  #0x1000, d1
@@ -1224,7 +1224,7 @@ SevenForce_ChasePatternAimTransition_DecayAndAdvancePhase:
     andi.w  #TrigWave_OffsetMask, d0
     move.w  d0, SevenForce_AnglePhase(a5)
     cmpi.w  #0x1a0, d0
-    bpl.s  SevenForce_ChasePatternAimTransition_HoldPhaseBeforeTween
+    bpl.ps  SevenForce_ChasePatternAimTransition_HoldPhaseBeforeTween
     move.w  #0x40, SevenForce_SceneHoldTimer.w
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     movea.l  #SevenForceTails_AngleTargets2, a0
@@ -1236,10 +1236,10 @@ SevenForce_ChasePatternAimTransition_HoldPhaseBeforeTween:
     bra.w  SevenForce_TickTailsTweenAndSpreadAngles
 SevenForce_ChasePatternAimTransition_LowerSceneAngleTarget:
     subq.w  #0x4, SevenForce_SceneAngleTarget.w
-    bra.s  SevenForce_ChasePatternAimTransition_DecayAndAdvancePhase
+    bra.ps  SevenForce_ChasePatternAimTransition_DecayAndAdvancePhase
 SevenForce_ChasePatternLateralBurst:
     cmpi.w  #0x1e8, SevenForce_SceneAngle.w
-    beq.s  SevenForce_ChasePatternLateralBurst_ThrottleHorizontalBurst
+    beq.ps  SevenForce_ChasePatternLateralBurst_ThrottleHorizontalBurst
     subi.w  #0x2, SevenForce_SceneAngle.w
     andi.w  #TrigWave_OffsetMask, SevenForce_SceneAngle.w
 SevenForce_ChasePatternLateralBurst_ThrottleHorizontalBurst:
@@ -1249,26 +1249,26 @@ SevenForce_ChasePatternLateralBurst_ThrottleHorizontalBurst:
     bsr.w  AngleFollowRecord_DecayX
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  SevenForce_ChasePatternLateralBurst_ClampHorizontalBurst
+    bne.ps  SevenForce_ChasePatternLateralBurst_ClampHorizontalBurst
     move.l  #0x40000, recMotionX(a5)
 SevenForce_ChasePatternLateralBurst_ClampHorizontalBurst:
     cmpi.w  #0x170, recScreenX(a5)
-    bmi.s  SevenForce_ChasePatternLateralBurst_AdvanceBurstPhase
+    bmi.ps  SevenForce_ChasePatternLateralBurst_AdvanceBurstPhase
     move.l  #-0x30000, recMotionX(a5)
     move.w  #0x170, recScreenX(a5)
 SevenForce_ChasePatternLateralBurst_AdvanceBurstPhase:
     move.w  SevenForce_AnglePhase(a5), d0
-    beq.s  SevenForce_ChasePatternLateralBurst_SelectNextChasePattern
+    beq.ps  SevenForce_ChasePatternLateralBurst_SelectNextChasePattern
     addq.w  #0x8, d0
     andi.w  #TrigWave_Mask8, d0
     move.w  d0, SevenForce_AnglePhase(a5)
 SevenForce_ChasePatternLateralBurst_SelectNextChasePattern:
     move.w  SevenForce_SceneHoldTimer.w, d1
-    bpl.s  SevenForce_ChasePatternLateralBurst_ContinueHoldingPosition
+    bpl.ps  SevenForce_ChasePatternLateralBurst_ContinueHoldingPosition
     move.l  #-0x10000, recMotionX(a5)
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    bne.s  SevenForce_ChasePatternLateralBurst_RestartChaseWithDelay
+    bne.ps  SevenForce_ChasePatternLateralBurst_RestartChaseWithDelay
     move.w  #SevenForce_Phase_ChasePatternAngleSweep, SevenForce_LifecyclePhaseOffset(a5)
     bra.w  SevenForce_TickTailsTweenAndSpreadAngles
 SevenForce_ChasePatternLateralBurst_RestartChaseWithDelay:
@@ -1296,7 +1296,7 @@ SevenForce_ChasePatternSecondaryAim:
     andi.w  #TrigWave_OffsetMask, d0
     move.w  d0, SevenForce_AnglePhase(a5)
     cmpi.w  #0x60, d0
-    bmi.s  SevenForce_ChasePatternSecondaryAim_ContinuePhase
+    bmi.ps  SevenForce_ChasePatternSecondaryAim_ContinuePhase
     move.w  #0x1, SevenForce_SceneMode.w
     move.w  RandomState.w, d0
     andi.w  #0x1, d0
@@ -1314,10 +1314,10 @@ SevenForce_ChasePatternSecondaryAim_ContinuePhase:
 SevenForce_ChasePatternOrbitSpawn:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.s  SevenForce_ChasePatternOrbitSpawn_AdvanceSpawnOrbit
+    bne.ps  SevenForce_ChasePatternOrbitSpawn_AdvanceSpawnOrbit
     movea.l  #ObjectPoolD400Start+0x180, a0
     jsr  FindFreeRecord_C980_FromA0.l
-    bne.s  SevenForce_ChasePatternOrbitSpawn_AdvanceSpawnOrbit
+    bne.ps  SevenForce_ChasePatternOrbitSpawn_AdvanceSpawnOrbit
     move.w  #ObjectSelector_DirectSpriteFlickerLifetime, recType(a0)
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*14+recScreenX).w, recScreenX(a0)
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*14+recScreenY).w, recScreenY(a0)
@@ -1333,9 +1333,9 @@ SevenForce_ChasePatternOrbitSpawn_AdvanceSpawnOrbit:
     andi.w  #TrigWave_Mask16, d0
     move.w  d0, SevenForce_AnglePhase(a5)
     cmpi.w  #0x1c0, d0
-    bne.s  SevenForce_ChasePatternOrbitSpawn_AdvanceSceneMode
+    bne.ps  SevenForce_ChasePatternOrbitSpawn_AdvanceSceneMode
     subq.w  #0x1, SevenForce_SceneMode.w
-    bpl.s  SevenForce_ChasePatternOrbitSpawn_AdvanceSceneMode
+    bpl.ps  SevenForce_ChasePatternOrbitSpawn_AdvanceSceneMode
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.l  #0x40000, recMotionX(a5)
 SevenForce_ChasePatternOrbitSpawn_AdvanceSceneMode:
@@ -1349,12 +1349,12 @@ SevenForce_ChasePatternOrbitLoop:
     addq.w  #0x2, d0
     andi.w  #TrigWave_OffsetMask, d0
     move.w  d0, SevenForce_AnglePhase(a5)
-    bne.s  SevenForce_ChasePatternOrbitLoop_ContinueOrbitUntilPhaseWrap
+    bne.ps  SevenForce_ChasePatternOrbitLoop_ContinueOrbitUntilPhaseWrap
     subq.w  #0x1, SevenForce_SceneStepTimer.w
-    bpl.s  SevenForce_ChasePatternOrbitLoop_BeginSecondarySpawnSequence
+    bpl.ps  SevenForce_ChasePatternOrbitLoop_BeginSecondarySpawnSequence
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
-    bne.s  SevenForce_ChasePatternOrbitLoop_RestartChaseAfterCycle
+    bne.ps  SevenForce_ChasePatternOrbitLoop_RestartChaseAfterCycle
     move.w  #SevenForce_Phase_ChasePatternAngleSweep, SevenForce_LifecyclePhaseOffset(a5)
     bra.w  SevenForce_TickTailsTweenAndSpreadAngles
 SevenForce_ChasePatternOrbitLoop_RestartChaseAfterCycle:
@@ -1374,11 +1374,11 @@ SevenForce_AccelerateByHorizontalBand:
     move.l  #0x1000, d1
     move.w  RandomState.w, d2
     cmpi.w  #0x168, recScreenX(a5)
-    bpl.s  SevenForce_AccelerateByHorizontalBand_AccelerateNegativeX
+    bpl.ps  SevenForce_AccelerateByHorizontalBand_AccelerateNegativeX
     cmpi.w  #0x130, recScreenX(a5)
-    bmi.s  SevenForce_AccelerateByHorizontalBand_AcceleratePositiveX
+    bmi.ps  SevenForce_AccelerateByHorizontalBand_AcceleratePositiveX
     andi.w  #0x2, d2
-    bne.s  SevenForce_AccelerateByHorizontalBand_AcceleratePositiveX
+    bne.ps  SevenForce_AccelerateByHorizontalBand_AcceleratePositiveX
 SevenForce_AccelerateByHorizontalBand_AccelerateNegativeX:
     bra.w  AngleFollowRecord_AccelerateXToLimitNegative
 SevenForce_AccelerateByHorizontalBand_AcceleratePositiveX:
@@ -1399,17 +1399,17 @@ SevenForce_SpawnAttributeVariantSpriteAlongAngle:
     andi.w  #0x1, d0
     bne.w  SevenForce_SpawnAttributeVariantSprite_NoSpawn
     subq.w  #0x1, SevenForce_SceneHoldTimer.w
-    bpl.s  SevenForce_SpawnAttributeVariantSpriteAlongAngle_AttemptSpawnRecord
+    bpl.ps  SevenForce_SpawnAttributeVariantSpriteAlongAngle_AttemptSpawnRecord
     move.w  #0x100, SevenForce_SceneRandomTimer.w
 SevenForce_SpawnAttributeVariantSpriteAlongAngle_AttemptSpawnRecord:
     movea.l  #ObjectPoolD400Start+0x180, a0
     jsr  FindFreeRecord_C980_FromA0.l
-    bne.s  SevenForce_SpawnAttributeVariantSprite_NoSpawn
+    bne.ps  SevenForce_SpawnAttributeVariantSprite_NoSpawn
     move.w  #ObjectSelector_AttributeVariantSprite, recType(a0)
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*7+recScreenX).w, recScreenX(a0)
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*7+recScreenY).w, recScreenY(a0)
     cmpi.w  #SevenForce_Phase_ChasePatternLateralBurst, SevenForce_LifecyclePhaseOffset(a5)
-    bne.s  SevenForce_SpawnAttributeVariantSpriteAlongAngle_ComputeSpawnVelocity
+    bne.ps  SevenForce_SpawnAttributeVariantSpriteAlongAngle_ComputeSpawnVelocity
     addi.w  #0x8, recScreenY(a0)
 SevenForce_SpawnAttributeVariantSpriteAlongAngle_ComputeSpawnVelocity:
     move.w  RandomState.w, d0
@@ -1474,21 +1474,21 @@ SevenForce_SweepAngleWithRandomTurns:
     move.w  RandomState.w, d2
     subq.w  #0x2, SevenForce_SceneSpawnTimer.w
     move.w  SevenForce_SceneSpawnTimer.w, d0
-    bpl.s  SevenForce_SweepAngleWithRandomTurns_SelectPositiveSweep
+    bpl.ps  SevenForce_SweepAngleWithRandomTurns_SelectPositiveSweep
     andi.w  #0x3f, d2
     addi.w  #0x18, d2
     move.w  d2, SevenForce_SceneSpawnTimer.w
     andi.w  #0x1, d0
-    bne.s  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
+    bne.ps  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
 SevenForce_SweepAngleWithRandomTurns_SelectPositiveSweep:
     andi.w  #0x1, d0
-    bne.s  SevenForce_SweepAngleWithRandomTurns_CheckNegativeWindow
+    bne.ps  SevenForce_SweepAngleWithRandomTurns_CheckNegativeWindow
     cmpi.w  #0x100, d1
-    bpl.s  SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep
+    bpl.ps  SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep
     cmpi.w  #0x20, d1
-    bmi.s  SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep
+    bmi.ps  SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep
     move.w  #0x41, SevenForce_SceneSpawnTimer.w
-    bra.s  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
+    bra.ps  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
 SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep:
     addq.w  #0x2, d1
     andi.w  #TrigWave_OffsetMask, d1
@@ -1496,11 +1496,11 @@ SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep:
     rts
 SevenForce_SweepAngleWithRandomTurns_CheckNegativeWindow:
     cmpi.w  #0x100, d1
-    bmi.s  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
+    bmi.ps  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
     cmpi.w  #0x1e0, d1
-    bpl.s  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
+    bpl.ps  SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
-    bra.s  SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep
+    bra.ps  SevenForce_SweepAngleWithRandomTurns_AdvancePositiveSweep
 SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep:
     subq.w  #0x2, d1
     andi.w  #TrigWave_OffsetMask, d1
@@ -1508,9 +1508,9 @@ SevenForce_SweepAngleWithRandomTurns_SelectNegativeSweep:
     rts
 SevenForce_StepSceneAngleAwayFromCentre:
     move.w  SevenForce_SceneAngle.w, d1
-    beq.s  SevenForce_StepSceneAngleDown_NoAngleChange
+    beq.ps  SevenForce_StepSceneAngleDown_NoAngleChange
     cmpi.w  #0x100, d1
-    bmi.s  SevenForce_StepSceneAngleDown_ApplyNegativeStep
+    bmi.ps  SevenForce_StepSceneAngleDown_ApplyNegativeStep
     addq.w  #0x2, d1
     andi.w  #TrigWave_OffsetMask, d1
     move.w  d1, SevenForce_SceneAngle.w
@@ -1518,7 +1518,7 @@ SevenForce_StepSceneAngleAwayFromCentre:
 /* Unrooted entry; the preceding helper does enter its negative-step tail. */
 SevenForce_StepSceneAngleDown:
     move.w  SevenForce_SceneAngle.w, d1
-    beq.s  SevenForce_StepSceneAngleDown_NoAngleChange
+    beq.ps  SevenForce_StepSceneAngleDown_NoAngleChange
 SevenForce_StepSceneAngleDown_ApplyNegativeStep:
     subq.w  #0x2, d1
     andi.w  #TrigWave_OffsetMask, d1
@@ -1539,12 +1539,12 @@ SevenForce_StepSceneAngleDown_NoAngleChange:
 SevenForce_AdvanceThreeSlotTweenAndSpreadAngles:
     move.w  #0x2, d7
     bsr.w  AngleTweenScript_Advance
-    bra.s  SevenForce_AdvanceThreeSlotTweenAndSpreadAngles_ApplySpread
+    bra.ps  SevenForce_AdvanceThreeSlotTweenAndSpreadAngles_ApplySpread
 /* Unlike the Soldier service, an expired counter still rotates the trailing
  * joints and publishes history heads; only the three-slot step is skipped. */
 SevenForce_TickTailsTweenAndSpreadAngles:
     move.w  SevenForce_AngleOrSpawnTimer(a5), d0
-    bmi.s  SevenForce_TickTailsTweenAndSpreadAngles_UpdateTrailingAngles
+    bmi.ps  SevenForce_TickTailsTweenAndSpreadAngles_UpdateTrailingAngles
     subq.w  #0x1, SevenForce_AngleOrSpawnTimer(a5)
 SevenForce_AdvanceThreeSlotTweenAndSpreadAngles_ApplySpread:
     move.w  #0x2, d7
@@ -1601,7 +1601,7 @@ SevenForce_TickTailsTweenAndSpreadAngles_UpdateTrailingAngles:
     move.w  recScreenX(a5), PackedSpriteHistory_XPositions.w
     move.w  #0x0, SevenForce_ScenePulse.w
     move.w  SevenForce_SceneAngleTarget.w, d0
-    beq.s  SevenForce_TickTailsTweenAndSpreadAngles_FinishAngleUpdate
+    beq.ps  SevenForce_TickTailsTweenAndSpreadAngles_FinishAngleUpdate
     addq.w  #0x2, d0
     and.w  d7, d0
     move.w  d0, SevenForce_SceneAngleTarget.w
@@ -1670,7 +1670,7 @@ SevenForce_AdvanceTwentyRecordRevealTween:
     bsr.w  SevenForce_SpreadTigerJointAngles
     moveq  #8, d0
     move.w  SevenForce_SequenceTimer(a5), d1
-    bne.s  SevenForce_AdvanceTwentyRecordRevealTween_TickSequenceTimer
+    bne.ps  SevenForce_AdvanceTwentyRecordRevealTween_TickSequenceTimer
     move.b  #0xd1, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
@@ -1701,7 +1701,7 @@ SevenForce_FillTwentyRecordRevealRing:
     bsr.w  SevenForce_FallUntilFloor
     bsr.w  SevenForce_AccelerateWithinNarrowBand
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_FillTwentyRecordRevealRing_ContinueRecordDrift
+    bpl.ps  SevenForce_FillTwentyRecordRevealRing_ContinueRecordDrift
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     bsr.w  SevenForce_FillTwentyInactiveRecords
     move.w  #0x68, SevenForce_SceneSpawnTimer.w
@@ -1715,7 +1715,7 @@ SevenForce_FillTwentyRecordRevealRing_ContinueRecordDrift:
 SevenForce_PlaceTwentyRecordRevealRing:
     bsr.w  SevenForce_FallUntilFloor
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_PlaceTwentyRecordRevealRing_ContinueCurvePlacement
+    bpl.ps  SevenForce_PlaceTwentyRecordRevealRing_ContinueCurvePlacement
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x60, SevenForce_SceneSpawnTimer.w
 SevenForce_PlaceTwentyRecordRevealRing_ContinueCurvePlacement:
@@ -1726,13 +1726,13 @@ SevenForce_PlaceTwentyRecordRevealRing_ContinueCurvePlacement:
 SevenForce_BlinkTwentyRecordRevealRing:
     bsr.w  SevenForce_FallUntilFloor
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_BlinkTwentyRecordRevealRing_BlinkRecords
+    bpl.ps  SevenForce_BlinkTwentyRecordRevealRing_BlinkRecords
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x100, SevenForce_SceneSpawnTimer.w
     move.w  #ObjectSelector_PolarFormationRadialEmitter, (SevenForce_TigerRevealRecordGrid+recType).w
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*17+AngleFollowRecord_OrientationPhase).w, (SevenForce_ChildRecordGrid+ObjectRecordSize*18+AngleFollowRecord_OrientationPhase).w
     bsr.w  SevenForce_RetireTwentyRevealSuccessors
-    bra.s  SevenForce_BlinkTwentyRecordRevealRing_AfterPrioritySetup
+    bra.ps  SevenForce_BlinkTwentyRecordRevealRing_AfterPrioritySetup
 SevenForce_BlinkTwentyRecordRevealRing_BlinkRecords:
     bsr.w  SevenForce_BlinkTwentyRecords
 SevenForce_BlinkTwentyRecordRevealRing_AfterPrioritySetup:
@@ -1741,7 +1741,7 @@ SevenForce_BlinkTwentyRecordRevealRing_AfterPrioritySetup:
 SevenForce_HoldTwentyRecordRevealRing:
     bsr.w  SevenForce_FallUntilFloor
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_HoldTwentyRecordRevealRing_ContinueRevealLoop
+    bpl.ps  SevenForce_HoldTwentyRecordRevealRing_ContinueRevealLoop
     move.w  #SevenForce_Phase_DriftTwentyRecordRevealParent, SevenForce_LifecyclePhaseOffset(a5)
 SevenForce_HoldTwentyRecordRevealRing_ContinueRevealLoop:
     bsr.w  SevenForce_CueSoundOnTweenStep
@@ -1749,7 +1749,7 @@ SevenForce_HoldTwentyRecordRevealRing_ContinueRevealLoop:
 SevenForce_RampTwentyRecordRevealParent:
     bsr.w  SevenForce_FallUntilFloor
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_RampTwentyRecordRevealParent_ContinueMotionRamp
+    bpl.ps  SevenForce_RampTwentyRecordRevealParent_ContinueMotionRamp
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #ObjectSelector_PolarFormationRingController, (SevenForce_TigerRingControllerRecord+recType).w
     move.w  #0x0, (SevenForce_TigerRingControllerRecord+recState).w
@@ -1761,7 +1761,7 @@ SevenForce_RampTwentyRecordRevealParent_ContinueMotionRamp:
 SevenForce_CompleteTwentyRecordRevealAndResumeChase:
     bsr.w  SevenForce_FallUntilFloor
     move.w  (SevenForce_TigerRingControllerRecord+recType).w, d0
-    bne.s  SevenForce_CompleteTwentyRecordRevealAndResumeChase_ContinueWideBand
+    bne.ps  SevenForce_CompleteTwentyRecordRevealAndResumeChase_ContinueWideBand
     move.w  RandomState.w, d0
     andi.w  #0x3f, d0
     addi.w  #0x40, d0
@@ -1773,10 +1773,10 @@ SevenForce_CompleteTwentyRecordRevealAndResumeChase_ContinueWideBand:
     bra.w  SevenForce_SpreadTigerJointAngles
 SevenForce_CountdownToAlternateRevealPhase:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_CountdownToAlternateRevealPhase_HoldTimer
+    bpl.ps  SevenForce_CountdownToAlternateRevealPhase_HoldTimer
     move.w  SevenForce_SceneMode.w, d0
     andi.w  #SevenForce_RevealCycleMask, d0
-    bne.s  SevenForce_CountdownToAlternateRevealPhase_SelectAlternatePhase
+    bne.ps  SevenForce_CountdownToAlternateRevealPhase_SelectAlternatePhase
     addq.w  #0x1, SevenForce_SceneMode.w
     move.w  #SevenForce_Phase_RampTwentyRecordRevealParent, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x80, SevenForce_SceneSpawnTimer.w
@@ -1817,11 +1817,11 @@ SevenForce_BlinkTwentyRecords_UpdateRecordFrames:
     dbra  d7, SevenForce_BlinkTwentyRecords_UpdateRecordFrames
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  SevenForce_BlinkTwentyRecords_WaitForBlinkBoundary
+    bne.ps  SevenForce_BlinkTwentyRecords_WaitForBlinkBoundary
     movea.w  #SevenForce_TigerRevealRecordGrid, a0
     move.w  #0x13, d7
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_BlinkTwentyRecords_HideRecords
+    bne.ps  SevenForce_BlinkTwentyRecords_HideRecords
 SevenForce_BlinkTwentyRecords_ShowRecords:
     move.w  #RecControl_RenderEnabled, recRenderState(a0)
     lea.l  ObjectRecordSize(a0), a0
@@ -1855,16 +1855,16 @@ SevenForce_PlaceTwentyRecordsOnCurve_NextRecord:
     move.l  d3, recScreenX(a0)
     addi.w  #0x10, d0
     cmpi.w  #0xb0, recScreenY(a0)
-    bmi.s  SevenForce_PlaceTwentyRecordsOnCurve_AdjustVerticalPhase
+    bmi.ps  SevenForce_PlaceTwentyRecordsOnCurve_AdjustVerticalPhase
     cmpi.w  #0x140, recScreenY(a0)
-    bpl.s  SevenForce_PlaceTwentyRecordsOnCurve_AdjustVerticalPhase
+    bpl.ps  SevenForce_PlaceTwentyRecordsOnCurve_AdjustVerticalPhase
 SevenForce_PlaceTwentyRecordsOnCurve_CheckHorizontalBounds:
     cmpi.w  #0x90, recScreenX(a0)
-    bmi.s  SevenForce_PlaceTwentyRecordsOnCurve_AdjustHorizontalPhase
+    bmi.ps  SevenForce_PlaceTwentyRecordsOnCurve_AdjustHorizontalPhase
     cmpi.w  #0x1b0, recScreenX(a0)
-    bpl.s  SevenForce_PlaceTwentyRecordsOnCurve_AdjustHorizontalPhase
+    bpl.ps  SevenForce_PlaceTwentyRecordsOnCurve_AdjustHorizontalPhase
 SevenForce_PlaceTwentyRecordsOnCurve_PublishRecord:
-    bsr.s  SevenForce_SetRecordFrameByFramePhase
+    bsr.ps  SevenForce_SetRecordFrameByFramePhase
     lea.l  ObjectRecordSize(a0), a0
     dbra  d7, SevenForce_PlaceTwentyRecordsOnCurve_NextRecord
     rts
@@ -1873,16 +1873,16 @@ SevenForce_PlaceTwentyRecordsOnCurve_AdjustVerticalPhase:
     andi.w  #TrigWave_OffsetMask, d5
     movea.w  a0, a1
     moveq  #16, d0
-    bra.s  SevenForce_PlaceTwentyRecordsOnCurve_CheckHorizontalBounds
+    bra.ps  SevenForce_PlaceTwentyRecordsOnCurve_CheckHorizontalBounds
 SevenForce_PlaceTwentyRecordsOnCurve_AdjustHorizontalPhase:
     addi.w  #0x100, d6
     andi.w  #TrigWave_OffsetMask, d6
     movea.w  a0, a1
     moveq  #16, d0
-    bra.s  SevenForce_PlaceTwentyRecordsOnCurve_PublishRecord
+    bra.ps  SevenForce_PlaceTwentyRecordsOnCurve_PublishRecord
 SevenForce_SetRecordFrameByFramePhase:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_SetRecordFrameByFramePhase_AlternateFrame
+    bne.ps  SevenForce_SetRecordFrameByFramePhase_AlternateFrame
     move.w  #0x7FD|VDP_TilePriority|VDP_TilePalette3, recTileAttributes(a0)
     move.w  #SingleSprite_Size8x8, recSingleSpriteSizeAndLink(a0)
     move.w  #SingleSprite_Center8x8, recSingleSpriteXOffset(a0)
@@ -1936,9 +1936,9 @@ SevenForce_SetElevenRecordAttributes:
 SevenForce_OscillatePairedJointAngles:
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w, d0
     btst  #SceneFrame_16FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_OscillatePairedJointAngles_MoveDown
+    bne.ps  SevenForce_OscillatePairedJointAngles_MoveDown
     cmpi.w  #0x140, d0
-    bmi.s  SevenForce_OscillatePairedJointAngles_MoveUp
+    bmi.ps  SevenForce_OscillatePairedJointAngles_MoveUp
     move.w  #0x140, (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w
     move.w  #0x140, (SevenForce_ChildRecordGrid+ObjectRecordSize*17+AngleFollowRecord_OrientationPhase).w
     rts
@@ -1950,8 +1950,8 @@ SevenForce_OscillatePairedJointAngles_MoveUp:
     rts
 SevenForce_OscillatePairedJointAngles_MoveDown:
     cmpi.w  #0x100, d0
-    beq.s  SevenForce_OscillatePairedJointAngles_HoldAtLowerLimit
-    bpl.s  SevenForce_OscillatePairedJointAngles_StepDown
+    beq.ps  SevenForce_OscillatePairedJointAngles_HoldAtLowerLimit
+    bpl.ps  SevenForce_OscillatePairedJointAngles_StepDown
     move.w  #0x100, (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w
     move.w  #0x100, (SevenForce_ChildRecordGrid+ObjectRecordSize*17+AngleFollowRecord_OrientationPhase).w
 SevenForce_OscillatePairedJointAngles_HoldAtLowerLimit:
@@ -1964,7 +1964,7 @@ SevenForce_OscillatePairedJointAngles_StepDown:
     rts
 SevenForce_OscillateRecordsWithRandomHold:
     subq.w  #0x1, SevenForce_SceneHoldTimer.w
-    bpl.s  SevenForce_OscillateRecordsWithRandomHold_ContinueHold
+    bpl.ps  SevenForce_OscillateRecordsWithRandomHold_ContinueHold
     move.w  RandomState.w, d0
     andi.w  #0x3f, d0
     addq.w  #0x8, d0
@@ -1973,9 +1973,9 @@ SevenForce_OscillateRecordsWithRandomHold:
 SevenForce_OscillateRecordsWithRandomHold_ContinueHold:
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w, d0
     btst  #SevenForce_RandDirDownBit, SevenForce_SceneRandomDirection.w
-    bne.s  SevenForce_OscillateRecordsWithRandomHold_MoveDown
+    bne.ps  SevenForce_OscillateRecordsWithRandomHold_MoveDown
     cmpi.w  #0x1c0, d0
-    bmi.s  SevenForce_OscillateRecordsWithRandomHold_MoveUp
+    bmi.ps  SevenForce_OscillateRecordsWithRandomHold_MoveUp
     move.w  #0x1c0, (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w
     move.w  #0x1c0, (SevenForce_ChildRecordGrid+ObjectRecordSize*17+AngleFollowRecord_OrientationPhase).w
     move.w  #0x1, SevenForce_SceneRandomTimer.w
@@ -1988,8 +1988,8 @@ SevenForce_OscillateRecordsWithRandomHold_MoveUp:
     rts
 SevenForce_OscillateRecordsWithRandomHold_MoveDown:
     cmpi.w  #0x140, d0
-    beq.s  SevenForce_OscillateRecordsWithRandomHold_HoldAtLowerLimit
-    bpl.s  SevenForce_OscillateRecordsWithRandomHold_StepDown
+    beq.ps  SevenForce_OscillateRecordsWithRandomHold_HoldAtLowerLimit
+    bpl.ps  SevenForce_OscillateRecordsWithRandomHold_StepDown
     move.w  #0x140, (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w
     move.w  #0x140, (SevenForce_ChildRecordGrid+ObjectRecordSize*17+AngleFollowRecord_OrientationPhase).w
 SevenForce_OscillateRecordsWithRandomHold_HoldAtLowerLimit:
@@ -2003,9 +2003,9 @@ SevenForce_OscillateRecordsWithRandomHold_StepDown:
     rts
 SevenForce_CueSoundOnTweenStep:
     cmpi.w  #0x18, SevenForce_AngleOrSpawnTimer(a5)
-    beq.s  SevenForce_CueSoundOnTweenStep_QueueCue
+    beq.ps  SevenForce_CueSoundOnTweenStep_QueueCue
     cmpi.w  #0x10, SevenForce_AngleOrSpawnTimer(a5)
-    bne.s  SevenForce_ScheduleTigerJointTweens
+    bne.ps  SevenForce_ScheduleTigerJointTweens
     move.l  #-0x20000, recMotionY(a5)
 SevenForce_CueSoundOnTweenStep_QueueCue:
     move.b  #0xd0, d0
@@ -2023,41 +2023,41 @@ SevenForce_CueSoundOnTweenStep_QueueCue:
  */
 SevenForce_ScheduleTigerJointTweens:
     move.w  SevenForce_AngleOrSpawnTimer(a5), d0
-    beq.s  SevenForce_ScheduleTigerJointTweens_SelectRowZero
+    beq.ps  SevenForce_ScheduleTigerJointTweens_SelectRowZero
     cmpi.w  #0xa, d0
-    beq.s  SevenForce_ScheduleTigerJointTweens_SelectRowTen
+    beq.ps  SevenForce_ScheduleTigerJointTweens_SelectRowTen
     cmpi.w  #0x14, d0
-    beq.s  SevenForce_ScheduleTigerJointTweens_SelectRowTwenty
+    beq.ps  SevenForce_ScheduleTigerJointTweens_SelectRowTwenty
     cmpi.w  #0x8, d0
-    beq.s  SevenForce_ScheduleTigerJointTweens_SelectBaseRowEight
+    beq.ps  SevenForce_ScheduleTigerJointTweens_SelectBaseRowEight
     cmpi.w  #0x17, d0
-    beq.s  SevenForce_ScheduleTigerJointTweens_SelectBaseRowTwentyThree
+    beq.ps  SevenForce_ScheduleTigerJointTweens_SelectBaseRowTwentyThree
     cmpi.w  #0x21, d0
-    beq.s  SevenForce_ScheduleTigerJointTweens_SelectBaseRowThirtyThree
-    bra.s  SevenForce_ScheduleTigerJointTweens_AdvanceTimer
+    beq.ps  SevenForce_ScheduleTigerJointTweens_SelectBaseRowThirtyThree
+    bra.ps  SevenForce_ScheduleTigerJointTweens_AdvanceTimer
 SevenForce_ScheduleTigerJointTweens_SelectRowTwenty:
     movea.l  #SevenForceTiger_AngleTargets0, a0
     move.w  #0xf, d3
-    bra.s  SevenForce_ScheduleTigerJointTweens_BeginPrimaryTween
+    bra.ps  SevenForce_ScheduleTigerJointTweens_BeginPrimaryTween
 SevenForce_ScheduleTigerJointTweens_SelectRowZero:
     movea.l  #SevenForceTiger_AngleTargets1, a0
     move.w  #0xa, d3
-    bra.s  SevenForce_ScheduleTigerJointTweens_BeginPrimaryTween
+    bra.ps  SevenForce_ScheduleTigerJointTweens_BeginPrimaryTween
 SevenForce_ScheduleTigerJointTweens_SelectRowTen:
     movea.l  #SevenForceTiger_AngleTargets2, a0
     move.w  #0xa, d3
 SevenForce_ScheduleTigerJointTweens_BeginPrimaryTween:
     move.w  #0x4, d7
     jsr  AngleTween_BeginNoCounter.l
-    bra.s  SevenForce_ScheduleTigerJointTweens_AdvanceTimer
+    bra.ps  SevenForce_ScheduleTigerJointTweens_AdvanceTimer
 SevenForce_ScheduleTigerJointTweens_SelectBaseRowTwentyThree:
     movea.l  #SevenForceTiger_AngleTargets3, a0
     move.w  #0xa, d3
-    bra.s  SevenForce_ScheduleTigerJointTweens_BeginSecondaryTween
+    bra.ps  SevenForce_ScheduleTigerJointTweens_BeginSecondaryTween
 SevenForce_ScheduleTigerJointTweens_SelectBaseRowThirtyThree:
     movea.l  #SevenForceTiger_AngleTargets4, a0
     move.w  #0xa, d3
-    bra.s  SevenForce_ScheduleTigerJointTweens_BeginSecondaryTween
+    bra.ps  SevenForce_ScheduleTigerJointTweens_BeginSecondaryTween
 SevenForce_ScheduleTigerJointTweens_SelectBaseRowEight:
     movea.l  #SevenForceTiger_AngleTargets5, a0
     move.w  #0xf, d3
@@ -2068,7 +2068,7 @@ SevenForce_ScheduleTigerJointTweens_BeginSecondaryTween:
 SevenForce_ScheduleTigerJointTweens_AdvanceTimer:
     addq.w  #0x1, SevenForce_AngleOrSpawnTimer(a5)
     cmpi.w  #0x23, SevenForce_AngleOrSpawnTimer(a5)
-    bmi.s  SevenForce_ScheduleTigerJointTweens_KeepTimer
+    bmi.ps  SevenForce_ScheduleTigerJointTweens_KeepTimer
     move.w  #0x0, SevenForce_AngleOrSpawnTimer(a5)
 SevenForce_ScheduleTigerJointTweens_KeepTimer:
     rts
@@ -2133,9 +2133,9 @@ SevenForce_SpreadTigerJointAngles:
     rts
 SevenForce_FallUntilFloor:
     tst.l  recMotionY(a5)
-    bmi.s  SevenForce_FallUntilFloor_ApplyGravity
+    bmi.ps  SevenForce_FallUntilFloor_ApplyGravity
     cmpi.w  #0x10c, recScreenY(a5)
-    bpl.s  SevenForce_FallUntilFloor_ClampAtFloor
+    bpl.ps  SevenForce_FallUntilFloor_ClampAtFloor
 SevenForce_FallUntilFloor_ApplyGravity:
     addi.l  #0x4000, recMotionY(a5)
     rts
@@ -2171,7 +2171,7 @@ SevenForce_BlasterFormSetup:
     bra.w  SevenForce_LoadBlasterJointAngles
 SevenForce_WaitForDescendingCircleReveal:
     move.w  SevenForce_SequenceTimer(a5), d1
-    bne.s  SevenForce_WaitForDescendingCircleReveal_TickSequenceTimer
+    bne.ps  SevenForce_WaitForDescendingCircleReveal_TickSequenceTimer
     move.b  #0xd1, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
@@ -2182,10 +2182,10 @@ SevenForce_WaitForDescendingCircleReveal_TickSequenceTimer:
     rts
 SevenForce_SweepDescendingCircleAngle:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_SweepDescendingCircleAngle_WaitForAngleSweep
+    bpl.ps  SevenForce_SweepDescendingCircleAngle_WaitForAngleSweep
     subq.w  #0x2, (SevenForce_ChildRecordGrid+ObjectRecordSize*11+AngleFollowRecord_OrientationPhase).w
     andi.w  #TrigWave_OffsetMask, (SevenForce_ChildRecordGrid+ObjectRecordSize*11+AngleFollowRecord_OrientationPhase).w
-    bne.s  SevenForce_SweepDescendingCircleAngle_WaitForAngleSweep
+    bne.ps  SevenForce_SweepDescendingCircleAngle_WaitForAngleSweep
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x3, SevenForce_SceneSpawnTimer.w
     move.w  #0xb, SevenForce_SceneRandomTimer.w
@@ -2194,9 +2194,9 @@ SevenForce_SweepDescendingCircleAngle_WaitForAngleSweep:
 SevenForce_DescendDescendingCircleAngle:
     subi.w  #0x20, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_Mask32, SevenForce_AnglePhase(a5)
-    bne.s  SevenForce_DescendDescendingCircleAngle_ContinuePhaseDescent
+    bne.ps  SevenForce_DescendDescendingCircleAngle_ContinuePhaseDescent
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_DescendDescendingCircleAngle_ContinuePhaseDescent
+    bpl.ps  SevenForce_DescendDescendingCircleAngle_ContinuePhaseDescent
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     bsr.w  SevenForce_AimSceneAngleAtTarget
 SevenForce_DescendDescendingCircleAngle_ContinuePhaseDescent:
@@ -2207,7 +2207,7 @@ SevenForce_ApproachDescendingCircleTargetAngle:
     sub.w  SevenForce_AnglePhase(a5), d0
     andi.w  #TrigWave_OffsetMask, d0
     subi.w  #0x22, d0
-    bpl.s  SevenForce_ApproachDescendingCircleTargetAngle_ContinueAngleApproach
+    bpl.ps  SevenForce_ApproachDescendingCircleTargetAngle_ContinueAngleApproach
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     subq.w  #0x8, d1
     andi.w  #TrigWave_OffsetMask, d1
@@ -2224,9 +2224,9 @@ SevenForce_ScheduleDescendingCircleProjectile:
     add.w  d0, (SevenForce_ChildRecordGrid+ObjectRecordSize*10+AngleFollowRecord_OrientationPhase).w
     andi.w  #TrigWave_OffsetMask, (SevenForce_ChildRecordGrid+ObjectRecordSize*10+AngleFollowRecord_OrientationPhase).w
     cmpi.w  #0x1c0, (SevenForce_ChildRecordGrid+ObjectRecordSize*10+AngleFollowRecord_OrientationPhase).w
-    bpl.s  SevenForce_ScheduleDescendingCircleProjectile_WaitForSpawnAngleWindow
+    bpl.ps  SevenForce_ScheduleDescendingCircleProjectile_WaitForSpawnAngleWindow
     cmpi.w  #0x40, (SevenForce_ChildRecordGrid+ObjectRecordSize*10+AngleFollowRecord_OrientationPhase).w
-    bmi.s  SevenForce_ScheduleDescendingCircleProjectile_WaitForSpawnAngleWindow
+    bmi.ps  SevenForce_ScheduleDescendingCircleProjectile_WaitForSpawnAngleWindow
     move.b  #0xc5, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
@@ -2253,7 +2253,7 @@ SevenForce_PlaceParentOnDescendingCircle:
     andi.w  #TrigWave_OffsetMask, SevenForce_AnglePhase(a5)
     addi.w  #0x20, SevenForce_BlasterCircleRadius.w
     cmpi.w  #0x40, SevenForce_BlasterCircleRadius.w
-    bmi.s  SevenForce_PlaceParentOnDescendingCircle_PlaceOnCircle
+    bmi.ps  SevenForce_PlaceParentOnDescendingCircle_PlaceOnCircle
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
 SevenForce_PlaceParentOnDescendingCircle_PlaceOnCircle:
     bra.w  SevenForce_PlaceSelfOnCircle
@@ -2261,13 +2261,13 @@ SevenForce_CompleteDescendingCirclePlacement:
     subq.w  #0x2, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_OffsetMask, SevenForce_AnglePhase(a5)
     subq.w  #0x4, SevenForce_BlasterCircleRadius.w
-    beq.s  SevenForce_CompleteDescendingCirclePlacement_SnapToSceneCenter
-    bpl.s  SevenForce_CompleteDescendingCirclePlacement_ContinueCirclePlacement
+    beq.ps  SevenForce_CompleteDescendingCirclePlacement_SnapToSceneCenter
+    bpl.ps  SevenForce_CompleteDescendingCirclePlacement_ContinueCirclePlacement
 SevenForce_CompleteDescendingCirclePlacement_SnapToSceneCenter:
     move.w  SevenForce_BlasterCircleCenterX.w, recScreenX(a5)
     move.w  SevenForce_BlasterCircleCenterY.w, recScreenY(a5)
     subq.w  #0x1, SevenForce_SceneRandomTimer.w
-    bmi.s  SevenForce_CompleteDescendingCirclePlacement_BeginPhaseDescent
+    bmi.ps  SevenForce_CompleteDescendingCirclePlacement_BeginPhaseDescent
     move.w  #SevenForce_Phase_DescendDescendingCircleAngle, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x1, SevenForce_SceneSpawnTimer.w
     rts
@@ -2280,16 +2280,16 @@ SevenForce_CompleteDescendingCirclePlacement_BeginPhaseDescent:
 SevenForce_WaitDescendingCirclePhase:
     subi.w  #0x20, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_Mask32, SevenForce_AnglePhase(a5)
-    bne.s  SevenForce_WaitDescendingCirclePhase_WaitForPhaseWrap
+    bne.ps  SevenForce_WaitDescendingCirclePhase_WaitForPhaseWrap
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_WaitDescendingCirclePhase_WaitForPhaseWrap
+    bpl.ps  SevenForce_WaitDescendingCirclePhase_WaitForPhaseWrap
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x30, SevenForce_SceneSpawnTimer.w
 SevenForce_WaitDescendingCirclePhase_WaitForPhaseWrap:
     rts
 SevenForce_WaitDescendingCircleExpansion:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_WaitDescendingCircleExpansion_WaitForRampStart
+    bpl.ps  SevenForce_WaitDescendingCircleExpansion_WaitForRampStart
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x1, SevenForce_SceneSpawnTimer.w
 SevenForce_WaitDescendingCircleExpansion_WaitForRampStart:
@@ -2298,7 +2298,7 @@ SevenForce_ExpandDescendingCirclePair:
     addq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceLimit).w
     addq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceProgress).w
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ExpandDescendingCirclePair_ContinuePairExpansion
+    bpl.ps  SevenForce_ExpandDescendingCirclePair_ContinuePairExpansion
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
     move.l  #0x0, SevenForce_BlasterJointRadiusVelocity.w
@@ -2310,7 +2310,7 @@ SevenForce_ExpandDescendingCirclePair_ContinuePairExpansion:
     rts
 SevenForce_AdvanceDescendingCirclePair:
     cmpi.w  #0xf0, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceLimit).w
-    bmi.s  SevenForce_AdvanceDescendingCirclePair_AdvancePairTowardLimit
+    bmi.ps  SevenForce_AdvanceDescendingCirclePair_AdvancePairTowardLimit
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     rts
 SevenForce_AdvanceDescendingCirclePair_AdvancePairTowardLimit:
@@ -2324,7 +2324,7 @@ SevenForce_DescendDescendingCircleAnglePhase:
     subi.w  #0x10, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_Mask16, SevenForce_AnglePhase(a5)
     cmpi.w  #0x1c0, SevenForce_AnglePhase(a5)
-    bne.s  SevenForce_DescendDescendingCircleAnglePhase_ContinueAngleDescent
+    bne.ps  SevenForce_DescendDescendingCircleAnglePhase_ContinueAngleDescent
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x80, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceLimit).w
     move.w  #0x80, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceProgress).w
@@ -2334,7 +2334,7 @@ SevenForce_CollapseDescendingCirclePair:
     subq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceLimit).w
     subq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceProgress).w
     cmpi.w  #0x8, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceLimit).w
-    bpl.s  SevenForce_CollapseDescendingCirclePair_ContinuePairCollapse
+    bpl.ps  SevenForce_CollapseDescendingCirclePair_ContinuePairCollapse
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x1a, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceLimit).w
     move.w  #0x0, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_DistanceProgress).w
@@ -2346,21 +2346,21 @@ SevenForce_ReverseDescendingCircleAngle:
     subq.w  #0x8, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_OffsetMask, SevenForce_AnglePhase(a5)
     cmpi.w  #0x1a0, SevenForce_AnglePhase(a5)
-    bpl.s  SevenForce_ReverseDescendingCircleAngle_ContinueReverseAngle
+    bpl.ps  SevenForce_ReverseDescendingCircleAngle_ContinueReverseAngle
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
 SevenForce_ReverseDescendingCircleAngle_ContinueReverseAngle:
     rts
 SevenForce_RaiseDescendingCircleAngle:
     addq.w  #0x4, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_Mask4, SevenForce_AnglePhase(a5)
-    bne.s  SevenForce_RaiseDescendingCircleAngle_ContinueAngleRise
+    bne.ps  SevenForce_RaiseDescendingCircleAngle_ContinueAngleRise
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
 SevenForce_RaiseDescendingCircleAngle_ContinueAngleRise:
     rts
 SevenForce_WaitBeforeDescendingCircleAttackCycle:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_WaitBeforeDescendingCircleAttackCycle_WaitBeforeAngleCycle
+    bpl.ps  SevenForce_WaitBeforeDescendingCircleAttackCycle_WaitBeforeAngleCycle
     move.w  #SevenForce_Phase_DescendDescendingCircleAngle, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x5, SevenForce_SceneSpawnTimer.w
     move.w  #0xb, SevenForce_SceneRandomTimer.w
@@ -2405,7 +2405,7 @@ SevenForce_AimSceneAngleAtTarget:
     rts
 SevenForce_SpawnRadialBurstSpawnerAtRecord:
     jsr  FindFreeRecord_D400.l
-    bne.s  SevenForce_SpawnRadialBurstSpawnerAtRecord_NoFreeRecord
+    bne.ps  SevenForce_SpawnRadialBurstSpawnerAtRecord_NoFreeRecord
     move.w  #ObjectSelector_RadialBurstSpawner, recType(a0)
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*3+recScreenX).w, recScreenX(a0)
     move.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*3+recScreenY).w, recScreenY(a0)
@@ -2474,7 +2474,7 @@ SevenForce_HighThresholdByDifficultySetting:
 
 SevenForce_FanAttackPrime:
     subq.w  #0x1, SevenForce_SequenceTimer(a5)
-    bpl.s  SevenForce_FanAttackPrime_UpdateFansWhileSequenceActive
+    bpl.ps  SevenForce_FanAttackPrime_UpdateFansWhileSequenceActive
     move.b  #0xd1, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x0, SevenForce_SequenceTimer(a5)
@@ -2489,7 +2489,7 @@ SevenForce_FanAttackPrime_UpdateFansWhileSequenceActive:
     bra.w  SevenForce_SetSecondaryJointAngleFan
 SevenForce_FanAttackSweep:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_FanAttackSweep_ContinueFanSweep
+    bpl.ps  SevenForce_FanAttackSweep_ContinueFanSweep
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
 SevenForce_FanAttackSweep_ContinueFanSweep:
     subq.w  #0x8, SevenForce_AnglePhase(a5)
@@ -2499,11 +2499,11 @@ SevenForce_FanAttackSweep_ContinueFanSweep:
 SevenForce_FanAttackAscendToUpperGate:
     move.w  recScreenY(a5), d0
     cmp.w  SevenForce_SceneLowThreshold.w, d0
-    bpl.s  SevenForce_FanAttackAscendToUpperGate_ApplyVerticalAcceleration
+    bpl.ps  SevenForce_FanAttackAscendToUpperGate_ApplyVerticalAcceleration
     move.l  #0x0, recMotionY(a5)
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x4, SevenForce_SceneMode.w
-    bra.s  SevenForce_FanAttackAscendToUpperGate_ContinueFanSweep
+    bra.ps  SevenForce_FanAttackAscendToUpperGate_ContinueFanSweep
 SevenForce_FanAttackAscendToUpperGate_ApplyVerticalAcceleration:
     subi.l  #0x2000, recMotionY(a5)
 SevenForce_FanAttackAscendToUpperGate_ContinueFanSweep:
@@ -2514,24 +2514,24 @@ SevenForce_FanAttackAscendToUpperGate_ContinueFanSweep:
 SevenForce_FanAttackHorizontalSweep:
     move.w  #0x0, SevenForce_AngleBaseOrMotionPhase(a5)
     btst  #SevenForce_SweepNegBit, SevenForce_SceneFlagByte.w
-    bne.s  SevenForce_FanAttackHorizontalSweep_MoveTowardNegativeSide
+    bne.ps  SevenForce_FanAttackHorizontalSweep_MoveTowardNegativeSide
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.s  SevenForce_FanAttackHorizontalSweep_MoveTowardPositiveSide
+    bmi.ps  SevenForce_FanAttackHorizontalSweep_MoveTowardPositiveSide
     move.w  #0x100, SevenForce_AngleBaseOrMotionPhase(a5)
 SevenForce_FanAttackHorizontalSweep_MoveTowardPositiveSide:
     addi.l  #0x2000, recMotionX(a5)
     cmpi.w  #0x150, recScreenX(a5)
-    bmi.s  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
+    bmi.ps  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
     move.w  #0x150, recScreenX(a5)
-    bra.s  SevenForce_FanAttackHorizontalSweep_OnHorizontalBoundary
+    bra.ps  SevenForce_FanAttackHorizontalSweep_OnHorizontalBoundary
 SevenForce_FanAttackHorizontalSweep_MoveTowardNegativeSide:
     cmpi.w  #0x100, recScreenY(a5)
-    bpl.s  SevenForce_FanAttackHorizontalSweep_ApplyNegativeHorizontalAcceleration
+    bpl.ps  SevenForce_FanAttackHorizontalSweep_ApplyNegativeHorizontalAcceleration
     move.w  #0x100, SevenForce_AngleBaseOrMotionPhase(a5)
 SevenForce_FanAttackHorizontalSweep_ApplyNegativeHorizontalAcceleration:
     subi.l  #0x2000, recMotionX(a5)
     cmpi.w  #0xf0, recScreenX(a5)
-    bpl.s  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
+    bpl.ps  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
     move.w  #0xf0, recScreenX(a5)
     bra.w  SevenForce_FanAttackHorizontalSweep_OnHorizontalBoundary
 SevenForce_FanAttackHorizontalSweep_OnHorizontalBoundary:
@@ -2539,16 +2539,16 @@ SevenForce_FanAttackHorizontalSweep_OnHorizontalBoundary:
     jsr  SoundCommandQueue_Enqueue.l
     move.l  #0x0, recMotionX(a5)
     subq.w  #0x1, SevenForce_SceneMode.w
-    bpl.s  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
+    bpl.ps  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
     btst  #0x0, RandomState_Byte1.w
-    bne.s  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
+    bne.ps  SevenForce_FanAttackHorizontalSweep_ContinueFanSweep
     move.w  #0x10c, d0
     cmpi.w  #0x100, recScreenY(a5)
-    bmi.s  SevenForce_FanAttackHorizontalSweep_AdjustRestartHeight
+    bmi.ps  SevenForce_FanAttackHorizontalSweep_AdjustRestartHeight
     addq.w  #0x8, d0
 SevenForce_FanAttackHorizontalSweep_AdjustRestartHeight:
     cmpi.w  #0x120, recScreenX(a5)
-    bmi.s  SevenForce_FanAttackHorizontalSweep_AdjustRestartPosition
+    bmi.ps  SevenForce_FanAttackHorizontalSweep_AdjustRestartPosition
     addq.w  #0x4, d0
 SevenForce_FanAttackHorizontalSweep_AdjustRestartPosition:
     move.w  d0, SevenForce_SceneMode.w
@@ -2562,10 +2562,10 @@ SevenForce_FanAttackHorizontalSweep_ContinueFanSweep:
     bra.w  SevenForce_TryUrchinLaunchBelowVitalityGate
 SevenForce_FanAttackAngleSweep:
     cmpi.w  #0x18, SevenForce_SceneAngle.w
-    bpl.s  SevenForce_FanAttackAngleSweep_ContinueAngleSweep
+    bpl.ps  SevenForce_FanAttackAngleSweep_ContinueAngleSweep
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.s  SevenForce_FanAttackAngleSweep_ContinueAngleSweep
+    bne.ps  SevenForce_FanAttackAngleSweep_ContinueAngleSweep
     addq.w  #0x2, SevenForce_SceneAngle.w
 SevenForce_FanAttackAngleSweep_ContinueAngleSweep:
     addq.w  #0x4, SevenForce_AngleBaseOrMotionPhase(a5)
@@ -2581,7 +2581,7 @@ SevenForce_FanAttackAngleSweep_ContinueAngleSweep:
 SevenForce_FanAttackDescendLeftEntry:
     move.w  recScreenY(a5), d0
     cmp.w  SevenForce_SceneHighThreshold.w, d0
-    bmi.s  SevenForce_FanAttackDescendLeftEntry_ContinueDescent
+    bmi.ps  SevenForce_FanAttackDescendLeftEntry_ContinueDescent
     move.l  #0x0, recMotionY(a5)
     move.w  #SevenForce_Phase_FanAttackReverse, SevenForce_LifecyclePhaseOffset(a5)
     bra.w  SevenForce_UpdateUrchinFansAndCheckVitality
@@ -2591,7 +2591,7 @@ SevenForce_FanAttackDescendLeftEntry_ContinueDescent:
 SevenForce_FanAttackDescendRightEntry:
     move.w  recScreenY(a5), d0
     cmp.w  SevenForce_SceneHighThreshold.w, d0
-    bmi.s  SevenForce_FanAttackDescendRightEntry_ContinueDescent
+    bmi.ps  SevenForce_FanAttackDescendRightEntry_ContinueDescent
     move.l  #0x0, recMotionY(a5)
     move.w  #SevenForce_Phase_FanAttackReverse, SevenForce_LifecyclePhaseOffset(a5)
     bra.w  SevenForce_UpdateUrchinFansAndCheckVitality
@@ -2601,7 +2601,7 @@ SevenForce_FanAttackDescendRightEntry_ContinueDescent:
 SevenForce_FanAttackAscendLeftEntry:
     move.w  recScreenY(a5), d0
     cmp.w  SevenForce_SceneLowThreshold.w, d0
-    bpl.s  SevenForce_FanAttackAscendLeftEntry_ContinueAscent
+    bpl.ps  SevenForce_FanAttackAscendLeftEntry_ContinueAscent
     move.l  #0x0, recMotionY(a5)
     move.w  #SevenForce_Phase_FanAttackReverse, SevenForce_LifecyclePhaseOffset(a5)
     bra.w  SevenForce_UpdateUrchinFansAndCheckVitality
@@ -2611,7 +2611,7 @@ SevenForce_FanAttackAscendLeftEntry_ContinueAscent:
 SevenForce_FanAttackAscendRightEntry:
     move.w  recScreenY(a5), d0
     cmp.w  SevenForce_SceneLowThreshold.w, d0
-    bpl.s  SevenForce_FanAttackAscendRightEntry_ContinueAscent
+    bpl.ps  SevenForce_FanAttackAscendRightEntry_ContinueAscent
     move.l  #0x0, recMotionY(a5)
     move.w  #SevenForce_Phase_FanAttackReverse, SevenForce_LifecyclePhaseOffset(a5)
     bra.w  SevenForce_UpdateUrchinFansAndCheckVitality
@@ -2620,10 +2620,10 @@ SevenForce_FanAttackAscendRightEntry_ContinueAscent:
     bra.w  SevenForce_UpdateUrchinFansAndCheckVitality
 SevenForce_FanAttackReverse:
     cmpi.w  #0xa, SevenForce_SceneAngle.w
-    bmi.s  SevenForce_FanAttackReverse_ContinueAngleSweep
+    bmi.ps  SevenForce_FanAttackReverse_ContinueAngleSweep
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.s  SevenForce_FanAttackReverse_ContinueAngleSweep
+    bne.ps  SevenForce_FanAttackReverse_ContinueAngleSweep
     subq.w  #0x2, SevenForce_SceneAngle.w
 SevenForce_FanAttackReverse_ContinueAngleSweep:
     subq.w  #0x4, SevenForce_AngleBaseOrMotionPhase(a5)
@@ -2642,7 +2642,7 @@ SevenForce_FanAttackLaunchCharge:
     andi.w  #TrigWave_OffsetMask, d0
     move.w  d0, SevenForce_AngleBaseOrMotionPhase(a5)
     cmpi.w  #0x80, SevenForce_SequenceTimer(a5)
-    bmi.s  SevenForce_FanAttackLaunchCharge_ContinueLaunchCharge
+    bmi.ps  SevenForce_FanAttackLaunchCharge_ContinueLaunchCharge
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x120, recScreenX(a5)
     move.w  #0xa0, recScreenY(a5)
@@ -2654,7 +2654,7 @@ SevenForce_FanAttackLaunchCharge_ContinueLaunchCharge:
     rts
 SevenForce_FanAttackLaunchWindow:
     subq.w  #0x2, SevenForce_SequenceTimer(a5)
-    bpl.s  SevenForce_FanAttackLaunchWindow_WaitForLaunchWindow
+    bpl.ps  SevenForce_FanAttackLaunchWindow_WaitForLaunchWindow
     move.w  #0x0, SevenForce_SequenceTimer(a5)
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
@@ -2668,10 +2668,10 @@ SevenForce_FanAttackSpawnDelay:
     subq.w  #0x2, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_OffsetMask, SevenForce_AnglePhase(a5)
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_FanAttackSpawnDelay_ContinueSpawnDelay
+    bpl.ps  SevenForce_FanAttackSpawnDelay_ContinueSpawnDelay
     move.w  RandomState.w, d0
     andi.w  #0x7, d0
-    bne.s  SevenForce_FanAttackSpawnDelay_BeginEscapeVector
+    bne.ps  SevenForce_FanAttackSpawnDelay_BeginEscapeVector
     bra.w  SevenForce_BeginUrchinLaunchWithRandomSpeed
 SevenForce_FanAttackSpawnDelay_BeginEscapeVector:
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
@@ -2683,7 +2683,7 @@ SevenForce_FanAttackSpawnDelay_ContinueSpawnDelay:
     rts
 SevenForce_FanAttackOrbit:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_FanAttackOrbit_ContinueOrbit
+    bpl.ps  SevenForce_FanAttackOrbit_ContinueOrbit
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x40, SevenForce_SceneSpawnTimer.w
     move.b  #0xba, d0
@@ -2694,7 +2694,7 @@ SevenForce_FanAttackOrbit_ContinueOrbit:
     andi.w  #TrigWave_OffsetMask, d0
     move.w  d0, SevenForce_AnglePhase(a5)
     subq.w  #0x1, SevenForce_SceneRandomTimer.w
-    bpl.s  SevenForce_FanAttackOrbit_HoldRandomStep
+    bpl.ps  SevenForce_FanAttackOrbit_HoldRandomStep
     move.b  RandomState.w, d0
     andi.w  #0x1f, d0
     addq.w  #0x8, d0
@@ -2714,7 +2714,7 @@ SevenForce_AngleStepByRandom:
 
 SevenForce_FanAttackPatternDelay:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_FanAttackPatternDelay_WaitForNextPattern
+    bpl.ps  SevenForce_FanAttackPatternDelay_WaitForNextPattern
     move.w  #SevenForce_Phase_FanAttackSpawnDelay, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
 SevenForce_FanAttackPatternDelay_WaitForNextPattern:
@@ -2734,7 +2734,7 @@ SevenForce_SetSecondaryJointAngleFan:
     moveq  #64, d0
     move.w  #0x3c, d2
     movea.w  #SevenForce_ChildRecordGrid+ObjectRecordSize*8+AngleFollowRecord_OrientationPhase, a0
-    bra.s  SevenForce_SetAngleFan_InitializePairLoop
+    bra.ps  SevenForce_SetAngleFan_InitializePairLoop
 /*
  * Interleave two four-angle fans in child slots 0..7.
  * @output A0.l address just past the eighth angle at CCD6
@@ -2768,8 +2768,8 @@ SevenForce_SetAngleFan_StorePairAndAdvance:
  * the later random restart retains the selected speed. No elapsed-time test. */
 SevenForce_TryUrchinLaunchBelowVitalityGate:
     cmpi.w  #SevenForce_UrchinLaunchVitalityGate, recVitality(a5)
-    bpl.s  SevenForce_TryUrchinLaunchBelowVitalityGate_KeepSequence
-    bsr.s  SevenForce_BeginUrchinLaunchWithRandomSpeed
+    bpl.ps  SevenForce_TryUrchinLaunchBelowVitalityGate_KeepSequence
+    bsr.ps  SevenForce_BeginUrchinLaunchWithRandomSpeed
     move.l  #0x10000, SevenForce_SceneMode.w
 SevenForce_TryUrchinLaunchBelowVitalityGate_KeepSequence:
     rts
@@ -2804,7 +2804,7 @@ SevenForce_UrchinLaunchSpeedByRandom:
 SevenForce_UpdateUrchinFansAndCheckVitality:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x3, d0
-    bne.s  SevenForce_UpdateUrchinFansAndCheckVitality_ApplyTargetAngle
+    bne.ps  SevenForce_UpdateUrchinFansAndCheckVitality_ApplyTargetAngle
     move.b  #0xc7, d0
     jsr  SoundCommandQueue_Enqueue.l
 SevenForce_UpdateUrchinFansAndCheckVitality_ApplyTargetAngle:
@@ -2823,14 +2823,14 @@ SevenForce_SpawnUrchinLinkedFollowers:
     andi.w  #0x3, d7
     add.w  DifficultySetting.w, d7
     cmpi.w  #0x7, d7
-    bmi.s  SevenForce_SpawnUrchinLinkedFollowers_ClampSpawnCount
+    bmi.ps  SevenForce_SpawnUrchinLinkedFollowers_ClampSpawnCount
     move.w  #0x7, d7
 SevenForce_SpawnUrchinLinkedFollowers_ClampSpawnCount:
     movea.w  #FixedRecordC9E0+ObjectRecordSize, a1
     movea.l  #SevenForce_PolarFormationLinkedFollowerRecordAddressRow, a2
 SevenForce_SpawnUrchinLinkedFollowers_NextRecord:
     jsr  FindFreeRecord_D400.l
-    bne.s  SevenForce_SpawnUrchinLinkedFollowers_Done
+    bne.ps  SevenForce_SpawnUrchinLinkedFollowers_Done
     move.w  #ObjectSelector_PolarFormationLinkedFollower, recType(a0)
     move.w  a1, PolarFormation_LinkedFollower_LinkedRecordPointer(a0)
     lea.l  SevenForce_PolarFormationLinkedFollowerRecordPoolStride(a1), a1
@@ -2870,7 +2870,7 @@ SevenForce_CrabFormSetup:
     rts
 SevenForce_RecordQueueReveal:
     subq.w  #0x2, SevenForce_SequenceTimer(a5)
-    bpl.s  SevenForce_RecordQueueReveal_DispatchAngleRowFill
+    bpl.ps  SevenForce_RecordQueueReveal_DispatchAngleRowFill
     move.b  #0xd1, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #0x0, SevenForce_SequenceTimer(a5)
@@ -2881,11 +2881,11 @@ SevenForce_RecordQueueReveal:
     move.l  #RecBounds(-64, 64, -16, 16), recPrimaryBoundsLocalTop(a5)
     move.w  #0x8, recDamage(a5)
 SevenForce_RecordQueueReveal_DispatchAngleRowFill:
-    bra.s  SevenForce_LoadCrabJointAngles
+    bra.ps  SevenForce_LoadCrabJointAngles
 SevenForce_RecordQueuePulse:
     bsr.w  SevenForce_QueueFormationSelectorIntoD400Row
     bsr.w  SevenForce_OscillateHorizontalVelocity
-    bra.s  SevenForce_ApplyCrabRadiusWave
+    bra.ps  SevenForce_ApplyCrabRadiusWave
 /*
  * @output A0.l child-grid angle address+22*$60
  * @output A1.l end of the twenty-two-WORD Crab row
@@ -2927,16 +2927,16 @@ SevenForce_CrabJointAngleRow:
  */
 SevenForce_ApplyCrabRadiusWave:
     move.w  SevenForce_CrabRadiusWaveDirection.w, d0
-    bne.s  SevenForce_ApplyCrabRadiusWave_LowerTiltPhase
+    bne.ps  SevenForce_ApplyCrabRadiusWave_LowerTiltPhase
     addq.w  #0x2, SevenForce_CrabRadiusWavePhase.w
     cmpi.w  #0x40, SevenForce_CrabRadiusWavePhase.w
-    bmi.s  SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets
+    bmi.ps  SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets
     move.w  #0x2, SevenForce_CrabRadiusWaveDirection.w
     move.w  #0x40, SevenForce_CrabRadiusWavePhase.w
-    bra.s  SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets
+    bra.ps  SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets
 SevenForce_ApplyCrabRadiusWave_LowerTiltPhase:
     subq.w  #0x8, SevenForce_CrabRadiusWavePhase.w
-    bpl.s  SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets
+    bpl.ps  SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets
     move.w  #0x0, SevenForce_CrabRadiusWaveDirection.w
     move.w  #0x0, SevenForce_CrabRadiusWavePhase.w
 SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets:
@@ -2983,36 +2983,36 @@ SevenForce_ApplyCrabRadiusWave_ApplyScaledOffsets:
     rts
 SevenForce_OscillateHorizontalVelocity:
     move.w  SevenForce_SceneMode.w, d0
-    bne.s  SevenForce_OscillateHorizontalVelocity_AccelerateRight
+    bne.ps  SevenForce_OscillateHorizontalVelocity_AccelerateRight
     btst  #0x7, recMotionX(a5)
-    beq.s  SevenForce_OscillateHorizontalVelocity_DecelerateLeft
+    beq.ps  SevenForce_OscillateHorizontalVelocity_DecelerateLeft
     cmpi.l  #-0x10000, recMotionX(a5)
-    bmi.s  SevenForce_OscillateHorizontalVelocity_CheckLeftBoundary
+    bmi.ps  SevenForce_OscillateHorizontalVelocity_CheckLeftBoundary
 SevenForce_OscillateHorizontalVelocity_DecelerateLeft:
     subi.l  #0x2000, recMotionX(a5)
 SevenForce_OscillateHorizontalVelocity_CheckLeftBoundary:
     cmpi.w  #0xd0, recScreenX(a5)
-    bpl.s  SevenForce_OscillateHorizontalVelocity_ContinueCurrentSweep
+    bpl.ps  SevenForce_OscillateHorizontalVelocity_ContinueCurrentSweep
     move.w  #0x2, SevenForce_SceneMode.w
 SevenForce_OscillateHorizontalVelocity_ContinueCurrentSweep:
     rts
 SevenForce_OscillateHorizontalVelocity_AccelerateRight:
     btst  #0x7, recMotionX(a5)
-    bne.s  SevenForce_OscillateHorizontalVelocity_AccelerateRightStep
+    bne.ps  SevenForce_OscillateHorizontalVelocity_AccelerateRightStep
     cmpi.l  #0x20000, recMotionX(a5)
-    bpl.s  SevenForce_OscillateHorizontalVelocity_CheckRightBoundary
+    bpl.ps  SevenForce_OscillateHorizontalVelocity_CheckRightBoundary
 SevenForce_OscillateHorizontalVelocity_AccelerateRightStep:
     addi.l  #0x1000, recMotionX(a5)
 SevenForce_OscillateHorizontalVelocity_CheckRightBoundary:
     cmpi.w  #0xdc, recScreenX(a5)
-    bmi.s  SevenForce_OscillateHorizontalVelocity_ContinueCurrentSweep
+    bmi.ps  SevenForce_OscillateHorizontalVelocity_ContinueCurrentSweep
     move.w  #0x0, SevenForce_SceneMode.w
     rts
 SevenForce_QueueFormationSelectorIntoD400Row:
     cmpi.w  #0x8, SevenForce_SceneAngleTarget.w
-    beq.s  SevenForce_QueueFormationSelectorIntoD400Row_CheckPeriod
+    beq.ps  SevenForce_QueueFormationSelectorIntoD400Row_CheckPeriod
     subq.w  #0x1, SevenForce_SceneHoldTimer.w
-    bpl.s  SevenForce_QueueFormationSelectorIntoD400Row_CheckPeriod
+    bpl.ps  SevenForce_QueueFormationSelectorIntoD400Row_CheckPeriod
     addq.w  #0x2, SevenForce_SceneAngleTarget.w
     movea.l  #SevenForce_QueuedFormationSelectorByStep, a0
     move.w  SevenForce_SceneAngleTarget.w, d0
@@ -3022,25 +3022,25 @@ SevenForce_QueueFormationSelectorIntoD400Row:
     move.w  (a0, d0.w), SevenForce_SceneHoldTimer.w
 SevenForce_QueueFormationSelectorIntoD400Row_CheckPeriod:
     subq.w  #0x1, SevenForce_SceneDirection.w
-    bpl.s  SevenForce_QueueFormationSelectorIntoD400Row_ReturnWithoutStore
+    bpl.ps  SevenForce_QueueFormationSelectorIntoD400Row_ReturnWithoutStore
     movea.l  #SevenForce_CrabQueuePeriodByRank, a0
     move.w  RunningRank.w, d0
     move.w  (a0, d0.w), SevenForce_SceneDirection.w
     movea.w  #ObjectPoolD400Start, a0
     move.w  recType(a0), d0
-    beq.s  SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector
+    beq.ps  SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector
+    beq.ps  SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    beq.s  SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector
+    beq.ps  SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector
     lea.l  ObjectRecordSize(a0), a0
     move.w  recType(a0), d0
-    bne.s  SevenForce_QueueFormationSelectorIntoD400Row_ReturnWithoutStore
+    bne.ps  SevenForce_QueueFormationSelectorIntoD400Row_ReturnWithoutStore
 SevenForce_QueueFormationSelectorIntoD400Row_StoreQueuedSelector:
     cmpi.w  #0x8, SevenForce_SceneAngleTarget.w
-    beq.s  SevenForce_QueueFormationSelectorIntoD400Row_StoreRandomSelector
+    beq.ps  SevenForce_QueueFormationSelectorIntoD400Row_StoreRandomSelector
     move.w  SevenForce_SceneStepTimer.w, recType(a0)
     rts
 SevenForce_QueueFormationSelectorIntoD400Row_StoreRandomSelector:
@@ -3086,7 +3086,7 @@ SevenForce_EagleFormSetup:
     bra.w  SevenForce_LoadEagleJointAngles
 SevenForce_TransitionDescentAcceleration:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_TransitionDescentAcceleration_ContinueDescentAcceleration
+    bpl.ps  SevenForce_TransitionDescentAcceleration_ContinueDescentAcceleration
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     jsr  AngleFollowRecord_SetE020RenderAttributes.l
 SevenForce_TransitionDescentAcceleration_ContinueDescentAcceleration:
@@ -3095,7 +3095,7 @@ SevenForce_TransitionDescentAcceleration_ContinueDescentAcceleration:
 SevenForce_TransitionDescentImpact:
     addi.l  #0xbb8, recMotionY(a5)
     cmpi.w  #0x170, recScreenY(a5)
-    bmi.s  SevenForce_TransitionDescentImpact_ContinueDescending
+    bmi.ps  SevenForce_TransitionDescentImpact_ContinueDescending
     move.b  #0xa6, d0
     jsr  SoundCommandQueue_Enqueue.l
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
@@ -3110,14 +3110,14 @@ SevenForce_ScrollDescentEntry:
     bsr.w  SevenForce_ScrollRecordAnglesTowardTargets
 SevenForce_ScrollDescentStep:
     bsr.w  SevenForce_StepHeightByPhase
-    bne.s  SevenForce_ScrollDescentStep_WaitForStepPhase
+    bne.ps  SevenForce_ScrollDescentStep_WaitForStepPhase
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
 SevenForce_ScrollDescentStep_WaitForStepPhase:
     rts
 SevenForce_ScrollDescentDelay:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ScrollDescentDelay_WaitForSpawnTimer
+    bpl.ps  SevenForce_ScrollDescentDelay_WaitForSpawnTimer
     move.w  SevenForce_SceneRandomTimer.w, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x0, SevenForce_SceneSpawnTimer.w
 SevenForce_ScrollDescentDelay_WaitForSpawnTimer:
@@ -3125,7 +3125,7 @@ SevenForce_ScrollDescentDelay_WaitForSpawnTimer:
 SevenForce_ScrollDescentReset:
     subq.w  #0x4, recScreenY(a5)
     cmpi.w  #0x150, recScreenY(a5)
-    bpl.s  SevenForce_ScrollDescentReset_ResetRecordWindowWhileDescending
+    bpl.ps  SevenForce_ScrollDescentReset_ResetRecordWindowWhileDescending
     move.b  #0xa6, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #SevenForce_Phase_ScrollDescentStep, SevenForce_LifecyclePhaseOffset(a5)
@@ -3160,7 +3160,7 @@ SevenForce_ScrollDescentReset_ResetRecordWindowWhileDescending:
     rts
 SevenForce_ScrollDescentTargetSetup:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ScrollDescentTargetSetup_WaitForSpawnTimer
+    bpl.ps  SevenForce_ScrollDescentTargetSetup_WaitForSpawnTimer
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
     beq.w  SevenForce_ScrollDescentTargetSetup_BeginTargetScroll
@@ -3175,7 +3175,7 @@ SevenForce_ScrollDescentTargetSweep:
     bsr.w  SevenForce_ScrollRecordAnglesTowardTargets
     subq.w  #0x4, recScreenY(a5)
     cmpi.w  #0x30, recScreenY(a5)
-    bpl.s  SevenForce_ScrollDescentTargetSweep_CheckHoldTimer
+    bpl.ps  SevenForce_ScrollDescentTargetSweep_CheckHoldTimer
     bsr.w  SevenForce_LoadEagleJointAngles
     move.w  RandomState.w, d0
     andi.w  #0x3, d0
@@ -3191,7 +3191,7 @@ SevenForce_ScrollDescentTargetSweep_ConfigureDepartureAngles:
     rts
 SevenForce_ScrollDescentTargetSweep_CheckHoldTimer:
     subq.w  #0x4, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ScrollDescentTargetSweep_WaitForHoldTimer
+    bpl.ps  SevenForce_ScrollDescentTargetSweep_WaitForHoldTimer
     move.b  #0xa6, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #SevenForce_Phase_ScrollDescentEntry, SevenForce_LifecyclePhaseOffset(a5)
@@ -3214,11 +3214,11 @@ SevenForce_EagleHoldByRank:
 SevenForce_ScrollDescentTargetHold:
     bsr.w  SevenForce_ScrollRecordAnglesTowardTargets
     subq.w  #0x1, SevenForce_SceneHoldTimer.w
-    bpl.s  SevenForce_ScrollDescentTargetHold_WaitForHoldTimer
+    bpl.ps  SevenForce_ScrollDescentTargetHold_WaitForHoldTimer
     bsr.w  SevenForce_PickScrollTargets
     subq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     cmpi.w  #0xe8, recScreenY(a5)
-    bmi.s  SevenForce_ScrollDescentTargetHold_BeginExtendedHold
+    bmi.ps  SevenForce_ScrollDescentTargetHold_BeginExtendedHold
     move.w  #0x10, SevenForce_SceneSpawnTimer.w
     rts
 SevenForce_ScrollDescentTargetHold_BeginExtendedHold:
@@ -3229,16 +3229,16 @@ SevenForce_ScrollDescentTargetHold_WaitForHoldTimer:
     rts
 SevenForce_ScrollDescentApproach:
     cmpi.w  #0x1e0, recScreenY(a5)
-    bmi.s  SevenForce_ScrollDescentApproach_ContinueDescent
+    bmi.ps  SevenForce_ScrollDescentApproach_ContinueDescent
     move.l  #0x0, recMotionY(a5)
     move.w  #SevenForce_Phase_ScrollDescentReset, SevenForce_LifecyclePhaseOffset(a5)
     bsr.w  SevenForce_RandomizeEagleAngleOutsideEasy
-    bra.s  SevenForce_LoadEagleJointAngles
+    bra.ps  SevenForce_LoadEagleJointAngles
 SevenForce_ScrollDescentApproach_ContinueDescent:
     btst  #0x7, recMotionY(a5)
-    bne.s  SevenForce_ScrollDescentApproach_CorrectVerticalMotion
+    bne.ps  SevenForce_ScrollDescentApproach_CorrectVerticalMotion
     cmpi.w  #0x4, recMotionY(a5)
-    bpl.s  SevenForce_ScrollDescentApproach_UpdateAnglesAboveLowerThreshold
+    bpl.ps  SevenForce_ScrollDescentApproach_UpdateAnglesAboveLowerThreshold
 SevenForce_ScrollDescentApproach_CorrectVerticalMotion:
     addi.l  #0x4000, recMotionY(a5)
 SevenForce_ScrollDescentApproach_UpdateAnglesAboveLowerThreshold:
@@ -3280,9 +3280,9 @@ SevenForce_StepHeightByPhase:
     addq.w  #0x1, SevenForce_SceneMode.w
     move.w  SevenForce_SceneMode.w, d0
     btst  #SevenForce_HeightStepBit, d0
-    bne.s  SevenForce_StepHeightByPhase_ApplyStepTimer
+    bne.ps  SevenForce_StepHeightByPhase_ApplyStepTimer
     andi.w  #SevenForce_HeightHoldMask, d0
-    bne.s  SevenForce_StepHeightByPhase_HoldHeight
+    bne.ps  SevenForce_StepHeightByPhase_HoldHeight
     move.w  SevenForce_SceneStepTimer.w, d0
     add.w  SevenForce_SceneAngle.w, d0
     move.w  d0, recScreenY(a5)
@@ -3294,22 +3294,22 @@ SevenForce_StepHeightByPhase_HoldHeight:
     rts
 SevenForce_PickScrollTargets:
     move.w  SevenForce_SceneAngleSelection.w, d0
-    beq.s  SevenForce_PickScrollTargets_SelectFirstPattern
+    beq.ps  SevenForce_PickScrollTargets_SelectFirstPattern
     cmpi.w  #0x2, d0
-    beq.s  SevenForce_PickScrollTargets_SelectSecondPattern
+    beq.ps  SevenForce_PickScrollTargets_SelectSecondPattern
     cmpi.w  #0x4, d0
-    beq.s  SevenForce_PickScrollTargets_SelectFinalPattern
+    beq.ps  SevenForce_PickScrollTargets_SelectFinalPattern
     move.w  #0x0, SevenForce_SceneAngleSelection.w
     move.w  #0x0, SevenForce_SceneSecondaryDirection.w
     move.w  #0x2, SevenForce_SceneTertiaryDirection.w
-    bra.s  SevenForce_PickScrollTargets_ApplyMiddlePattern
+    bra.ps  SevenForce_PickScrollTargets_ApplyMiddlePattern
 SevenForce_PickScrollTargets_SelectFirstPattern:
     addq.w  #0x2, SevenForce_SceneAngleSelection.w
     move.w  #0x180, SevenForce_SceneSecondaryAngleTarget.w
     move.w  #0x80, SevenForce_SceneTertiaryAngleTarget.w
     move.w  #0x0, SevenForce_SceneSecondaryDirection.w
     move.w  #0x2, SevenForce_SceneTertiaryDirection.w
-    bra.s  SevenForce_PickScrollTargets_ChooseMainTargetAngle
+    bra.ps  SevenForce_PickScrollTargets_ChooseMainTargetAngle
 SevenForce_PickScrollTargets_SelectSecondPattern:
     addq.w  #0x2, SevenForce_SceneAngleSelection.w
     move.w  #0x2, SevenForce_SceneSecondaryDirection.w
@@ -3317,7 +3317,7 @@ SevenForce_PickScrollTargets_SelectSecondPattern:
 SevenForce_PickScrollTargets_ApplyMiddlePattern:
     move.w  #0x100, SevenForce_SceneSecondaryAngleTarget.w
     move.w  #0x0, SevenForce_SceneTertiaryAngleTarget.w
-    bra.s  SevenForce_PickScrollTargets_ChooseMainTargetAngle
+    bra.ps  SevenForce_PickScrollTargets_ChooseMainTargetAngle
 SevenForce_PickScrollTargets_SelectFinalPattern:
     addq.w  #0x2, SevenForce_SceneAngleSelection.w
     move.w  #0x80, SevenForce_SceneSecondaryAngleTarget.w
@@ -3326,11 +3326,11 @@ SevenForce_PickScrollTargets_SelectFinalPattern:
     move.w  #0x0, SevenForce_SceneTertiaryDirection.w
 SevenForce_PickScrollTargets_ChooseMainTargetAngle:
     cmpi.w  #0x40, (SevenForce_ChildRecordGrid+ObjectRecordSize*4+AngleFollowRecord_OrientationPhase).w
-    beq.s  SevenForce_PickScrollTargets_SetCounterclockwiseTarget
+    beq.ps  SevenForce_PickScrollTargets_SetCounterclockwiseTarget
     cmpi.w  #0xc0, (SevenForce_ChildRecordGrid+ObjectRecordSize*4+AngleFollowRecord_OrientationPhase).w
-    beq.s  SevenForce_PickScrollTargets_SetClockwiseTarget
+    beq.ps  SevenForce_PickScrollTargets_SetClockwiseTarget
     btst  #0x0, RandomState_Byte1.w
-    bne.s  SevenForce_PickScrollTargets_SetClockwiseTarget
+    bne.ps  SevenForce_PickScrollTargets_SetClockwiseTarget
 SevenForce_PickScrollTargets_SetCounterclockwiseTarget:
     move.w  #0xc0, SevenForce_SceneTargetAngle.w
     move.w  #0x0, SevenForce_SceneTargetDirection.w
@@ -3342,16 +3342,16 @@ SevenForce_PickScrollTargets_SetClockwiseTarget:
 SevenForce_ScrollRecordAnglesTowardTargets:
     move.w  SevenForce_SceneSecondaryAngleTarget.w, d0
     cmp.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*8+AngleFollowRecord_OrientationPhase).w, d0
-    beq.s  SevenForce_ScrollRecordAnglesTowardTargets_UpdateTertiary
+    beq.ps  SevenForce_ScrollRecordAnglesTowardTargets_UpdateTertiary
     move.w  SevenForce_SceneSecondaryDirection.w, d0
-    bne.s  SevenForce_ScrollRecordAnglesTowardTargets_SecondaryDecrease
+    bne.ps  SevenForce_ScrollRecordAnglesTowardTargets_SecondaryDecrease
     addq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*7+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*8+AngleFollowRecord_OrientationPhase).w
     andi.w  #TrigWave_OffsetMask, (SevenForce_ChildRecordGrid+ObjectRecordSize*8+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*9+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*10+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*11+AngleFollowRecord_OrientationPhase).w
-    bra.s  SevenForce_ScrollRecordAnglesTowardTargets_UpdateTertiary
+    bra.ps  SevenForce_ScrollRecordAnglesTowardTargets_UpdateTertiary
 SevenForce_ScrollRecordAnglesTowardTargets_SecondaryDecrease:
     subq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*7+AngleFollowRecord_OrientationPhase).w
     subi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*8+AngleFollowRecord_OrientationPhase).w
@@ -3362,16 +3362,16 @@ SevenForce_ScrollRecordAnglesTowardTargets_SecondaryDecrease:
 SevenForce_ScrollRecordAnglesTowardTargets_UpdateTertiary:
     move.w  SevenForce_SceneTertiaryAngleTarget.w, d0
     cmp.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_OrientationPhase).w, d0
-    beq.s  SevenForce_ScrollRecordAnglesTowardTargets_UpdatePrimary
+    beq.ps  SevenForce_ScrollRecordAnglesTowardTargets_UpdatePrimary
     move.w  SevenForce_SceneTertiaryDirection.w, d0
-    beq.s  SevenForce_ScrollRecordAnglesTowardTargets_TertiaryDecrease
+    beq.ps  SevenForce_ScrollRecordAnglesTowardTargets_TertiaryDecrease
     addq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*12+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_OrientationPhase).w
     andi.w  #TrigWave_OffsetMask, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*14+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*15+AngleFollowRecord_OrientationPhase).w
     addi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*16+AngleFollowRecord_OrientationPhase).w
-    bra.s  SevenForce_ScrollRecordAnglesTowardTargets_UpdatePrimary
+    bra.ps  SevenForce_ScrollRecordAnglesTowardTargets_UpdatePrimary
 SevenForce_ScrollRecordAnglesTowardTargets_TertiaryDecrease:
     subq.w  #0x4, (SevenForce_ChildRecordGrid+ObjectRecordSize*12+AngleFollowRecord_OrientationPhase).w
     subi.w  #0x10, (SevenForce_ChildRecordGrid+ObjectRecordSize*13+AngleFollowRecord_OrientationPhase).w
@@ -3382,9 +3382,9 @@ SevenForce_ScrollRecordAnglesTowardTargets_TertiaryDecrease:
 SevenForce_ScrollRecordAnglesTowardTargets_UpdatePrimary:
     move.w  SevenForce_SceneTargetAngle.w, d0
     cmp.w  (SevenForce_ChildRecordGrid+ObjectRecordSize*4+AngleFollowRecord_OrientationPhase).w, d0
-    beq.s  SevenForce_ScrollRecordAnglesTowardTargets_Done
+    beq.ps  SevenForce_ScrollRecordAnglesTowardTargets_Done
     move.w  SevenForce_SceneTargetDirection.w, d0
-    bne.s  SevenForce_ScrollRecordAnglesTowardTargets_PrimaryDecrease
+    bne.ps  SevenForce_ScrollRecordAnglesTowardTargets_PrimaryDecrease
     addq.w  #0x8, (SevenForce_ChildRecordGrid+ObjectRecordSize*4+AngleFollowRecord_OrientationPhase).w
     addq.w  #0x8, (SevenForce_ChildRecordGrid+ObjectRecordSize*17+AngleFollowRecord_OrientationPhase).w
     addq.w  #0x8, (SevenForce_ChildRecordGrid+ObjectRecordSize*18+AngleFollowRecord_OrientationPhase).w
@@ -3419,7 +3419,7 @@ SevenForce_ScrollRecordAnglesTowardTargets_Done:
  * selects 0/$80/$100/$180 from current random bits. No player-count test. */
 SevenForce_RandomizeEagleAngleOutsideEasy:
     tst.w  DifficultySetting.w
-    beq.s  SevenForce_RandomizeEagleAngleOutsideEasy_Done
+    beq.ps  SevenForce_RandomizeEagleAngleOutsideEasy_Done
     move.w  RandomState.w, d0
     andi.w  #0x180, d0
     move.w  d0, SevenForce_AnglePhase(a5)
@@ -3582,6 +3582,9 @@ SevenForce_IntroSetup:
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     move.w  #0x0, SevenForce_SceneSetupScratchLow.w
     move.w  #0x0, SevenForce_SceneSetupScratchHigh.w
     move.w  RandomState.w, d0
@@ -3603,6 +3606,9 @@ SevenForce_IntroInitializeAngleFollowRecords:
     movea.l  #AngleFollowSetup5D8_RecordParameters, a2
     movea.l  a5, a4
     jsr  AngleFollowRecordBatch_InitializeDefaults(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     move.w  #ObjectSelector_SevenForce, recType(a5)
     movea.w  #SevenForce_ChildRecordGrid+AngleFollowRecord_OrientationPhase, a0
     movea.l  #SevenForce_IntroJointAngleRow, a1
@@ -3635,7 +3641,7 @@ SevenForce_SpawnCountByDifficultySetting:
 
 SevenForce_IntroApproach:
     cmpi.w  #0x160, recScreenX(a5)
-    bpl.s  SevenForce_Intro_UpdatePrimaryScreenPosition
+    bpl.ps  SevenForce_Intro_UpdatePrimaryScreenPosition
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.l  #0x0, recMotionX(a5)
     move.w  #0x40, SevenForce_SceneSpawnTimer.w
@@ -3651,7 +3657,7 @@ SevenForce_Intro_UpdatePrimaryScreenPosition:
     bra.w  SevenForce_Intro_PublishPrimaryScreenX
 SevenForce_IntroSpawnSecondary:
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_Intro_UpdatePrimaryScreenPosition
+    bpl.ps  SevenForce_Intro_UpdatePrimaryScreenPosition
     move.w  #0x40, SevenForce_SceneSpawnTimer.w
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.l  #SevenForce_IntroSecLnchAnim, SevenForce_IntroPrimaryMapping.w
@@ -3659,13 +3665,13 @@ SevenForce_IntroSpawnSecondary:
     bsr.w  SevenForce_IntroInitializeSecondaryRecord
     move.w  #0x14c, recScreenX(a0)
     move.w  #0xe0, recScreenY(a0)
-    bra.s  SevenForce_Intro_UpdatePrimaryScreenPosition
+    bra.ps  SevenForce_Intro_UpdatePrimaryScreenPosition
 SevenForce_IntroStreamSecondary:
     move.w  SevenForce_IntroSecondaryTargetX.w, d1
     move.w  SevenForce_IntroSecondaryTargetY.w, d2
     jsr  ImpactTrailRecord_SpawnEveryEightFramesNearPosition.l
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_Intro_UpdatePrimaryScreenPosition
+    bpl.ps  SevenForce_Intro_UpdatePrimaryScreenPosition
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.l  #SevenForce_IntroSecStrmAnim, SevenForce_IntroPrimaryMapping.w
     move.w  #0x0, SevenForce_IntroPrimaryMappingTimer.w
@@ -3692,8 +3698,11 @@ SevenForce_IntroSpawnCornerRecords:
     subi.l  #0x2000, recMotionX(a5)
     addi.l  #0x400, recMotionY(a5)
     jsr  SevenForce_IntroSpawnCornerRecordsOrAdvance(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     cmpi.w  #SevenForce_Phase_IntroSpawnCornerRecords, SevenForce_LifecyclePhaseOffset(a5)
-    beq.s  SevenForce_IntroSpawnCornerRecords_PhaseComplete
+    beq.ps  SevenForce_IntroSpawnCornerRecords_PhaseComplete
     move.w  #0xc0, recScreenX(a5)
     move.w  #0xf0, recScreenY(a5)
     move.l  #0x0, recMotionX(a5)
@@ -3734,6 +3743,9 @@ SevenForce_IntroRetireAndFade:
     jsr  SoundCommandQueue_Enqueue.l
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     move.w  #0x0, SevenForce_SceneFadePhase.w
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x30, SevenForce_AngleOrSpawnTimer(a5)
@@ -3754,7 +3766,7 @@ SevenForce_IntroFade_ApplyRecordVisualAttributes:
     bra.w  SevenForce_IntroSelectMappingByPosition
 SevenForce_IntroFadeTick:
     subq.w  #0x1, SevenForce_AngleOrSpawnTimer(a5)
-    bpl.s  SevenForce_IntroFadeTick_UpdateFadeCounters
+    bpl.ps  SevenForce_IntroFadeTick_UpdateFadeCounters
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     rts
 SevenForce_IntroFadeTick_UpdateFadeCounters:
@@ -3762,12 +3774,12 @@ SevenForce_IntroFadeTick_UpdateFadeCounters:
     move.w  #0x8000, PaletteEffectStep.w
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     cmpi.w  #PaletteFade_Normal, PaletteEffectLine0Value.w
-    beq.s  SevenForce_IntroFadeTick_StepPalette
+    beq.ps  SevenForce_IntroFadeTick_StepPalette
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.s  SevenForce_IntroFadeTick_StepPalette
+    bne.ps  SevenForce_IntroFadeTick_StepPalette
     cmpi.w  #0x18, SevenForce_AngleOrSpawnTimer(a5)
-    bpl.s  SevenForce_IntroFadeTick_StepPalette
+    bpl.ps  SevenForce_IntroFadeTick_StepPalette
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
@@ -3775,21 +3787,21 @@ SevenForce_IntroFadeTick_UpdateFadeCounters:
 SevenForce_IntroFadeTick_StepPalette:
     jsr  PaletteFade_Step.l
     cmpi.w  #0x18, SevenForce_AngleOrSpawnTimer(a5)
-    bpl.s  SevenForce_IntroFadeTick_PrepareShardSpawn
+    bpl.ps  SevenForce_IntroFadeTick_PrepareShardSpawn
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
     bne.w  SevenForce_IntroFadeTick_PrepareShardSpawn
 SevenForce_IntroFadeTick_PrepareShardSpawn:
     move.w  SevenForce_FadeOriginY(a5), d0
     btst  #SceneFrame_2FrameToggleBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_IntroFadeTick_AdvanceShardPhase
+    bne.ps  SevenForce_IntroFadeTick_AdvanceShardPhase
     addq.w  #0x2, d0
 SevenForce_IntroFadeTick_AdvanceShardPhase:
     move.w  d0, recScreenY(a5)
     addi.w  #0x10e, SevenForce_AnglePhase(a5)
     andi.w  #TrigWave_OffsetMask, SevenForce_AnglePhase(a5)
     jsr  FindFreeRecord_C980.l
-    bne.s  SevenForce_IntroFadeTick_ShardComplete
+    bne.ps  SevenForce_IntroFadeTick_ShardComplete
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
     movea.l  #SineTable, a1
@@ -3804,11 +3816,11 @@ SevenForce_IntroFadeTick_AdvanceShardPhase:
     move.l  d1, recMotionY(a0)
     move.l  d2, recMotionX(a0)
     btst  #0x0, RandomState_Byte1.w
-    bne.s  SevenForce_IntroFadeTick_UseAlternateAnimatedDriftShard
+    bne.ps  SevenForce_IntroFadeTick_UseAlternateAnimatedDriftShard
     move.w  #ObjectSelector_RenderOverrideScriptAppearance, recType(a0)
     move.w  #RecControl_RenderMoving, RenderOverrideRecord_RenderState(a0)
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_IntroFadeTick_SelectShardAppearanceScript
+    bne.ps  SevenForce_IntroFadeTick_SelectShardAppearanceScript
     move.l  #AppearanceScript_BurstPal0, AppearanceRecord_ScriptCursor(a0)
     rts
 SevenForce_IntroFadeTick_SelectShardAppearanceScript:
@@ -3821,10 +3833,10 @@ SevenForce_IntroFadeTick_ShardComplete:
 SevenForce_IntroSelectMappingByPosition:
     clr.w  recWordMappingTimer(a5)
     cmpi.w  #0x120, recScreenX(a5)
-    bpl.s  SevenForce_IntroSelectMapping_RightSide
+    bpl.ps  SevenForce_IntroSelectMapping_RightSide
     move.w  #0x0B9|VDP_TileHFlip, recTileAttributes(a5)
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  SevenForce_IntroSelectMapping_LeftAlternate
+    bne.ps  SevenForce_IntroSelectMapping_LeftAlternate
     move.l  #SevenForce_IntroSideAltAnim, recMappingFrame(a5)
     rts
 SevenForce_IntroSelectMapping_LeftAlternate:
@@ -3833,7 +3845,7 @@ SevenForce_IntroSelectMapping_LeftAlternate:
 SevenForce_IntroSelectMapping_RightSide:
     move.w  #0xb9, recTileAttributes(a5)
     tst.w  UndergroundMine_RouteModeOffset.w
-    bne.s  SevenForce_IntroSelectMapping_RightAlternate
+    bne.ps  SevenForce_IntroSelectMapping_RightAlternate
     move.l  #SevenForce_IntroAlignAnim, recMappingFrame(a5)
     rts
 SevenForce_IntroSelectMapping_RightAlternate:
@@ -3842,14 +3854,14 @@ SevenForce_IntroSelectMapping_RightAlternate:
 SevenForce_IntroTrackAnchor:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0xf, d0
-    bne.s  SevenForce_IntroTrackAnchor_Continue
-    bsr.s  SevenForce_IntroSelectMappingByPosition
+    bne.ps  SevenForce_IntroTrackAnchor_Continue
+    bsr.ps  SevenForce_IntroSelectMappingByPosition
 SevenForce_IntroTrackAnchor_Continue:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_IntroTrackAnchor_AdjustX
+    bne.ps  SevenForce_IntroTrackAnchor_AdjustX
     movea.l  #ObjectPoolD400Start+0x180, a0
     jsr  FindFreeRecord_C980_FromA0.l
-    bne.s  SevenForce_IntroTrackAnchor_AdjustX
+    bne.ps  SevenForce_IntroTrackAnchor_AdjustX
     move.w  #ObjectSelector_PolarFormationTransientFlash, recType(a0)
     move.w  #RecControl_RenderPacked|RecControl_TimedMapping, recRenderState(a0)
     move.l  recMappingFrame(a5), recMappingFrame(a0)
@@ -3862,31 +3874,31 @@ SevenForce_IntroTrackAnchor_AdjustX:
     move.w  recScreenX(a5), d0
     sub.w  SevenForce_TargetAnchorX(a5), d0
     cmpi.w  #0x8, d0
-    bpl.s  SevenForce_IntroTrackAnchor_MoveLeft
+    bpl.ps  SevenForce_IntroTrackAnchor_MoveLeft
     cmpi.w  #0xfff8, d0
-    bmi.s  SevenForce_IntroTrackAnchor_MoveRight
+    bmi.ps  SevenForce_IntroTrackAnchor_MoveRight
     move.w  SevenForce_TargetAnchorX(a5), recScreenX(a5)
     addq.w  #0x1, d1
 SevenForce_IntroTrackAnchor_AdjustY:
     move.w  recScreenY(a5), d0
     sub.w  SevenForce_TargetAnchorY(a5), d0
     cmpi.w  #0x8, d0
-    bpl.s  SevenForce_IntroTrackAnchor_MoveUp
+    bpl.ps  SevenForce_IntroTrackAnchor_MoveUp
     cmpi.w  #0xfff8, d0
-    bmi.s  SevenForce_IntroTrackAnchor_MoveDown
+    bmi.ps  SevenForce_IntroTrackAnchor_MoveDown
     move.w  SevenForce_TargetAnchorY(a5), recScreenY(a5)
     move.w  d1, d1
-    beq.s  SevenForce_IntroTrackAnchor_WaitForAlignment
+    beq.ps  SevenForce_IntroTrackAnchor_WaitForAlignment
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x80, SevenForce_AngleOrSpawnTimer(a5)
 SevenForce_IntroTrackAnchor_WaitForAlignment:
     rts
 SevenForce_IntroTrackAnchor_MoveLeft:
     subi.w  #0x8, recScreenX(a5)
-    bra.s  SevenForce_IntroTrackAnchor_AdjustY
+    bra.ps  SevenForce_IntroTrackAnchor_AdjustY
 SevenForce_IntroTrackAnchor_MoveRight:
     addi.w  #0x8, recScreenX(a5)
-    bra.s  SevenForce_IntroTrackAnchor_AdjustY
+    bra.ps  SevenForce_IntroTrackAnchor_AdjustY
 SevenForce_IntroTrackAnchor_MoveUp:
     subi.w  #0x8, recScreenY(a5)
     rts
@@ -3896,7 +3908,7 @@ SevenForce_IntroTrackAnchor_MoveDown:
 SevenForce_IntroSpawnCornerRecordsOrAdvance:
     subq.w  #0x4, SevenForce_AngleOrSpawnTimer(a5)
     cmpi.w  #0x8, SevenForce_AngleOrSpawnTimer(a5)
-    bpl.s  SevenForce_IntroSpawnCornerRecords_SpawnWindow
+    bpl.ps  SevenForce_IntroSpawnCornerRecords_SpawnWindow
     move.w  #SevenForce_Phase_IntroRestoreQueuedPhase, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x10, SevenForce_AngleOrSpawnTimer(a5)
     move.w  #RecControl_RenderEnabled|1<<RecRenderPosition_SuppressShakeBit, recRenderState(a5)
@@ -3906,14 +3918,14 @@ SevenForce_IntroSpawnCornerRecordsOrAdvance:
     rts
 SevenForce_IntroSpawnCornerRecords_SpawnWindow:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_IntroSpawnCornerRecords_Complete
+    bne.ps  SevenForce_IntroSpawnCornerRecords_Complete
     movea.l  #SevenForce_FlipBitsPerCorner, a1
     movea.l  #SevenForce_TileAttributePerCorner, a2
     moveq  #0, d1
     move.w  #0x3, d7
 SevenForce_IntroSpawnCornerRecords_NextCorner:
     jsr  FindFreeRecord_D400.l
-    bne.s  SevenForce_IntroSpawnCornerRecords_Complete
+    bne.ps  SevenForce_IntroSpawnCornerRecords_Complete
     move.w  #ObjectSelector_TimedFlashRecord, recType(a0)
     move.w  (a1, d1.w), d2
     move.w  (a2, d1.w), recTileAttributes(a0)
@@ -3923,7 +3935,7 @@ SevenForce_IntroSpawnCornerRecords_NextCorner:
     move.w  #0x10, TimedFlashRecord_Lifetime(a0)
     move.w  SevenForce_AngleOrSpawnTimer(a5), d0
     btst  #0x0, d2
-    beq.s  SevenForce_IntroSpawnCornerRecords_StoreX
+    beq.ps  SevenForce_IntroSpawnCornerRecords_StoreX
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
 SevenForce_IntroSpawnCornerRecords_StoreX:
@@ -3931,7 +3943,7 @@ SevenForce_IntroSpawnCornerRecords_StoreX:
     move.w  d0, recScreenX(a0)
     move.w  SevenForce_AngleOrSpawnTimer(a5), d0
     btst  #0x1, d2
-    beq.s  SevenForce_IntroSpawnCornerRecords_StoreY
+    beq.ps  SevenForce_IntroSpawnCornerRecords_StoreY
     eori.w  #0xffff, d0
     addq.w  #0x1, d0
 SevenForce_IntroSpawnCornerRecords_StoreY:
@@ -3955,7 +3967,7 @@ SevenForce_TileAttributePerCorner:
 
 SevenForce_IntroRestoreQueuedPhase:
     subq.w  #0x1, SevenForce_AngleOrSpawnTimer(a5)
-    bmi.s  SevenForce_IntroRestoreQueuedPhase_ResetFields
+    bmi.ps  SevenForce_IntroRestoreQueuedPhase_ResetFields
     rts
 SevenForce_IntroRestoreQueuedPhase_ResetFields:
     move.w  SevenForce_TransitionReturnPhase(a5), SevenForce_LifecyclePhaseOffset(a5)
@@ -3982,6 +3994,9 @@ SevenForce_IntroRestoreQueuedPhase_ResetFields:
 SevenForce_IntroFadeOut:
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
+    .if GH_PERF == 0
+    nop
+    .endif
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x0, SevenForce_SceneFadePhase.w
     move.w  #0x6, PaletteEffectLine0Value.w
@@ -4002,7 +4017,7 @@ SevenForce_IntroSpawnTransitionRecords:
     move.w  #0x3, d7
 SevenForce_IntroSpawnTransitionRecords_NextRecord:
     jsr  FindFreeRecord_D400.l
-    bne.s  SevenForce_IntroSpawnTransitionRecords_Complete
+    bne.ps  SevenForce_IntroSpawnTransitionRecords_Complete
     move.w  #ObjectSelector_RetargetingOrbitEmitter, recType(a0)
     move.w  recScreenX(a5), recScreenX(a0)
     move.w  recScreenY(a5), recScreenY(a0)
@@ -4012,13 +4027,13 @@ SevenForce_IntroSpawnTransitionRecords_Complete:
 SevenForce_IntroScreenShakeFade:
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  SevenForce_IntroScreenShakeFade_Advance
+    bne.ps  SevenForce_IntroScreenShakeFade_Advance
     move.b  #0xcb, d0
     jsr  SoundCommandQueue_Enqueue.l
 SevenForce_IntroScreenShakeFade_Advance:
     move.w  #0x8, ScreenShakeXCountdown.w
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_IntroScreenShakeFade_UpdateFadeCounters
+    bpl.ps  SevenForce_IntroScreenShakeFade_UpdateFadeCounters
     move.w  #SevenForce_Phase_IntroRetireAndFade, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #UndergroundMine_RouteModeUrchin, UndergroundMine_RouteModeOffset.w
     rts
@@ -4026,12 +4041,12 @@ SevenForce_IntroScreenShakeFade_UpdateFadeCounters:
     move.w  #0x8000, PaletteEffectStep.w
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     cmpi.w  #PaletteFade_Normal, PaletteEffectLine0Value.w
-    beq.s  SevenForce_IntroScreenShakeFade_StepPalette
+    beq.ps  SevenForce_IntroScreenShakeFade_StepPalette
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x1, d0
-    bne.s  SevenForce_IntroScreenShakeFade_StepPalette
+    bne.ps  SevenForce_IntroScreenShakeFade_StepPalette
     cmpi.w  #0x48, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_IntroScreenShakeFade_StepPalette
+    bpl.ps  SevenForce_IntroScreenShakeFade_StepPalette
     subq.w  #0x1, PaletteEffectLine0Value.w
     subq.w  #0x1, PaletteEffectLine1Value.w
     subq.w  #0x1, PaletteEffectLine2Value.w
@@ -4046,7 +4061,7 @@ SevenForce_IntroRebuildAngleFollowRecords:
 SevenForce_ClearScrollSetup:
     bsr.w  SevenForce_ClearCueSoundAndSpawnScroll
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ClearScrollSetup_WaitForTimer
+    bpl.ps  SevenForce_ClearScrollSetup_WaitForTimer
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x8, (Player1Record+0x74).w
     move.w  #0x8, (Player2Record+0x74).w
@@ -4063,11 +4078,11 @@ SevenForce_ClearScrollSetup_WaitForTimer:
 SevenForce_ClearScrollAdvance:
     bsr.w  SevenForce_ClearCueSoundAndSpawnScroll
     addi.l  #0x2000, SevenForce_IntroPrimaryVelocityY.w
-    bmi.s  SevenForce_ClearScrollAdvance_Continue
+    bmi.ps  SevenForce_ClearScrollAdvance_Continue
     move.w  recScreenY(a5), d0
     subi.w  #0x1c, d0
     cmp.w  SevenForce_IntroPrimaryScreenY.w, d0
-    bpl.s  SevenForce_ClearScrollAdvance_Continue
+    bpl.ps  SevenForce_ClearScrollAdvance_Continue
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x8, SevenForce_SceneSpawnTimer.w
     move.l  #0x0, SevenForce_IntroPrimaryVelocityY.w
@@ -4079,7 +4094,7 @@ SevenForce_ClearScrollAdvance_Continue:
 SevenForce_ClearScrollWait:
     bsr.w  SevenForce_ClearCueSoundAndSpawnScroll
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ClearScrollWait_WaitForTimer
+    bpl.ps  SevenForce_ClearScrollWait_WaitForTimer
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x20, SevenForce_SceneSpawnTimer.w
     move.w  #0x0, SevenForce_IntroPrimaryMappingTimer.w
@@ -4089,7 +4104,7 @@ SevenForce_ClearScrollWait_WaitForTimer:
 SevenForce_ClearSpawnSecondary:
     bsr.w  SevenForce_ClearCueSoundAndSpawnScroll
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_ClearSpawnSecondary_WaitForTimer
+    bpl.ps  SevenForce_ClearSpawnSecondary_WaitForTimer
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x40, SevenForce_SceneSpawnTimer.w
     move.w  #0x0, SevenForce_IntroPrimaryMappingTimer.w
@@ -4106,7 +4121,7 @@ SevenForce_ClearTrackSecondary:
     move.w  SevenForce_IntroPrimaryScreenY.w, d0
     subq.w  #0x8, d0
     cmp.w  SevenForce_IntroSecondaryTargetY.w, d0
-    bpl.s  SevenForce_ClearTrackSecondary_Continue
+    bpl.ps  SevenForce_ClearTrackSecondary_Continue
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x8, SevenForce_SceneSpawnTimer.w
     clr.w  SevenForce_IntroPrimaryMappingTimer.w
@@ -4148,11 +4163,11 @@ SevenForce_ClearDescendTarget:
     bsr.w  SevenForce_ClearTrackSecondaryPosition
     addi.l  #0x2000, SevenForce_IntroSecondaryVelocityY.w
     addi.l  #0x2000, SevenForce_IntroPrimaryVelocityY.w
-    bmi.s  SevenForce_ClearDescendTarget_Continue
+    bmi.ps  SevenForce_ClearDescendTarget_Continue
     move.w  recScreenY(a5), d0
     subi.w  #0x1c, d0
     cmp.w  SevenForce_IntroPrimaryScreenY.w, d0
-    bpl.s  SevenForce_ClearDescendTarget_Continue
+    bpl.ps  SevenForce_ClearDescendTarget_Continue
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.l  #0x28000, recMotionY(a5)
     move.l  #0x0, SevenForce_IntroPrimaryVelocityY.w
@@ -4162,9 +4177,9 @@ SevenForce_ClearDescendTarget_Continue:
     rts
 SevenForce_ClearUpdateSecondary:
     bsr.w  SevenForce_ClearCueSoundAndSpawnScroll
-    bsr.s  SevenForce_ClearAdvanceSecondaryRecord
+    bsr.ps  SevenForce_ClearAdvanceSecondaryRecord
     cmpi.w  #0x80, recScreenY(a5)
-    bpl.s  SevenForce_ClearUpdateSecondary_Continue
+    bpl.ps  SevenForce_ClearUpdateSecondary_Continue
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x60, SevenForce_SceneSpawnTimer.w
     move.l  #0x0, recMotionY(a5)
@@ -4176,23 +4191,23 @@ SevenForce_ClearUpdateSecondary_Continue:
     move.w  d0, SevenForce_IntroPrimaryScreenY.w
     rts
 SevenForce_RequestStageClear:
-    bsr.s  SevenForce_ClearCueSoundAndSpawnScroll
-    bsr.s  SevenForce_ClearAdvanceSecondaryRecord
+    bsr.ps  SevenForce_ClearCueSoundAndSpawnScroll
+    bsr.ps  SevenForce_ClearAdvanceSecondaryRecord
     subq.w  #0x1, SevenForce_SceneSpawnTimer.w
-    bpl.s  SevenForce_RequestStageClear_WaitForTimer
+    bpl.ps  SevenForce_RequestStageClear_WaitForTimer
     bset  #StageClear_RequestBit, StageClearRequestFlags.w
 SevenForce_RequestStageClear_WaitForTimer:
     rts
 SevenForce_ClearAdvanceSecondaryRecord:
     movea.w  #SevenForce_IntroSecondaryRecord, a0
     move.w  SevenForce_IntroSecondaryPhaseOffset(a0), d0
-    bne.s  SevenForce_ClearAdvanceSecondaryRecord_AlreadyComplete
+    bne.ps  SevenForce_ClearAdvanceSecondaryRecord_AlreadyComplete
     move.w  SevenForce_IntroSecondaryTargetX.w, d1
     move.w  SevenForce_IntroSecondaryTargetY.w, d2
     jsr  ImpactTrailRecord_SpawnEveryEightFramesNearPosition.l
     addi.l  #0x2000, recMotionY(a0)
     cmpi.w  #0x120, recScreenY(a0)
-    bmi.s  SevenForce_ClearAdvanceSecondaryRecord_ContinueMotion
+    bmi.ps  SevenForce_ClearAdvanceSecondaryRecord_ContinueMotion
     addq.w  #0x4, SevenForce_IntroSecondaryPhaseOffset(a0)
     move.w  #RecControl_Hidden, recRenderState(a0)
     move.l  #0x0, recMotionX(a0)
@@ -4207,15 +4222,15 @@ SevenForce_ClearTrackSecondaryPosition:
     jsr  ImpactTrailRecord_SpawnEveryEightFramesNearPosition.l
 SevenForce_ClearCueSoundAndSpawnScroll:
     btst  #StageClear_RequestBit, StageClearRequestFlags.w
-    bne.s  SevenForce_ClearCueSoundAndSpawnScroll_CheckSpawnFrame
+    bne.ps  SevenForce_ClearCueSoundAndSpawnScroll_CheckSpawnFrame
     move.w  SceneFrameCounter.w, d0
     andi.w  #0x7, d0
-    bne.s  SevenForce_ClearCueSoundAndSpawnScroll_CheckSpawnFrame
+    bne.ps  SevenForce_ClearCueSoundAndSpawnScroll_CheckSpawnFrame
     move.b  #0xc5, d0
     jsr  SoundCommandQueue_Enqueue.l
 SevenForce_ClearCueSoundAndSpawnScroll_CheckSpawnFrame:
     btst  #SceneFrame_ParityBit, SceneFrameCounter_LowByte.w
-    bne.s  SevenForce_ClearCueSoundAndSpawnScroll_SkipSpawn
+    bne.ps  SevenForce_ClearCueSoundAndSpawnScroll_SkipSpawn
     move.w  #0x3f, d2
     move.w  #0x1f, d3
     moveq  #0, d4

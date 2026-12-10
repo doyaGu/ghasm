@@ -64,6 +64,7 @@
     /* SceneScroll_LastPlane*Key ($FFFFA940..$FFFFA947) live in game_ram.inc.
      * Format: (pixel_coord & $FFF8) | dir_pos(2) | short_mode(4) | valid(1). */
 
+    .if GH_PERF
 /* Writes H/V staging first, then background horizontal/vertical edges, then
  * foreground horizontal/vertical edges. Each enabled nonzero 16.16 velocity
  * streams only when the 8-pixel tile edge key (coord, sign, or mode) changes.
@@ -75,18 +76,31 @@
  *       writable source pointers and sufficient non-overlapping arena required.
  *       No VDP/SR writes, full-update latch or command-DMA pending publication.
  */
+    .else
+/* Writes H/V staging first, then background horizontal/vertical edges, then
+ * foreground horizontal/vertical edges. Each enabled nonzero 16.16 velocity
+ * produces an edge, not only a crossed tile boundary. Stage offset $08 with
+ * nonzero A98E uses the short vertical row and skips foreground horizontal work.
+ * @trash D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4 A5
+ * @effect Scroll RAM, selected ring edges, reverse DMA records/forward staging.
+ * @note A6 preserved; CCR path-dependent, not a success flag. Valid resources,
+ *       writable source pointers and sufficient non-overlapping arena required.
+ *       No VDP/SR writes, full-update latch or command-DMA pending publication.
+ */
+    .endif
 SceneScroll_UpdateBuffersAndStreamEdges:
     bsr.w  SceneScroll_WriteHorizontalBuffer
     bsr.w  SceneScroll_WriteVerticalBuffer
     bsr.w  SceneScroll_StreamBackgroundEdges
     cmpi.w  #0x8, StageSelectionOffset.w
-    bne.s  SceneScroll_StreamForegroundWideEdges
+    bne.ps  SceneScroll_StreamForegroundWideEdges
     /* Stage-$08 short-row view of a shared per-stage scratch word. */
     tst.w  FlyingBattleship_UseShortForegroundRows.w
-    bne.s  SceneScroll_StreamForegroundShortEdges
+    bne.ps  SceneScroll_StreamForegroundShortEdges
 SceneScroll_StreamForegroundWideEdges:
-    bsr.s  SceneScroll_StreamForegroundHorizontalEdge
+    bsr.ps  SceneScroll_StreamForegroundHorizontalEdge
     btst  #SceneScroll_SuppressVerticalEdgesBit, PlaneA_ScrollControlFlags.w
+    .if GH_PERF
     bne.s  SceneScroll_StreamForegroundReturn
     move.l  MapCamera_PlaneA_VelocityY.w, d0
     beq.s  SceneScroll_StreamForegroundReturn
@@ -99,12 +113,18 @@ SceneScroll_StreamForegroundWideEdges:
     cmp.w  SceneScroll_LastPlaneAYKey.w, d1
     beq.s  SceneScroll_StreamForegroundReturn
     move.w  d1, SceneScroll_LastPlaneAYKey.w
+    .else
+    bne.w  SceneScroll_StreamForegroundReturn
+    tst.l  MapCamera_PlaneA_VelocityY.w
+    beq.w  SceneScroll_StreamForegroundReturn
+    .endif
     jsr  SceneMap_ExpandForegroundWideRowByVerticalDirection(pc)
     jmp  SceneMap_QueueForegroundWideRowByVerticalDirection(pc)
 SceneScroll_StreamForegroundReturn:
     rts
 SceneScroll_StreamForegroundHorizontalEdge:
     btst  #SceneScroll_SuppressHorizontalEdgesBit, PlaneA_ScrollControlFlags.w
+    .if GH_PERF
     bne.s  SceneScroll_StreamForegroundHorizontalReturn
     move.l  MapCamera_PlaneA_VelocityX.w, d0
     beq.s  SceneScroll_StreamForegroundHorizontalReturn
@@ -117,12 +137,22 @@ SceneScroll_StreamForegroundHorizontalEdge:
     cmp.w  SceneScroll_LastPlaneAXKey.w, d1
     beq.s  SceneScroll_StreamForegroundHorizontalReturn
     move.w  d1, SceneScroll_LastPlaneAXKey.w
+    .else
+    bne.w  SceneScroll_StreamForegroundHorizontalReturn
+    tst.l  MapCamera_PlaneA_VelocityX.w
+    beq.w  SceneScroll_StreamForegroundHorizontalReturn
+    .endif
     jsr  SceneMap_ExpandForegroundColumnByHorizontalDirection(pc)
     jmp  SceneMap_QueueForegroundColumnByHorizontalDirection(pc)
 SceneScroll_StreamForegroundHorizontalReturn:
     rts
 SceneScroll_StreamForegroundShortEdges:
+    .if GH_PERF == 0
+    tst.w  FlyingBattleship_UseShortForegroundRows.w
+    beq.s  SceneScroll_StreamForegroundWideEdges
+    .endif
     btst  #SceneScroll_SuppressVerticalEdgesBit, PlaneA_ScrollControlFlags.w
+    .if GH_PERF
     bne.s  SceneScroll_StreamForegroundShortReturn
     move.l  MapCamera_PlaneA_VelocityY.w, d0
     beq.s  SceneScroll_StreamForegroundShortReturn
@@ -135,10 +165,16 @@ SceneScroll_StreamForegroundShortEdges:
     cmp.w  SceneScroll_LastPlaneAYKey.w, d1
     beq.s  SceneScroll_StreamForegroundShortReturn
     move.w  d1, SceneScroll_LastPlaneAYKey.w
+    .else
+    bne.w  SceneScroll_StreamForegroundShortReturn
+    tst.l  MapCamera_PlaneA_VelocityY.w
+    beq.w  SceneScroll_StreamForegroundShortReturn
+    .endif
     jsr  SceneMap_ExpandForegroundShortRowByVerticalDirection(pc)
     jmp  SceneMap_QueueForegroundShortRowByVerticalDirection(pc)
 SceneScroll_StreamForegroundShortReturn:
     rts
+    .if GH_PERF
 /* Background horizontal first, then vertical, independently gated by bits 3/2,
  * nonzero full velocities, and 8-pixel tile-edge key changes. Direction is
  * selected by integer high-word sign.
@@ -146,9 +182,23 @@ SceneScroll_StreamForegroundShortReturn:
  * @effect Compose/queue up to one column and one row; no VDP/SR writes.
  * @note A6 preserved; same resource/arena requirements and variable CCR as above.
  */
+    .else
+/* Background horizontal first, then vertical, independently gated by bits 3/2
+ * and nonzero full velocities. Direction is selected by integer high-word sign.
+ * @trash D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4 A5
+ * @effect Compose/queue up to one column and one row; no VDP/SR writes.
+ * @note A6 preserved; same resource/arena requirements and variable CCR as above.
+ */
+    .endif
 SceneScroll_StreamBackgroundEdges:
+    .if GH_PERF
     bsr.s  SceneScroll_StreamBackgroundHorizontalEdge
+    .else
+    jsr  SceneScroll_StreamBackgroundHorizontalEdge(pc)
+    nop
+    .endif
     btst  #SceneScroll_SuppressVerticalEdgesBit, PlaneB_ScrollControlFlags.w
+    .if GH_PERF
     bne.s  SceneScroll_StreamBackgroundVerticalReturn
     move.l  MapCamera_PlaneB_VelocityY.w, d0
     beq.s  SceneScroll_StreamBackgroundVerticalReturn
@@ -161,12 +211,22 @@ SceneScroll_StreamBackgroundEdges:
     cmp.w  SceneScroll_LastPlaneBYKey.w, d1
     beq.s  SceneScroll_StreamBackgroundVerticalReturn
     move.w  d1, SceneScroll_LastPlaneBYKey.w
+    .else
+    bne.w  SceneScroll_StreamBackgroundVerticalReturn
+    tst.l  MapCamera_PlaneB_VelocityY.w
+    beq.w  SceneScroll_StreamBackgroundVerticalReturn
+    .endif
     jsr  SceneMap_ExpandBackgroundRowByVerticalDirection(pc)
+    .if GH_PERF
     jmp  SceneMap_QueueBackgroundRowByVerticalDirection(pc)
+    .else
+    jsr  SceneMap_QueueBackgroundRowByVerticalDirection(pc)
+    .endif
 SceneScroll_StreamBackgroundVerticalReturn:
     rts
 SceneScroll_StreamBackgroundHorizontalEdge:
     btst  #SceneScroll_SuppressHorizontalEdgesBit, PlaneB_ScrollControlFlags.w
+    .if GH_PERF
     bne.s  SceneScroll_StreamBackgroundHorizontalReturn
     move.l  MapCamera_PlaneB_VelocityX.w, d0
     beq.s  SceneScroll_StreamBackgroundHorizontalReturn
@@ -179,8 +239,17 @@ SceneScroll_StreamBackgroundHorizontalEdge:
     cmp.w  SceneScroll_LastPlaneBXKey.w, d1
     beq.s  SceneScroll_StreamBackgroundHorizontalReturn
     move.w  d1, SceneScroll_LastPlaneBXKey.w
+    .else
+    bne.w  SceneScroll_StreamBackgroundHorizontalReturn
+    tst.l  MapCamera_PlaneB_VelocityX.w
+    beq.w  SceneScroll_StreamBackgroundHorizontalReturn
+    .endif
     jsr  SceneMap_ExpandBackgroundColumnByHorizontalDirection(pc)
+    .if GH_PERF
     jmp  SceneMap_QueueBackgroundColumnByHorizontalDirection(pc)
+    .else
+    jsr  SceneMap_QueueBackgroundColumnByHorizontalDirection(pc)
+    .endif
 SceneScroll_StreamBackgroundHorizontalReturn:
     rts
 /*
@@ -198,7 +267,12 @@ SceneScroll_StreamBackgroundHorizontalReturn:
 SceneScroll_WriteHorizontalBuffer:
     movea.l  HScrollDmaSource.w, a0
     btst  #VDP_HScroll_ModeBit1, VdpRegisterCache_ScrollModeValue.w
+    .if GH_PERF
     bne.s  SceneScroll_WriteHorizontalRows
+    .else
+    beq.w  SceneScroll_WriteHorizontalWholePlane
+    bne.w  SceneScroll_WriteHorizontalRows
+    .endif
 SceneScroll_WriteHorizontalWholePlane:
     move.w  SceneCamera_PlaneA_X.w, d0
     neg.w  d0
@@ -211,11 +285,11 @@ SceneScroll_WriteHorizontalRows:
     btst  #VDP_HScroll_ModeBit0, VdpRegisterCache_ScrollModeValue.w
     bne.w  SceneScroll_WriteHorizontalPerLine
     tst.b  PlaneB_ScrollControlFlags.w
-    bpl.s  SceneScroll_HorizontalCell_SelectPlaneB
+    bpl.ps  SceneScroll_HorizontalCell_SelectPlaneB
     tst.b  PlaneA_ScrollControlFlags.w
-    bmi.s  SceneScroll_HorizontalCell_Return
+    bmi.ps  SceneScroll_HorizontalCell_Return
     move.w  SceneCamera_PlaneA_X.w, d0
-    bra.s  SceneScroll_HorizontalCell_FillRows
+    bra.ps  SceneScroll_HorizontalCell_FillRows
 SceneScroll_HorizontalCell_SelectPlaneB:
     addq.w  #SceneScroll_PlaneBWordOffset, a0
     move.w  SceneCamera_PlaneB_X.w, d0
@@ -253,19 +327,75 @@ SceneScroll_HorizontalCell_Return:
     rts
 SceneScroll_WriteHorizontalPerLine:
     tst.b  PlaneB_ScrollControlFlags.w
-    bpl.s  SceneScroll_HorizontalLine_SelectPlaneB
+    bpl.ps  SceneScroll_HorizontalLine_SelectPlaneB
     tst.b  PlaneA_ScrollControlFlags.w
     bmi.w  SceneScroll_HorizontalLine_Return
     move.w  SceneCamera_PlaneA_X.w, d0
-    bra.s  SceneScroll_HorizontalLine_Prepare
+    bra.ps  SceneScroll_HorizontalLine_Prepare
 SceneScroll_HorizontalLine_SelectPlaneB:
     addq.w  #SceneScroll_PlaneBWordOffset, a0
     move.w  SceneCamera_PlaneB_X.w, d0
 SceneScroll_HorizontalLine_Prepare:
     neg.w  d0
+    .if GH_PERF
     /* 224 lines = 7 iterations x 32 interleaved words (preserves D1 high word). */
     move.w  #7-1, d1
+    .else
+    move.w  #SceneScroll_HorizontalCellCount-1, d1
+    .endif
 SceneScroll_HorizontalLine_FillLoop:
+    .if GH_PERF == 0
+    move.w  d0, (a0)
+    move.w  d0, SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 2*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 3*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 4*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 5*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 6*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 7*SceneScroll_PlanePairBytes(a0)
+    lea.l  8*SceneScroll_PlanePairBytes(a0), a0
+    dbra  d1, SceneScroll_HorizontalLine_FillLoop
+SceneScroll_HorizontalLine_Return:
+    rts
+/*
+ * Whole-plane: A.Y-ScreenShakeXOffset / B.Y-ScreenShakeYOffset at offsets 0/2.
+ * The X/Y names reflect the producer; this consumer uses them as plane A/B
+ * vertical corrections. Per-two-tile mode prefers B if bit 6 clear, else A if
+ * bit 6 clear; both set preserves RAM. Fill 40 selected-lane words, stride 4:
+ * the full $A0-byte staging span, twice the VBlank VSRAM transfer's $50 bytes.
+ * @trash D0 D1 A0
+ * @effect Only RAM through VScrollDmaSource; other lane retained.
+ * @note Whole-plane changes D1.w and A0=source+2; column fill changes D0.w and
+ *       A0=selected lane. Upper data words preserved. Writes leave NZ from last
+ *       word, VC=0, X from SUB; skipped path only changes Z via BTST. No queue.
+ */
+SceneScroll_WriteVerticalBuffer:
+    movea.l  VScrollDmaSource.w, a0
+    btst  #VDP_VScroll_PerTwoTilesBit, VdpRegisterCache_ScrollModeValue.w
+    beq.w  SceneScroll_WriteVerticalWholePlane
+    bne.w  SceneScroll_WriteVerticalPerColumn
+SceneScroll_WriteVerticalWholePlane:
+    move.w  SceneCamera_PlaneA_Y.w, d1
+    sub.w  ScreenShakeXOffset.w, d1
+    move.w  d1, (a0)+
+    move.w  SceneCamera_PlaneB_Y.w, d1
+    sub.w  ScreenShakeYOffset.w, d1
+    move.w  d1, (a0)
+    rts
+SceneScroll_WriteVerticalPerColumn:
+    btst  #SceneScroll_ExternalVerticalBufferBit, PlaneB_ScrollControlFlags.w
+    beq.w  SceneScroll_VerticalColumn_SelectPlaneB
+    btst  #SceneScroll_ExternalVerticalBufferBit, PlaneA_ScrollControlFlags.w
+    bne.w  SceneScroll_VerticalColumn_Return
+    move.w  SceneCamera_PlaneA_Y.w, d0
+    sub.w  ScreenShakeXOffset.w, d0
+    bra.w  SceneScroll_VerticalColumn_Fill
+SceneScroll_VerticalColumn_SelectPlaneB:
+    addq.w  #SceneScroll_PlaneBWordOffset, a0
+    move.w  SceneCamera_PlaneB_Y.w, d0
+    sub.w  ScreenShakeYOffset.w, d0
+SceneScroll_VerticalColumn_Fill:
+    .endif
     move.w  d0, (a0)
     move.w  d0, SceneScroll_PlanePairBytes(a0)
     move.w  d0, 2*SceneScroll_PlanePairBytes(a0)
@@ -298,6 +428,7 @@ SceneScroll_HorizontalLine_FillLoop:
     move.w  d0, 29*SceneScroll_PlanePairBytes(a0)
     move.w  d0, 30*SceneScroll_PlanePairBytes(a0)
     move.w  d0, 31*SceneScroll_PlanePairBytes(a0)
+    .if GH_PERF
     lea.l  32*SceneScroll_PlanePairBytes(a0), a0
     dbra  d1, SceneScroll_HorizontalLine_FillLoop
 SceneScroll_HorizontalLine_Return:
@@ -359,6 +490,16 @@ SceneScroll_VerticalColumn_Fill:
     move.w  d0, 17*SceneScroll_PlanePairBytes(a0)
     move.w  d0, 18*SceneScroll_PlanePairBytes(a0)
     move.w  d0, 19*SceneScroll_PlanePairBytes(a0)
+    .else
+    move.w  d0, 32*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 33*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 34*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 35*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 36*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 37*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 38*SceneScroll_PlanePairBytes(a0)
+    move.w  d0, 39*SceneScroll_PlanePairBytes(a0)
+    .endif
 SceneScroll_VerticalColumn_Return:
     rts
 
@@ -375,7 +516,7 @@ SceneScroll_VerticalColumn_Return:
  */
 SceneScroll_IntegrateCoordinates:
     tst.b  RuntimeControlFlags.w
-    bmi.s  SceneScroll_IntegrateReturn
+    bmi.ps  SceneScroll_IntegrateReturn
     move.l  MapCamera_PlaneA_VelocityX.w, d0
     add.l  d0, MapCamera_PlaneA_X.w
     move.l  MapCamera_PlaneA_VelocityY.w, d1
@@ -409,7 +550,9 @@ SceneScroll_IntegrateReturn:
  *       direct upload restores SR as it stood after expansion, not entry CCR.
  */
 SceneMap_InitializeForeground:
+    .if GH_PERF
     clr.l  SceneScroll_LastPlaneAXKey.w
+    .endif
     jsr  MapCompositor_ExpandVisibleArea(pc)
     jsr  SceneMap_ExpandForegroundWideRowByVerticalDirection(pc)
     jsr  SceneMap_ExpandForegroundColumnByHorizontalDirection(pc)
@@ -421,7 +564,9 @@ SceneMap_InitializeForeground:
  * @note Same resource/SR/GP requirements as foreground. Ignores suppression bits.
  */
 SceneMap_InitializeBackground:
+    .if GH_PERF
     clr.l  SceneScroll_LastPlaneBXKey.w
+    .endif
     jsr  SceneMap_ExpandBackgroundVisibleRows(pc)
     jsr  SceneMap_ExpandBackgroundRowByVerticalDirection(pc)
     jsr  SceneMap_ExpandBackgroundColumnByHorizontalDirection(pc)

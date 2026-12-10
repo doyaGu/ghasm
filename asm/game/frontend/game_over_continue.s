@@ -185,17 +185,23 @@
 GameOverContinue_Dispatch:
     move.w  GameStateSubstate.w, d0
     subq.w  #ContinuePhase_Choose, d0
-    beq.s  GameOverContinue_RunChoiceFrame
+    beq.ps  GameOverContinue_RunChoiceFrame
     bpl.w  GameOverContinue_PostSelectionFrame
     jsr  StageEntry_PrepareTransition.l
     move.b  #Song_Continue, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
     lea.l  GameOverContinue_BackgroundCommands(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  ImmediateCommandInterpreter_Run.l
     /* Nonnegative ConsoleVersion overlays five life-label tiles at $FC00,
      * replacing that part of the shared $F680 font upload. */
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  GameOverContinue_PalettePointers(pc), a0
+    .if GH_PERF == 0
+    nop
+    .endif
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  Menu_InitializeVScrollDmaPattern
     move.w  #ObjectSelector_MenuCursorP1, FixedRecordC980.w
@@ -215,7 +221,7 @@ GameOverContinue_RunChoiceFrame:
     jsr  SpriteRenderer_BeginFrame.l
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
-    bsr.s  GameOverContinue_Update
+    bsr.ps  GameOverContinue_Update
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     jsr  SpriteRenderer_BuildFrame.l
@@ -235,16 +241,16 @@ GameOverContinue_RunChoiceFrame:
  */
 GameOverContinue_Update:
     tst.w  PaletteTransitionStep.w
-    bne.s  GameOverContinue_DrawPromptAndCursor
+    bne.ps  GameOverContinue_DrawPromptAndCursor
     tst.w  PaletteTransitionLevel.w
     bne.w  GameOverContinue_ResumeStage
     bsr.w  GameOverContinue_ToggleChoice
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     andi.b  #PadButton_ActionByteMask, d0
-    beq.s  GameOverContinue_DrawPromptAndCursor
+    beq.ps  GameOverContinue_DrawPromptAndCursor
     tst.w  MenuSelectionOffset.w
-    bne.s  GameOverContinue_ConfirmNo
+    bne.ps  GameOverContinue_ConfirmNo
     move.b  #Sfx_MenuAccept, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.b  #Sound_FadeOut, DeferredSoundCommand.w
@@ -265,7 +271,7 @@ GameOverContinue_ConfirmNo:
     bset  #RecControl_RetireBit, ContinueCursorControl.w
     move.w  #ContinueGameOverHold, GameStateCountdown.w
     addq.w  #0x4, GameStateSubstate.w
-    bra.s  GameOverContinue_DrawGameOverTail
+    bra.ps  GameOverContinue_DrawGameOverTail
 
 GameOverContinue_PostSelectionFrame:
     jsr  Gameplay_ApplyRecordMotion.l
@@ -273,7 +279,7 @@ GameOverContinue_PostSelectionFrame:
     jsr  SpriteRenderer_BeginFrame.l
     jsr  Gameplay_ResetActiveRecordList.l
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
-    bsr.s  GameOverContinue_ExitController
+    bsr.ps  GameOverContinue_ExitController
     jsr  ObjectRecordPools_UpdateAndBuildActiveList.l
     jsr  Gameplay_FinalizeActiveRecordList.l
     jsr  SpriteRenderer_BuildFrame.l
@@ -291,15 +297,15 @@ GameOverContinue_PostSelectionFrame:
  */
 GameOverContinue_ExitController:
     tst.w  PaletteTransitionStep.w
-    bne.s  GameOverContinue_DrawGameOverTail
+    bne.ps  GameOverContinue_DrawGameOverTail
     tst.w  PaletteTransitionLevel.w
-    bne.s  GameOverContinue_ReturnToTitle
+    bne.ps  GameOverContinue_ReturnToTitle
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     btst  #PadButton_StartBit, d0
-    bne.s  GameOverContinue_ReturnToTitle
+    bne.ps  GameOverContinue_ReturnToTitle
     tst.w  GameStateCountdown.w
-    bne.s  GameOverContinue_DrawGameOverTail
+    bne.ps  GameOverContinue_DrawGameOverTail
     move.w  #0x200, PaletteTransitionStep.w
     clr.w  PaletteTransitionLevel.w
 
@@ -389,7 +395,7 @@ GameOverContinue_ToggleChoice:
     move.b  Controller1_Pressed.w, d0
     or.b  Controller2_Pressed.w, d0
     andi.b  #PadButton_DirectionMask, d0
-    beq.s  GameOverContinue_ToggleChoice_Return
+    beq.ps  GameOverContinue_ToggleChoice_Return
     eori.w  #ContinueChoice_No, MenuSelectionOffset.w
     move.b  #Sfx_MenuCursor, d0
     jmp  SoundCommandQueue_Enqueue.l
@@ -410,9 +416,9 @@ GameOverContinue_ToggleChoice_Return:
  */
 GameOverContinue_UpdatePaletteFlash:
     bsr.w  GameOverContinue_ApplyThemePalette
-    bsr.s  GameOverContinue_UpdateColor15Flash
+    bsr.ps  GameOverContinue_UpdateColor15Flash
     move.b  MenuThemeFlashCountdown.w, d0
-    beq.s  GameOverContinue_AdvancePaletteFlash
+    beq.ps  GameOverContinue_AdvancePaletteFlash
     subq.b  #0x1, d0
     move.b  d0, MenuThemeFlashCountdown.w
     rts
@@ -422,7 +428,7 @@ GameOverContinue_AdvancePaletteFlash:
     addq.b  #0x1, d0
     move.b  d0, MenuThemeFlashPhase.w
     btst  #0x0, d0
-    bne.s  GameOverContinue_PaletteFlash_Odd
+    bne.ps  GameOverContinue_PaletteFlash_Odd
     move.w  #0x6CC, MenuThemeColor13.w
     move.w  #0x6CC, MenuThemeColor13Target.w
     rts
@@ -433,7 +439,7 @@ GameOverContinue_PaletteFlash_Odd:
 
 GameOverContinue_UpdateColor15Flash:
     move.b  MenuColor15FlashCountdown.w, d0
-    beq.s  GameOverContinue_AdvanceColor15Flash
+    beq.ps  GameOverContinue_AdvanceColor15Flash
     subq.b  #0x1, d0
     move.b  d0, MenuColor15FlashCountdown.w
     rts
@@ -443,7 +449,7 @@ GameOverContinue_AdvanceColor15Flash:
     addq.b  #0x1, d0
     move.b  d0, MenuColor15FlashPhase.w
     btst  #0x0, d0
-    bne.s  GameOverContinue_Color15Flash_Odd
+    bne.ps  GameOverContinue_Color15Flash_Odd
     move.w  #0x244, MenuThemeColor15.w
     move.w  #0x244, MenuThemeColor15Target.w
     rts
@@ -454,7 +460,7 @@ GameOverContinue_Color15Flash_Odd:
 
 GameOverContinue_ApplyThemePalette:
     btst  #GameStateFrame_2FrameToggleBit, GameStateFrameCounter_LowByte.w
-    bne.s  GameOverContinue_ThemePalette_Alternate
+    bne.ps  GameOverContinue_ThemePalette_Alternate
     move.w  #0xCEE, MenuThemeColor1.w
     move.w  #0xCEE, MenuThemeColor1Target.w
     move.w  #0x8EE, MenuThemeColor2.w

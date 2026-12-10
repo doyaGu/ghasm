@@ -93,7 +93,7 @@ StageLoader_RelativeTable:
  */
 StageRuntime_UpdateSelectedStage:
     tst.b   RuntimeControlFlags.w
-    bpl.s   StageRuntime_DispatchSelectedStage
+    bpl.ps   StageRuntime_DispatchSelectedStage
     rts
 
 StageRuntime_DispatchSelectedStage:

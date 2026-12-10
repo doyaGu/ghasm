@@ -86,6 +86,13 @@ def parse_binary_input(
     )
 
 
+def parse_define(value: str) -> tuple[str, int]:
+    name, separator, number = value.partition("=")
+    if not separator or not name.isidentifier():
+        raise argparse.ArgumentTypeError(f"expected NAME=VALUE, got {value!r}")
+    return name, parse_integer(number)
+
+
 def parse_section_padding(value: str) -> tuple[str, int]:
     pieces = value.split("=", 1)
     if len(pieces) != 2 or not pieces[0].startswith("."):
@@ -224,6 +231,25 @@ def main(argv: list[str] | None = None) -> int:
         type=parse_section_padding,
         metavar="SECTION=BYTES",
         help="with --relocatable, insert even 0xFF padding bytes before SECTION",
+    )
+    parser.add_argument(
+        "--define",
+        action="append",
+        default=[],
+        type=parse_define,
+        metavar="NAME=VALUE",
+        help="define an assembler symbol (--defsym) for every module",
+    )
+    parser.add_argument(
+        "--no-dpcm-window-alignment",
+        action="store_true",
+        help="with --relocatable, let the main DPCM sample bank straddle a 32 KiB "
+        "Z80 window (only for a Z80 driver that never streams it)",
+    )
+    parser.add_argument(
+        "--force-include",
+        type=Path,
+        help="preprocess this file ahead of every module",
     )
     parser.add_argument(
         "--bridge-report",
@@ -423,6 +449,9 @@ def main(argv: list[str] | None = None) -> int:
             relocatable=args.relocatable,
             section_padding=section_padding or None,
             extract_module_binaries=not args.relocatable,
+            defines=dict(args.define),
+            force_include=args.force_include,
+            dpcm_window_alignment=not args.no_dpcm_window_alignment,
         )
         direct_sections = {
             spec.section
