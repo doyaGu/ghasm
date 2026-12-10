@@ -15,7 +15,7 @@ else
 TOOLCHAIN_ARGS = --tool-prefix "$(CROSS_COMPILE)"
 endif
 
-COMMANDS = import-assets assets build verify reloc public-check check-symbols clean
+COMMANDS = import-assets assets build verify reloc public-check check-symbols check-fixes clean
 .PHONY: help $(COMMANDS)
 
 help:

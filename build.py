@@ -17,7 +17,8 @@ from tools.enhancements import BUG_FIXES, fix_switch  # noqa: E402
 from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
 
 
-COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols", "clean")
+COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols",
+            "check-fixes", "clean")
 
 
 def run(*command: str) -> None:
@@ -38,6 +39,34 @@ def project_command(command: str) -> str:
     return resolved
 
 
+def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
+    """Build original and fixed ROMs in both code layouts, then run the MAME fix scenarios."""
+    out = ROOT / "build/check-fixes"
+    out.mkdir(parents=True, exist_ok=True)
+    if args.sgdk is not None:
+        suffix = ".exe" if (args.sgdk / "bin" / "nm.exe").is_file() else ""
+        nm = find_executable(str(args.sgdk / "bin" / f"nm{suffix}"))
+    else:
+        nm = find_executable(args.tool_prefix + "nm")
+    if nm is None:
+        raise GnuToolchainError("check-fixes needs the GNU m68k nm next to the other tools")
+    if find_executable(project_command(args.mame)) is None:
+        raise GnuToolchainError(f"MAME executable not found: {args.mame}")
+    shared = ["--config", args.config, "--manifest", args.manifest, "--sjasm", args.sjasm, *tool_args,
+              "--no-hd-pcm", "--no-gfx-mod"]
+    for layout, layout_flags in (("vanilla", ["--no-optimize"]), ("optimized", [])):
+        for variant, fix_flags in (("original", ["--no-bug-fixes"]), ("fixed", [])):
+            name = f"{layout}-{variant}"
+            code = main(["build", *layout_flags, *fix_flags, *shared, "--rom-output", str(out / f"{name}.bin")])
+            if code:
+                return code
+            listing = subprocess.run([str(nm), "build/gas/offline/migration.elf"], cwd=ROOT,
+                                     capture_output=True, text=True, check=True).stdout
+            (out / f"{name}.nm").write_text(listing)
+    python("tools/check_bug_fixes.py", "--build-dir", str(out), "--mame", project_command(args.mame))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=COMMANDS)
@@ -45,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", default="config/segments.toml")
     parser.add_argument("--rom-output", default="build/gas/game.bin")
     parser.add_argument("--sjasm", default="sjasm", help="SjASM 0.39j command or executable path")
+    parser.add_argument("--mame", default="mame", help="MAME command or executable path (check-fixes)")
     enhancements = parser.add_argument_group(
         "optional enhancements",
         "build and reloc enable every enhancement by default; verify always builds vanilla",
@@ -95,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check-symbols":
             python(*symbols)
             return 0
+        if args.command == "check-fixes":
+            return check_fixes(args, tool_args)
         if args.command == "import-assets":
             python("tools/import_local_assets.py", *config, *manifest)
             python("tools/resource_pipeline.py", "extract", *config)

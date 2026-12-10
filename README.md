@@ -27,6 +27,7 @@ disassembly without enhancement switches.
 - **GNU m68k ELF tools**: `m68k-elf-gcc`, `m68k-elf-ld` and `m68k-elf-objcopy` on `PATH`
 - **SjASM 0.39j**: `sjasm` on `PATH`; SjASMPlus is a different assembler
 - **A legally obtained USA ROM**: place it at `rom/Gunstar Heroes (USA).md`; its SHA-256 is verified against `config/rom.toml`
+- **MAME** with the `genesis` driver, only for `check-fixes` (and `m68k-elf-nm` next to the other tools)
 
 The build entry is `build.py` on Windows, macOS and Linux. It uses Python's
 standard library and launches executables directly, without a shell or Make.
@@ -144,6 +145,7 @@ python build.py build --no-per-stage-samples    # one sample set for every stage
 python build.py build --skip-fix expert-rank    # every enhancement but one bug fix
 python build.py build --vanilla                 # the original ROM
 python build.py verify                          # the original ROM, checked against its SHA-256
+python build.py check-fixes                     # run every bug fix's MAME scenarios
 ```
 
 What is guaranteed:
@@ -399,6 +401,22 @@ How it works:
 - `build.py` passes `--modified-fixed-layout` to the fixed-address link when
   any fix is on: the ROM size and section addresses are still asserted, the
   SHA-256 check is skipped and the header checksum is updated.
+
+Checking the fixes:
+
+`python build.py check-fixes` builds four 1 MiB ROMs into `build/check-fixes/`
+(vanilla and optimized code, each without and with the fixes) and runs the
+scenarios in [`src/tools/bug_fix_checks.py`](src/tools/bug_fix_checks.py) in
+headless MAME. Each scenario boots a ROM, writes the situation into RAM and
+registers, calls the fixed routine through a stub in work RAM with interrupts
+masked, and reads the result. A bug scenario passes when the original code
+shows the bug and the fixed code does not; a control scenario (a nearby case
+the fix must leave alone) passes when both agree. Every fix has a bug scenario
+and all but `seven-force-cleanup` have a control; 33 scenarios in all, about two
+minutes. `hang-wall-contact` points its two map queries at RAM stubs instead of
+real terrain, and the sprite cases start from attract gameplay. Use
+`python tools/check_bug_fixes.py --fix NAME` to rerun one fix against the ROMs
+already built. These are routine checks, not playthroughs.
 
 Not fixed:
 

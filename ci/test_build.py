@@ -212,6 +212,35 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("--relocatable", gas)
         self.assertIn("--modified-fixed-layout", gas)
 
+    def test_check_fixes_builds_original_and_fixed_in_both_layouts(self):
+        args = build.argparse.Namespace(config="config/rom.toml", manifest="config/segments.toml",
+                                        sjasm="sjasm", sgdk=None, tool_prefix="m68k-elf-", mame="mame")
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(build, "ROOT", Path(temp)), \
+                mock.patch.object(build, "find_executable", return_value=Path("/bin/tool")), \
+                mock.patch.object(build, "main", return_value=0) as inner, \
+                mock.patch.object(build.subprocess, "run") as nm, \
+                mock.patch.object(build, "python") as tool:
+            nm.return_value.stdout = "00000200 T Start\n"
+            self.assertEqual(build.check_fixes(args, ["--tool-prefix", "m68k-elf-"]), 0)
+            listings = sorted(p.name for p in (Path(temp) / "build/check-fixes").glob("*.nm"))
+        builds = [call.args[0] for call in inner.call_args_list]
+        self.assertEqual(len(builds), 4)
+        for argv in builds:
+            self.assertEqual(argv[0], "build")
+            self.assertIn("--no-hd-pcm", argv)
+            self.assertIn("--no-gfx-mod", argv)
+        outputs = [argv[argv.index("--rom-output") + 1] for argv in builds]
+        self.assertEqual([Path(o).name for o in outputs],
+                         ["vanilla-original.bin", "vanilla-fixed.bin", "optimized-original.bin", "optimized-fixed.bin"])
+        self.assertIn("--no-optimize", builds[0])
+        self.assertIn("--no-bug-fixes", builds[0])
+        self.assertNotIn("--no-bug-fixes", builds[3])
+        self.assertNotIn("--no-optimize", builds[3])
+        self.assertEqual(listings, ["optimized-fixed.nm", "optimized-original.nm",
+                                    "vanilla-fixed.nm", "vanilla-original.nm"])
+        self.assertEqual(tool.call_args.args[0], "tools/check_bug_fixes.py")
+
     def test_unknown_fix_name_is_rejected(self):
         with self.assertRaises(SystemExit):
             build.main(["build", "--skip-fix", "no-such-fix"])
