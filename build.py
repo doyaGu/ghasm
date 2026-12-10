@@ -17,6 +17,13 @@ from tools.enhancements import BUG_FIXES, fix_switch  # noqa: E402
 from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
 
 
+# The practice/debug module is linked at a fixed address above 1 MiB: right after the
+# base ROM, or in the top 128 KiB of the 2 MiB HD PCM ROM.
+PRACTICE_MODULE = "extra/practice/practice.s"
+EXTRA_CODE_SIZE = 0x20000
+HD_PCM_PRACTICE_BANK_SIZE = 0x100000 - EXTRA_CODE_SIZE
+PRACTICE_BASE_WITHOUT_HD_PCM = 0x110000
+
 COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols",
             "check-fixes", "clean")
 
@@ -92,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
     enhancements.add_argument("--skip-fix", action="append", default=[], metavar="NAME",
                               choices=sorted(BUG_FIXES),
                               help="leave one bug unfixed; repeatable. Names: " + ", ".join(BUG_FIXES))
+    enhancements.add_argument("--practice", action=argparse.BooleanOptionalAction, default=False,
+                              help="practice and debug tools (GH_PRACTICE; off by default)")
     enhancements.add_argument("--vanilla", action="store_true",
                               help="disable every enhancement (the original game, byte for byte)")
     toolchain = parser.add_mutually_exclusive_group()
@@ -100,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
         args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = args.bug_fixes = False
+        args.practice = False
     if not args.hd_pcm:
         args.per_stage_samples = False
     if args.sgdk is not None:
@@ -149,28 +159,35 @@ def main(argv: list[str] | None = None) -> int:
             python("tools/gfx_mod_pipeline.py", "apply")
         z80_source = "asm/sound/z80_driver.z80"
         if args.hd_pcm:
-            python("tools/hd_pcm_pipeline.py", "pack")
+            # With --practice the extra code module takes the top 128 KiB of the 2 MiB ROM.
+            python("tools/hd_pcm_pipeline.py", "pack",
+                   *(["--bank-size", f"0x{HD_PCM_PRACTICE_BANK_SIZE:X}"] if args.practice else []))
             z80_source = "asm/sound/z80_hd_pcm_driver.z80"
         run(str(sjasm), "-q", "-i./", z80_source, "build/gas/z80_driver.bin")
         if args.command == "assets":
             return 0
 
         python(*symbols)
-        defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples}
+        defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples,
+                   "GH_PRACTICE": args.practice}
         fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
         defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
-        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:3])
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:4])
               + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
                   *manifest, "--require-no-bridge", "--offline", *tool_args, *config,
                   "--force-include", "asm/gnu/enhancements.inc",
                   *(f"--define={name}={int(value)}" for name, value in defines.items())]
-        expansion = (["--expansion-bank", "assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x100000"]
+        bank_size = HD_PCM_PRACTICE_BANK_SIZE if args.practice else 0x100000
+        expansion = (["--expansion-bank", f"assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x{bank_size:X}"]
                      if args.hd_pcm else [])
-        # Vanilla code keeps the original fixed addresses; optimized code and HD PCM change
-        # code size or ROM size and link contiguously instead.
-        relocatable = args.optimize or args.hd_pcm
+        if args.practice:
+            base = 0x100000 + bank_size if args.hd_pcm else PRACTICE_BASE_WITHOUT_HD_PCM
+            expansion += ["--expansion-module", f"{PRACTICE_MODULE},.rom.extra_code,0x{base:X},0x{EXTRA_CODE_SIZE:X}"]
+        # Vanilla code keeps the original fixed addresses; optimized code, HD PCM and the
+        # practice tools change code size or ROM size and link contiguously instead.
+        relocatable = args.optimize or args.hd_pcm or args.practice
         if args.hd_pcm and not args.optimize:
             # Vanilla-size code leaves no slack before the main DPCM bank, which
             # ends exactly at a Z80 window boundary. The HD PCM driver never

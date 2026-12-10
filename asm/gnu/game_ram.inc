@@ -260,6 +260,11 @@
     .equ GameState_TreasureLogo, 0x48
     .equ GameState_OpeningStory, 0x4C
     .equ GameState_TitleMenuAlias, 0x50
+    .equ GameState_Practice, 0x54          /* --practice only: extra/practice */
+    /* --practice only: settings and state for extra/practice/practice.s. Only
+     * boot clears this block; the original game never touches it. */
+    .equ Practice_Ram, -0x5D40             /* $FFFFA2C0..$FFFFA2FF */
+    .equ Practice_LagFrames, Practice_Ram+0x1E /* word: VBlanks that skipped game logic */
 
     /* Shared scene and front-end state machines. */
     .equ ScenePrimarySequenceStep, -0x56B0

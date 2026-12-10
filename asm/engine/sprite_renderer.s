@@ -124,6 +124,9 @@ SpriteRenderer_BuildFrame_NextRecord:
 SpriteRenderer_BuildFrame_Finish:
     move.b  d4, SpriteRendererEmittedEntryCount.w
     move.w  a3, SpriteRendererSatWriteCursor.w
+    .if GH_PRACTICE
+    jsr  Practice_AppendHitboxes.l   /* after the game's sprites: never displaces them */
+    .endif
     bra.w  SpriteRenderer_EndFrame
 SpriteRenderer_BuildFrame_CheckAnimatedRecord:
     beq.s  SpriteRenderer_BuildFrame_NextRecord

@@ -989,6 +989,7 @@ def pack_hd_pcm_bank(
     *,
     auto_generate: bool = True,
     pack_mode: str = "faithful",
+    bank_size: int | None = None,
 ) -> tuple[Path, Path]:
     """Master all WAVs in source_dir/manifest.json into descriptors.bin + hd_pcm_bank.bin."""
     manifest_path = source_dir / "manifest.json"
@@ -1001,7 +1002,9 @@ def pack_hd_pcm_bank(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     target_rate = int(manifest.get("target_sample_rate", Z80_MIXER_SAMPLE_RATE))
     bank_base = int(str(manifest.get("expansion_bank_base", f"0x{EXPANSION_BANK_BASE:X}")), 0)
-    bank_size = int(manifest.get("expansion_bank_size", EXPANSION_BANK_SIZE))
+    manifest_bank_size = int(manifest.get("expansion_bank_size", EXPANSION_BANK_SIZE))
+    # A caller may shrink the bank to leave the top of the ROM to other expansion modules.
+    bank_size = manifest_bank_size if bank_size is None else min(bank_size, manifest_bank_size)
     if bank_base & 0x7FFF:
         raise HdPcmError(f"expansion_bank_base 0x{bank_base:X} must be 32 KiB aligned")
     if bank_size < STAGE_TABLE_REGION_BYTES:

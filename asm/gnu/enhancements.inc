@@ -8,6 +8,8 @@
  *   GH_OPTIMIZE           optimized 68000 code (less slowdown, same game logic)
  *   GH_HD_PCM             2 MiB ROM; the Z80 mixes 8-bit PCM samples on 3 channels
  *   GH_PER_STAGE_SAMPLES  per-stage HD PCM sample tables (needs GH_HD_PCM)
+ *   GH_PRACTICE           practice and debug tools; their code is the extra/practice
+ *                         module, pinned above 1 MiB (relocatable layout only)
  *   GH_FIX_*              one switch per original-game bug fix (see below)
  *
  * Code that only one mode assembles sits in `.if GH_OPTIMIZE` / `.else` /
@@ -21,6 +23,9 @@
     .endif
     .ifndef GH_PER_STAGE_SAMPLES
     .equ GH_PER_STAGE_SAMPLES, 0
+    .endif
+    .ifndef GH_PRACTICE
+    .equ GH_PRACTICE, 0
     .endif
     .if GH_PER_STAGE_SAMPLES && (GH_HD_PCM == 0)
     .error "GH_PER_STAGE_SAMPLES requires GH_HD_PCM"

@@ -311,6 +311,9 @@ TitleMenu_RouteAfterFade:
     beq.opt  TitleMenu_RouteCountdownExpiry
     cmpi.w  #TitleMenuSelection_Options, MenuSelectionOffset.w
     beq.opt  TitleMenu_EnterOptions
+    .if GH_PRACTICE
+    jsr  Practice_TitleMenuRoute.l    /* PRACTICE: does not return here */
+    .endif
     move.b  #Sound_FadeOut, d0
     jsr  SoundCommandQueue_Enqueue.l
     move.w  #GameState_PlayerSelectLoad, GameStateTableOffset.w /* PlayerSelect_Load */
@@ -396,8 +399,15 @@ TitleMenu_SelectTwoPlayerMode:
 
 TitleMenu_UpdateSelectionAndCursor:
     bsr.opt  TitleMenu_HandleSelectionInput
+    .if GH_PRACTICE
+    bra.w  TitleMenu_UpdateCursor     /* the practice jump below adds 6 bytes */
+    .else
     bra.opt  TitleMenu_UpdateCursor
+    .endif
 TitleMenu_HandleSelectionInput:
+    .if GH_PRACTICE
+    jmp  Practice_TitleMenuInput.l    /* four rows with PRACTICE */
+    .endif
 /*
  * OR both pressed bytes; held input is not read here. The WORD comparison
  * reads the two adjacent device-ID bytes: both must identify Mega Drive pads
@@ -451,6 +461,9 @@ TitleMenu_UpdateCursor:
 
 TitleMenu_CursorYTable:
     .2byte  0x012C,0x013C,0x014C
+    .if GH_PRACTICE
+    .2byte  0x015C
+    .endif
 
 TitleMenu_BuildCopyrightOnly:
     bra.opt  TitleMenu_BuildCopyright
@@ -511,6 +524,9 @@ TitleMenu_BuildOptionRecords:
     vanilla_nop
     move.w  #0x6, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
+    .if GH_PRACTICE
+    jsr  Practice_TitleMenuRecords.l  /* the PRACTICE row */
+    .endif
     bra.opt  TitleMenu_BuildCopyright
 
 /*

@@ -228,6 +228,12 @@
     .section .rom.final_stage_encounter_sequence,"ax",@progbits
 
     .global FinalStageSceneRecords_RetireExceptSelectorPair
+    .global CommandStream_OpeningTiles
+    .global FinalStageEncounterSequence_InitializeRecordPools
+    .global FinalStageSceneRecords_ApplyVariantA
+    .global CommandStream_LateEncounterTiles
+    .global CommandStream_ArenaBackdropTiles
+    .global CommandStream_BackdropTiles
     .global FinalStageSceneRecords_ApplyVariantC
     .global FinalStageCompanionChoreography_Update
     .global FinalStageLeapingActor_Update

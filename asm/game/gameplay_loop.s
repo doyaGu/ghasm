@@ -164,6 +164,9 @@ Gameplay_CheckInactivePlayers:
  * low player bit is set. Fade-in/out frames with nonzero step skip these tests.
  */
 Gameplay_RunPipeline:
+    .if GH_PRACTICE
+    jsr  Practice_GameplayFrame.l
+    .endif
     .if GH_OPTIMIZE == 0
     bsr.w  Gameplay_FrameHook_NoOp
     .endif
@@ -192,9 +195,13 @@ Gameplay_FinishFrame:
     jmp  HInt_BackdropColorSweepIfRequested.l
 
 Gameplay_CommitStageCompletion:
+    .if GH_PRACTICE
+    jmp  Practice_CommitStageCompletion.l
+    .else
     move.w  #GameState_StageComplete, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
     rts
+    .endif
 
 Gameplay_CommitGameOver:
     move.w  #GameState_GameOver, GameStateTableOffset.w

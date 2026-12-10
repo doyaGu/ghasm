@@ -101,3 +101,6 @@ GameStateDispatchTable:
     .4byte  TreasureLogo_DispatchPhase       /* GameState_TreasureLogo */
     .4byte  OpeningStory_Update              /* GameState_OpeningStory */
     .4byte  TitleMenu_Update                /* GameState_TitleMenuAlias */
+    .if GH_PRACTICE
+    .4byte  Practice_MenuDispatch           /* GameState_Practice */
+    .endif

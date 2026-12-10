@@ -1,7 +1,7 @@
 # ghasm (`enhanced` branch)
 
 A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
-Sega Mega Drive / Genesis, with four improvements built in as **optional
+Sega Mega Drive / Genesis, with five improvements built in as **optional
 enhancements**:
 
 - **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
@@ -13,8 +13,12 @@ enhancements**:
   and palettes, and the build re-encodes them into the ROM.
 - **Bug fixes** (`--bug-fixes`): 15 original-game bugs fixed, each with its own
   switch; without the other enhancements they keep the original ROM layout.
+- **Practice and debug tools** (`--practice`, off by default): a PRACTICE item on
+  the title menu that starts any stage, checkpoint, boss or Dice Palace
+  encounter with chosen settings, plus infinite vitality, quick restart, slow motion, frame
+  step, a CPU meter, a stats overlay and hitbox display.
 
-`python build.py build` enables all of them. Each one can be switched off, and
+`python build.py build` enables all of them except `--practice`. Each one can be switched off, and
 with all of them off (`--vanilla`, or `verify`) the build is the original USA
 ROM byte for byte. Every M68K module links natively through GNU `ld` with no
 binary bridges or fixed-address fallbacks. The `main` branch holds the plain
@@ -125,9 +129,9 @@ assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`
 
 ## Optional Enhancements
 
-`build` and `reloc` enable every enhancement by default. Turn one off with its
-`--no-...` flag, or all of them with `--vanilla`; `verify` always builds the
-original game.
+`build` and `reloc` enable every enhancement except `--practice` by default.
+Turn one off with its `--no-...` flag, or all of them with `--vanilla`; `verify`
+always builds the original game.
 
 | Flag | Assembler symbol | On | Off |
 |---|---|---|---|
@@ -136,6 +140,7 @@ original game.
 | `--per-stage-samples` | `GH_PER_STAGE_SAMPLES` | [each stage can use its own samples](#per-stage-samples---per-stage-samples) (needs `--hd-pcm`) | one sample set for the whole game |
 | `--gfx-mod` | (build step) | [edited PNGs](#graphics-replacement---gfx-mod) from `assets/source/gfx_mod/` | extracted graphics |
 | `--bug-fixes` | `GH_FIX_*` | [15 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
+| `--practice` (off by default) | `GH_PRACTICE` | [practice menu and debug tools](#practice-and-debug-tools---practice) in a relocatable ROM | no practice code |
 
 ```text
 python build.py build                           # everything (default)
@@ -143,6 +148,7 @@ python build.py build --no-hd-pcm               # optimized code only, 1 MiB
 python build.py build --no-optimize             # vanilla code + HD PCM, 2 MiB
 python build.py build --no-per-stage-samples    # one sample set for every stage
 python build.py build --skip-fix expert-rank    # every enhancement but one bug fix
+python build.py build --practice                # everything plus the practice menu
 python build.py build --vanilla                 # the original ROM
 python build.py verify                          # the original ROM, checked against its SHA-256
 python build.py check-fixes                     # run every bug fix's MAME scenarios
@@ -160,6 +166,7 @@ What is guaranteed:
   change.
 - Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
   change the ROM.
+- Without `--practice` no practice code or hook is assembled.
 
 How it works:
 
@@ -184,6 +191,12 @@ How it works:
   lets the original DPCM sample bank straddle a 32 KiB Z80 window, since the
   HD PCM driver never streams it. That build has about 50 bytes free below the
   bank.
+- `--practice` links `extra/practice/practice.s` as one 128 KiB section pinned
+  at the top of the expansion area (`$1E0000` with `--hd-pcm`, which then packs
+  samples into the remaining 896 KiB; `$110000` without it, leaving room for
+  vanilla code and its 32 KiB-aligned DPCM bank, for a 1.1875 MiB ROM). It
+  always needs the relocatable link, and the base game keeps only short jumps
+  into it.
 - `check-symbols` reads the sources one build mode at a time
   (`src/tools/enhancements.py`), checking both the vanilla and the all-enabled
   view, so a label defined in both branches of an `.if` is not a duplicate.
@@ -431,6 +444,72 @@ Not fixed:
 - **Foreground columns that cross the buffer midpoint reserve 8 extra bytes** of
   DMA staging. Invisible, and optimized code already avoids it.
 
+## Practice and Debug Tools (`--practice`)
+
+`python build.py build --practice` adds PRACTICE under OPTIONS on the title
+menu. The practice menu (Up/Down choose a row, Left/Right or A/C change it,
+Start begins, B leaves) sets:
+
+| Row | Choices |
+|---|---|
+| STAGE | the seven stages |
+| START AT | the opening, the stage's own checkpoint, or a boss (list below) |
+| PLAYERS, SHOT, WEAPON 1, WEAPON 2 | 1 or 2 players, free or fixed shot, both weapon slots |
+| LEVEL | Easy to Expert |
+| VITALITY | normal, or infinite (refilled every frame) |
+| SPEED | normal, half or quarter speed (presses during skipped frames are kept) |
+| CPU METER | the backdrop turns magenta while game logic runs; the band shows how far into the next frame it reached, and a full screen is a lag frame |
+| INFO | two extra Window rows under the HUD: player 1's screen position and 8.8 velocity, camera X, rank, the RNG state, active objects, sprites, and lag frames since the stage began |
+| HITBOXES | corner marks on every primary and secondary collision box |
+
+Start points:
+
+| Stage | START AT |
+|---|---|
+| Ancient Ruins | opening, Papaya Dance, Bravoo Man (checkpoint), Pinky Roader |
+| Underground Mine | opening, Seven Force (checkpoint), or one form alone: Soldier, Tiger, Crab, Blaster, Tails, Urchin, Eagle |
+| Flying Battleship | opening, Spin Carrier (checkpoint), Swapping Reg, Smash Daisaku |
+| Roadway | opening, mid-stage (second giant soldier), Smash Daisaku |
+| Spaceflight | opening, ground base (checkpoint), Guard Device |
+| Dice Palace | opening, the board (checkpoint), each of its 15 encounters |
+| Final stage | opening, Pink Lobster, Orange, Black Fly, Green, Golden Silver (checkpoint) |
+
+The game starts the way CONTINUE does after a game over, with the vitality the
+original gives at that stage. While paused, C runs one frame, A+B+C restarts
+from the chosen start point, and B+C returns to the practice menu; clearing the
+stage also returns to it. CONTINUE after a game over also goes back to the
+chosen start point. Settings stay until power-off.
+
+Notes and limits:
+
+- Dice Palace encounters start from the board: the practice code waits until
+  the board is ready for the first roll, then lands player 1 on the chosen
+  encounter as a die roll would. Returning from it continues on the board.
+- Hitbox marks use only the sprite slots the game left free, so in busy scenes
+  some boxes are missing; enemies are drawn before the players' shots. The
+  corner tile lives at VRAM `$F380`, past the 224-line H-scroll table.
+- Boss starts that are not checkpoints load the stage normally, then put the
+  camera, the stage script and the objects where the real game has them just
+  before that boss, using the stage's own loaders and routines where it has
+  them. Small differences remain: some background bands scroll from a
+  different offset, and the stage's own checkpoint value stays at the
+  opening. Each start except Guard Device was played to the stage clear in
+  MAME with infinite vitality and the bosses forced down; Guard Device was
+  checked to start its fight as the real game does.
+- A Seven Force form start lets Soldier Force appear, then knocks it out and
+  leaves the chosen form as the fight's only remaining one; the game's own
+  shuffle and defeat code does the rest. Soldier Force alone ends the fight
+  after Soldier.
+- Colonel Orange's Flying Battleship turret has no start of its own.
+- Practice state uses `$FFFFA2C0..$FFFFA2FF`, a block only boot clears.
+- Hooks in the base game (about 50 bytes): the title menu, the game-state table (state `$54`),
+  `Gameplay_RunPipeline`, `Gameplay_CommitStageCompletion`, the VBlank
+  handler (game-state call and lag count), the end of
+  `SpriteRenderer_BuildFrame` and the stage loader
+  (`StageEntry_LoadSelectedStage`), each inside `.if GH_PRACTICE`. A few
+  stage routines and command lists the boss starts call are now `.global`;
+  that changes no ROM bytes.
+
 ## Directory Layout
 
 ```text
@@ -469,6 +548,7 @@ assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
 src/tools/         Python build, asset conversion, tile pre-bake, and verification library
 tools/             CLI entry points invoked by the Makefile
+extra/practice/    The --practice module, linked above the base ROM
 ci/                No-ROM public source checks and their regression tests
 build.py           Cross-platform build entry; Makefile forwards to it
 ```

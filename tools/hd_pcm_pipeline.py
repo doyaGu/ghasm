@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
         help="faithful: restore all 29 original cues at exact HW pitch; hybrid: synth drums+SFX with remastered voices; synth: procedural pack",
     )
     parser.add_argument("--overwrite", action="store_true", help="overwrite existing source WAVs")
+    parser.add_argument("--bank-size", type=lambda text: int(text, 0),
+                        help="pad the bank to at most this many bytes (default: the manifest's size)")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -39,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.output_dir,
                 auto_generate=True,
                 pack_mode=args.pack_mode,
+                bank_size=args.bank_size,
             )
     except (OSError, HdPcmError) as error:
         print(f"hd_pcm_pipeline: error: {error}", file=sys.stderr)

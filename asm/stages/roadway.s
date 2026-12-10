@@ -44,6 +44,7 @@
     .section .rom.stage_5,"ax",@progbits
 
     .global Stage5_Load
+    .global Stage5_LoadAlternateEntry
     .global Stage5_Update
     .global SmasherChallengeBoundaryAnchor_Update
 

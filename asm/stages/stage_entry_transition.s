@@ -70,6 +70,9 @@ StageEntry_LoadSelectedStage:
 /* Stage Select, briefing exit, game-over continue, and the final-stage router
  * all reach this loader step through GameState_StageEntry. */
     jsr  StageLoader_DispatchSelectedStage.l
+    .if GH_PRACTICE
+    jsr  Practice_AfterStageLoad.l    /* boss starts adjust the loaded stage */
+    .endif
     jsr  PlayerRecordScheduler_UpdateBothPlayers.l
     jsr  StageEntry_FinalizePlayerSetup.l
     bset  #VBlankControl_EnabledBit, RuntimeControlFlags.w

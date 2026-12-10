@@ -37,7 +37,7 @@ def fix_switch(name: str) -> str:
     return "GH_FIX_" + name.upper().replace("-", "_")
 
 
-SWITCHES = ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES", *map(fix_switch, BUG_FIXES))
+SWITCHES = ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES", "GH_PRACTICE", *map(fix_switch, BUG_FIXES))
 VANILLA = {name: 0 for name in SWITCHES}
 ALL_ENABLED = {name: 1 for name in SWITCHES}
 

@@ -68,6 +68,7 @@
     .section .rom.spaceflight,"ax",@progbits
 
     .global Spaceflight_Load
+    .global Spaceflight_LoadLateSequence
     .global Spaceflight_Update
     .global Spaceflight_ClearCollisionLookup
 

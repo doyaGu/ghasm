@@ -12,6 +12,7 @@
     .equ TitleMenuSelection_OnePlayer, 0x0000
     .equ TitleMenuSelection_TwoPlayers, 0x0002
     .equ TitleMenuSelection_Options, 0x0004
+    .equ TitleMenuSelection_Practice, 0x0006   /* --practice only */
 
     /* PlayerModeSelectionOffset: longword-table offsets in steps of four. */
     .equ PlayerMode_SoloController1, 0x0000

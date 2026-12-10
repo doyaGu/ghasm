@@ -207,6 +207,30 @@ class BuildTest(unittest.TestCase):
                     self.assertIn(f"--define={fix_switch(name)}=0", gas)
                 self.assertNotIn("--modified-fixed-layout", gas)
 
+    def test_practice_is_off_by_default_and_needs_the_relocatable_layout(self):
+        commands, gas = self._gas_command("build")
+        self.assertIn("--define=GH_PRACTICE=0", gas)
+        self.assertNotIn("--expansion-module", gas)
+        pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
+        self.assertNotIn("--bank-size", pack)
+
+        commands, gas = self._gas_command("build", "--practice")
+        self.assertIn("--define=GH_PRACTICE=1", gas)
+        module = gas[gas.index("--expansion-module") + 1]
+        self.assertEqual(module, "extra/practice/practice.s,.rom.extra_code,0x1E0000,0x20000")
+        pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
+        self.assertEqual(int(pack[pack.index("--bank-size") + 1], 0), 0xE0000)
+
+        _, gas = self._gas_command("build", "--practice", "--no-optimize", "--no-hd-pcm")
+        self.assertIn("--relocatable", gas)
+        self.assertIn("extra/practice/practice.s,.rom.extra_code,0x110000,0x20000", gas)
+
+        for arguments in (("build", "--practice", "--vanilla"), ("verify", "--practice")):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                self.assertIn("--define=GH_PRACTICE=0", gas)
+                self.assertNotIn("--expansion-module", gas)
+
     def test_bug_fixes_in_the_vanilla_layout_keep_fixed_addresses(self):
         _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm")
         self.assertNotIn("--relocatable", gas)

@@ -186,6 +186,14 @@ def main(argv: list[str] | None = None) -> int:
         help="with --relocatable, append a fixed upper-ROM expansion bank above 1 MiB",
     )
     parser.add_argument(
+        "--expansion-module",
+        action="append",
+        default=[],
+        type=parse_module_spec,
+        metavar="SOURCE,SECTION,START,SIZE",
+        help="with --relocatable, assemble a code module pinned at a fixed upper-ROM address",
+    )
+    parser.add_argument(
         "--bridge-binary",
         type=Path,
         help="fill every non-migrated ROM interval from this frozen binary",
@@ -296,6 +304,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--pad-before requires --relocatable")
     if args.expansion_bank and not args.relocatable:
         parser.error("--expansion-bank requires --relocatable")
+    if args.expansion_module and not args.relocatable:
+        parser.error("--expansion-module requires --relocatable")
     if args.relocatable and args.rom_output is None:
         parser.error("--relocatable requires --rom-output")
     if args.relocatable and args.bridge_binary is not None:
@@ -428,6 +438,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             for binary, section, start, size, symbols in args.expansion_bank
         )
+        expansion_specs = (*expansion_specs, *args.expansion_module)
         if expansion_specs:
             specs = (*specs, *expansion_specs)
             print(

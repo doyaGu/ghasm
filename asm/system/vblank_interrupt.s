@@ -86,6 +86,9 @@ VBlankInterrupt_BeginFrameServices:
     bsr.w   VdpRegister0_ApplyCached
     tst.b   VBlankFullUpdateReady.w
     bne.opt   VBlankInterrupt_RunFullUpdate
+    .if GH_PRACTICE
+    addq.w  #1,Practice_LagFrames.w   /* game logic overran: a lag frame */
+    .endif
     move.w  #InterruptMask_FrameServices,sr
     bsr.w   VBlank_RunDeferredAndSoundTasks
     movem.l (a7)+,d0-d7/a0-a5
@@ -115,7 +118,11 @@ VBlankInterrupt_FlushVdp:
     bsr.w   VBlank_UpdateControlLatch
     bsr.w   VBlank_RunDeferredAndSoundTasks
     jsr     Random_Next.l
+    .if GH_PRACTICE
+    jsr     Practice_RunGameState.l   /* slow motion and CPU meter around it */
+    .else
     bsr.w   GameState_RunVBlankHandler
+    .endif
     bsr.w   PaletteTransition_Update
     bsr.w   VdpDmaQueue_EnqueueHScrollTable
     bsr.w   VdpDmaQueue_EnqueueVScrollTable
