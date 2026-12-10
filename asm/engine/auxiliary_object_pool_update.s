@@ -33,7 +33,6 @@
  * @note Handlers must preserve A5 and return with balanced stack; no CCR result.
  *       Negative RuntimeControlFlags skips the pass and preserves all registers.
  */
-    .if GH_PERF
     .equ AuxCull_MinX, 0x70
     .equ AuxCull_Width, 0x160
     .equ AuxCull_MinY, 0x40
@@ -41,7 +40,6 @@
     .equ AuxPool_QuadBytes, ObjectRecordSize*4
     .equ AuxPool_QuadLimit, MainObjectPoolStart-AuxPool_QuadBytes
 
-    .endif
 AuxiliaryRecordPools_Update:
     tst.b  RuntimeControlFlags.w
     bmi.ps  AuxiliaryRecordPool_Return

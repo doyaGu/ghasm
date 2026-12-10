@@ -435,9 +435,7 @@ DicePalaceBoard_PrepareEncounterTransition:
     move.w  #PaletteEffect_AllChannels, PaletteEffectStep.w
     move.w  #PaletteEffect_AllLines, PaletteEffectLineMask.w
     jsr  DicePalaceTransition_ClearNarrowScroll(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.b  #Sfx_DicePalaceTransfer, d0
     jmp  SoundCommandQueue_Enqueue.l
 /* The $80 WORD timer takes 129 calls to become negative; brightness then
@@ -446,9 +444,7 @@ DicePalaceBoard_FadeOutBoard:
     addi.w  #0x8, DicePalaceHScrollPhase.w
     addi.w  #0x10, DicePalaceHScrollAmplitude.w
     jsr  DicePalaceTransition_BuildHScroll(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     subq.w  #0x1, dicePalaceTransitionTimer(a5)
     bpl.ps  DicePalaceBoard_FadeOutBoard_ApplyFade
     move.w  SceneFrameCounter.w, d0
@@ -506,9 +502,7 @@ DicePalaceBoard_WaitForEncounterStart:
     addi.w  #0x8, DicePalaceHScrollPhase.w
     addi.w  #0x10, DicePalaceHScrollAmplitude.w
     jsr  DicePalaceTransition_BuildHScroll(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jmp  PaletteFade_Step.l
 DicePalaceBoard_WaitForEncounterStart_Return:
     rts
@@ -541,9 +535,7 @@ DicePalaceBoard_FinishEncounterTransition_AdvanceWipe:
     subi.w  #0x8, DicePalaceHScrollPhase.w
     subi.w  #0x10, DicePalaceHScrollAmplitude.w
     jsr  DicePalaceTransition_BuildHScroll(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  DicePalaceHScrollPhase.w, d0
     bne.ps  DicePalaceBoard_FinishEncounterTransition_Return
     bsr.ps  DicePalaceBoard_ClearEncounterRecords

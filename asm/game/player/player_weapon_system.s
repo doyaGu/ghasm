@@ -1641,9 +1641,7 @@ PlayerWeapon_FireChaserFlame_EmitChainSegmentPhase:
     move.w  playerWeaponSequenceCounter(a5), d0
     asl.w  #0x1, d0
     lea.l  PlayerWeapon_ChaserFlameSegmentReachTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  (a0, d0.w), d0
     cmp.w  playerWeaponPathProgress(a5), d0
     bne.ps  PlayerWeapon_FireChaserFlame_EmitChainSegmentPhase.return

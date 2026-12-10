@@ -1613,14 +1613,10 @@ EndingSequence_InitializeFirstScene:
  */
     jsr  PlayerAndAuxiliaryRecords_ClearAll.l
     lea.l  EndingEscape_CommandList(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  EndingEscape_PalettePointers(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x0, d0
     move.w  #0x0, d1
@@ -1681,9 +1677,7 @@ EndingSequence_RunEscapeAndDialogue:
 EndingSequence_UpdateEscapeAndDialogue:
     bsr.w  EndingSequence_UpdateStarfieldPalette
     jsr  EndingSequence_ApplyLayerDeltas(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  GameStateAuxiliaryState.w, d0
     movea.l  EndingDialogue_PhaseTable(pc, d0.w), a0
     jmp  (a0)
@@ -2017,14 +2011,10 @@ EndingCredits_Initialize:
     clr.w  HIntSetupPhase.w
     jsr  PlayerAndAuxiliaryRecords_ClearAll.l
     lea.l  EndingCredits_CommandList(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  EndingCredits_PalettePointers(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x200, d0
     move.w  #0x0, d1

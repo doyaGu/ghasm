@@ -472,9 +472,7 @@ BravooMan_InitializeFollowerRecords:
     jsr  MotionWave_Begin.l
     move.w  #0x0, FormationPhaseTimer.w
     jmp  BravooMan_Layout_LoadFormationSlotMotion(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 BravooMan_WaitForFormationWave:
     move.w  #0x7fff, recVitality(a5)
     jsr  MotionWave_BuildNextChunk.l

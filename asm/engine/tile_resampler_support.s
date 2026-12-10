@@ -51,11 +51,8 @@
     .equ TileResampler_WorkBufferBlockStride, 0x80
     .equ TileResampler_WorkBufferDataOffset, 0x2
     .equ TileResampler_InterleavedPixelStride, 0x4
-    .if GH_PERF
-    .equ TileResampler_WorkBufferClearLoopsMinusOne, 0x1F
-    .else
     .equ TileResampler_WorkBufferLongwordsMinusOne, 0x7F
-    .endif
+    .equ TileResampler_WorkBufferClearLoopsMinusOne, 0x1F
 
     /* Immediate command layout: opcode, source address, VDP destination, end. */
     .equ TileResampler_Command_Opcode, 0x0

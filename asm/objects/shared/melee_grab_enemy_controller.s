@@ -561,9 +561,7 @@ MeleeGrabEnemy_ProcessSolidCollisionHit:
     subq.w  #0x1, MeleeGrabEnemy_AggressionBudget(a5)
     jsr  TargetingLaunchSupport_ConsumePendingTarget.l
     jsr  MeleeGrabEnemy_EnterAggressionRecovery(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     bra.w  MeleeGrabEnemy_DispatchLifecyclePhase
 MeleeGrabEnemy_SolidCollisionRecovery:
     bclr  #CollisionPolicy_ReceivedAttackTagBit, recCollisionPolicy(a5)
@@ -817,9 +815,7 @@ MeleeGrabEnemy_WalkRightAndShoot:
     move.w  #0xFFFF, d3
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 /*
  * Positive-X walk tick. Nonzero ground settlement enters $100; vertical-map
  * miss enters Idle. Class D3 below $20 retains motion/pose; otherwise spend
@@ -905,9 +901,7 @@ MeleeGrabEnemy_WalkLeftAndShoot:
     move.w  #0xFFFF, d3
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 /*
  * Negative-X counterpart; map miss enters IdleOrKnockback rather than Idle.
  * Phase-equality path retains facing/pose/motion just as on the positive side.
@@ -1017,9 +1011,7 @@ MeleeGrabEnemy_ChargeRightShotLane:
     move.w  #0x1, d3
     move.l  #AppearanceScript_ImpactFlashPal0, d5
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     bra.w  MeleeGrabEnemy_DispatchReaction
 MeleeGrabEnemy_ChargeRightMiddleLane:
     subq.w  #0x3, MeleeGrabEnemy_AggressionBudget(a5)
@@ -1050,9 +1042,7 @@ MeleeGrabEnemy_ChargeLeftShotLane:
     move.w  #0x1, d3
     move.l  #AppearanceScript_ImpactFlashPal0, d5
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     bra.w  MeleeGrabEnemy_DispatchReaction
 MeleeGrabEnemy_ChargeLeftMiddleLane:
     subq.w  #0x3, MeleeGrabEnemy_AggressionBudget(a5)
@@ -1238,9 +1228,7 @@ MeleeGrabEnemy_CarryThrowShotCadence:
     move.w  #0xFFFF, d2
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jmp  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemy_CarryThrowShotSkipped:
     rts
 MeleeGrabEnemy_CarryThrowStoppedCheck:
@@ -1736,9 +1724,7 @@ MeleeGrabEnemy_LungeShotLightScriptNegativeX:
     move.l  #AppearanceScript_SmokePuffPal3Large, d5
 MeleeGrabEnemy_LungeShotSpawnNegativeX:
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemy_LungeBrakeNegativeX:
     jsr  MapCollision_SettleOnGround.l
     jsr  MapCollision_SettleVerticalAtPlus16.l
@@ -1763,9 +1749,7 @@ MeleeGrabEnemy_LungeShotLightScriptPositiveX:
     move.l  #AppearanceScript_SmokePuffPal3Large, d5
 MeleeGrabEnemy_LungeShotSpawnPositiveX:
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemy_LungeBrakePositiveX:
     jsr  MapCollision_SettleOnGround.l
     jsr  MapCollision_SettleVerticalAtPlus16.l
@@ -1914,9 +1898,7 @@ MeleeGrabEnemy_RollingChargeNegativeX:
     move.w  #0xFFFF, d3
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemy_RollingChargeNegativeXAfterShot:
     bsr.w  MeleeGrabEnemy_AdvanceRollAnimation
     jsr  MapCollision_SettleOnGround.l
@@ -1959,9 +1941,7 @@ MeleeGrabEnemy_RollingChargePositiveX:
     move.w  #0xFFFF, d3
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jsr  MeleeGrabEnemy_SpawnShotAhead(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemy_RollingChargePositiveXAfterShot:
     bsr.w  MeleeGrabEnemy_AdvanceRollAnimation
     jsr  MapCollision_SettleOnGround.l

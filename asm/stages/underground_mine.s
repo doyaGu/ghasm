@@ -123,20 +123,14 @@ UndergroundMine_Load:
  * players as mine-cart records before setting the initial view.
  */
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedUndergroundMineProfessorResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  UndergroundMine_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x2, UndergroundMine_CorridorCurrentColor7.w
     move.w  #0x2, UndergroundMine_CorridorTargetColor7.w
@@ -198,20 +192,14 @@ UndergroundMine_LoadAlternateEntry:
  * and directly enters the boss route. The differing partial writes are intact.
  */
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedUndergroundMineProfessorResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  UndergroundMine_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_MineCart, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -602,9 +590,7 @@ UndergroundMine_SceneSequence_LoadLateMineTiles:
 UndergroundMine_LoadLateMineTiles_InstallTileCommands:
     addq.w  #UndergroundMine_PhaseStep, ScenePrimarySequenceStep.w
     lea.l  UndergroundMine_LateSequenceResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     clr.w  MapCamera_PlaneA_VelocityX.w
     clr.w  UndergroundMine_RouteModeOffset.w
@@ -1115,9 +1101,7 @@ UndergroundMine_SceneSequence_EncounterRouteComplete:
  */
 UndergroundMine_UpdateVerticalCameraFromPlayer:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     subi.w  #0x138, d1
     bgt.ps  UndergroundMine_StoreVerticalCameraVelocity
     moveq  #0, d1

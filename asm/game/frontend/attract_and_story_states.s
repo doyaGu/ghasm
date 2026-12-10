@@ -551,14 +551,10 @@ AttractDemo_FirstScene_Initialize:
     lea.l  Stage5_BaseResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_FirstSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  PalettePointerTable_AttractDemo(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x1480, d0
     move.w  #0x30, d1
@@ -661,9 +657,7 @@ AttractDemo_SecondScene_Initialize:
     lea.l  FlyingBattleship_DefaultResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_SecondSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -847,9 +841,7 @@ AttractDemo_ThirdScene_Initialize:
     lea.l  FlyingBattleship_InitialDescentResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_ThirdSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -966,9 +958,7 @@ AttractDemo_FinalScene_Initialize:
     lea.l  SharedAncientRuinsOpeningForestResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AttractDemo_FinalSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1074,9 +1064,7 @@ OpeningStory_LoadForestScene:
     lea.l  SharedAncientRuinsOpeningForestResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  OpeningStory_ForestSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1179,9 +1167,7 @@ OpeningStory_LoadCreatorScene:
     lea.l  FlyingBattleship_AlternateResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  OpeningStory_CreatorSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1374,9 +1360,7 @@ OpeningStory_LoadProfessorScene:
     lea.l  SharedUndergroundMineProfessorResourceCommands.l, a0
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  OpeningStory_ProfessorSceneResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  UndergroundMine_PaletteTable.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -1480,16 +1464,12 @@ OpeningStory_LoadTitleScreen:
     clr.w  HIntSetupPhase.w
     jsr  PlayerAndAuxiliaryRecords_ClearAll.l
     lea.l  OpeningStory_TitleScreenResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  SceneMap_BackgroundScreenLayout.l, a1
     move.w  #0x0, (a1)+
     lea.l  PalettePointerTable_OpeningStory(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0x2E0, d0
     move.w  #0x200, d1

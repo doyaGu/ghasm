@@ -3805,9 +3805,7 @@ PlayerPostJumpKickPhase:
 
 PlayerPostLowSlidePhase:
     jsr  PlayerPost_DecelerateHorizontalMotionFast(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     bsr.w  PlayerPost_ProjectMotionForSurface
     bra.w  PlayerEffect_TrySpawnAlternateImpactMarkEvery4Frames
 

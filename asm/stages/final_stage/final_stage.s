@@ -149,9 +149,7 @@ SceneLineScroll_AdvanceFlat:
 SceneLineScroll_AdvanceFlatLines:
     /* Accelerate each Q16.16 delta by a signed word, then add to its offset. */
     lea.l  SceneLineScroll_LineDeltas(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  SceneLineScrollOffsets.w, a1
     lea.l  SceneLineScrollDeltas.w, a2
     lea.l  FinalStage_LineScrollPlaneBWords.w, a3
@@ -194,9 +192,7 @@ SceneLineScroll_AdvanceBandedLines:
     andi.w  #0x3E, d0
     move.w  SceneLineScroll_BandOrder(pc, d0.w), d2
     lea.l  SceneLineScroll_LineDeltas(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  SceneLineScrollOffsets.w, a1
     lea.l  SceneLineScrollDeltas.w, a2
     lea.l  FinalStage_LineScrollPlaneBWords.w, a3
@@ -305,20 +301,14 @@ FinalStage_Load:
     move.w  d0, StageEntryOption.w
     bne.w  FinalStage_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FinalStage_DefaultResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FinalStage_DefaultPaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -357,20 +347,14 @@ FinalStage_LoadDone:
     rts
 FinalStage_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FinalStage_ArenaResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FinalStage_ArenaPaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -643,14 +627,10 @@ FinalStage_LoadFinalArena:
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
     move.w  StageEntryOption.w, FinalStagePersistentEntryOption.w
     lea.l  FinalStage_ArenaResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FinalStage_ArenaPaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  FinalStage_ApplyPlayerRecordTypeSets
     move.w  #0xC0, d0

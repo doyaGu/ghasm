@@ -306,9 +306,7 @@ BannerImpactEffect_LoadRandomAnimationPhase:
     move.w  d0, recMotionXFraction(a5)
     movea.l  #BannerAnimations_Group3, a0
     jmp  BannerAnimation_LoadRecord(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 BannerImpactEffect_FinalGravityBouncePhase:
     addi.l  #0x3000, recMotionY(a5)
     bmi.ps  BannerImpactEffect_ReturnDuringFinalBounce
@@ -1281,9 +1279,7 @@ BannerMessageController_StageClearRadial_ExpandRadialMessage:
     addq.w  #0x2, BannerStageClearRadius.w
 BannerMessageController_StageClearRadial_DrawRadialMessage:
     jsr  BannerStageClear_DrawRadialMessage(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #StageClear_FadeDim, PaletteEffectLine0Value.w
     move.w  #StageClear_FadeDim, PaletteEffectLine1Value.w
     move.w  #StageClear_FadeDim, PaletteEffectLine2Value.w

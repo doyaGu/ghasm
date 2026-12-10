@@ -149,9 +149,7 @@ TitleMenu_Update:
     bne.w  TitleMenu_RunFrame
     jsr  SceneRuntime_Reset.l
     lea.l  CommandList_SharedGlyphFontTiles(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     bsr.w  TitleMenu_LoadAuxTilesIfEnabled
     bsr.w  TitleMenu_LoadSharedResources
@@ -288,18 +286,14 @@ TitleMenu_LoadSharedResources:
  * and Stage Select reuse those tiles without loading them again.
  */
     lea.l  CommandList_TitleMenuAssets(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  SceneMap_ForegroundScreenLayout.l, a1
     move.w  #TitleMenu_FirstScreenPair, (a1)+
     lea.l  SceneMap_BackgroundScreenLayout.l, a1
     move.w  #TitleMenu_FirstScreenPair, (a1)+
     lea.l  PalettePointerTable_TitleMenu(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     jsr  SceneMap_InitializePlaneACamera.l
     jsr  SceneMap_InitializePlaneBCamera.l
@@ -320,9 +314,7 @@ TitleMenu_LoadAuxTilesIfEnabled:
     tst.b  ConsoleVersion.w
     bmi.ps  TitleMenu_LoadAuxTilesReturn
     lea.l  CommandList_PlayerHudLifeLabelTiles(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jmp  ImmediateCommandInterpreter_Run.l
 TitleMenu_LoadAuxTilesReturn:
     rts
@@ -412,9 +404,7 @@ TitleMenu_BuildPromptAndCopyright:
     moveq  #0x0, d1
     move.w  #0x140, d3
     lea.l  TitleMenu_PressStartGlyphs(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0xA, d4
     bsr.ps  TitleMenu_WriteTextSpriteRecords
 TitleMenu_BuildCopyright:
@@ -423,9 +413,7 @@ TitleMenu_BuildCopyright:
     moveq  #0x0, d1
     move.w  #0x140, d3
     lea.l  TitleMenu_CopyrightGlyphs(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0xA, d4
 /* A0 scratch rows; A2 attribute words; D0.w Y, D1.w size/bucket, D3.w X,
  * D4.w count minus one. Build the whole list even if SAT is already full.
@@ -448,9 +436,7 @@ TitleMenu_BuildOptionRecords:
     moveq  #0x0, d1
     move.w  #0xC0, d3
     lea.l  TitleMenu_OnePlayerGlyphs(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x7, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
     lea.l  TitleMenuTextRecordBuffer.w, a0
@@ -458,9 +444,7 @@ TitleMenu_BuildOptionRecords:
     moveq  #0x0, d1
     move.w  #0xC0, d3
     lea.l  TitleMenu_TwoPlayersGlyphs(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x8, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
     lea.l  TitleMenuTextRecordBuffer.w, a0
@@ -468,9 +452,7 @@ TitleMenu_BuildOptionRecords:
     moveq  #0x0, d1
     move.w  #0xC0, d3
     lea.l  TitleMenu_OptionsGlyphs(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x6, d4
     bsr.s  TitleMenu_WriteTextSpriteRecords
     bra.ps  TitleMenu_BuildCopyright

@@ -207,9 +207,7 @@ FlyingBattleshipBoardingEnemy_CheckDamageContact:
 FlyingBattleshipBoardingEnemy_StartAirborneEscape:
     bclr  #FbBoard_ThrowDefeatBit, recCollisionPolicy(a5)
     jsr  FlyingBattleshipBoardingEnemy_EnterAirborneSettle(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 FlyingBattleshipBoardingEnemy_DispatchLifecyclePhase:
     movea.w  FlyingBattleshipBoardingEnemy_LifecyclePhase(a5), a0
     movea.l  FlyingBattleshipBoardingEnemy_LifecyclePhaseTable(pc, a0.w), a0

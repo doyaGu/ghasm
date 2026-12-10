@@ -883,9 +883,7 @@ GameplayDebug_Overrides_Return:
  *       NZVC from emitted-count byte; X from append or retained at capacity. */
 GameplayDebug_AppendMarkers:
     lea.l  GameplayDebug_MarkerRecords(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jmp  SpriteRenderer_AppendRawEntries.l
 
 GameplayDebug_MarkerRecords:

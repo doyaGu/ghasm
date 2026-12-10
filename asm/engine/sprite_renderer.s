@@ -50,7 +50,6 @@
     .include "../gnu/objects/render_fields.inc"
     .include "../gnu/sprite_formats.inc"
 
-    .if GH_PERF
     /* Per-slot cached sprite VRAM shadow layout at SpriteCacheShadow_Base
      * (defined in game_ram.inc, $FFFFEB00..$FFFFEBEF, 3 x 80 B). Each slot
      * holds VramBase.w, ValidCount.w, and up to 12 (vramDst.w, taggedSrc.l) pairs. */
@@ -69,7 +68,6 @@
     .equ SpriteBucket_TailOffsetMask, 0x7E
     .equ SpriteBucket_EmptyTailBase, (SpriteBucket_Heads+(SpriteSat_EntryBytes-SpriteSat_LinkByte))&0xFFFF
 
-    .endif
 /*
  * Finalize a frame already begun by its scene, or begin one if the flag is zero.
  * Players use byte-timed cached/direct frames, A800 word-timed cached frames;
@@ -504,17 +502,6 @@ SpriteMapping_ByteResolveFrame:
     adda.w  (a4), a4
     rts
 
-    .if GH_PERF
-/*
- * Reset priority buckets when not already cleaned by EndFrame (first boot, RAM
- * clear, or an abandoned frame). On normal frames EndFrame cleans every active
- * bucket in-place, so BeginFrame skips the 64-bucket init in 46 cycles.
- * @trash D0 D2 A0
- * @preserve D1 D3-D7 A1-A6
- * @effect Ensures 64 clean buckets, resets count/cursor and sets frame-active
- * @note Upper SR unchanged, NZVC=$0, X from cursor arithmetic; no range check.
- */
-    .else
 /*
  * Reset priority heads; each initial tail points six bytes past its own bucket
  * so tail-5 addresses the head's low byte. Reserve at least entry zero; a scene
@@ -524,7 +511,15 @@ SpriteMapping_ByteResolveFrame:
  * @effect Resets 64 buckets/count/cursor and sets frame-active; SAT not cleared
  * @note Upper SR unchanged, NZVC=$0, X from cursor arithmetic; no range check.
  */
-    .endif
+/*
+ * Reset priority buckets when not already cleaned by EndFrame (first boot, RAM
+ * clear, or an abandoned frame). On normal frames EndFrame cleans every active
+ * bucket in-place, so BeginFrame skips the 64-bucket init in 46 cycles.
+ * @trash D0 D2 A0
+ * @preserve D1 D3-D7 A1-A6
+ * @effect Ensures 64 clean buckets, resets count/cursor and sets frame-active
+ * @note Upper SR unchanged, NZVC=$0, X from cursor arithmetic; no range check.
+ */
 SpriteRenderer_BeginFrame:
     .if GH_PERF
     tst.b  SpriteRendererFrameActive.w
@@ -593,7 +588,13 @@ SpriteRenderer_BeginFrame_SetCursor:
     move.b  #0x1, SpriteRendererFrameActive.w
     rts
 
-    .if GH_PERF
+/*
+ * Splice non-empty buckets in ascending byte-offset order, preserving append
+ * order within each bucket. Join after the reserved prefix and clear final link.
+ * @trash D0 D2 A0-A1
+ * @effect Publishes remaining capacity, links SAT and clears frame-active
+ * @note Does not clear unused entries; upper SR unchanged, NZVC=$4, X variable.
+ */
 /*
  * Splice non-empty buckets in ascending priority order (0..63) by scanning the
  * contiguous 64-byte Heads array 4 buckets per longword, resetting each active
@@ -603,15 +604,6 @@ SpriteRenderer_BeginFrame_SetCursor:
  * @effect Publishes DMA count/capacity, links SAT, cleans buckets, clears active
  * @note Does not clear unused entries; upper SR unchanged, NZVC=$4, X variable.
  */
-    .else
-/*
- * Splice non-empty buckets in ascending byte-offset order, preserving append
- * order within each bucket. Join after the reserved prefix and clear final link.
- * @trash D0 D2 A0-A1
- * @effect Publishes remaining capacity, links SAT and clears frame-active
- * @note Does not clear unused entries; upper SR unchanged, NZVC=$4, X variable.
- */
-    .endif
 SpriteRenderer_EndFrame:
     .if GH_PERF
     move.b  SpriteRendererEmittedEntryCount.w, d0

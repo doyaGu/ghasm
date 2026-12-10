@@ -725,9 +725,7 @@ MeleeGrabEnemyVariant_WalkRightAndShoot:
     move.w  #0xFFFF, d3
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jsr  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 /* Aggressive entries spend three before probes; shooting entries emit every
  * eighth counter tick before probes. Ground nonzero -> recovery selection.
  * A wall miss goes straight to Idle on the right, random recovery on the left.
@@ -802,9 +800,7 @@ MeleeGrabEnemyVariant_WalkLeftAndShoot:
     move.w  #0xFFFF, d3
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jsr  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemyVariant_WalkLeft:
     jsr  MapCollision_SettleOnGround.l
     bne.w  MeleeGrabEnemyVariant_EnterKnockbackRecoverySelection
@@ -898,9 +894,7 @@ MeleeGrabEnemyVariant_ChargeRight_FireStep:
     move.w  #0x1, d3
     move.l  #AppearanceScript_ImpactFlashPal0, d5
     jsr  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     bra.w  MeleeGrabEnemyVariant_DispatchDistanceReaction
 MeleeGrabEnemyVariant_ChargeRight_AdvanceStep:
     subq.w  #0x3, MeleeGrabEnemyVariant_AggressionBudget(a5)
@@ -931,9 +925,7 @@ MeleeGrabEnemyVariant_ChargeLeft_FireStep:
     move.w  #0x1, d3
     move.l  #AppearanceScript_ImpactFlashPal0, d5
     jsr  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     bra.w  MeleeGrabEnemyVariant_DispatchDistanceReaction
 MeleeGrabEnemyVariant_ChargeLeft_AdvanceStep:
     subq.w  #0x3, MeleeGrabEnemyVariant_AggressionBudget(a5)
@@ -1108,9 +1100,7 @@ MeleeGrabEnemyVariant_ContactAttack_Fire:
     move.w  #0xFFFF, d2
     move.l  #AppearanceScript_SmallParticlePal3, d5
     jmp  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemyVariant_ContactAttack_Return:
     rts
 MeleeGrabEnemyVariant_ContactAttack_CheckStationary:
@@ -1571,9 +1561,7 @@ MeleeGrabEnemyVariant_BeamLungeNegativeX_SelectLightProjectileScript:
     move.l  #AppearanceScript_SmokePuffPal3Large, d5
 MeleeGrabEnemyVariant_BeamLungeNegativeX_SpawnProjectile:
     jsr  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemyVariant_BeamLungeNegativeX_LungeBrakeRight:
     jsr  MapCollision_SettleOnGround.l
     jsr  MapCollision_SettleVerticalAtPlus16.l
@@ -1598,9 +1586,7 @@ MeleeGrabEnemyVariant_BeamLungePositiveX_SelectLightProjectileScript:
     move.l  #AppearanceScript_SmokePuffPal3Large, d5
 MeleeGrabEnemyVariant_BeamLungePositiveX_SpawnProjectile:
     jsr  MeleeGrabEnemyVariant_SpawnProjectileAtOffset(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 MeleeGrabEnemyVariant_BeamLungePositiveX_LungeBrakeLeft:
     jsr  MapCollision_SettleOnGround.l
     jsr  MapCollision_SettleVerticalAtPlus16.l

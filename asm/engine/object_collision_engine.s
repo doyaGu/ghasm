@@ -1314,9 +1314,7 @@ ObjectCollision_LoadCustomSubjectBounds:
 
 ObjectCollision_ResolveSolidContactByMode:
     lea.l  ObjectCollision_SolidContactResolverTable(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     adda.w  recCollisionBoundsMode(a5), a2
     jmp  (a2)
 ObjectCollision_SolidContactResolverTable:

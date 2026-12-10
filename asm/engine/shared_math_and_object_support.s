@@ -366,25 +366,6 @@ MotionWave_Begin:
     move.w  d1, MotionWave_Amplitude.w
     move.w  #0x0, MotionWave_Progress.w
     rts
-    .if GH_PERF
-/* Sequential calls after Begin; authored nonzero amplitudes 4/8/$C/$10/$14.
- * Eight calls write 320 signed Q8.8 words (cycle plus 64-word overrun), using
- * Q14 sine * amplitude >> 6, with negative truncation toward -infinity.
- * Preserve ALL GP registers, including incoming D0. N=1 means pending;
- * eighth call returns N=0,Z=0,V=C=0. Do not call again after completion.
- * Zero amplitude returns immediately with progress unchanged and NZVC=$4
- * (Z=1, N=0, entering X retained), avoiding 161 useless writes to ROM.
- * @input MotionWave_Progress.w sequential $00..$E0 in steps of $20
- * @input MotionWave_CenterPointer.l even writable center; amplitude from Begin
- * @preserve D0-D7 A0-A6
- * @output CCR $09 while pending; $00 on the eighth nonzero-amplitude call
- * @effect Writes motion-wave RAM and advances progress; zero amplitude returns
- *         immediately with no progress advance. No VDP/queue submission.
- * @note Nonzero X=0: progress ADD clears it; the final endpoint shift also
- *       clears it. Zero-amplitude NZVC=$4, entering X retained.
- *       Upper SR retained and stack balanced; no call after completion.
- */
-    .else
 /* Sequential calls after Begin; authored nonzero amplitudes 4/8/$C/$10/$14.
  * Eight calls write 320 signed Q8.8 words (cycle plus 64-word overrun), using
  * Q14 sine * amplitude >> 6, with negative truncation toward -infinity.
@@ -403,7 +384,23 @@ MotionWave_Begin:
  *       clears it. Zero-amplitude NZVC=$4, entering X retained.
  *       Upper SR retained and stack balanced; no call after completion.
  */
-    .endif
+/* Sequential calls after Begin; authored nonzero amplitudes 4/8/$C/$10/$14.
+ * Eight calls write 320 signed Q8.8 words (cycle plus 64-word overrun), using
+ * Q14 sine * amplitude >> 6, with negative truncation toward -infinity.
+ * Preserve ALL GP registers, including incoming D0. N=1 means pending;
+ * eighth call returns N=0,Z=0,V=C=0. Do not call again after completion.
+ * Zero amplitude returns immediately with progress unchanged and NZVC=$4
+ * (Z=1, N=0, entering X retained), avoiding 161 useless writes to ROM.
+ * @input MotionWave_Progress.w sequential $00..$E0 in steps of $20
+ * @input MotionWave_CenterPointer.l even writable center; amplitude from Begin
+ * @preserve D0-D7 A0-A6
+ * @output CCR $09 while pending; $00 on the eighth nonzero-amplitude call
+ * @effect Writes motion-wave RAM and advances progress; zero amplitude returns
+ *         immediately with no progress advance. No VDP/queue submission.
+ * @note Nonzero X=0: progress ADD clears it; the final endpoint shift also
+ *       clears it. Zero-amplitude NZVC=$4, entering X retained.
+ *       Upper SR retained and stack balanced; no call after completion.
+ */
 MotionWave_BuildNextChunk:
     .if GH_PERF
     tst.w   MotionWave_Amplitude.w

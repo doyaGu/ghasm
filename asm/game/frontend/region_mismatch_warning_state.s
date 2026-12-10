@@ -68,9 +68,7 @@ RegionWarning_ShowOrWait:
     lea  PalettePointerTable_Startup.l, a0
     jsr  PaletteLoader_LoadFourLines.l
     lea  RegionWarning_TilemapStream(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendAttributedStream.l
     addq.w  #0x4, GameStateSubstate.w
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w

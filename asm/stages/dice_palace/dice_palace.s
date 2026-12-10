@@ -89,20 +89,14 @@ DicePalace_Load:
     move.w  d0, StageEntryOption.w
     bne.w  DicePalace_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  DicePalace_BoardResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  DicePalace_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -140,20 +134,14 @@ DicePalace_LoadDone:
     rts
 DicePalace_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  DicePalace_InteriorResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  DicePalace_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -277,14 +265,10 @@ DicePalace_LoadInteriorArea:
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
     move.w  StageEntryOption.w, DicePalacePersistentEntryOption.w
     lea.l  DicePalace_InteriorResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  DicePalace_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0xC0, d0
     move.w  #0x140, d1

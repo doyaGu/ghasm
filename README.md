@@ -1,15 +1,22 @@
 # ghasm (`enhanced` branch)
 
-The GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the Sega Mega Drive / Genesis, with every improvement branch merged in as an **optional enhancement**: CPU/DMA optimizations (`perf`), a 2 MiB HD PCM remaster (`hd-audio`), per-stage HD PCM tables and drop-in graphics replacement (`gfx-mod`). `python build.py build` enables all of them; `python build.py build --vanilla` (or `verify`) still produces the original ROM byte for byte. See [Optional Enhancements](#optional-enhancements).
+A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
+Sega Mega Drive / Genesis, with three improvements built in as **optional
+enhancements**:
 
-The HD PCM enhancement keeps vanilla gameplay cues with **zero new gameplay triggers**, while upgrading all 25 active PCM sample cues (12 BGM drum/tom slots + 17 active SFX/voice slots) from 4-bit DPCM to **signed 8-bit PCM** streamed by a **Z80 3-channel 15.1 kHz real-time mixer** from an upper 1 MiB ROM expansion bank (`0x100000`-`0x1FFFFF`). `--no-hd-pcm` builds the 1 MiB `perf` ROM instead, and `main` remains the plain disassembly without enhancement switches.
+- **Performance** (`--perf`): CPU/DMA optimizations that remove most
+  slowdown without changing game logic.
+- **HD PCM audio** (`--hd-pcm`, `--stage-tables`): a 2 MiB ROM whose Z80
+  mixes three channels of 15.1 kHz signed 8-bit PCM in place of the original
+  4-bit DPCM, with replaceable WAVs and optional per-stage sample tables.
+- **Graphics replacement** (`--gfx-mod`): edit exported PNGs of sprites, tiles
+  and palettes, and the build re-encodes them into the ROM.
 
-- **2 MiB relocatable ROM build**: exact `2,097,152` bytes (`RomEnd=0x1FFFFF`) with updated Genesis header checksum and automatic upper-bank pinning (`0x100000`-`0x1FFFFF`, Z80 banks `$20`-`$3F`)
-- **Z80 3-channel 15.1 kHz signed 8-bit PCM mixer** (`asm/sound/z80_hd_pcm_driver.z80`): mixes BGM drums (Ch0 via `DrumMailbox` `$1FFE`), BGM accents/explosions/SFX (Ch1), and character/boss voices (Ch2) simultaneously with inlined hardware signed-overflow saturation and 2-sample anti-click retrigger ramps
-- **Faithful high-resolution restoration + drop-in custom WAV workflow**: `tools/hd_pcm_pipeline.py` defaults to `--pack-mode faithful`, restoring all 29 original ROM cues at their exact hardware pitch (`199.5 / 202.5 + 13 * delay` T-states) via polyphase anti-aliased resampling, gentle STFT 4-bit DPCM de-hissing, and 15.1 kHz linear 8-bit TPDF-dithered packing into gitignored `assets/source/hd_pcm/` (optional `--pack-mode hybrid` / `--pack-mode synth` also available); replace any `.wav` listed in `assets/source/hd_pcm/manifest.json` and re-run `build.py build` to pack your own kit automatically
-- **Drop-in sprite, tile and palette replacements** (`tools/gfx_mod_pipeline.py`): export editable PNGs of all 36 extracted graphics banks and every palette into gitignored `assets/source/gfx_mod/`, edit them in any image editor, and re-run `build.py build`; see [Graphics Replacement (gfx_mod)](#graphics-replacement-gfx_mod)
-- **Per-stage descriptor tables**: optional `stage_tables` in the HD PCM manifest give each of the seven stages its own drum kit, SFX or voices on the same command numbers, using the free expansion-bank space instead of the fixed 32 descriptor slots (see [Per-Stage HD PCM Tables](#per-stage-hd-pcm-tables))
-- **Zero binary bridges / zero external fallbacks**: every M68K module links natively through GNU `ld`, and `python build.py reloc` builds a valid shifted 2 MiB ROM
+`python build.py build` enables all of them. Each one can be switched off, and
+with all of them off (`--vanilla`, or `verify`) the build is the original USA
+ROM byte for byte. Every M68K module links natively through GNU `ld` with no
+binary bridges or fixed-address fallbacks. The `main` branch holds the plain
+disassembly without enhancement switches.
 
 ## Requirements
 
@@ -76,24 +83,23 @@ python build.py public-check
 #    from rom/Gunstar Heroes (USA).md into gitignored assets/source/ and assets/extracted/
 python build.py import-assets
 
-# 3. Assemble the 2 MiB ROM with every enhancement offline (2,097,152 bytes, RomEnd=0x1FFFFF)
+# 3. Assemble the 2 MiB ROM with every enhancement (2,097,152 bytes, RomEnd=0x1FFFFF)
 #    Auto-generates assets/source/hd_pcm/ (if absent) and packs assets/generated/hd_pcm/
 python build.py build
-#    ...or pick enhancements (see Optional Enhancements), e.g. the 1 MiB perf ROM:
-python build.py build --no-hd-pcm
-#    ...or the original game, checked against the vanilla SHA-256:
+
+# 4. Or build the original game and check it against the vanilla SHA-256
 python build.py verify
 
-# 4. Optionally build the shifted 2 MiB ROM with injected section padding
+# 5. Optionally build the shifted 2 MiB ROM with injected section padding
 python build.py reloc
 
-# 5. Customize any cue: replace WAVs in assets/source/hd_pcm/ and re-run build.py build
+# 6. Customize any cue: replace WAVs in assets/source/hd_pcm/ and re-run build.py build
 #    (or regenerate the default pack with: python tools/hd_pcm_pipeline.py generate --overwrite)
 
-# 6. Optionally edit graphics: export PNGs once, edit them, re-run build.py build
+# 7. Optionally edit graphics: export PNGs once, edit them, re-run build.py build
 python tools/gfx_mod_pipeline.py export
 
-# 7. Remove build/ outputs
+# 8. Remove build/ outputs
 python build.py clean
 ```
 
@@ -116,59 +122,181 @@ assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`
 
 ## Optional Enhancements
 
-Every improvement is a build switch. `build` and `reloc` enable them all by
-default; turn any of them off with its `--no-...` flag, or all of them with
-`--vanilla`.
+`build` and `reloc` enable every enhancement by default. Turn one off with its
+`--no-...` flag, or all of them with `--vanilla`; `verify` always builds the
+original game.
 
-| Flag | Assembler symbol | What it changes | Off |
+| Flag | Assembler symbol | On | Off |
 |---|---|---|---|
-| `--perf` | `GH_PERF` | CPU/DMA optimizations, collision/sprite/decoder fast paths, shortened branches (see [Optimization Summary](#optimization-summary)) | original 68000 code and timing |
-| `--hd-pcm` | `GH_HD_PCM` | 2 MiB ROM, Z80 3-channel HD PCM mixer and its 68000 drum routing | 1 MiB ROM with the original DPCM driver |
-| `--stage-tables` | `GH_HD_PCM_STAGE_TABLES` | per-stage HD PCM descriptor tables (requires `--hd-pcm`) | the global table only; `stage_tables` in the manifest are not used |
-| `--gfx-mod` | (build step) | applies edited PNGs from `assets/source/gfx_mod/` | extracted graphics and palettes |
+| `--perf` | `GH_PERF` | [optimized 68000 code](#performance---perf) | original code and timing |
+| `--hd-pcm` | `GH_HD_PCM` | [2 MiB ROM with the Z80 HD PCM mixer](#hd-pcm-audio---hd-pcm) | 1 MiB ROM with the original DPCM driver |
+| `--stage-tables` | `GH_HD_PCM_STAGE_TABLES` | [per-stage sample tables](#per-stage-tables---stage-tables) (needs `--hd-pcm`) | the global table only |
+| `--gfx-mod` | (build step) | [edited PNGs](#graphics-replacement---gfx-mod) from `assets/source/gfx_mod/` | extracted graphics |
 
 ```text
 python build.py build                         # everything (default)
-python build.py build --no-hd-pcm             # 1 MiB perf ROM
-python build.py build --no-perf               # original code + HD PCM (2 MiB)
+python build.py build --no-hd-pcm             # perf only, 1 MiB
+python build.py build --no-perf               # original code + HD PCM, 2 MiB
 python build.py build --no-stage-tables       # perf + HD PCM with the global table
 python build.py build --vanilla               # the original ROM
 python build.py verify                        # the original ROM, checked against its SHA-256
 ```
 
-Guarantees, checked by building against the pre-merge branches:
+What is guaranteed:
 
-- With every switch off the ROM is the original USA ROM (`verify` passes).
+- With every switch off the ROM is the original USA ROM.
 - `--no-hd-pcm` reproduces the former `perf` branch ROM, and the default build
-  reproduces the former `hd-audio`/`gfx-mod` ROM, byte for byte.
-- Every combination assembles and links; untouched `gfx_mod` PNGs never change
-  the ROM.
+  the former `hd-audio`/`gfx-mod` ROM, byte for byte.
+- Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
+  change the ROM.
 
-How the switches are wired:
+How it works:
 
-- `build.py` passes each switch to every module as `--defsym NAME=0|1`, and
+- `build.py` passes each switch to every module as `--defsym NAME=0|1` and
   force-includes [`asm/gnu/enhancements.inc`](asm/gnu/enhancements.inc), which
-  defaults missing switches to 0 and rejects stage tables without HD PCM.
-- Changed code sits in `.if GH_PERF` / `.else` / `.endif` blocks (likewise for
-  the HD PCM symbols). Shared code is written once.
-- A branch that only the perf build shortens is written `Bcc.ps label`: a macro
-  from `enhancements.inc` that assembles as `Bcc.s` with `GH_PERF` and as the
-  original `Bcc.w` otherwise. This covers about 9,100 of the perf branch's
-  changes; the remaining ~760 differences are explicit `.if` blocks.
-- `--hd-pcm` selects the Z80 driver: `asm/sound/z80_hd_pcm_driver.z80`
-  instead of the original `asm/sound/z80_driver.z80`, both `$1F28` bytes.
-- Without `--perf` or `--hd-pcm` the link uses the original fixed addresses;
+  defaults missing switches to 0, rejects stage tables without HD PCM, and
+  defines two helper macros.
+- Code that differs sits in `.if GH_PERF` / `.else` / `.endif` blocks (546 of
+  them) or in `GH_HD_PCM` / `GH_HD_PCM_STAGE_TABLES` blocks. Shared code is
+  written once.
+- `Bcc.ps label` marks a branch the perf build shortens: `Bcc.s` with
+  `GH_PERF`, the original `Bcc.w` otherwise (9,133 sites). `pcrel_pad` marks a
+  padding NOP after a PC-relative `LEA`/`JSR`/`JMP` that only the original
+  keeps (200 sites).
+- `--hd-pcm` assembles `asm/sound/z80_hd_pcm_driver.z80` instead of the
+  original `asm/sound/z80_driver.z80` (both `$1F28` bytes).
+- Without `--perf` and `--hd-pcm` the link uses the original fixed addresses;
   with either it is relocatable. HD PCM without perf has only vanilla-sized
-  code below the 1 MiB bank, so two rules make room: the base ROM's trailing
-  `$FF` fill is dropped whenever a bank is pinned at 1 MiB (the gap is filled
-  with `$FF` anyway), and the original DPCM sample bank may straddle a 32 KiB
-  Z80 window because the HD PCM driver never streams it. That build has about
-  50 bytes left below the bank.
-- Tools that read the sources as text (`check-symbols`) view one build mode at
-  a time through `src/tools/enhancements.py`, so a label defined in both
-  branches of a `.if` is not a duplicate.
+  code below the 1 MiB bank, so the link drops the base ROM's trailing `$FF`
+  fill whenever a bank is pinned at 1 MiB (the gap is `$FF`-filled anyway) and
+  lets the original DPCM sample bank straddle a 32 KiB Z80 window, since the
+  HD PCM driver never streams it. That build has about 50 bytes free below the
+  bank.
+- `check-symbols` reads the sources one build mode at a time
+  (`src/tools/enhancements.py`), checking both the vanilla and the all-enabled
+  view, so a label defined in both branches of an `.if` is not a duplicate.
 
-## Graphics Replacement (gfx_mod)
+## Performance (`--perf`)
+
+The perf build aims to keep every game update identical to the original while
+spending fewer 68000 cycles and less DMA per frame, so heavy scenes stop
+slowing down (see the benchmarks below). With less slowdown, those scenes run
+faster in real time than in the original.
+
+### Optimization Summary
+
+- **Code size & branch tuning**: Shrunk `9,204` short branches (`.w` to `.s`) and removed `212` redundant `PC+NOP` paddings (`-18,832` bytes of code before targeted fast paths), preserving all indexed 4-byte `bra.w` dispatch tables and fixed-size H-Int overlays.
+- **VDP, DMA & VBlank**: Combined Z80 bus hold across VBlank DMA flush and controller polling; partial SAT DMA (`4 * N` words when `1 <= N < 80`, falling back to full 80 entries for direct SAT writers and skipped render frames); Line-mode HScroll trim (`1,024` to `896` B) and Cell-mode 28-row HScroll packing with `$8F20` stride DMA (`-912` B/frame, restoring `R15=2`); longword-packed 18-register VDP cache flush (`9 x move.l`); per-player HUD half-width (`120` B) and score-only (`18` B) dirty split; register-packed unrolled 4x4 tilemap DMA enqueue; per-piece cached sprite DMA deduplication (`P1`/`P2`/`A800`); Flying Battleship Finale 2P projection fall-through fix plus dirty-flip coalesced strip DMA (`32` to `4` row DMAs, skipping unchanged frames).
+- **Sprite rendering**: Repacked the 64 priority buckets in place inside `$FFFFBE04..$FFFFBF03` into contiguous 64-byte `Heads`, 64-word `Tails`, and an init sentinel so `EndFrame` cleans active buckets in-place and `BeginFrame` skips re-clearing in 46 cycles; split non-VFlip (`H=0`/`H=1`) tight loops across packed and cached-hit piece emitters.
+- **Collision, terrain & math**: `List2x1` and `List0x3` resolve hits in publication order. Dense lists already ordered by left edge use X-axis sweep-and-prune; H-Int-off `A6` fast path with split AABB writers and shift-chain list dispatch (falling back to the H-Int-safe path whenever H-Int is enabled); specialized multi-point terrain probes; 1P fast path in `DeltaToNearerPlayer`; bit-exact 3-tier reciprocal lookup table in `Angle_FromDeltaXY` (`den = 2..329`, 0 mismatches across the full 16-bit signed domain); zero-amplitude early-out in `MotionWave_BuildNextChunk`.
+- **Object pools, motion & scrolling**: Main and auxiliary object pools skip four empty slots at a time with `OR.W` and publish live slots before bounds culling so same-frame reuse remains visible; specialized `CameraDeltaY == 0` and stationary-camera loops in `Gameplay_ApplyRecordMotion`; map-scroll tile-boundary crossing guards, trimmed VScroll, unrolled HScroll, `move.l` foreground column expansion, and `GatherForegroundColumn` off-by-one fix; Stage 5 palette/HScroll dirty guards and Articulated Giant Soldier / Pinky Roader hot-loop tightenings.
+- **Resource decompression & boss pre-bake**: Register-hoisted bitstream and byte-token LZ decoders plus display-off `16 KiB` chunking in `CommandHandler_CopyToVdp`; build-time pre-baking of Golden Silver's `7,680`-byte scale series (`32` to `1`) placed in pre-DPCM alignment slack (`0` net ROM growth) and uploaded via synchronous 512-byte VDP DMA chunks, alongside 4-mode hoisted `TileResampler` loops for runtime callers.
+- **Audio & PAL VBlank**: Original `7,976`-byte Z80 DPCM driver and DAC write timing, 68000 sound Work RAM `.w` addressing, 128-word `FmNotePitchTable` replacing `divu.w #12`, and `tst.b (a0); bmi.s` YM2612 busy polling; skipping the PAL `0x0300` (`7,702`-cycle) bottom-border CRAM-dot delay on overflow/loading VBlanks (`VBlankFullUpdateReady == 0`) while keeping it on normal PAL DMA frames.
+
+### Verified Headless MAME Benchmarks
+
+A seeded Roadway replay in NTSC MAME compared the perf build with the USA ROM. The two matched player state, position, vitality, score, camera coordinates and RNG on all 3,600 game updates. The original took six extra VBlanks between the first and last update. The perf build took one. The previous perf build (`4e7c54b`) took zero and diverged on 513 updates.
+
+The table records measurements from the earlier perf build, before the collision-order, sprite DMA, SAT, pool, and DPCM corrections. It used headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
+
+| Scenario | Metric | Vanilla | `perf` | Delta |
+|---|---|---|---|---|
+| Stage 5 Chaser+Chaser (190s, NTSC) | Total lag frames (`first + second`) | `43` | `1` | `-97.7%` |
+| Stage 5 Chaser+Chaser (`first` half) | Avg 68K cyc / DMA per frame | `80,439` cyc / `5,220` B | `76,142` cyc / `2,535` B | `-5.3%` CPU / `-51.4%` DMA |
+| Stage 5 Giant Soldier + horde (200s, NTSC) | Total lag across `11,152` frames | `42` | `0` (`60.00` FPS) | `-100%` lag |
+| Stage 5 Giant Soldier active window | Avg 68K cyc / DMA per frame | `105,600` cyc / `4,879` B | `78,301` cyc / `2,136` B | `-25.9%` CPU / `-56.2%` DMA |
+| Golden Silver setup (`RunSetupCommandList`) | 68K cycles (`0/7,680` VRAM diffs) | `1,870,009` cyc | `5,277` cyc* | `-99.7%` CPU |
+| PAL boot/load (`megadriv`, 30s) | Overflow VBlank (`ready == 0`) avg | `10,449` cyc | `3,758` cyc | `-6,691` cyc/VBlank |
+
+*\*Note: `5,277` cycles is the measured headless MAME 68000 count for the 15 x 512-byte DMA setup; real-hardware VDP DMA bus stall time depends on whether display is blanked or active during transfer.*
+
+### Work RAM Reservations
+
+All perf Work RAM reservations (`620` bytes total) occupy vanilla-unused regions cleared automatically on screen initialization and are centrally declared in `asm/gnu/game_ram.inc`:
+
+| Address Range | Size | Purpose |
+|---|---:|---|
+| `$FFFFA940..$FFFFA947` | `8` B | Map-scroll tile-boundary crossing cache (Plane A/B X/Y) |
+| `$FFFFE800..$FFFFE837` | `56` B | Cell-mode Plane A HScroll DMA pack buffer (`28` words) |
+| `$FFFFE840..$FFFFE877` | `56` B | Cell-mode Plane B HScroll DMA pack buffer (`28` words) |
+| `$FFFFE900..$FFFFE9FF` | `256` B | Flying Battleship Finale animated strip 4-row transpose buffer |
+| `$FFFFEB00..$FFFFEBEF` | `240` B | Cached sprite per-piece DMA deduplication shadow (`P1`/`P2`/`A800`) |
+| `$FFFFF768..$FFFFF76B` | `4` B | 1-frame SAT DMA count (`$F768`), Finale strip/Plane B state (`$F769..$F76A`), Stage 5 palette pulse state (`$F76B`) |
+
+Additionally, the existing `256`-byte sprite priority bucket table (`$FFFFBE04..$FFFFBF03`) is repacked in place into 64-byte `Heads`, 64-word `Tails`, and a 2-byte init sentinel with zero extra Work RAM.
+
+## HD PCM Audio (`--hd-pcm`)
+
+The HD PCM build keeps every original sound trigger and adds none. It upgrades
+the 25 active PCM cues (12 BGM drum/tom slots and 17 active SFX/voice slots)
+from 4-bit DPCM to signed 8-bit PCM, streamed from an upper 1 MiB ROM bank.
+
+- **2 MiB ROM**: exactly `2,097,152` bytes (`RomEnd=0x1FFFFF`) with an updated
+  header checksum; the PCM bank is pinned at `0x100000`-`0x1FFFFF` (Z80 banks
+  `$20`-`$3F`).
+- **Z80 3-channel 15.1 kHz mixer** (`asm/sound/z80_hd_pcm_driver.z80`): BGM
+  drums on channel 0 (via `DrumMailbox` `$1FFE`), BGM accents, explosions and
+  SFX on channel 1, character and boss voices on channel 2, mixed with
+  hardware signed-overflow saturation and 2-sample anti-click retrigger ramps.
+- **Faithful restoration and custom WAVs**: `tools/hd_pcm_pipeline.py` defaults
+  to `--pack-mode faithful`. It restores all 29 original cues at their exact
+  hardware pitch (`199.5 / 202.5 + 13 * delay` T-states) with polyphase
+  anti-aliased resampling, gentle STFT de-hissing of the 4-bit DPCM and
+  TPDF-dithered 8-bit packing into gitignored `assets/source/hd_pcm/`
+  (`--pack-mode hybrid` and `--pack-mode synth` are also available). Replace
+  any `.wav` listed in `assets/source/hd_pcm/manifest.json` and re-run
+  `build.py build` to pack your own kit.
+- **Work RAM**: one byte, `$FFFFF82B` (`SoundHdPcmTableCache` in
+  `asm/gnu/sound/sound_work_ram.inc`), caches which descriptor table is
+  resident for the per-stage tables below.
+
+### Per-Stage Tables (`--stage-tables`)
+
+The Z80 mixer reads one 32-slot descriptor table at Z80 RAM `$1400`; drum
+commands `$81`-`$8C` select slots 0-11 and SFX/voice commands `$88`-`$9A`
+select slots 12-30. The bank starts with eight 256-byte copies of that table
+(`$100000`-`$1007FF`): table 0 is global and tables 1-7 belong to the stage
+selections in loader order. Each VBlank, before the sound driver runs, the game
+picks the selected stage's table during attract gameplay, stage entry,
+gameplay, game over and stage complete, and the global table everywhere else.
+`SoundDriver_SyncHdPcmTable` copies a different table into Z80 RAM and pulses
+the Z80 reset, so a descriptor is never read half old and half new. Playing PCM
+stops and queued commands survive. This only happens when the game enters or
+leaves a stage.
+
+Overrides go in `assets/source/hd_pcm/manifest.json` next to `cues`:
+
+```json
+"stage_tables": {
+  "dice_palace": [
+    {"slot": 0, "name": "kick_heavy", "channel": "drum", "wav": "dice_kick.wav", "gain": 0.9}
+  ],
+  "final_stage": [
+    {"slot": 18, "name": "boss_taunt", "channel": "voice", "wav": "final_taunt.wav"}
+  ]
+}
+```
+
+- Stage keys: `ancient_ruins`, `underground_mine`, `flying_battleship`,
+  `dice_palace`, `smasher_challenge`, `spaceflight`, `final_stage`.
+- Slots 0-11 must stay `drum`; slots 12-30 take `sfx` or `voice`; slot 31 is
+  never addressed by a command and is rejected.
+- Add `"global": true` to a cue in `cues` (player shots, menu sounds and so on)
+  to forbid stage overrides of that slot; the pack step fails if one is tried.
+- Slots a stage does not list keep the global cue. Identical WAV/gain pairs
+  are mastered once and shared between tables.
+- Byte +7 of slot 31 holds each table's index. The 68000 caches the resident
+  index in sound RAM `$FFF82B` (cleared by song loads and sound resets) and
+  rereads that tag when the cache is empty.
+
+### Why SMPS Audio Remains on the 68000
+
+Moving the 18-channel SMPS sequencer off the 68000 onto the Z80 (with the original DPCM driver) was audited and rejected under strict equivalence:
+
+- **Z80 SRAM capacity**: `7,517` of the Z80's `8,192` bytes (`91.8%`) hold internal DPCM samples (`7,976` bytes total driver image), leaving only `204` bytes free before stack headroom.
+- **ROM banking & DPCM timing**: `64.9` KiB of 68000-pointer music/SFX sequences and tables span three 32 KiB ROM banks. Switching the `$6000` bank register and running 60 Hz SMPS ticks on the Z80 stalls `delay=1` (`~20.1` kHz, `~178` T-states/nibble) variable-delay DPCM playback, breaking strict pitch and timing equivalence.
+
+## Graphics Replacement (`--gfx-mod`)
 
 `gfx_mod` is the graphics counterpart of the HD PCM WAV workflow. It overlays
 edited PNGs on top of the extracted originals at build time, so the files in
@@ -221,100 +349,6 @@ python build.py build                            # runs gfx_mod_pipeline.py appl
 - Untouched PNGs, or no `assets/source/gfx_mod/` at all, keep the ROM
   byte-identical. Delete a PNG to restore that bank's original.
 
-## Per-Stage HD PCM Tables
-
-The Z80 mixer reads one 32-slot descriptor table at Z80 RAM `$1400`; drum
-commands `$81`-`$8C` select slots 0-11 and SFX/voice commands `$88`-`$9A`
-select slots 12-30. The bank starts with eight 256-byte copies of that table
-(`$100000`-`$1007FF`): table 0 is global and tables 1-7 belong to the stage
-selections in loader order. Each VBlank, before the sound driver runs, the game
-picks the selected stage's table during attract gameplay, stage entry,
-gameplay, game over and stage complete, and the global table everywhere else.
-`SoundDriver_SyncHdPcmTable` copies a different table into Z80 RAM and pulses
-the Z80 reset, so a descriptor is never read half old and half new. Playing PCM
-stops and queued commands survive. This only happens when the game enters or
-leaves a stage.
-
-Overrides go in `assets/source/hd_pcm/manifest.json` next to `cues`:
-
-```json
-"stage_tables": {
-  "dice_palace": [
-    {"slot": 0, "name": "kick_heavy", "channel": "drum", "wav": "dice_kick.wav", "gain": 0.9}
-  ],
-  "final_stage": [
-    {"slot": 18, "name": "boss_taunt", "channel": "voice", "wav": "final_taunt.wav"}
-  ]
-}
-```
-
-- Stage keys: `ancient_ruins`, `underground_mine`, `flying_battleship`,
-  `dice_palace`, `smasher_challenge`, `spaceflight`, `final_stage`.
-- Slots 0-11 must stay `drum`; slots 12-30 take `sfx` or `voice`; slot 31 is
-  never addressed by a command and is rejected.
-- Add `"global": true` to a cue in `cues` (player shots, menu sounds and so on)
-  to forbid stage overrides of that slot; the pack step fails if one is tried.
-- Slots a stage does not list keep the global cue. Identical WAV/gain pairs
-  are mastered once and shared between tables.
-- Byte +7 of slot 31 holds each table's index. The 68000 caches the resident
-  index in sound RAM `$FFF82B` (cleared by song loads and sound resets) and
-  rereads that tag when the cache is empty.
-
-## Optimization Summary
-
-- **Code size & branch tuning**: Shrunk `9,204` short branches (`.w` to `.s`) and removed `212` redundant `PC+NOP` paddings (`-18,832` bytes of code before targeted fast paths), preserving all indexed 4-byte `bra.w` dispatch tables and fixed-size H-Int overlays.
-- **VDP, DMA & VBlank**: Combined Z80 bus hold across VBlank DMA flush and controller polling; partial SAT DMA (`4 * N` words when `1 <= N < 80`, falling back to full 80 entries for direct SAT writers and skipped render frames); Line-mode HScroll trim (`1,024` to `896` B) and Cell-mode 28-row HScroll packing with `$8F20` stride DMA (`-912` B/frame, restoring `R15=2`); longword-packed 18-register VDP cache flush (`9 x move.l`); per-player HUD half-width (`120` B) and score-only (`18` B) dirty split; register-packed unrolled 4x4 tilemap DMA enqueue; per-piece cached sprite DMA deduplication (`P1`/`P2`/`A800`); Flying Battleship Finale 2P projection fall-through fix plus dirty-flip coalesced strip DMA (`32` to `4` row DMAs, skipping unchanged frames).
-- **Sprite rendering**: Repacked the 64 priority buckets in place inside `$FFFFBE04..$FFFFBF03` into contiguous 64-byte `Heads`, 64-word `Tails`, and an init sentinel so `EndFrame` cleans active buckets in-place and `BeginFrame` skips re-clearing in 46 cycles; split non-VFlip (`H=0`/`H=1`) tight loops across packed and cached-hit piece emitters.
-- **Collision, terrain & math**: `List2x1` and `List0x3` resolve hits in publication order. Dense lists already ordered by left edge use X-axis sweep-and-prune; H-Int-off `A6` fast path with split AABB writers and shift-chain list dispatch (falling back to the H-Int-safe path whenever H-Int is enabled); specialized multi-point terrain probes; 1P fast path in `DeltaToNearerPlayer`; bit-exact 3-tier reciprocal lookup table in `Angle_FromDeltaXY` (`den = 2..329`, 0 mismatches across the full 16-bit signed domain); zero-amplitude early-out in `MotionWave_BuildNextChunk`.
-- **Object pools, motion & scrolling**: Main and auxiliary object pools skip four empty slots at a time with `OR.W` and publish live slots before bounds culling so same-frame reuse remains visible; specialized `CameraDeltaY == 0` and stationary-camera loops in `Gameplay_ApplyRecordMotion`; map-scroll tile-boundary crossing guards, trimmed VScroll, unrolled HScroll, `move.l` foreground column expansion, and `GatherForegroundColumn` off-by-one fix; Stage 5 palette/HScroll dirty guards and Articulated Giant Soldier / Pinky Roader hot-loop tightenings.
-- **Resource decompression & boss pre-bake**: Register-hoisted bitstream and byte-token LZ decoders plus display-off `16 KiB` chunking in `CommandHandler_CopyToVdp`; build-time pre-baking of Golden Silver's `7,680`-byte scale series (`32` to `1`) placed in pre-DPCM alignment slack (`0` net ROM growth) and uploaded via synchronous 512-byte VDP DMA chunks, alongside 4-mode hoisted `TileResampler` loops for runtime callers.
-- **Audio & PAL VBlank**: Original `7,976`-byte Z80 DPCM driver and DAC write timing, 68000 sound Work RAM `.w` addressing, 128-word `FmNotePitchTable` replacing `divu.w #12`, and `tst.b (a0); bmi.s` YM2612 busy polling; skipping the PAL `0x0300` (`7,702`-cycle) bottom-border CRAM-dot delay on overflow/loading VBlanks (`VBlankFullUpdateReady == 0`) while keeping it on normal PAL DMA frames.
-
-## Verified Headless MAME Benchmarks
-
-A seeded Roadway replay in NTSC MAME compared this build with the USA ROM. The two matched player state, position, vitality, score, camera coordinates and RNG on all 3,600 game updates. The original took six extra VBlanks between the first and last update. This build took one. The previous perf build (`4e7c54b`) took zero and diverged on 513 updates.
-
-The table records measurements from the earlier perf build, before the collision-order, sprite DMA, SAT, pool, and DPCM corrections. It used headless MAME (NTSC `genesis`, `128,006` 68000 cycles/frame, and PAL `megadriv`) with RNG-pinned inputs and zero traps or Z80 bus leaks:
-
-| Scenario | Metric | Vanilla | `perf` | Delta |
-|---|---|---|---|---|
-| Stage 5 Chaser+Chaser (190s, NTSC) | Total lag frames (`first + second`) | `43` | `1` | `-97.7%` |
-| Stage 5 Chaser+Chaser (`first` half) | Avg 68K cyc / DMA per frame | `80,439` cyc / `5,220` B | `76,142` cyc / `2,535` B | `-5.3%` CPU / `-51.4%` DMA |
-| Stage 5 Giant Soldier + horde (200s, NTSC) | Total lag across `11,152` frames | `42` | `0` (`60.00` FPS) | `-100%` lag |
-| Stage 5 Giant Soldier active window | Avg 68K cyc / DMA per frame | `105,600` cyc / `4,879` B | `78,301` cyc / `2,136` B | `-25.9%` CPU / `-56.2%` DMA |
-| Golden Silver setup (`RunSetupCommandList`) | 68K cycles (`0/7,680` VRAM diffs) | `1,870,009` cyc | `5,277` cyc* | `-99.7%` CPU |
-| PAL boot/load (`megadriv`, 30s) | Overflow VBlank (`ready == 0`) avg | `10,449` cyc | `3,758` cyc | `-6,691` cyc/VBlank |
-
-*\*Note: `5,277` cycles is the measured headless MAME 68000 count for the 15 x 512-byte DMA setup; real-hardware VDP DMA bus stall time depends on whether display is blanked or active during transfer.*
-
-## Work RAM Reservations
-
-All `perf` Work RAM reservations (`620` bytes total) occupy vanilla-unused regions cleared automatically on screen initialization and are centrally declared in `asm/gnu/game_ram.inc`:
-
-| Address Range | Size | Purpose |
-|---|---:|---|
-| `$FFFFA940..$FFFFA947` | `8` B | Map-scroll tile-boundary crossing cache (Plane A/B X/Y) |
-| `$FFFFE800..$FFFFE837` | `56` B | Cell-mode Plane A HScroll DMA pack buffer (`28` words) |
-| `$FFFFE840..$FFFFE877` | `56` B | Cell-mode Plane B HScroll DMA pack buffer (`28` words) |
-| `$FFFFE900..$FFFFE9FF` | `256` B | Flying Battleship Finale animated strip 4-row transpose buffer |
-| `$FFFFEB00..$FFFFEBEF` | `240` B | Cached sprite per-piece DMA deduplication shadow (`P1`/`P2`/`A800`) |
-| `$FFFFF768..$FFFFF76B` | `4` B | 1-frame SAT DMA count (`$F768`), Finale strip/Plane B state (`$F769..$F76A`), Stage 5 palette pulse state (`$F76B`) |
-
-Additionally, the existing `256`-byte sprite priority bucket table (`$FFFFBE04..$FFFFBF03`) is repacked in place into 64-byte `Heads`, 64-word `Tails`, and a 2-byte init sentinel with zero extra Work RAM.
-
-The HD PCM branch adds one more byte, declared with the sound driver variables in `asm/gnu/sound/sound_work_ram.inc`:
-
-| Address Range | Size | Purpose |
-|---|---:|---|
-| `$FFFFF82B` | `1` B | Resident HD PCM descriptor table cache (`SoundHdPcmTableCache`: table index + 1, `0` = unknown); song loads and sound resets clear it, and the next sync rereads the table tag in Z80 RAM (`$14FF`, slot 31 byte `+7`) |
-
-## Why SMPS Audio Remains on the 68000
-
-Moving the 18-channel SMPS sequencer off the 68000 onto the Z80 was audited and intentionally rejected under strict equivalence:
-
-- **Z80 SRAM capacity**: `7,517` of the Z80's `8,192` bytes (`91.8%`) hold internal DPCM samples (`7,976` bytes total driver image), leaving only `204` bytes free before stack headroom.
-- **ROM banking & DPCM timing**: `64.9` KiB of 68000-pointer music/SFX sequences and tables span three 32 KiB ROM banks. Switching the `$6000` bank register and running 60 Hz SMPS ticks on the Z80 stalls `delay=1` (`~20.1` kHz, `~178` T-states/nibble) variable-delay DPCM playback, breaking strict pitch and timing equivalence.
-
 ## Directory Layout
 
 ```text
@@ -337,7 +371,7 @@ asm/
     final_stage/
     smash_daisaku/
     shared/        Multi-stage actors, projectiles, effects, and formation helpers
-  sound/           68000 sound runtime and Z80 PCM/FM/PSG driver
+  sound/           68000 sound runtime; original Z80 DPCM driver and HD PCM mixer
   data/            Non-code ROM assets grouped by domain:
     sprites/       Packed and cached sprite mappings and tile banks
     palettes/      Scene, menu, story, and logo palettes
@@ -347,7 +381,8 @@ asm/
     graphics/      HUD tiles/portraits, logo geometry, sky streak graphics
     compressed/    Compressed multi-stage graphics and map banks
     padding/       Fixed ROM alignment padding blocks
-  gnu/             Shared hardware, RAM, VDP, object, stage, and sound `.inc` headers
+  gnu/             Shared hardware, RAM, VDP, object, stage, and sound `.inc` headers,
+                   plus `enhancements.inc` (switch defaults and `Bcc.ps`/`pcrel_pad` macros)
 assets/            Local gitignored extracted/editable/generated asset staging
 config/            ROM identity (`rom.toml`), module manifest (`segments.toml`), RAM rules
 src/tools/         Python build, asset conversion, tile pre-bake, and verification library

@@ -117,9 +117,7 @@ ObjectPool_ClearPlayer2LivingMaskBit:
     bclr  #ActivePlayer2Bit, LivingPlayerMask.w
 ObjectPool_UpdateAuxiliaryAndMainRecords:
     jsr  ObjectPlacement_ProcessPending(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 /* Fixed record: never published. Post-handler work uses returned A5, which
  * finale phase $20 can leave at B480; BeginMainRecordPool installs C800 next. */
     lea.l  AuxiliaryObjectRecord.w, a5
@@ -153,9 +151,7 @@ ObjectPool_UpdateAuxiliaryAndMainRecords:
 ObjectPool_ClearAuxiliaryRecord:
     /* Clears the $60-byte prefix only; +$DA/$DC/$E0 cache extension survives. */
     jsr  ObjectRecord_ClearBaseFields(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 /* Ascending sweep observes allocations and retirements made by earlier calls. */
 ObjectPool_BeginMainRecordPool:
     lea.l  MainObjectPoolStart.w, a5
@@ -261,9 +257,7 @@ ObjectPool_SkipFindInQuad:
 ObjectPlacement_SelectPrimaryList:
     move.w  StageSelectionOffset.w, d0
     lea.l  ObjectPlacement_PrimaryListByStageTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.l  (a0, d0.w), ObjectPlacementListCursor.w
     rts
 
@@ -280,9 +274,7 @@ ObjectPlacement_SelectPrimaryList:
 ObjectPlacement_SelectAlternateList:
     move.w  StageSelectionOffset.w, d0
     lea.l  ObjectPlacement_AlternateListByStageTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.l  (a0, d0.w), ObjectPlacementListCursor.w
     rts
 
@@ -313,9 +305,7 @@ ObjectPlacement_ProcessVisible:
     cmp.w  (a4), d7
     blt.ps  ObjectPlacement_Return
     jsr  ObjectPlacement_SpawnCurrent(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     addi.l  #PlacementListEntrySize, ObjectPlacementListCursor.w
     bra.s  ObjectPlacement_ProcessVisible
 ObjectPlacement_Return:
@@ -357,9 +347,7 @@ ObjectPlacement_SpawnCurrent:
     .endif
 ObjectPlacement_InitializeRecord:
     jsr  ObjectRecord_ClearBaseFields(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  PlacementObjectSelector(a4), recType(a5)
     move.w  PlacementParameter(a4), recObjectParameter(a5)
     move.w  PlacementWorldX(a4), d0

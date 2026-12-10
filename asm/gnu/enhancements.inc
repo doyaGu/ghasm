@@ -39,3 +39,14 @@
     .endif
     .endm
     .endr
+
+/*
+ * pcrel_pad: the original ROM follows many PC-relative LEA/JSR/JMP
+ * instructions with a padding NOP that is never needed. The vanilla build
+ * keeps it; the perf build drops it.
+ */
+    .macro pcrel_pad
+    .if GH_PERF == 0
+    nop
+    .endif
+    .endm

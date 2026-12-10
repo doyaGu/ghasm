@@ -138,19 +138,13 @@ Spaceflight_Load:
     move.w  d0, StageEntryOption.w
     bne.w  Spaceflight_LoadAlternateEntry
     lea.l  Spaceflight_DefaultEntryResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_PrimaryResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_PrimaryPaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_LinkedPair, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -193,20 +187,14 @@ Spaceflight_LoadDone:
     rts
 Spaceflight_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  Spaceflight_AlternateEntryResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_AlternatePaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -317,9 +305,7 @@ Spaceflight_InstallForegroundSetBBeforeUpperTurn:
     move.l  #0xA800000, SceneCamera_PlaneA_X.w
     move.l  #0xA400000, MapCamera_PlaneA_X.w
     lea.l  Spaceflight_InstallForegroundSetBCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     move.b  #1<<SceneEvent_RequestBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -373,9 +359,7 @@ Spaceflight_RestoreForegroundSetABeforeReturn:
     move.l  #0xAC00000, SceneCamera_PlaneA_X.w
     move.l  #0xB200000, MapCamera_PlaneA_X.w
     lea.l  Spaceflight_RestoreForegroundSetACommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     move.b  #1<<SceneEvent_RequestBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -429,9 +413,7 @@ Spaceflight_InstallForegroundSetBBeforeFinalLeg:
     move.l  #0xA800000, SceneCamera_PlaneA_X.w
     move.l  #0xA400000, MapCamera_PlaneA_X.w
     lea.l  Spaceflight_InstallForegroundSetBCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     move.b  #1<<SceneEvent_RequestBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
@@ -473,14 +455,10 @@ Spaceflight_LoadGroundSection:
     move.b  #0x1, Spaceflight_PlaneBTransitionLatch.w
     jsr  AuxiliaryRecordPools_Clear.l
     lea.l  Spaceflight_GroundSectionResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Spaceflight_AlternatePaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -536,9 +514,7 @@ Spaceflight_WaitForLateSequenceTrigger:
     tst.w  PaletteTransitionLevel.w
     bne.ps  Spaceflight_LoadLateSequence
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     cmpi.w  #0x1A0, d0
     blt.ps  Spaceflight_WaitForGroundSectionTransition
     cmpi.w  #0xE0, d1
@@ -564,9 +540,7 @@ Spaceflight_LateSequenceDelayInnerLoop:
     dbra  d1, Spaceflight_LateSequenceDelayInnerLoop
     dbra  d0, Spaceflight_LateSequenceDelayOuterLoop
     lea.l  Spaceflight_LateSequencePaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #0xC00, SceneCamera_PlaneA_X.w
     move.w  #0xC80, MapCamera_PlaneA_X.w

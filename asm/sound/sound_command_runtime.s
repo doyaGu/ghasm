@@ -109,10 +109,8 @@
 
     .equ YmB4_StereoMask, 0xC0
     .equ YmB0_AlgorithmMask, 0x7
-    .if GH_PERF
     /* Sign-extension bias converting positive 24-bit $FFF800+ symbols to .w. */
     .equ SoundRamW, -0x1000000
-    .endif
 
 /* @input D5.w Zero-extended sequence command $E0..$FF.
  * @input A4 Operand cursor, immediately after the command byte.

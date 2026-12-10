@@ -3582,9 +3582,7 @@ SevenForce_IntroSetup:
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0, SevenForce_SceneSetupScratchLow.w
     move.w  #0x0, SevenForce_SceneSetupScratchHigh.w
     move.w  RandomState.w, d0
@@ -3606,9 +3604,7 @@ SevenForce_IntroInitializeAngleFollowRecords:
     movea.l  #AngleFollowSetup5D8_RecordParameters, a2
     movea.l  a5, a4
     jsr  AngleFollowRecordBatch_InitializeDefaults(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #ObjectSelector_SevenForce, recType(a5)
     movea.w  #SevenForce_ChildRecordGrid+AngleFollowRecord_OrientationPhase, a0
     movea.l  #SevenForce_IntroJointAngleRow, a1
@@ -3698,9 +3694,7 @@ SevenForce_IntroSpawnCornerRecords:
     subi.l  #0x2000, recMotionX(a5)
     addi.l  #0x400, recMotionY(a5)
     jsr  SevenForce_IntroSpawnCornerRecordsOrAdvance(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     cmpi.w  #SevenForce_Phase_IntroSpawnCornerRecords, SevenForce_LifecyclePhaseOffset(a5)
     beq.ps  SevenForce_IntroSpawnCornerRecords_PhaseComplete
     move.w  #0xc0, recScreenX(a5)
@@ -3743,9 +3737,7 @@ SevenForce_IntroRetireAndFade:
     jsr  SoundCommandQueue_Enqueue.l
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0, SevenForce_SceneFadePhase.w
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x30, SevenForce_AngleOrSpawnTimer(a5)
@@ -3994,9 +3986,7 @@ SevenForce_IntroRestoreQueuedPhase_ResetFields:
 SevenForce_IntroFadeOut:
     movea.l  #SharedAngleFollow_PaletteData, a4
     jsr  PaletteFadePair_LoadFromStream(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     addq.w  #0x4, SevenForce_LifecyclePhaseOffset(a5)
     move.w  #0x0, SevenForce_SceneFadePhase.w
     move.w  #0x6, PaletteEffectLine0Value.w

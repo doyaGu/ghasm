@@ -46,7 +46,18 @@ Angle_FromDeltaXY_PreserveInputs:
     .endif
     movem.l  (a7)+, d0-d1/a0
     rts
-    .if GH_PERF
+/*
+ * Fold into the first octant, truncate the slope to 1/256, then restore the
+ * quadrant. Axis/diagonal constants are exact; (0,0) returns right ($0000).
+ * Word negation of -32768 yields unsigned magnitude $8000. Unsigned compares
+ * keep min/max<1 on division paths: no divide by zero or DIVU quotient overflow.
+ * @input D0.w signed X delta; positive right
+ * @input D1.w signed Y delta; positive down, same units as X
+ * @output D2.w angle ($0000 right, $4000 down); high word unchanged
+ * @trash D0 D1 A0
+ * @effect reads the local arctangent table; no persistent RAM/hardware writes
+ * @note No uniform public CCR result; D0/D1 high words are path-dependent.
+ */
 /*
  * Fold into the first octant, truncate the slope to 1/256, then restore the
  * quadrant. Axis/diagonal constants are exact; (0,0) returns right ($0000).
@@ -61,20 +72,6 @@ Angle_FromDeltaXY_PreserveInputs:
  * @effect reads the local reciprocal/arctangent tables; no RAM/hardware writes
  * @note No uniform public CCR result; D0/D1 high words are path-dependent.
  */
-    .else
-/*
- * Fold into the first octant, truncate the slope to 1/256, then restore the
- * quadrant. Axis/diagonal constants are exact; (0,0) returns right ($0000).
- * Word negation of -32768 yields unsigned magnitude $8000. Unsigned compares
- * keep min/max<1 on division paths: no divide by zero or DIVU quotient overflow.
- * @input D0.w signed X delta; positive right
- * @input D1.w signed Y delta; positive down, same units as X
- * @output D2.w angle ($0000 right, $4000 down); high word unchanged
- * @trash D0 D1 A0
- * @effect reads the local arctangent table; no persistent RAM/hardware writes
- * @note No uniform public CCR result; D0/D1 high words are path-dependent.
- */
-    .endif
 Angle_FromDeltaXY:
     .if GH_PERF == 0
     lea.l  ArctangentSlopeTable(pc), a0

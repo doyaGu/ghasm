@@ -117,7 +117,6 @@
     .equ HIntBufferedVScroll_CopyLongwords, 28
     .equ HIntStory_LowerRegionVScrollBias, 0x68
 
-    .if GH_PERF
     /* VBlank DMA and HUD split constants (RAM symbols live in game_ram.inc). */
     .equ VDP_AutoIncrement_32, VDP_RegisterValue(VDP_Reg_AutoIncrement, 0x20)
     .equ HScrollCell_RowCount, 28
@@ -130,7 +129,6 @@
     .equ HudWindow_ScoreOffset, 0x000A
     .equ HudRefresh_ScoreMask, 0x02
 
-    .endif
 /* Length-prefixed ROM sources copied into the shared level-4 handler address.
  * Derived from each overlay section's load address (LMA) at link time. */
     .extern HIntRamImage_VScrollPlaneA_Source

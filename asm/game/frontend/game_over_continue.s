@@ -191,17 +191,13 @@ GameOverContinue_Dispatch:
     move.b  #Song_Continue, DeferredSoundCommand.w
     move.w  #0x12, DeferredSoundDelay.w
     lea.l  GameOverContinue_BackgroundCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     /* Nonnegative ConsoleVersion overlays five life-label tiles at $FC00,
      * replacing that part of the shared $F680 font upload. */
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  GameOverContinue_PalettePointers(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  Menu_InitializeVScrollDmaPattern
     move.w  #ObjectSelector_MenuCursorP1, FixedRecordC980.w

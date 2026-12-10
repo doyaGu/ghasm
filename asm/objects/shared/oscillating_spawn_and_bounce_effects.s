@@ -157,9 +157,7 @@ OscillatingSpawnController_AwardScoreAndConvertToGravityBounceBody:
     move.w  #ObjectSelector_GravityBounceBody, recType(a5)
     move.w  #GravBounce_PhaseInit, GravityBounceBody_BouncePhase(a5)
     jmp  GravityBounceBody_Update(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 OscillatingSpawnController_ApplyVerticalOscillation:
     btst  #OscSpawn_NoVertBobBit, OscSpawn_OrientFlags(a5)
     bne.ps  OscillatingSpawnController_DispatchSpawnPhase

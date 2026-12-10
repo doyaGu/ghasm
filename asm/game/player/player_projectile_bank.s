@@ -240,9 +240,7 @@ PlayerProjectile_BasicShot_Update:
 PlayerProjectile_BasicShot_FlyAndCheckImpact:
     bsr.w  Projectile_ApplyCollisionClassSingle
     lea.l  PlayerProjectile_BasicShot_MappingScript(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  SpriteMapping_AdvanceReplaceTile.l
     bsr.w  Projectile_InheritOwnerPriorityBit
     move.w  recScreenX(a5), d2
@@ -2302,9 +2300,7 @@ Projectile_ImpactMark_Update:
     move.w  #ImpactMarkPhase_Animating, projectilePhase(a5)
 Projectile_ImpactMark_AnimateImpactMark:
     lea.l  Projectile_ImpactMark_MappingScript(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  SpriteMapping_AdvanceReplaceTile.l
     bsr.w  Projectile_InheritOwnerPriorityBit
     cmpi.b  #0xff, recMappingAdvanceTimer(a5)
@@ -2327,9 +2323,7 @@ Projectile_ImpactMarkSharedScript_Update:
     addq.w  #SpawnedMarkPhase_Animating, projectilePhase(a5)
 Projectile_ImpactMarkSharedScript_AnimateImpactMark:
     lea.l  Projectile_ImpactMark_MappingScript(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  SpriteMapping_AdvanceReplaceTile.l
     cmpi.b  #0xff, recMappingAdvanceTimer(a5)
     beq.w  Projectile_RetireOffScreen
@@ -2346,9 +2340,7 @@ Projectile_ImpactMarkAlternateScript_Update:
     addq.w  #SpawnedMarkPhase_Animating, projectilePhase(a5)
 Projectile_ImpactMarkAlternateScript_AnimateImpactMark:
     lea.l  Projectile_ImpactMarkAlternateScript_MappingScript(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  SpriteMapping_AdvanceReplaceTile.l
     cmpi.b  #0xff, recMappingAdvanceTimer(a5)
     beq.w  Projectile_RetireOffScreen
@@ -2487,9 +2479,7 @@ Projectile_ContactMarkForeground_Update:
     move.w  #SpawnedMarkPhase_Animating, projectilePhase(a5)
 Projectile_ContactMarkForeground_AnimateContactMark:
     lea.l  Projectile_ContactMarkForeground_MappingScript(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  SpriteMapping_AdvanceReplaceTile.l
     bsr.w  Projectile_InheritOwnerPriorityBit
     tst.b  recMappingAdvanceTimer(a5)

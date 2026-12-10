@@ -504,13 +504,9 @@ PlayerHud_DrawSelectPlayerText_Copy:
     cmpa.w  #Player1Record, a5
     bne.ps  PlayerHud_DrawSelectPlayerText_Player2
     lea.l  PlayerHud_P1SelectPlayerRow1(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  PlayerHud_P1SelectPlayerRow2(pc), a3
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0007, d0
 PlayerHud_DrawSelectPlayerText_CopyP1:
     move.w  (a2)+, (a0)+
@@ -520,13 +516,9 @@ PlayerHud_DrawSelectPlayerText_Done:
     rts
 PlayerHud_DrawSelectPlayerText_Player2:
     lea.l  PlayerHud_P2SelectPlayerRow1(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  PlayerHud_P2SelectPlayerRow2(pc), a3
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0007, d0
 PlayerHud_DrawSelectPlayerText_CopyP2:
     move.w  (a2)+, (a0)+
@@ -575,13 +567,9 @@ PlayerHud_DrawSelectWeaponText_Copy:
     cmpa.w  #Player1Record, a5
     bne.ps  PlayerHud_DrawSelectWeaponText_Player2
     lea.l  PlayerHud_P1SelectWeaponRow1(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  PlayerHud_P1SelectWeaponRow2(pc), a3
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0007, d0
 PlayerHud_DrawSelectWeaponText_CopyP1:
     move.w  (a2)+, (a0)+
@@ -591,13 +579,9 @@ PlayerHud_DrawSelectWeaponText_Done:
     rts
 PlayerHud_DrawSelectWeaponText_Player2:
     lea.l  PlayerHud_P2SelectWeaponRow1(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  PlayerHud_P2SelectWeaponRow2(pc), a3
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0007, d0
 PlayerHud_DrawSelectWeaponText_CopyP2:
     move.w  (a2)+, (a0)+
@@ -635,15 +619,11 @@ PlayerHud_DrawPortrait:
 PlayerHud_DrawPortrait_HavePalette:
     lea.l  PlayerHud_Row1Portrait(a4), a0
     lea.l  PlayerHud_P1PortraitAttributes(pc), a1
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     cmpa.w  #Player1Record, a5
     beq.ps  PlayerHud_DrawPortrait_Copy
     lea.l  PlayerHud_P2PortraitAttributes(pc), a1
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 PlayerHud_DrawPortrait_Copy:
     moveq  #2, d2
 PlayerHud_DrawPortrait_Top:
@@ -746,9 +726,7 @@ PlayerHud_DrawVitality:
     beq.ps  PlayerHud_DrawVitality_Done
     lea.l  PlayerHud_Row2Caption(a4), a0
     lea.l  PlayerHud_VitalityPrefix(pc), a1
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x0008, d1
 PlayerHud_DrawVitality_CopyPrefix:
     move.w  (a1)+, (a0)+

@@ -104,20 +104,14 @@ Stage5_Load:
     move.w  Stage5_PersistentEntryOption.w, d0
     move.w  d0, StageEntryOption.w
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  Stage5_BaseResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Stage5_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -172,25 +166,17 @@ Stage5_LoadDone:
  */
 Stage5_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  Stage5_BaseResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Stage5_AlternateAreaResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  Stage5_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -422,9 +408,7 @@ Stage5_LoadAlternateArea:
     move.w  #StageEntryOption_Alternate, StageEntryOption.w
     move.w  StageEntryOption.w, Stage5_PersistentEntryOption.w
     lea.l  Stage5_AlternateAreaResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     bsr.w  Stage5_ClearAlternateAreaCollisionRows
     move.w  #Stage5_ScaleAlternate, Stage5_MapScrollVelocityScale.w
@@ -464,9 +448,7 @@ Stage5_CheckFinalAreaCameraGate:
     move.l  #Stage5_CameraX_FinalAreaEntry, MapCamera_PlaneA_X.w
     move.l  #Stage5_CameraX_FinalAreaEntry, SceneCamera_PlaneA_X.w
     lea.l  Stage5_FinalAreaTilePatchCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     bsr.w  ActivePlayerRecords_SetSpritePriority
     move.w  #0x1, Stage5_FinalAreaParallaxTrigger.w

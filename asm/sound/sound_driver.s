@@ -496,17 +496,6 @@ FmChannel_SetEventDuration:
     jsr  SoundChannel_SetDuration(pc)
     bra.ps  SoundChannel_CommitEvent
 
-    .if GH_PERF
-/* @input D5.b FM note $80..$DF, A5 record; A4 next cursor for the rest commit.
- * @trash D0 D5-D6 A0
- * @preserve D1-D4 D7 A1-A6
- * @effect $80 sets released/zero base and commits immediately. Other notes
- *         decode (note-$80+transpose)&$7F via FmNotePitchTable: exact
- *         F-number[n%12] | (((n/12)&7)<<11). Nonrest does not commit yet.
- * @note SP balanced; upper SR retained. Nonrest X=0, NZ follows base, VC=0;
- *       rest CCR depends on commit/hold/sweep. D6 survives nonrest.
- */
-    .else
 /* @input D5.b FM note $80..$DF, A5 record; A4 next cursor for the rest commit.
  * @trash D0 D5-D6 A0
  * @preserve D1-D4 D7 A1-A6
@@ -516,7 +505,15 @@ FmChannel_SetEventDuration:
  * @note SP balanced; upper SR retained. Nonrest X=0, NZ follows base, VC=0;
  *       rest CCR depends on commit/hold/sweep. D6 upper word survives nonrest.
  */
-    .endif
+/* @input D5.b FM note $80..$DF, A5 record; A4 next cursor for the rest commit.
+ * @trash D0 D5-D6 A0
+ * @preserve D1-D4 D7 A1-A6
+ * @effect $80 sets released/zero base and commits immediately. Other notes
+ *         decode (note-$80+transpose)&$7F via FmNotePitchTable: exact
+ *         F-number[n%12] | (((n/12)&7)<<11). Nonrest does not commit yet.
+ * @note SP balanced; upper SR retained. Nonrest X=0, NZ follows base, VC=0;
+ *       rest CCR depends on commit/hold/sweep. D6 survives nonrest.
+ */
 FmChannel_DecodeNoteFrequency:
     subi.b  #SoundEvent_FmNoteOrigin, d5
     beq.s  FmChannel_CommitRestEvent

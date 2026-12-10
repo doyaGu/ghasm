@@ -174,20 +174,14 @@ FlyingBattleship_Load:
     move.w  d0, StageEntryOption.w
     bne.w  FlyingBattleship_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FlyingBattleship_DefaultResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -244,20 +238,14 @@ FlyingBattleship_LoadDone:
     rts
 FlyingBattleship_LoadAlternateEntry:
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  FlyingBattleship_AlternateResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  FlyingBattleship_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -478,9 +466,7 @@ FlyingBattleship_EnterLowerArea:
     addq.w  #0x4, ScenePrimarySequenceStep.w
     move.l  #0x7000000, MapCamera_PlaneA_Y.w
     lea.l  FlyingBattleship_LowerAreaEntryResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     move.w  #0x1000, MapCamera_PlaneA_X.w
     move.w  #0x600, MapCamera_PlaneA_Y.w
@@ -512,9 +498,7 @@ FlyingBattleship_ReachLowerAreaY0220:
     move.l  #0x2200000, MapCamera_PlaneA_Y.w
     move.l  #0x2200000, SceneCamera_PlaneA_Y.w
     lea.l  FlyingBattleship_LowerAreaTransitionResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     bsr.w  FlyingBattleship_SetActivePlayerField86Bit0
     bsr.w  ActivePlayerRecords_EnableCameraLink
@@ -528,9 +512,7 @@ FlyingBattleship_ContinueVerticalTileColumn:
 FlyingBattleship_BeginSecondLowerAreaCommand:
     addq.w  #0x4, ScenePrimarySequenceStep.w
     lea.l  FlyingBattleship_LowerAreaFollowupResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     bsr.w  SceneCamera_ClearPlaneAVelocities
 FlyingBattleship_PrimaryPhase_LowerAreaSecondCommandWait:
@@ -555,9 +537,7 @@ FlyingBattleship_ReachHorizontalCameraX1340:
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     bsr.w  SceneCamera_ClearPlaneAVelocities
     lea.l  FlyingBattleship_HorizontalTransitionResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
 FlyingBattleship_PrimaryPhase_HorizontalEventWait:
     tst.b  SceneEventFlags.w
@@ -729,9 +709,7 @@ FlyingBattleship_UpdatePlayer2AttachmentFlagReturn:
     rts
 FlyingBattleship_UpdatePlaneAAndMapVerticalVelocityFromPlayers:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     subi.w  #0x120, d1
     bgt.ps  FlyingBattleship_StorePlaneAAndMapVerticalVelocity
     moveq  #0, d1
@@ -741,9 +719,7 @@ FlyingBattleship_StorePlaneAAndMapVerticalVelocity:
     rts
 FlyingBattleship_UpdatePlaneAVerticalVelocityFromPlayers:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     subi.w  #0x120, d1
     bgt.ps  FlyingBattleship_StorePlaneAVerticalVelocity
     moveq  #0, d1
@@ -1433,9 +1409,7 @@ FlyingBattleship_SecondaryPhase_ApproachInitialDescentGate:
     addq.w  #0x4, SceneSecondarySequenceStep.w
     move.l  #0x6800000, MapCamera_PlaneB_Y.w
     lea.l  FlyingBattleship_InitialDescentResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     clr.l  MapCamera_PlaneB_VelocityY.w
     clr.w  FlyingBattleship_PlaneBTransitionLatch.w
@@ -1567,9 +1541,7 @@ FlyingBattleship_SecondaryPhase_FinalAscent:
 FlyingBattleship_ReachPlaneBFinalAscentHeight:
     addq.w  #0x4, SceneSecondarySequenceStep.w
     lea.l  FlyingBattleship_FinalAscentResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     /* Two foreground tile IDs acquire raw collision attribute $40. */
     move.b  #0x40, (SceneMap_CollisionAttributes+0x14D).l

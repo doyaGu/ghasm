@@ -715,9 +715,7 @@ PlayerPose_InstallPoseData:
  */
     move.b  recPrimaryBoundsLocalBottom(a5), d1
     lea.l  PlayerPoseHitboxTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.l  -PlayerPose_RowBytes(a0, d0.w), recPrimaryBoundsLocalTop(a5)
     sub.b  recPrimaryBoundsLocalBottom(a5), d1
     ext.w  d1

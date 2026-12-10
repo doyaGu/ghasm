@@ -544,9 +544,7 @@ PinkLobster_SelectAttackPattern:
  * phase and mapping updates synchronized. */
 PinkLobster_EvaluateTargetAttackPattern:
     jsr  PinkLobster_AimAtTarget(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     cmpi.w  #0x960, recVitality(a5)
     bmi.ps  PinkLobster_SelectLowVitalityAttack
     cmpi.w  #0x40, d0
@@ -686,9 +684,7 @@ PinkLobster_ExecuteStrike:
     rts
 PinkLobster_AimAndResume:
     jsr  PinkLobster_AimAtTarget(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     cmpi.w  #0xc0, d0
     bpl.w  PinkLobster_ReturnWithoutPhaseTransition
     move.w  #PinkLobster_Phase_SelectAttackPattern, PinkLobster_LifecyclePhase(a5)

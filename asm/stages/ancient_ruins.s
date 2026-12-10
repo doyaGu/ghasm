@@ -139,20 +139,14 @@ AncientRuins_Load:
     move.w  d0, StageEntryOption.w
     bne.w  AncientRuins_LoadAlternateEntry
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedAncientRuinsOpeningForestResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -192,30 +186,20 @@ AncientRuins_LoadAlternateEntry:
     /* Reload after the village: apply both later tile refreshes immediately,
      * enter the shared Plane-B script at $08 and the primary script at $30. */
     lea.l  SharedStage_CommonResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  SharedAncientRuinsOpeningForestResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_TileRefresh_VRAM2DA0ResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_TileRefresh_VRAM3800ResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  AncientRuins_PaletteTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
     jsr  PlayerSelect_InitializeActivePlayerRecords.l
@@ -367,9 +351,7 @@ AncientRuins_AwaitThirdEvent_Advance:
     addq.w  #AncientRuins_PhaseStep, ScenePrimarySequenceStep.w
     /* Queue the first tile refresh after the third event acknowledges. */
     lea.l  AncientRuins_TileRefresh_VRAM2DA0ResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
 AncientRuins_SceneSequence_ApproachTileRefreshBoundary:
     cmpi.l  #AncientRuins_CameraX_TileRefreshGate, SceneCamera_PlaneA_X.w
@@ -378,9 +360,7 @@ AncientRuins_SceneSequence_ApproachTileRefreshBoundary:
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
     /* Queue the later $3800 tile bank while camera motion continues. */
     lea.l  AncientRuins_TileRefresh_VRAM3800ResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
 AncientRuins_SceneSequence_TrackOpposedCameraMotion:
     cmpi.l  #AncientRuins_CameraX_OpposedMotionEnd, SceneCamera_PlaneA_X.w
@@ -469,9 +449,7 @@ AncientRuins_AwaitWarpCompletion_ReconfigureScene:
     jsr  SceneMap_InitializeForeground.l
     bsr.w  CollisionAttributes_ResetSceneOverrides
     lea.l  AncientRuins_WarpedAreaResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  CommandStream_Setup.l
     bclr  #SceneEvent_FixedCameraBit, SceneEventFlags.w
 AncientRuins_SceneSequence_RaiseCameraToEncounterBoundary:
@@ -733,9 +711,7 @@ SceneCamera_ClampAutoFollowVelocity:
 
 AncientRuins_RunEmbeddedCommandList:
     lea.l  AncientRuins_EmbeddedCommandList(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jmp  ImmediateCommandInterpreter_Run.l
 
 AncientRuins_EmbeddedCommandList:
@@ -771,17 +747,13 @@ AncientRuins_QueueRepeatedForegroundBlockLoop:
 
 AncientRuins_UpdateCameraMotionOpposite:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     subi.w  #AncientRuins_FollowOriginX, d0
     bpl.ps  AncientRuins_ClampOpposedCameraVelocity
     clr.w  d0
 AncientRuins_ClampOpposedCameraVelocity:
     jsr  SceneCamera_ClampStepToFour(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  d0, MapCamera_PlaneA_VelocityX.w
     move.w  d0, SceneCamera_PlaneA_VelocityX.w
     neg.w  d0
@@ -793,9 +765,7 @@ AncientRuins_ClampOpposedCameraVelocity:
  * The clamp gate is NOT used here; integer writes retain velocity fractions. */
 AncientRuins_UpdateUpperBoundaryYMotion:
     jsr  SceneCamera_GetActivePlayerCenter(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     subi.w  #AncientRuins_FollowOriginX, d0
     bpl.ps  AncientRuins_ComputeRightBoundaryDelta
     clr.w  d0

@@ -33,9 +33,7 @@
  */
 SceneLineScroll_Initialize:
     lea.l  SceneLineScroll_InitialValues(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  SceneLineScrollOffsets.w, a1
     lea.l  SceneLineScrollDeltas.w, a2
     moveq  #0, d1

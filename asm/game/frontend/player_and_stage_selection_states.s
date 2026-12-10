@@ -277,14 +277,10 @@
 PlayerSelect_Load:
     jsr  SceneRuntime_Reset.l
     lea.l  SelectionScreen_ResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  PlayerSelect_PaletteLines(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  GameState_InitializeSharedPaletteTail
     move.w  #PlayerShotVariant_Free, SavedPlayer1ShotVariant.w
@@ -838,9 +834,7 @@ PlayerSelect_AppendChoiceSprites:
     lea.l  SelectionRawSatScratch.w, a0
     movea.l  a0, a1
     lea.l  PlayerSelect_ChoiceSpriteTemplate(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #PlayerSelect_ChoiceSpriteCount-1, d1
 PlayerSelect_AppendChoiceSprites_Loop:
     move.w  (a2)+, (a1)+
@@ -917,14 +911,10 @@ PlayerSelect_ChoiceSpriteTemplate:
 StageSelect_Load:
     jsr  StageEntry_PrepareTransition.l
     lea.l  SelectionScreen_ResourceCommands(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  StageSelect_PaletteLines(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  GameState_InitializeSharedPaletteTail
     move.w  #PlayerRecordTypeSet_Standard, PlayerRecordTypeTableOffset.w
@@ -1195,9 +1185,7 @@ StageSelect_WaitForFade:
     rts
 StageSelect_InitializeStandardLayout:
     lea.l  StageSelect_PaletteLines(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
     bsr.w  GameState_InitializeSharedPaletteTail
     bsr.w  PlayerSelect_MarkActivePlayers
@@ -2047,9 +2035,7 @@ GameState_InitializeSharedPaletteTail:
  */
     lea.l  CurrentPaletteBuffer+PaletteBuffer_Line3Color9Offset, a0
     lea.l  GameStateSharedPaletteTailWords(pc), a1
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #0x2, d0
 GameState_CopySharedPaletteTailLoop:
     move.w  (a1), PaletteBuffer_TargetMirrorOffset(a0)

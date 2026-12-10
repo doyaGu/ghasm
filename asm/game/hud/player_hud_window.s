@@ -143,13 +143,9 @@ PlayerHud_DrawJoinPrompt:
     cmpa.w  #Player1Record, a5
     bne.ps  PlayerHud_DrawJoinPrompt_Player2
     lea.l  PlayerHud_P1PromptRow1(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  PlayerHud_P1PromptRow2(pc), a3
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #HudWindow_HalfColumns-1, d0
 PlayerHud_DrawJoinPrompt_CopyP1:
     move.w  (a2)+, (a0)+
@@ -158,13 +154,9 @@ PlayerHud_DrawJoinPrompt_CopyP1:
     rts
 PlayerHud_DrawJoinPrompt_Player2:
     lea.l  PlayerHud_P2PromptRow1(pc), a2
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     lea.l  PlayerHud_P2PromptRow2(pc), a3
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  #HudWindow_HalfColumns-1, d0
 PlayerHud_DrawJoinPrompt_CopyP2:
     move.w  (a2)+, (a0)+

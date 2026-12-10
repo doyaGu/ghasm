@@ -60,9 +60,7 @@
     .equ CommandBitstream_SeedSlotOffset, -2
     .equ CommandNibbles_VdpTileByteStride, 0x20
     .equ CommandDma_MaxChunkBytes, 0x200
-    .if GH_PERF
     .equ CommandDma_DisplayOffChunk, 0x4000
-    .endif
     .equ CommandDma_MaxTileChunk, 0x10
     .equ CommandDma_Pending, 1
 

@@ -64,7 +64,16 @@
     /* SceneScroll_LastPlane*Key ($FFFFA940..$FFFFA947) live in game_ram.inc.
      * Format: (pixel_coord & $FFF8) | dir_pos(2) | short_mode(4) | valid(1). */
 
-    .if GH_PERF
+/* Writes H/V staging first, then background horizontal/vertical edges, then
+ * foreground horizontal/vertical edges. Each enabled nonzero 16.16 velocity
+ * produces an edge, not only a crossed tile boundary. Stage offset $08 with
+ * nonzero A98E uses the short vertical row and skips foreground horizontal work.
+ * @trash D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4 A5
+ * @effect Scroll RAM, selected ring edges, reverse DMA records/forward staging.
+ * @note A6 preserved; CCR path-dependent, not a success flag. Valid resources,
+ *       writable source pointers and sufficient non-overlapping arena required.
+ *       No VDP/SR writes, full-update latch or command-DMA pending publication.
+ */
 /* Writes H/V staging first, then background horizontal/vertical edges, then
  * foreground horizontal/vertical edges. Each enabled nonzero 16.16 velocity
  * streams only when the 8-pixel tile edge key (coord, sign, or mode) changes.
@@ -76,18 +85,6 @@
  *       writable source pointers and sufficient non-overlapping arena required.
  *       No VDP/SR writes, full-update latch or command-DMA pending publication.
  */
-    .else
-/* Writes H/V staging first, then background horizontal/vertical edges, then
- * foreground horizontal/vertical edges. Each enabled nonzero 16.16 velocity
- * produces an edge, not only a crossed tile boundary. Stage offset $08 with
- * nonzero A98E uses the short vertical row and skips foreground horizontal work.
- * @trash D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4 A5
- * @effect Scroll RAM, selected ring edges, reverse DMA records/forward staging.
- * @note A6 preserved; CCR path-dependent, not a success flag. Valid resources,
- *       writable source pointers and sufficient non-overlapping arena required.
- *       No VDP/SR writes, full-update latch or command-DMA pending publication.
- */
-    .endif
 SceneScroll_UpdateBuffersAndStreamEdges:
     bsr.w  SceneScroll_WriteHorizontalBuffer
     bsr.w  SceneScroll_WriteVerticalBuffer
@@ -174,7 +171,12 @@ SceneScroll_StreamForegroundShortEdges:
     jmp  SceneMap_QueueForegroundShortRowByVerticalDirection(pc)
 SceneScroll_StreamForegroundShortReturn:
     rts
-    .if GH_PERF
+/* Background horizontal first, then vertical, independently gated by bits 3/2
+ * and nonzero full velocities. Direction is selected by integer high-word sign.
+ * @trash D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4 A5
+ * @effect Compose/queue up to one column and one row; no VDP/SR writes.
+ * @note A6 preserved; same resource/arena requirements and variable CCR as above.
+ */
 /* Background horizontal first, then vertical, independently gated by bits 3/2,
  * nonzero full velocities, and 8-pixel tile-edge key changes. Direction is
  * selected by integer high-word sign.
@@ -182,14 +184,6 @@ SceneScroll_StreamForegroundShortReturn:
  * @effect Compose/queue up to one column and one row; no VDP/SR writes.
  * @note A6 preserved; same resource/arena requirements and variable CCR as above.
  */
-    .else
-/* Background horizontal first, then vertical, independently gated by bits 3/2
- * and nonzero full velocities. Direction is selected by integer high-word sign.
- * @trash D0 D1 D2 D3 D4 D5 D6 D7 A0 A1 A2 A3 A4 A5
- * @effect Compose/queue up to one column and one row; no VDP/SR writes.
- * @note A6 preserved; same resource/arena requirements and variable CCR as above.
- */
-    .endif
 SceneScroll_StreamBackgroundEdges:
     .if GH_PERF
     bsr.s  SceneScroll_StreamBackgroundHorizontalEdge

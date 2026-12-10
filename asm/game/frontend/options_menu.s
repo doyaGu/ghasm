@@ -756,9 +756,7 @@ OptionsMenu_Setup:
     jsr  ImmediateCommandInterpreter_Run.l
     jsr  TitleMenu_LoadAuxTilesIfEnabled.l
     lea.l  OptionsMenu_MainCommandList(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     lea.l  GameOverContinue_PalettePointers.l, a0
     jsr  PaletteLoader_LoadFourLines.l
@@ -767,9 +765,7 @@ OptionsMenu_Setup:
     move.w  #0x81, OptionsMusicTestCommand.w
     move.w  #0xA0, OptionsSoundEffectTestCommand.w
     lea.l  OptionsMenu_EvenTileSequence(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendAttributedStream.l
     bsr.w  OptionsMenu_RenderMainList
     bset  #VDP_Mode2_DisplayEnabledBit, VdpRegisterCache_Mode2Value.w
@@ -857,16 +853,12 @@ OptionsMenu_SlideIntoConfig:
     blt.ps  OptionsMenu_RenderConfigDuringOpen
     jsr  VdpVram_ClearPlaneA.l
     lea.l  OptionsConfig_CommandList(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     clr.w  MenuSelectionOffset.w
     clr.w  OptionsControlConfigSelectionOffset.w
     lea.l  OptionsConfig_EvenTileSequence(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendAttributedStream.l
 OptionsMenu_RenderConfigDuringOpen:
     bsr.w  OptionsConfig_RenderPlayer1
@@ -913,17 +905,13 @@ OptionsMenu_SlideBackToMain:
     blt.ps  OptionsMenu_RenderConfigDuringReturn
     jsr  VdpVram_ClearPlaneA.l
     lea.l  OptionsMenu_MainCommandList(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  ImmediateCommandInterpreter_Run.l
     move.w  #OptionsMenuRow_Config, MenuSelectionOffset.w
     move.w  #0x81, OptionsMusicTestCommand.w
     move.w  #0xA0, OptionsSoundEffectTestCommand.w
     lea.l  OptionsMenu_EvenTileSequence(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendAttributedStream.l
 OptionsMenu_RenderMainDuringReturn:
     bsr.w  OptionsMenu_RenderMainList
@@ -1360,9 +1348,7 @@ OptionsMenu_RenderLevelRow:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderLevelText:
     lea.l  OptionsMenu_LevelText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.w  OptionsDifficultySetting.w, d1
     asl.w  #0x1, d1
@@ -1382,9 +1368,7 @@ OptionsMenu_RenderConfigRow:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderConfigText:
     lea.l  OptionsMenu_ConfigText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jmp  TilemapDmaQueue_AppendUniformStream.l
 OptionsMenu_RenderSoundTestRow:
 /*
@@ -1396,9 +1380,7 @@ OptionsMenu_RenderSoundTestRow:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderSoundTestText:
     lea.l  OptionsMenu_SoundTestText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.w  OptionsMusicTestCommand.w, d1
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x630), d2
@@ -1415,9 +1397,7 @@ OptionsMenu_RenderSoundEffectTestRow:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderSoundEffectTestText:
     lea.l  OptionsMenu_SoundEffectTestText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.w  OptionsSoundEffectTestCommand.w, d1
     move.l  #VDP_Command_DmaWriteVRAM(GameVram_PlaneA+0x730), d2
@@ -1430,9 +1410,7 @@ OptionsMenu_RenderExitRow:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderExitText:
     lea.l  OptionsMenu_ExitText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jmp  TilemapDmaQueue_AppendUniformStream.l
 
 /* @developer_asset assets/source/menu/options_tile_streams.json $01C8AC $01C8C2 */
@@ -1528,9 +1506,7 @@ OptionsConfig_RenderPlayer1Select:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer1SelectText:
     lea.l  OptionsConfig_Player1SelectText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller1_SelectSourceBit.w, d1
     bsr.ps  OptionsConfig_ButtonIndexToGlyph
@@ -1545,9 +1521,7 @@ OptionsConfig_RenderPlayer1Shot:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer1ShotText:
     lea.l  OptionsConfig_Player1ShotText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller1_ShotSourceBit.w, d1
     bsr.ps  OptionsConfig_ButtonIndexToGlyph
@@ -1562,9 +1536,7 @@ OptionsConfig_RenderPlayer1Jump:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer1JumpText:
     lea.l  OptionsConfig_Player1JumpText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller1_JumpSourceBit.w, d1
     bsr.ps  OptionsConfig_ButtonIndexToGlyph
@@ -1602,9 +1574,7 @@ OptionsConfig_RenderPlayer2Select:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer2SelectText:
     lea.l  OptionsConfig_Player2SelectText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller2_SelectSourceBit.w, d1
     bsr.s  OptionsConfig_ButtonIndexToGlyph
@@ -1619,9 +1589,7 @@ OptionsConfig_RenderPlayer2Shot:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer2ShotText:
     lea.l  OptionsConfig_Player2ShotText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller2_ShotSourceBit.w, d1
     bsr.ps  OptionsConfig_ButtonIndexToGlyph
@@ -1636,9 +1604,7 @@ OptionsConfig_RenderPlayer2Jump:
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsConfig_RenderPlayer2JumpText:
     lea.l  OptionsConfig_Player2JumpText(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  TilemapDmaQueue_AppendUniformStream.l
     move.b  Controller2_JumpSourceBit.w, d1
     bsr.w  OptionsConfig_ButtonIndexToGlyph

@@ -68,9 +68,7 @@ PlayerSelect_InitializeSelectionRecords:
     bpl.ps  PlayerSelect_InitializeTwoPlayers
     move.b  #ActivePlayer1Mask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer0Selection(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  playerShotVariant(a5), SavedPlayer1ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer1Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
@@ -79,9 +77,7 @@ PlayerSelect_InitializeSelectionRecords:
 PlayerSelect_InitializePlayer2Only:
     move.b  #ActivePlayer2Mask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer1Selection(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  playerShotVariant(a5), SavedPlayer2ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer2Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
@@ -90,17 +86,13 @@ PlayerSelect_InitializePlayer2Only:
 PlayerSelect_InitializeTwoPlayers:
     move.b  #ActivePlayerBothMask, ActivePlayerMask.w
     jsr  PlayerSelect_ResetPlayer0Selection(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  playerShotVariant(a5), SavedPlayer1ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer1Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)
     addq.w  #0x1, playerEncounterTransitionField(a5)
     jsr  PlayerSelect_ResetPlayer1Selection(pc)
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     move.w  playerShotVariant(a5), SavedPlayer2ShotVariant.w
     move.w  playerPrimaryWeapon(a5), SavedPlayer2Weapon.w
     move.w  #PlayerHud_PhaseActiveStatus, playerHudLifecyclePhase(a5)

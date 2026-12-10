@@ -51,11 +51,9 @@
     .equ TextPlane_RowStride, 0x80
     .equ TextRenderer_AtomicSR, 0x2700
     .equ TextRenderer_ReturnSR, 0x2300
-    .if GH_PERF
     .equ TextRenderer_VCounter, 0xC00008
     .equ TextRenderer_VBlankFirstLine, 0xE0
     .equ TextRenderer_SafeFirstLine, 2
-    .endif
 
 /* @input A5.l text-script record; phase is 0 or 4, request is reset/zero or
  *           a positive aligned byte offset into a 44-pointer language table
@@ -121,9 +119,7 @@ TextScriptRecord_ProcessRequestAndDelay:
     .endif
 TextScriptRecord_SelectEnglishScriptTable:
     lea.l  TextScriptPointerTable_English(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
 TextScriptRecord_SelectRequestedScript:
     move.l  (a0, d0.w), TextScriptRecord_ScriptCursor(a5)
     clr.w  TextScriptRecord_DelayCountdown(a5)

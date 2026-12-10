@@ -71,9 +71,7 @@ SegaLogo_Setup:
     move.b  #Sound_StopAll, d0
     jsr  SoundCommandQueue_Enqueue.l
     lea.l  SegaLogo_PaletteLinePointerTable(pc), a0
-    .if GH_PERF == 0
-    nop
-    .endif
+    pcrel_pad
     jsr  PaletteLoader_LoadFourLines.l
 /*
  * On one console-region path, force color 15 of palette line 0 to white

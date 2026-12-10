@@ -209,12 +209,10 @@
 .equ GoldenSilver_ProjectionAngleHistory, SceneWorkspace8000+0x1800
 .equ GoldenSilver_ScaleDescriptor, SceneWorkspace8000+0x1E00
 .equ GoldenSilver_ScaleSource, SceneWorkspace8000+0x1C00
-    .if GH_PERF
 .equ GsScale_DmaChunkWords, 0x0100
 .equ GsScale_DmaChunkCount, 15
 .equ GsScale_VramBase, 0x6000
 .equ GsScale_VramChunkStep, 0x02000000
-    .endif
 .equ GoldenSilver_EntryPickups, MainObjectPoolStart
 .equ GoldenSilver_EntryHealthRecovery, GoldenSilver_EntryPickups+3*ObjectRecordSize+PlayerHealthPickup_RecoveryAmount
 .equ GoldenSilver_FirstSatellite, MainObjectPoolStart+0x240
