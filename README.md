@@ -242,6 +242,12 @@ All `perf` Work RAM reservations (`620` bytes total) occupy vanilla-unused regio
 
 Additionally, the existing `256`-byte sprite priority bucket table (`$FFFFBE04..$FFFFBF03`) is repacked in place into 64-byte `Heads`, 64-word `Tails`, and a 2-byte init sentinel with zero extra Work RAM.
 
+The HD PCM branch adds one more byte, declared with the sound driver variables in `asm/gnu/sound/sound_work_ram.inc`:
+
+| Address Range | Size | Purpose |
+|---|---:|---|
+| `$FFFFF82B` | `1` B | Resident HD PCM descriptor table cache (`SoundHdPcmTableCache`: table index + 1, `0` = unknown); song loads and sound resets clear it, and the next sync rereads the table tag in Z80 RAM (`$14FF`, slot 31 byte `+7`) |
+
 ## Why SMPS Audio Remains on the 68000
 
 Moving the 18-channel SMPS sequencer off the 68000 onto the Z80 was audited and intentionally rejected under strict equivalence:
