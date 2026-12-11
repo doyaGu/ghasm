@@ -47,7 +47,7 @@ def extra_code_layout(practice: bool, extra_controls: bool, hd_pcm: bool) -> tup
     return bank_size, modules
 
 COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols",
-            "check-fixes", "clean")
+            "check-fixes", "check-practice", "clean")
 
 
 def run(*command: str) -> None:
@@ -68,19 +68,30 @@ def project_command(command: str) -> str:
     return resolved
 
 
-def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
-    """Build original and fixed ROMs in both code layouts, then run the MAME fix scenarios."""
-    out = ROOT / "build/check-fixes"
-    out.mkdir(parents=True, exist_ok=True)
+def _nm_and_mame(args: argparse.Namespace, command: str) -> Path:
     if args.sgdk is not None:
         suffix = ".exe" if (args.sgdk / "bin" / "nm.exe").is_file() else ""
         nm = find_executable(str(args.sgdk / "bin" / f"nm{suffix}"))
     else:
         nm = find_executable(args.tool_prefix + "nm")
     if nm is None:
-        raise GnuToolchainError("check-fixes needs the GNU m68k nm next to the other tools")
+        raise GnuToolchainError(f"{command} needs the GNU m68k nm next to the other tools")
     if find_executable(project_command(args.mame)) is None:
         raise GnuToolchainError(f"MAME executable not found: {args.mame}")
+    return Path(nm)
+
+
+def _write_nm(nm: Path, path: Path) -> None:
+    listing = subprocess.run([str(nm), "build/gas/offline/migration.elf"], cwd=ROOT,
+                             capture_output=True, text=True, check=True).stdout
+    path.write_text(listing)
+
+
+def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
+    """Build original and fixed ROMs in both code layouts, then run the MAME fix scenarios."""
+    out = ROOT / "build/check-fixes"
+    out.mkdir(parents=True, exist_ok=True)
+    nm = _nm_and_mame(args, "check-fixes")
     shared = ["--config", args.config, "--manifest", args.manifest, "--sjasm", args.sjasm, *tool_args,
               "--no-hd-pcm", "--no-gfx-mod", "--no-region-free", "--no-extra-controls"]
     for layout, layout_flags in (("vanilla", ["--no-optimize"]), ("optimized", [])):
@@ -89,10 +100,24 @@ def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
             code = main(["build", *layout_flags, *fix_flags, *shared, "--rom-output", str(out / f"{name}.bin")])
             if code:
                 return code
-            listing = subprocess.run([str(nm), "build/gas/offline/migration.elf"], cwd=ROOT,
-                                     capture_output=True, text=True, check=True).stdout
-            (out / f"{name}.nm").write_text(listing)
+            _write_nm(nm, out / f"{name}.nm")
     python("tools/check_bug_fixes.py", "--build-dir", str(out), "--mame", project_command(args.mame))
+    return 0
+
+
+def check_practice(args: argparse.Namespace, tool_args: list[str]) -> int:
+    """Build practice ROMs in both code layouts, then run the MAME practice checks."""
+    out = ROOT / "build/check-practice"
+    out.mkdir(parents=True, exist_ok=True)
+    nm = _nm_and_mame(args, "check-practice")
+    shared = ["--config", args.config, "--manifest", args.manifest, "--sjasm", args.sjasm, *tool_args,
+              "--practice", "--no-gfx-mod"]
+    for layout, layout_flags in (("vanilla", ["--no-optimize", "--no-hd-pcm"]), ("optimized", [])):
+        code = main(["build", *layout_flags, *shared, "--rom-output", str(out / f"{layout}.bin")])
+        if code:
+            return code
+        _write_nm(nm, out / f"{layout}.nm")
+    python("tools/check_practice.py", "--build-dir", str(out), "--mame", project_command(args.mame))
     return 0
 
 
@@ -169,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "check-fixes":
             return check_fixes(args, tool_args)
+        if args.command == "check-practice":
+            return check_practice(args, tool_args)
         if args.command == "import-assets":
             python("tools/import_local_assets.py", *config, *manifest)
             python("tools/resource_pipeline.py", "extract", *config)

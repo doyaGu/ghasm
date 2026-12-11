@@ -38,7 +38,7 @@ disassembly without enhancement switches.
 - **GNU m68k ELF tools**: `m68k-elf-gcc`, `m68k-elf-ld` and `m68k-elf-objcopy` on `PATH`
 - **SjASM 0.39j**: `sjasm` on `PATH`; SjASMPlus is a different assembler
 - **A legally obtained USA ROM**: place it at `rom/Gunstar Heroes (USA).md`; its SHA-256 is verified against `config/rom.toml`
-- **MAME** with the `genesis` driver, only for `check-fixes` (and `m68k-elf-nm` next to the other tools)
+- **MAME** with the `genesis` driver, only for `check-fixes` and `check-practice` (and `m68k-elf-nm` next to the other tools)
 
 The build entry is `build.py` on Windows, macOS and Linux. It uses Python's
 standard library and launches executables directly, without a shell or Make.
@@ -164,6 +164,7 @@ python build.py build --practice                # everything plus the practice m
 python build.py build --vanilla                 # the original ROM
 python build.py verify                          # the original ROM, checked against its SHA-256
 python build.py check-fixes                     # run every bug fix's MAME scenarios
+python build.py check-practice                  # run every practice start in MAME
 ```
 
 What is guaranteed:
@@ -615,9 +616,8 @@ Notes and limits:
   before that boss, using the stage's own loaders and routines where it has
   them. Small differences remain: some background bands scroll from a
   different offset, and the stage's own checkpoint value stays at the
-  opening. Each start except Guard Device was played to the stage clear in
-  MAME with infinite vitality and the bosses forced down; Guard Device was
-  checked to start its fight as the real game does.
+  opening. `check-practice` (below) checks every start; Guard Device's fight
+  was checked by hand to start as the real game's does.
 - A Seven Force form start lets Soldier Force appear, then knocks it out and
   leaves the chosen form as the fight's only remaining one; the game's own
   shuffle and defeat code does the rest. Soldier Force alone ends the fight
@@ -632,6 +632,42 @@ Notes and limits:
   (`StageEntry_LoadSelectedStage`), each inside `.if GH_PRACTICE`. A few
   stage routines and command lists the boss starts call are now `.global`;
   that changes no ROM bytes.
+
+### Checking the practice tools
+
+`python build.py check-practice` builds two practice ROMs into
+`build/check-practice/`, one with the vanilla code and HD PCM off and one with
+every default enhancement, writes their symbol listings, and runs 70 headless
+MAME runs on both (`tools/check_practice.py`, six at a time, about 1 min 40 s).
+The start points are read from the start lists in `extra/practice/practice.s`,
+so a new start is checked without other changes. Each run opens the practice
+menu from the title screen, writes the menu settings into RAM and starts:
+
+- **Every start (46):** holding Right and B with infinite vitality, the game
+  must stay in gameplay for 900 game updates. The state 10 updates in (stage,
+  scene step, camera, player position, auxiliary record) must match between
+  the two layouts, and every start after a stage's first must enter
+  differently from that first start, so a start that ignores its setup fails.
+- **Every boss start but Guard Device (20):** with the bosses forced down
+  (every 30 frames any record above 1 vitality gets 1; every 300 frames any
+  record still at or above 0 gets -1), the fight must end within 24,000
+  frames: the scene step reaches the step the stage script moves to after
+  that fight, or the stage clears back to the menu. A scripted player cannot
+  finish every stage after its boss, so most use the step.
+- **Four boss starts' CONTINUE (Soldier Force, the Battleship Smash Daisaku,
+  Pink Lobster, Black Fly):** 120 updates in, the run switches the game to
+  its game-over state and presses Start on CONTINUE; the stage must come back
+  at the same scene step. It switches state directly because a player only
+  dies from a hit that lands, which a scripted run cannot count on.
+
+Game updates are counted with a MAME write tap on `SceneFrameCounter`, which
+the gameplay loop advances at the end of each update, and the state is read
+there. Reading it at the end of a video frame instead gives different values
+for the two layouts, because a heavy update can still be running then. Only
+the start state is compared between layouts: the random state advances on
+every VBlank, loads included, and the optimized code loads faster.
+`python tools/check_practice.py --only NAME --mode load|clear|continue
+--layout vanilla|optimized` reruns part of it on the ROMs already built.
 
 ## Directory Layout
 

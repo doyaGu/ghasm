@@ -305,6 +305,29 @@ class BuildTest(unittest.TestCase):
                                     "vanilla-fixed.nm", "vanilla-original.nm"])
         self.assertEqual(tool.call_args.args[0], "tools/check_bug_fixes.py")
 
+    def test_check_practice_builds_practice_roms_in_both_layouts(self):
+        args = build.argparse.Namespace(config="config/rom.toml", manifest="config/segments.toml",
+                                        sjasm="sjasm", sgdk=None, tool_prefix="m68k-elf-", mame="mame")
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(build, "ROOT", Path(temp)), \
+                mock.patch.object(build, "find_executable", return_value=Path("/bin/tool")), \
+                mock.patch.object(build, "main", return_value=0) as inner, \
+                mock.patch.object(build.subprocess, "run") as nm, \
+                mock.patch.object(build, "python") as tool:
+            nm.return_value.stdout = "00000200 T Start\n"
+            self.assertEqual(build.check_practice(args, ["--tool-prefix", "m68k-elf-"]), 0)
+            listings = sorted(p.name for p in (Path(temp) / "build/check-practice").glob("*.nm"))
+        builds = [call.args[0] for call in inner.call_args_list]
+        self.assertEqual(len(builds), 2)
+        for argv in builds:
+            self.assertEqual(argv[0], "build")
+            self.assertIn("--practice", argv)
+        self.assertEqual([Path(argv[argv.index("--rom-output") + 1]).name for argv in builds],
+                         ["vanilla.bin", "optimized.bin"])
+        self.assertIn("--no-optimize", builds[0])
+        self.assertNotIn("--no-optimize", builds[1])
+        self.assertEqual(listings, ["optimized.nm", "vanilla.nm"])
+        self.assertEqual(tool.call_args.args[0], "tools/check_practice.py")
     def test_region_free_defaults_on_and_language_follows_the_console(self):
         _, gas = self._gas_command("build")
         self.assertIn("--define=GH_REGION_FREE=1", gas)
