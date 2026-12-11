@@ -1,7 +1,7 @@
 # ghasm (`enhanced` branch)
 
 A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
-Sega Mega Drive / Genesis, with five improvements built in as **optional
+Sega Mega Drive / Genesis, with six improvements built in as **optional
 enhancements**:
 
 - **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
@@ -13,6 +13,10 @@ enhancements**:
   and palettes, and the build re-encodes them into the ROM.
 - **Bug fixes** (`--bug-fixes`): 15 original-game bugs fixed, each with its own
   switch; without the other enhancements they keep the original ROM layout.
+- **Region-free and language** (`--region-free`, `--language`): the game also
+  plays on Japanese and PAL consoles instead of stopping at the region
+  warning, and the Japanese script that is already in the ROM can be chosen on
+  any console.
 - **Practice and debug tools** (`--practice`, off by default): a PRACTICE item on
   the title menu that starts any stage, checkpoint, boss or Dice Palace
   encounter with chosen settings, plus infinite vitality, quick restart, slow motion, frame
@@ -140,6 +144,8 @@ always builds the original game.
 | `--per-stage-samples` | `GH_PER_STAGE_SAMPLES` | [each stage can use its own samples](#per-stage-samples---per-stage-samples) (needs `--hd-pcm`) | one sample set for the whole game |
 | `--gfx-mod` | (build step) | [edited PNGs](#graphics-replacement---gfx-mod) from `assets/source/gfx_mod/` | extracted graphics |
 | `--bug-fixes` | `GH_FIX_*` | [15 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
+| `--region-free` | `GH_REGION_FREE` | [plays on Japanese and PAL consoles](#region-free-and-language---region-free---language) | region warning on non-US consoles |
+| `--language auto\|english\|japanese` | `GH_LANGUAGE` | `auto` (default) follows the console; the others force the text language | (`auto`) |
 | `--practice` (off by default) | `GH_PRACTICE` | [practice menu and debug tools](#practice-and-debug-tools---practice) in a relocatable ROM | no practice code |
 
 ```text
@@ -148,6 +154,7 @@ python build.py build --no-hd-pcm               # optimized code only, 1 MiB
 python build.py build --no-optimize             # vanilla code + HD PCM, 2 MiB
 python build.py build --no-per-stage-samples    # one sample set for every stage
 python build.py build --skip-fix expert-rank    # every enhancement but one bug fix
+python build.py build --language japanese       # Japanese text on any console
 python build.py build --practice                # everything plus the practice menu
 python build.py build --vanilla                 # the original ROM
 python build.py verify                          # the original ROM, checked against its SHA-256
@@ -161,9 +168,9 @@ What is guaranteed:
   `--no-bug-fixes` the former `hd-audio`/`gfx-mod` ROM, except for the one
   instruction of the Flying Battleship finale fix, which moved from
   `--optimize` to `--bug-fixes` (`finale-2p-tracking`).
-- Bug fixes without `--optimize` and `--hd-pcm` keep the original fixed
-  addresses and ROM size; only the fixed routines and the header checksum
-  change.
+- Bug fixes and the region switches without `--optimize` and `--hd-pcm` keep
+  the original fixed addresses and ROM size; only the changed routines and the
+  header checksum change.
 - Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
   change the ROM.
 - Without `--practice` no practice code or hook is assembled.
@@ -443,6 +450,45 @@ Not fixed:
   map. It lands off screen, and the decoder is shared with other screens.
 - **Foreground columns that cross the buffer midpoint reserve 8 extra bytes** of
   DMA staging. Invisible, and optimized code already avoids it.
+
+## Region-Free and Language (`--region-free`, `--language`)
+
+The USA ROM checks the console at power-on. On a Japanese or a PAL console it
+shows "DEVELOPED FOR USE ONLY WITH NTSC GENESIS SYSTEMS." and waits forever.
+Yet the same code already holds what those consoles need: it reads bit 7 of
+the version port (overseas) to pick the Japanese or English story script, the
+Japanese HUD life label, the SEGA logo palette and two Dice Palace banner
+names (Curry Rice / Melon Pan), and bit 6 (PAL) to move its VBlank DMA past the
+bottom border.
+
+- `--region-free` skips the check, so every console reaches the SEGA logo.
+  A Japanese console then shows the Japanese script; a PAL console runs the
+  game at 50 Hz, about 17% slower, with the game's own PAL DMA timing (the
+  sound driver has no PAL tempo correction, so music slows down too).
+- `--language english|japanese` overwrites bit 7 of the RAM copy
+  (`ConsoleVersion`) when the check passes, before anything reads it; every
+  text, label and banner choice follows. The PAL bit is kept. `auto` leaves
+  the console's own bit.
+- The Japanese script runs on the USA code: it is not the Japanese release,
+  whose other differences, if any, are not part of this switch.
+
+Both live in `GameState_RegionMismatchWarning`
+([`asm/game/frontend/region_mismatch_warning_state.s`](asm/game/frontend/region_mismatch_warning_state.s)).
+In the vanilla layout every combination fits in the original 28 bytes (padded
+with NOPs); `--no-region-free --language ...` keeps the check, written with
+short branches to make room.
+
+Checked in MAME (USA `genesis`, Japanese `megadrij`, PAL `megadriv`, 6,000
+frames from power-on through the opening story and title):
+
+| Build | USA console | Japanese console | PAL console |
+|---|---|---|---|
+| original | English | region warning | region warning |
+| `--region-free` (vanilla code) | English, all 20 sampled frames identical to the original | Japanese | English, 50 Hz |
+| default (all enhancements) | English, identical to `--no-region-free` | Japanese | — |
+| `--no-region-free --language japanese` | Japanese | region warning | — |
+| `--no-region-free --language english` | — | region warning | — |
+| `--no-hd-pcm` (optimized code) | — | — | English, 50 Hz |
 
 ## Practice and Debug Tools (`--practice`)
 

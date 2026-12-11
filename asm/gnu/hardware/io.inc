@@ -6,6 +6,7 @@
     .equ IO_VersionPort, 0xA10001
     .equ IO_Version_PalBit, 6 /* 50 Hz console */
     .equ IO_Version_OverseasBit, 7 /* export (non-Japanese) console */
+    .equ IO_Version_OverseasMask, 1 << IO_Version_OverseasBit
     .equ IO_Pad1Data, 0xA10003
     .equ IO_Pad2Data, 0xA10005
     .equ IO_ExtData, 0xA10007

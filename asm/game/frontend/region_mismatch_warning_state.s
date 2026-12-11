@@ -18,6 +18,8 @@
  * On an overseas NTSC console (version bit 7 set,
  * bit 6 clear), the handler immediately advances to the SEGA-logo state.
  * Domestic or PAL hardware instead receives the three authored warning rows.
+ * --region-free (GH_REGION_FREE) always advances; --language (GH_LANGUAGE 1
+ * English, 2 Japanese) then forces the overseas bit before the SEGA logo.
  */
 
     .section .rom.region_mismatch_warning_state,"ax",@progbits
@@ -49,13 +51,32 @@
  *       Only D0.b changes on pass-through, D0.w on wait; other GP retained.
  */
 GameState_RegionMismatchWarning:
+    .if GH_REGION_FREE == 0
+    .if GH_LANGUAGE
+    /* Room for the language override: same test, short branches. ADD.B moves
+     * bit 6 (PAL) into N. */
+    move.b  ConsoleVersion.w, d0
+    bpl.s  RegionWarning_ShowOrWait
+    add.b  d0, d0
+    bmi.s  RegionWarning_ShowOrWait
+    .else
     move.b  ConsoleVersion.w, d0
     bpl.opt  RegionWarning_ShowOrWait
     btst  #IO_Version_PalBit, d0
     bne.opt  RegionWarning_ShowOrWait
+    .endif
+    .endif
+    /* --language: overwrite the overseas bit (7) that every text, label and
+     * banner choice reads; the hardware PAL bit (6) is kept. */
+    .if GH_LANGUAGE == 1
+    ori.b  #IO_Version_OverseasMask, ConsoleVersion.w
+    .elseif GH_LANGUAGE == 2
+    andi.b  #0xFF-IO_Version_OverseasMask, ConsoleVersion.w
+    .endif
     move.w  #GameState_SegaLogo, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
     rts
+    fix_pad GameState_RegionMismatchWarning, 28
 RegionWarning_ShowOrWait:
     move.w  GameStateSubstate.w, d0
     bne.opt  RegionWarning_Return

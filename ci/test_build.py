@@ -254,6 +254,7 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(argv[0], "build")
             self.assertIn("--no-hd-pcm", argv)
             self.assertIn("--no-gfx-mod", argv)
+            self.assertIn("--no-region-free", argv)
         outputs = [argv[argv.index("--rom-output") + 1] for argv in builds]
         self.assertEqual([Path(o).name for o in outputs],
                          ["vanilla-original.bin", "vanilla-fixed.bin", "optimized-original.bin", "optimized-fixed.bin"])
@@ -264,6 +265,33 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(listings, ["optimized-fixed.nm", "optimized-original.nm",
                                     "vanilla-fixed.nm", "vanilla-original.nm"])
         self.assertEqual(tool.call_args.args[0], "tools/check_bug_fixes.py")
+
+    def test_region_free_defaults_on_and_language_follows_the_console(self):
+        _, gas = self._gas_command("build")
+        self.assertIn("--define=GH_REGION_FREE=1", gas)
+        self.assertIn("--define=GH_LANGUAGE=0", gas)
+        for language, value in (("auto", 0), ("english", 1), ("japanese", 2)):
+            with self.subTest(language=language):
+                _, gas = self._gas_command("build", "--language", language)
+                self.assertIn(f"--define=GH_LANGUAGE={value}", gas)
+        for arguments in (("build", "--vanilla"), ("verify",), ("verify", "--language", "japanese")):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                self.assertIn("--define=GH_REGION_FREE=0", gas)
+                self.assertIn("--define=GH_LANGUAGE=0", gas)
+
+    def test_region_switches_in_the_vanilla_layout_keep_fixed_addresses(self):
+        vanilla_code = ("build", "--no-optimize", "--no-hd-pcm", "--no-bug-fixes")
+        for extra, modified in (((), True), (("--no-region-free",), False),
+                                (("--no-region-free", "--language", "english"), True)):
+            with self.subTest(extra=extra):
+                _, gas = self._gas_command(*vanilla_code, *extra)
+                self.assertNotIn("--relocatable", gas)
+                self.assertEqual("--modified-fixed-layout" in gas, modified)
+
+    def test_unknown_language_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            build.main(["build", "--language", "klingon"])
 
     def test_unknown_fix_name_is_rejected(self):
         with self.assertRaises(SystemExit):

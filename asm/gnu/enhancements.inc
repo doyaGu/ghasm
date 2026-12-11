@@ -11,6 +11,8 @@
  *   GH_PRACTICE           practice and debug tools; their code is the extra/practice
  *                         module, pinned above 1 MiB (relocatable layout only)
  *   GH_FIX_*              one switch per original-game bug fix (see below)
+ *   GH_REGION_FREE        play on Japanese and PAL consoles (no region warning)
+ *   GH_LANGUAGE           0 follows the console, 1 forces English, 2 Japanese text
  *
  * Code that only one mode assembles sits in `.if GH_OPTIMIZE` / `.else` /
  * `.endif` blocks (or the matching GH_HD_PCM / GH_PER_STAGE_SAMPLES ones).
@@ -26,6 +28,12 @@
     .endif
     .ifndef GH_PRACTICE
     .equ GH_PRACTICE, 0
+    .endif
+    .ifndef GH_REGION_FREE
+    .equ GH_REGION_FREE, 0
+    .endif
+    .ifndef GH_LANGUAGE
+    .equ GH_LANGUAGE, 0
     .endif
     .if GH_PER_STAGE_SAMPLES && (GH_HD_PCM == 0)
     .error "GH_PER_STAGE_SAMPLES requires GH_HD_PCM"
@@ -43,7 +51,7 @@
     .endr
 
 /*
- * fix_pad start, size: end a bug-fix block that began at label `start`. The
+ * fix_pad start, size: end a bug-fix (or region) block that began at label `start`. The
  * vanilla layout keeps every module at its original address, so there the
  * block is padded with NOPs to `size`, the byte size of the vanilla code it
  * replaces, and must not be larger. Optimized code is relocated and is not

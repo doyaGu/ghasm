@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from tools.enhancements import BUG_FIXES, fix_switch  # noqa: E402
+from tools.enhancements import BUG_FIXES, LANGUAGES, fix_switch  # noqa: E402
 from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
 
 
@@ -60,7 +60,7 @@ def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
     if find_executable(project_command(args.mame)) is None:
         raise GnuToolchainError(f"MAME executable not found: {args.mame}")
     shared = ["--config", args.config, "--manifest", args.manifest, "--sjasm", args.sjasm, *tool_args,
-              "--no-hd-pcm", "--no-gfx-mod"]
+              "--no-hd-pcm", "--no-gfx-mod", "--no-region-free"]
     for layout, layout_flags in (("vanilla", ["--no-optimize"]), ("optimized", [])):
         for variant, fix_flags in (("original", ["--no-bug-fixes"]), ("fixed", [])):
             name = f"{layout}-{variant}"
@@ -99,6 +99,12 @@ def main(argv: list[str] | None = None) -> int:
     enhancements.add_argument("--skip-fix", action="append", default=[], metavar="NAME",
                               choices=sorted(BUG_FIXES),
                               help="leave one bug unfixed; repeatable. Names: " + ", ".join(BUG_FIXES))
+    enhancements.add_argument("--region-free", action=argparse.BooleanOptionalAction, default=True,
+                              help="play on Japanese and PAL consoles instead of stopping at the region warning "
+                                   "(GH_REGION_FREE)")
+    enhancements.add_argument("--language", choices=sorted(LANGUAGES), default="auto",
+                              help="text language: auto follows the console (Japanese on a Japanese console), "
+                                   "or force english/japanese (GH_LANGUAGE)")
     enhancements.add_argument("--practice", action=argparse.BooleanOptionalAction, default=False,
                               help="practice and debug tools (GH_PRACTICE; off by default)")
     enhancements.add_argument("--vanilla", action="store_true",
@@ -109,7 +115,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
         args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = args.bug_fixes = False
-        args.practice = False
+        args.practice = args.region_free = False
+        args.language = "auto"
     if not args.hd_pcm:
         args.per_stage_samples = False
     if args.sgdk is not None:
@@ -169,10 +176,11 @@ def main(argv: list[str] | None = None) -> int:
 
         python(*symbols)
         defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples,
-                   "GH_PRACTICE": args.practice}
+                   "GH_PRACTICE": args.practice, "GH_REGION_FREE": args.region_free,
+                   "GH_LANGUAGE": LANGUAGES[args.language]}
         fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
         defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
-        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:4])
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:6])
               + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
@@ -204,9 +212,11 @@ def main(argv: list[str] | None = None) -> int:
                    "--bridge-report", "summary", "--no-external-provide",
                    "--rom-output", args.rom_output, "--output-dir", "build/gas/offline")
         else:
-            # Bug fixes keep the vanilla layout (each is padded to the size of the
-            # code it replaces), so only the ROM bytes and checksum change.
-            modified = ["--modified-fixed-layout"] if fixes else []
+            # Bug fixes and the region switches keep the vanilla layout (each is
+            # padded to the size of the code it replaces), so only the ROM bytes
+            # and checksum change.
+            changed = fixes or args.region_free or args.language != "auto"
+            modified = ["--modified-fixed-layout"] if changed else []
             python("tools/gas_build.py", *common, *modified, "--bridge-report", "summary",
                    "--no-external-provide", "--rom-output", args.rom_output,
                    "--output-dir", "build/gas/offline")
