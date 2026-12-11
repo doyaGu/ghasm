@@ -187,6 +187,9 @@
  *       No pause check; upper SR unchanged, CCR/X depend on the selected path.
  */
 PlayerAPressModeCycle_Update:
+    .if GH_EXTRA_CONTROLS
+    jsr  ExtraControls_WeaponButtons.l  /* 6-button X/Y/Z pick the mode directly */
+    .endif
     .if GH_FIX_WEAPON_MODE_A
 /* Fix: clear the attack state only when A changes the weapon mode (or the mode
  * is disabled, as before). With one weapon the mode stays "both", and the

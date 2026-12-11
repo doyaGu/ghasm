@@ -141,7 +141,12 @@
     .equ OptionsMenuRow_Config, 0x04
     .equ OptionsMenuRow_Music, 0x08
     .equ OptionsMenuRow_SoundEffect, 0x0C
+    .if GH_EXTRA_CONTROLS
+    /* SHOT CHANGE and 6 BUTTON (extra/controls) sit between S.E. TEST and EXIT. */
+    .equ OptionsMenuRow_Exit, 0x18
+    .else
     .equ OptionsMenuRow_Exit, 0x10
+    .endif
     .equ OptionsConfigRow_Select, 0x00
     .equ OptionsConfigRow_Shot, 0x04
     .equ OptionsConfigRow_Jump, 0x08
@@ -959,6 +964,10 @@ OptionsMenu_RowHandlerTable:
     .4byte  OptionsMenu_NoRowAdjustment
     .4byte  OptionsMenu_UpdateSoundTest
     .4byte  OptionsMenu_UpdateSoundEffectTest
+    .if GH_EXTRA_CONTROLS
+    .4byte  ExtraControls_AdjustShotChange
+    .4byte  ExtraControls_AdjustSixButton
+    .endif
     .4byte  OptionsMenu_NoRowAdjustment
 
 OptionsMenu_NoRowAdjustment:
@@ -1366,6 +1375,9 @@ OptionsMenu_RenderMainList:
     bsr.opt  OptionsMenu_RenderConfigRow
     bsr.opt  OptionsMenu_RenderSoundTestRow
     bsr.w  OptionsMenu_RenderSoundEffectTestRow
+    .if GH_EXTRA_CONTROLS
+    jsr  ExtraControls_RenderRows.l
+    .endif
     bra.w  OptionsMenu_RenderExitRow
 OptionsMenu_RenderLevelRow:
 /*
@@ -1439,8 +1451,12 @@ OptionsMenu_RenderExitRow:
     bne.opt  OptionsMenu_RenderExitText
     move.w  #OptionsText_SelectedAttributes, d0
 OptionsMenu_RenderExitText:
+    .if GH_EXTRA_CONTROLS
+    lea.l  ExtraControls_ExitText.l, a0    /* EXIT, two rows lower */
+    .else
     lea.l  OptionsMenu_ExitText(pc), a0
     vanilla_nop
+    .endif
     jmp  TilemapDmaQueue_AppendUniformStream.l
 
 /* @developer_asset assets/source/menu/options_tile_streams.json $01C8AC $01C8C2 */

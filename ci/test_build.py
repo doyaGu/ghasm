@@ -208,20 +208,20 @@ class BuildTest(unittest.TestCase):
                 self.assertNotIn("--modified-fixed-layout", gas)
 
     def test_practice_is_off_by_default_and_needs_the_relocatable_layout(self):
-        commands, gas = self._gas_command("build")
+        commands, gas = self._gas_command("build", "--no-extra-controls")
         self.assertIn("--define=GH_PRACTICE=0", gas)
         self.assertNotIn("--expansion-module", gas)
         pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
         self.assertNotIn("--bank-size", pack)
 
-        commands, gas = self._gas_command("build", "--practice")
+        commands, gas = self._gas_command("build", "--practice", "--no-extra-controls")
         self.assertIn("--define=GH_PRACTICE=1", gas)
         module = gas[gas.index("--expansion-module") + 1]
         self.assertEqual(module, "extra/practice/practice.s,.rom.extra_code,0x1E0000,0x20000")
         pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
         self.assertEqual(int(pack[pack.index("--bank-size") + 1], 0), 0xE0000)
 
-        _, gas = self._gas_command("build", "--practice", "--no-optimize", "--no-hd-pcm")
+        _, gas = self._gas_command("build", "--practice", "--no-optimize", "--no-hd-pcm", "--no-extra-controls")
         self.assertIn("--relocatable", gas)
         self.assertIn("extra/practice/practice.s,.rom.extra_code,0x110000,0x20000", gas)
 
@@ -231,8 +231,35 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("--define=GH_PRACTICE=0", gas)
                 self.assertNotIn("--expansion-module", gas)
 
-    def test_bug_fixes_in_the_vanilla_layout_keep_fixed_addresses(self):
+    def test_extra_controls_default_on_and_take_the_last_4k_of_the_extra_code_area(self):
+        def modules(gas):
+            return [gas[i + 1] for i, a in enumerate(gas) if a == "--expansion-module"]
+
+        controls = "extra/controls/extra_controls.s,.rom.extra_controls,0x{:X},0x1000"
+        commands, gas = self._gas_command("build")
+        self.assertIn("--define=GH_EXTRA_CONTROLS=1", gas)
+        self.assertEqual(modules(gas), [controls.format(0x1FF000)])
+        pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
+        self.assertEqual(int(pack[pack.index("--bank-size") + 1], 0), 0xFF000)
+
+        commands, gas = self._gas_command("build", "--practice")
+        self.assertEqual(modules(gas), ["extra/practice/practice.s,.rom.extra_code,0x1E0000,0x1F000",
+                                        controls.format(0x1FF000)])
+        pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
+        self.assertEqual(int(pack[pack.index("--bank-size") + 1], 0), 0xE0000)
+
         _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm")
+        self.assertIn("--relocatable", gas)
+        self.assertEqual(modules(gas), [controls.format(0x12F000)])
+
+        for arguments in (("build", "--no-extra-controls"), ("build", "--vanilla"), ("verify",)):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                self.assertIn("--define=GH_EXTRA_CONTROLS=0", gas)
+                self.assertNotIn(controls.format(0x1FF000), gas)
+
+    def test_bug_fixes_in_the_vanilla_layout_keep_fixed_addresses(self):
+        _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls")
         self.assertNotIn("--relocatable", gas)
         self.assertIn("--modified-fixed-layout", gas)
 
@@ -255,6 +282,7 @@ class BuildTest(unittest.TestCase):
             self.assertIn("--no-hd-pcm", argv)
             self.assertIn("--no-gfx-mod", argv)
             self.assertIn("--no-region-free", argv)
+            self.assertIn("--no-extra-controls", argv)
         outputs = [argv[argv.index("--rom-output") + 1] for argv in builds]
         self.assertEqual([Path(o).name for o in outputs],
                          ["vanilla-original.bin", "vanilla-fixed.bin", "optimized-original.bin", "optimized-fixed.bin"])
@@ -281,7 +309,7 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("--define=GH_LANGUAGE=0", gas)
 
     def test_region_switches_in_the_vanilla_layout_keep_fixed_addresses(self):
-        vanilla_code = ("build", "--no-optimize", "--no-hd-pcm", "--no-bug-fixes")
+        vanilla_code = ("build", "--no-optimize", "--no-hd-pcm", "--no-bug-fixes", "--no-extra-controls")
         for extra, modified in (((), True), (("--no-region-free",), False),
                                 (("--no-region-free", "--language", "english"), True)):
             with self.subTest(extra=extra):

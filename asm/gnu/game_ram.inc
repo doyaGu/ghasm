@@ -265,6 +265,9 @@
      * boot clears this block; the original game never touches it. */
     .equ Practice_Ram, -0x5D40             /* $FFFFA2C0..$FFFFA2FF */
     .equ Practice_LagFrames, Practice_Ram+0x1E /* word: VBlanks that skipped game logic */
+    /* --extra-controls only: the OPTIONS switches and the 6-button samples
+     * of extra/controls/extra_controls.s, in the same boot-cleared block. */
+    .equ ExtraControls_Ram, Practice_Ram+0x30 /* $FFFFA2F0..$FFFFA2F5 */
 
     /* Shared scene and front-end state machines. */
     .equ ScenePrimarySequenceStep, -0x56B0

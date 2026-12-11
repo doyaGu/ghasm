@@ -97,7 +97,11 @@ ControllerPort_ClearSample:
     clr.b   (a1)
     clr.b   ControllerSample_Pressed(a1)
     clr.b   ControllerSample_Released(a1)
+    .if GH_EXTRA_CONTROLS
+    jmp     ExtraControls_ClearSixButton.l  /* and the X/Y/Z/MODE sample */
+    .else
     rts
+    .endif
 /* Active-high raw byte = ~((TH-low<<2)&$C0 | TH-high&$3F). After optional
  * remap, changed=old^new; pressed=new&changed, released=old&changed. TH ends high.
  * D0.b returns PRESSED, not held; final MOVE leaves NZ from pressed, VC=0.
@@ -127,7 +131,11 @@ ControllerPort_ReadButtons:
     move.b  d1,ControllerSample_Released(a1)
     and.b   d2,d0
     move.b  d0,ControllerSample_Pressed(a1)
+    .if GH_EXTRA_CONTROLS
+    jmp     ExtraControls_ReadSixButton.l   /* X/Y/Z/MODE; TH is high here */
+    .else
     rts
+    .endif
 
 /* Bit 6 enabled: write A/B/C from the original D1 snapshot, not successively
  * remapped D0. The interleaved byte row at A3 has stride 2. Valid Options source

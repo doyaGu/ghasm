@@ -1519,5 +1519,9 @@ Text_GoldenSilver: ptext "GOLDEN SILVER"
     .balign 2
 
 ExtraCode_End:
+    .if GH_EXTRA_CONTROLS
+    .equ ExtraCode_Size, 0x1F000    /* the area's last 4 KiB hold extra/controls */
+    .else
     .equ ExtraCode_Size, 0x20000
+    .endif
     .fill ExtraCode_Size - (ExtraCode_End - ExtraCode_Start), 1, 0xFF

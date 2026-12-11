@@ -49,6 +49,9 @@
  *       paused NZVC=$8, X from mode input; active CCR/X follow the final timer path.
  */
 PlayerCharacterRecord_Update:
+    .if GH_EXTRA_CONTROLS
+    jsr  ExtraControls_ShotChange.l  /* MODE, or C while paused: free <-> fixed shot */
+    .endif
     bsr.w  PlayerAPressModeCycle_Update
     tst.b  RuntimeControlFlags.w
     bpl.opt  PlayerCharacterRecord_Update.continue

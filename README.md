@@ -1,7 +1,7 @@
 # ghasm (`enhanced` branch)
 
 A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
-Sega Mega Drive / Genesis, with six improvements built in as **optional
+Sega Mega Drive / Genesis, with seven improvements built in as **optional
 enhancements**:
 
 - **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
@@ -17,6 +17,9 @@ enhancements**:
   plays on Japanese and PAL consoles instead of stopping at the region
   warning, and the Japanese script that is already in the ROM can be chosen on
   any console.
+- **Extra controls** (`--extra-controls`): on a 6-button pad X/Y/Z pick the
+  weapon mode and MODE switches between free and fixed shot; on any pad C
+  while paused switches the shot. Two new OPTIONS rows turn them off.
 - **Practice and debug tools** (`--practice`, off by default): a PRACTICE item on
   the title menu that starts any stage, checkpoint, boss or Dice Palace
   encounter with chosen settings, plus infinite vitality, quick restart, slow motion, frame
@@ -146,6 +149,7 @@ always builds the original game.
 | `--bug-fixes` | `GH_FIX_*` | [15 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
 | `--region-free` | `GH_REGION_FREE` | [plays on Japanese and PAL consoles](#region-free-and-language---region-free---language) | region warning on non-US consoles |
 | `--language auto\|english\|japanese` | `GH_LANGUAGE` | `auto` (default) follows the console; the others force the text language | (`auto`) |
+| `--extra-controls` | `GH_EXTRA_CONTROLS` | [6-button X/Y/Z/MODE and in-game shot change](#extra-controls---extra-controls), with OPTIONS rows to turn them off | 3-button reading, shot chosen only at Player Select |
 | `--practice` (off by default) | `GH_PRACTICE` | [practice menu and debug tools](#practice-and-debug-tools---practice) in a relocatable ROM | no practice code |
 
 ```text
@@ -155,6 +159,7 @@ python build.py build --no-optimize             # vanilla code + HD PCM, 2 MiB
 python build.py build --no-per-stage-samples    # one sample set for every stage
 python build.py build --skip-fix expert-rank    # every enhancement but one bug fix
 python build.py build --language japanese       # Japanese text on any console
+python build.py build --no-extra-controls       # no 6-button / shot-change code or OPTIONS rows
 python build.py build --practice                # everything plus the practice menu
 python build.py build --vanilla                 # the original ROM
 python build.py verify                          # the original ROM, checked against its SHA-256
@@ -168,12 +173,15 @@ What is guaranteed:
   `--no-bug-fixes` the former `hd-audio`/`gfx-mod` ROM, except for the one
   instruction of the Flying Battleship finale fix, which moved from
   `--optimize` to `--bug-fixes` (`finale-2p-tracking`).
-- Bug fixes and the region switches without `--optimize` and `--hd-pcm` keep
-  the original fixed addresses and ROM size; only the changed routines and the
-  header checksum change.
+- Bug fixes and the region switches without `--optimize`, `--hd-pcm` and
+  `--extra-controls` keep the original fixed addresses and ROM size; only the
+  changed routines and the header checksum change.
 - Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
   change the ROM.
-- Without `--practice` no practice code or hook is assembled.
+- Without `--practice` no practice code or hook is assembled, and without
+  `--extra-controls` no extra-controls code, hook or OPTIONS row.
+- `--no-extra-controls` gives the ROMs built before that switch existed
+  (default `7c01867d…`, optimized only `7da4fbf5…`, practice `715d1bb6…`).
 
 How it works:
 
@@ -198,12 +206,15 @@ How it works:
   lets the original DPCM sample bank straddle a 32 KiB Z80 window, since the
   HD PCM driver never streams it. That build has about 50 bytes free below the
   bank.
-- `--practice` links `extra/practice/practice.s` as one 128 KiB section pinned
-  at the top of the expansion area (`$1E0000` with `--hd-pcm`, which then packs
-  samples into the remaining 896 KiB; `$110000` without it, leaving room for
-  vanilla code and its 32 KiB-aligned DPCM bank, for a 1.1875 MiB ROM). It
-  always needs the relocatable link, and the base game keeps only short jumps
-  into it.
+- `--practice` and `--extra-controls` link their modules into a 128 KiB extra
+  code area pinned above the base ROM (`$1E0000` with `--hd-pcm`; `$110000`
+  without it, leaving room for vanilla code and its 32 KiB-aligned DPCM bank,
+  for a 1.1875 MiB ROM). `extra/practice/practice.s` starts the area and
+  `extra/controls/extra_controls.s` takes its last 4 KiB (`$1FF000` /
+  `$12F000`; practice then has 124 KiB). With `--hd-pcm` the samples get what
+  is left: 896 KiB with practice, 1,020 KiB with only the extra controls. Either
+  module needs the relocatable link, and the base game keeps only short jumps
+  into them.
 - `check-symbols` reads the sources one build mode at a time
   (`src/tools/enhancements.py`), checking both the vanilla and the all-enabled
   view, so a label defined in both branches of an `.if` is not a duplicate.
@@ -490,6 +501,59 @@ frames from power-on through the opening story and title):
 | `--no-region-free --language english` | — | region warning | — |
 | `--no-hd-pcm` (optimized code) | — | — | English, 50 Hz |
 
+## Extra Controls (`--extra-controls`)
+
+Gunstar Heroes reads only 3-button pads, and the free/fixed shot is chosen once,
+at Player Select. With `--extra-controls`:
+
+| Pad | Button | Effect |
+|---|---|---|
+| 6-button | X / Y / Z | weapon mode: first weapon only / second weapon only / both (the modes A cycles through) |
+| 6-button | MODE | switch between free and fixed shot |
+| any | C while paused | switch between free and fixed shot (C is the JUMP button after CONFIG remapping) |
+
+- The shot changes only for the on-foot player while standing, crouching,
+  running, turning, jumping, falling or hanging without firing; while firing,
+  in the mine cart or on the linked player types the press is ignored. The
+  change is the one Player Select makes (`playerShotVariant` `0`/`4`): the HUD
+  portrait follows it, the attack resets, and the cursor sound plays. The
+  saved choice that Player Select offers after a continue is not changed.
+- X/Y/Z work wherever A does (paused too) and only with both weapon slots
+  filled; like A with the `weapon-mode-a` fix, the attack resets only when
+  the mode changes.
+- Each player uses their own pad (P1 port 1, P2 port 2). The attract demo and
+  scripted input ignore the extra buttons.
+- In a `--practice` game C while paused still advances one frame, so there the
+  shot changes with MODE only.
+
+OPTIONS gets two rows between S.E. TEST and EXIT, both ON at power-on
+(there is no save RAM, so the setting lasts until reset):
+
+- **SHOT CHANGE** OFF ignores MODE and C-while-paused.
+- **6 BUTTON** OFF reads the pads exactly as the original game does and
+  ignores X/Y/Z/MODE.
+
+How it works: the original reader runs one TH cycle per pad per frame, which a
+6-button pad answers like a 3-button pad (it resets about 1.5 ms after the
+last pulse). With 6 BUTTON on, `ControllerPort_ReadButtons` continues into
+`ExtraControls_ReadSixButton`, which sends two more TH pulses: a 6-button pad
+then reads 0 in bits 0-3, and its next read returns MODE/X/Y/Z. A 3-button pad
+answers those pulses with its usual reads and gets no extra buttons. The
+samples and both OPTIONS switches live at `$FFFFA2F0..$FFFFA2F5`, in the
+block only boot clears. Hooks in the base game, each inside
+`.if GH_EXTRA_CONTROLS`: the two pad-sample tails in `asm/engine/input.s`,
+the heads of `PlayerAPressModeCycle_Update` and `PlayerCharacterRecord_Update`,
+and the OPTIONS row table, renderer and EXIT text.
+
+Checked in MAME with `md6button` and `mdpad` pads, on the default, practice
+and vanilla-code (`--no-optimize --no-hd-pcm`) builds: X/Y/Z set modes 1/2/3;
+MODE and C-while-paused switch the shot both ways and the HUD portrait follows,
+also while paused; MODE while firing and each switch set to OFF change nothing;
+C without pause still jumps; P2 on a 6-button pad in port 2 changes only P2;
+the OPTIONS rows render, highlight and toggle; the normal pad byte stays
+correct while X/Y/Z are held. Not checked on real hardware or with a
+6-button pad that needs a longer reset.
+
 ## Practice and Debug Tools (`--practice`)
 
 `python build.py build --practice` adds PRACTICE under OPTIONS on the title
@@ -547,7 +611,8 @@ Notes and limits:
   shuffle and defeat code does the rest. Soldier Force alone ends the fight
   after Soldier.
 - Colonel Orange's Flying Battleship turret has no start of its own.
-- Practice state uses `$FFFFA2C0..$FFFFA2FF`, a block only boot clears.
+- Practice state uses `$FFFFA2C0..$FFFFA2E1` of `$FFFFA2C0..$FFFFA2FF`, a block
+  only boot clears; the extra controls use `$FFFFA2F0..$FFFFA2F5` of it.
 - Hooks in the base game (about 50 bytes): the title menu, the game-state table (state `$54`),
   `Gameplay_RunPipeline`, `Gameplay_CommitStageCompletion`, the VBlank
   handler (game-state call and lag count), the end of
@@ -595,6 +660,7 @@ config/            ROM identity (`rom.toml`), module manifest (`segments.toml`),
 src/tools/         Python build, asset conversion, tile pre-bake, and verification library
 tools/             CLI entry points invoked by the Makefile
 extra/practice/    The --practice module, linked above the base ROM
+extra/controls/    The --extra-controls module (6-button pads, in-game shot change)
 ci/                No-ROM public source checks and their regression tests
 build.py           Cross-platform build entry; Makefile forwards to it
 ```

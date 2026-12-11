@@ -17,12 +17,34 @@ from tools.enhancements import BUG_FIXES, LANGUAGES, fix_switch  # noqa: E402
 from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
 
 
-# The practice/debug module is linked at a fixed address above 1 MiB: right after the
-# base ROM, or in the top 128 KiB of the 2 MiB HD PCM ROM.
+# The practice and extra-controls modules are linked at fixed addresses in a
+# 128 KiB extra code area above 1 MiB: right after the base ROM, or at the top
+# of the 2 MiB HD PCM ROM. Extra controls take the area's last 4 KiB; without
+# practice only those 4 KiB come out of the HD PCM bank.
 PRACTICE_MODULE = "extra/practice/practice.s"
+EXTRA_CONTROLS_MODULE = "extra/controls/extra_controls.s"
 EXTRA_CODE_SIZE = 0x20000
-HD_PCM_PRACTICE_BANK_SIZE = 0x100000 - EXTRA_CODE_SIZE
-PRACTICE_BASE_WITHOUT_HD_PCM = 0x110000
+EXTRA_CONTROLS_SIZE = 0x1000
+EXTRA_CODE_BASE_WITHOUT_HD_PCM = 0x110000
+
+
+def extra_code_layout(practice: bool, extra_controls: bool, hd_pcm: bool) -> tuple[int, list[str]]:
+    """Return the HD PCM bank size and the --expansion-module arguments."""
+    area = 0x200000 - EXTRA_CODE_SIZE if hd_pcm else EXTRA_CODE_BASE_WITHOUT_HD_PCM
+    controls = area + EXTRA_CODE_SIZE - EXTRA_CONTROLS_SIZE
+    bank_size = 0x100000
+    if practice:
+        bank_size -= EXTRA_CODE_SIZE
+    elif extra_controls:
+        bank_size -= EXTRA_CONTROLS_SIZE
+    modules = []
+    if practice:
+        size = EXTRA_CODE_SIZE - (EXTRA_CONTROLS_SIZE if extra_controls else 0)
+        modules += ["--expansion-module", f"{PRACTICE_MODULE},.rom.extra_code,0x{area:X},0x{size:X}"]
+    if extra_controls:
+        modules += ["--expansion-module",
+                    f"{EXTRA_CONTROLS_MODULE},.rom.extra_controls,0x{controls:X},0x{EXTRA_CONTROLS_SIZE:X}"]
+    return bank_size, modules
 
 COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols",
             "check-fixes", "clean")
@@ -60,7 +82,7 @@ def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
     if find_executable(project_command(args.mame)) is None:
         raise GnuToolchainError(f"MAME executable not found: {args.mame}")
     shared = ["--config", args.config, "--manifest", args.manifest, "--sjasm", args.sjasm, *tool_args,
-              "--no-hd-pcm", "--no-gfx-mod", "--no-region-free"]
+              "--no-hd-pcm", "--no-gfx-mod", "--no-region-free", "--no-extra-controls"]
     for layout, layout_flags in (("vanilla", ["--no-optimize"]), ("optimized", [])):
         for variant, fix_flags in (("original", ["--no-bug-fixes"]), ("fixed", [])):
             name = f"{layout}-{variant}"
@@ -107,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
                                    "or force english/japanese (GH_LANGUAGE)")
     enhancements.add_argument("--practice", action=argparse.BooleanOptionalAction, default=False,
                               help="practice and debug tools (GH_PRACTICE; off by default)")
+    enhancements.add_argument("--extra-controls", action=argparse.BooleanOptionalAction, default=True,
+                              help="6-button X/Y/Z weapon select and MODE / C-while-paused shot change, "
+                                   "each with an OPTIONS row to turn it off (GH_EXTRA_CONTROLS)")
     enhancements.add_argument("--vanilla", action="store_true",
                               help="disable every enhancement (the original game, byte for byte)")
     toolchain = parser.add_mutually_exclusive_group()
@@ -115,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
         args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = args.bug_fixes = False
-        args.practice = args.region_free = False
+        args.practice = args.region_free = args.extra_controls = False
         args.language = "auto"
     if not args.hd_pcm:
         args.per_stage_samples = False
@@ -165,10 +190,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.gfx_mod:
             python("tools/gfx_mod_pipeline.py", "apply")
         z80_source = "asm/sound/z80_driver.z80"
+        bank_size, extra_modules = extra_code_layout(args.practice, args.extra_controls, args.hd_pcm)
         if args.hd_pcm:
-            # With --practice the extra code module takes the top 128 KiB of the 2 MiB ROM.
+            # The extra code modules take the top of the 2 MiB ROM.
             python("tools/hd_pcm_pipeline.py", "pack",
-                   *(["--bank-size", f"0x{HD_PCM_PRACTICE_BANK_SIZE:X}"] if args.practice else []))
+                   *(["--bank-size", f"0x{bank_size:X}"] if bank_size != 0x100000 else []))
             z80_source = "asm/sound/z80_hd_pcm_driver.z80"
         run(str(sjasm), "-q", "-i./", z80_source, "build/gas/z80_driver.bin")
         if args.command == "assets":
@@ -177,25 +203,22 @@ def main(argv: list[str] | None = None) -> int:
         python(*symbols)
         defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples,
                    "GH_PRACTICE": args.practice, "GH_REGION_FREE": args.region_free,
-                   "GH_LANGUAGE": LANGUAGES[args.language]}
+                   "GH_LANGUAGE": LANGUAGES[args.language], "GH_EXTRA_CONTROLS": args.extra_controls}
         fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
         defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
-        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:6])
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:7])
               + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
                   *manifest, "--require-no-bridge", "--offline", *tool_args, *config,
                   "--force-include", "asm/gnu/enhancements.inc",
                   *(f"--define={name}={int(value)}" for name, value in defines.items())]
-        bank_size = HD_PCM_PRACTICE_BANK_SIZE if args.practice else 0x100000
         expansion = (["--expansion-bank", f"assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x{bank_size:X}"]
                      if args.hd_pcm else [])
-        if args.practice:
-            base = 0x100000 + bank_size if args.hd_pcm else PRACTICE_BASE_WITHOUT_HD_PCM
-            expansion += ["--expansion-module", f"{PRACTICE_MODULE},.rom.extra_code,0x{base:X},0x{EXTRA_CODE_SIZE:X}"]
+        expansion += extra_modules
         # Vanilla code keeps the original fixed addresses; optimized code, HD PCM and the
-        # practice tools change code size or ROM size and link contiguously instead.
-        relocatable = args.optimize or args.hd_pcm or args.practice
+        # extra code modules change code size or ROM size and link contiguously instead.
+        relocatable = args.optimize or args.hd_pcm or args.practice or args.extra_controls
         if args.hd_pcm and not args.optimize:
             # Vanilla-size code leaves no slack before the main DPCM bank, which
             # ends exactly at a Z80 window boundary. The HD PCM driver never

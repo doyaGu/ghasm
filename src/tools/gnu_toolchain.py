@@ -994,6 +994,7 @@ _BASE_ROM_TAIL_PADDING = ".rom.resource.rom_tail_padding"
 _PINNED_EXPANSION_SECTIONS = {
     ".rom.hd_pcm_bank",
     ".rom.extra_code",
+    ".rom.extra_controls",
 }
 
 
