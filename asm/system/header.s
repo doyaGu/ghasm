@@ -7,7 +7,8 @@
  * Edit the ASCII fields here; spaces pad them, with no zero terminators.
  * RomEnd is inclusive. Boot checks words from ResetEntry through that end
  * against the shipped checksum; this matching layer does not recompute it.
- * Backup/modem fields are blank, not active RAM/peripheral descriptors.
+ * Backup/modem fields are blank, not active RAM/peripheral descriptors,
+ * except that --save-settings declares a small SRAM.
  */
     .section .rom.header,"a",@progbits
 
@@ -46,7 +47,15 @@ RomHeader_RamStart:
 RomHeader_RamEnd:
     .4byte 0x00FFFFFF
 RomHeader_BackupRamMetadata:
+    .if GH_SAVE_SETTINGS
+    /* Battery-backed SRAM on odd bytes $200001..$20003F (extra/save). */
+    .ascii "RA"
+    .byte 0xF8, 0x20
+    .4byte 0x00200001
+    .4byte 0x0020003F
+    .else
     .fill 12,1,0x20
+    .endif
 RomHeader_ModemMetadata:
     .fill 12,1,0x20
 RomHeader_Memo:

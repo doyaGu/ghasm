@@ -58,12 +58,15 @@
     .global Practice_TitleMenuRoute
     .global Practice_TitleMenuInput
     .global Practice_TitleMenuRecords
+    .global Practice_ClampSettings
+    .if GH_SAVE_SETTINGS
+    .extern SaveSettings_Store
+    .endif
     .global Practice_AppendHitboxes
 
 /* --- RAM ----------------------------------------------------------------------
- * Practice_Ram and Practice_LagFrames are in game_ram.inc ($FFFFA2C0..$A2FF). */
-    .equ Practice_Magic, Practice_Ram+0x00         /* word: settings initialized */
-    .equ Practice_Settings, Practice_Ram+0x02      /* one byte per menu row, 16 */
+ * Practice_Ram, Practice_Magic, Practice_Settings and Practice_LagFrames are in
+ * game_ram.inc ($FFFFA2C0..$A2FF); the extra controls use +$30 of the block. */
     .equ Practice_Active, Practice_Ram+0x12        /* byte: a practice game is running */
     .equ Practice_PendingEncounter, Practice_Ram+0x13 /* byte: Dice Palace encounter index to force, 0 = none */
     .equ Practice_MaxVitality1, Practice_Ram+0x14  /* word */
@@ -77,9 +80,7 @@
     /* Practice_LagFrames is the word at +$1E. */
     .equ Practice_PendingSetup, Practice_Ram+0x20  /* byte: boss start to set up after each stage load, 0 = none */
     .equ Practice_PendingForm, Practice_Ram+0x21   /* byte: Seven Force form to force, 0 = none */
-    .equ Practice_Ram_End, Practice_Ram+0x40
-
-    .equ Practice_MagicValue, 0x5052               /* "PR" */
+    .equ Practice_Ram_End, ExtraControls_Ram      /* the extra controls' settings follow */
 
 /* Menu rows, in screen order; each row's setting is the byte at Practice_Settings+row. */
     .equ Row_Stage, 0
@@ -327,6 +328,26 @@ Practice_AdjustSetting:
     clr.b   Practice_Settings+Row_Start.w    /* each stage has its own start list */
 3:  rts
 
+/* After a settings load from SRAM: any row value outside its row's range goes
+ * back to that row's default (0; LEVEL 1). Rows are checked in order, so the
+ * START row is checked against the stage it now has. Keeps D0/D2/D5-D7/A2/A4-A6. */
+Practice_ClampSettings:
+    moveq   #0, d1
+1:  bsr.s   Practice_RowValueCount
+    lea.l   Practice_Settings.w, a0
+    moveq   #0, d3
+    move.b  (a0, d1.w), d3
+    cmp.w   d4, d3
+    blo.s   2f
+    clr.b   (a0, d1.w)
+    cmpi.w  #Row_Level, d1
+    bne.s   2f
+    move.b  #1, (a0, d1.w)
+2:  addq.w  #1, d1
+    cmpi.w  #Row_Begin, d1
+    blo.s   1b
+    rts
+
 /* D1.w row -> D4.w number of values. */
 Practice_RowValueCount:
     cmpi.w  #Row_Start, d1
@@ -379,6 +400,9 @@ Practice_BeginGame:
 Practice_BeginExit:
     move.w  #Phase_FadeToTitle, GameStateSubstate.w
 Practice_BeginFade:
+    .if GH_SAVE_SETTINGS
+    jsr     SaveSettings_Store.l
+    .endif
     move.w  #0x200, PaletteTransitionStep.w
     clr.w   PaletteTransitionLevel.w
     move.b  #Sfx_MenuAccept, d0
@@ -1519,9 +1543,12 @@ Text_GoldenSilver: ptext "GOLDEN SILVER"
     .balign 2
 
 ExtraCode_End:
+    /* The area's last 4 KiB blocks hold extra/controls and extra/save (build.py). */
+    .set ExtraCode_Size, 0x20000
     .if GH_EXTRA_CONTROLS
-    .equ ExtraCode_Size, 0x1F000    /* the area's last 4 KiB hold extra/controls */
-    .else
-    .equ ExtraCode_Size, 0x20000
+    .set ExtraCode_Size, ExtraCode_Size - 0x1000
+    .endif
+    .if GH_SAVE_SETTINGS
+    .set ExtraCode_Size, ExtraCode_Size - 0x1000
     .endif
     .fill ExtraCode_Size - (ExtraCode_End - ExtraCode_Start), 1, 0xFF

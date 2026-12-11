@@ -17,33 +17,36 @@ from tools.enhancements import BUG_FIXES, LANGUAGES, fix_switch  # noqa: E402
 from tools.gnu_toolchain import GnuToolchainError, GnuTools, find_executable  # noqa: E402
 
 
-# The practice and extra-controls modules are linked at fixed addresses in a
-# 128 KiB extra code area above 1 MiB: right after the base ROM, or at the top
-# of the 2 MiB HD PCM ROM. Extra controls take the area's last 4 KiB; without
-# practice only those 4 KiB come out of the HD PCM bank.
+# The practice, extra-controls and settings-save modules are linked at fixed
+# addresses in a 128 KiB extra code area above 1 MiB: right after the base ROM,
+# or at the top of the 2 MiB HD PCM ROM. Extra controls take the area's last
+# 4 KiB and settings save the 4 KiB below them (the last 4 KiB without extra
+# controls); practice takes the rest. Without practice only the small modules
+# come out of the HD PCM bank.
 PRACTICE_MODULE = "extra/practice/practice.s"
 EXTRA_CONTROLS_MODULE = "extra/controls/extra_controls.s"
+SAVE_SETTINGS_MODULE = "extra/save/save_settings.s"
 EXTRA_CODE_SIZE = 0x20000
-EXTRA_CONTROLS_SIZE = 0x1000
+SMALL_MODULE_SIZE = 0x1000
 EXTRA_CODE_BASE_WITHOUT_HD_PCM = 0x110000
 
 
-def extra_code_layout(practice: bool, extra_controls: bool, hd_pcm: bool) -> tuple[int, list[str]]:
+def extra_code_layout(practice: bool, extra_controls: bool, hd_pcm: bool,
+                      save_settings: bool = False) -> tuple[int, list[str]]:
     """Return the HD PCM bank size and the --expansion-module arguments."""
     area = 0x200000 - EXTRA_CODE_SIZE if hd_pcm else EXTRA_CODE_BASE_WITHOUT_HD_PCM
-    controls = area + EXTRA_CODE_SIZE - EXTRA_CONTROLS_SIZE
-    bank_size = 0x100000
-    if practice:
-        bank_size -= EXTRA_CODE_SIZE
-    elif extra_controls:
-        bank_size -= EXTRA_CONTROLS_SIZE
+    small = [(EXTRA_CONTROLS_MODULE, ".rom.extra_controls")] if extra_controls else []
+    small += [(SAVE_SETTINGS_MODULE, ".rom.save_settings")] if save_settings else []
+    top = area + EXTRA_CODE_SIZE
     modules = []
-    if practice:
-        size = EXTRA_CODE_SIZE - (EXTRA_CONTROLS_SIZE if extra_controls else 0)
-        modules += ["--expansion-module", f"{PRACTICE_MODULE},.rom.extra_code,0x{area:X},0x{size:X}"]
-    if extra_controls:
+    for index, (module, section) in enumerate(small):
         modules += ["--expansion-module",
-                    f"{EXTRA_CONTROLS_MODULE},.rom.extra_controls,0x{controls:X},0x{EXTRA_CONTROLS_SIZE:X}"]
+                    f"{module},{section},0x{top - (index + 1) * SMALL_MODULE_SIZE:X},0x{SMALL_MODULE_SIZE:X}"]
+    small_size = len(small) * SMALL_MODULE_SIZE
+    if practice:
+        modules = ["--expansion-module",
+                   f"{PRACTICE_MODULE},.rom.extra_code,0x{area:X},0x{EXTRA_CODE_SIZE - small_size:X}"] + modules
+    bank_size = 0x100000 - (EXTRA_CODE_SIZE if practice else small_size)
     return bank_size, modules
 
 COMMANDS = ("import-assets", "assets", "build", "verify", "reloc", "public-check", "check-symbols",
@@ -157,6 +160,9 @@ def main(argv: list[str] | None = None) -> int:
     enhancements.add_argument("--extra-controls", action=argparse.BooleanOptionalAction, default=True,
                               help="6-button X/Y/Z weapon select and MODE / C-while-paused shot change, "
                                    "each with an OPTIONS row to turn it off (GH_EXTRA_CONTROLS)")
+    enhancements.add_argument("--save-settings", action=argparse.BooleanOptionalAction, default=False,
+                              help="keep OPTIONS, extra-control and practice settings in battery-backed "
+                                   "SRAM (GH_SAVE_SETTINGS; off by default)")
     enhancements.add_argument("--vanilla", action="store_true",
                               help="disable every enhancement (the original game, byte for byte)")
     toolchain = parser.add_mutually_exclusive_group()
@@ -165,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
         args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = args.bug_fixes = False
-        args.practice = args.region_free = args.extra_controls = False
+        args.practice = args.region_free = args.extra_controls = args.save_settings = False
         args.language = "auto"
     if not args.hd_pcm:
         args.per_stage_samples = False
@@ -217,7 +223,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.gfx_mod:
             python("tools/gfx_mod_pipeline.py", "apply")
         z80_source = "asm/sound/z80_driver.z80"
-        bank_size, extra_modules = extra_code_layout(args.practice, args.extra_controls, args.hd_pcm)
+        bank_size, extra_modules = extra_code_layout(args.practice, args.extra_controls, args.hd_pcm,
+                                                     args.save_settings)
         if args.hd_pcm:
             # The extra code modules take the top of the 2 MiB ROM.
             python("tools/hd_pcm_pipeline.py", "pack",
@@ -230,14 +237,15 @@ def main(argv: list[str] | None = None) -> int:
         python(*symbols)
         # Vanilla code keeps the original fixed addresses; optimized code, HD PCM and the
         # extra code modules change code size or ROM size and link contiguously instead.
-        relocatable = args.optimize or args.hd_pcm or args.practice or args.extra_controls
+        relocatable = args.optimize or args.hd_pcm or args.practice or args.extra_controls or args.save_settings
         defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples,
                    "GH_PRACTICE": args.practice, "GH_REGION_FREE": args.region_free,
-                   "GH_LANGUAGE": LANGUAGES[args.language], "GH_EXTRA_CONTROLS": args.extra_controls}
+                   "GH_LANGUAGE": LANGUAGES[args.language], "GH_EXTRA_CONTROLS": args.extra_controls,
+                   "GH_SAVE_SETTINGS": args.save_settings}
         fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
         defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
         defines["GH_RELOCATED"] = relocatable or args.command == "reloc"
-        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:7])
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:8])
               + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",

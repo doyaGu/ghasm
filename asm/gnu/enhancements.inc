@@ -15,6 +15,8 @@
  *   GH_LANGUAGE           0 follows the console, 1 forces English, 2 Japanese text
  *   GH_EXTRA_CONTROLS     6-button X/Y/Z/MODE and the in-game shot change, with two
  *                         OPTIONS rows; code in the extra/controls module above 1 MiB
+ *   GH_SAVE_SETTINGS      keep OPTIONS, extra-control and practice settings in a small
+ *                         battery-backed SRAM; code in the extra/save module above 1 MiB
  *
  * Code that only one mode assembles sits in `.if GH_OPTIMIZE` / `.else` /
  * `.endif` blocks (or the matching GH_HD_PCM / GH_PER_STAGE_SAMPLES ones).
@@ -40,13 +42,17 @@
     .ifndef GH_EXTRA_CONTROLS
     .equ GH_EXTRA_CONTROLS, 0
     .endif
+    .ifndef GH_SAVE_SETTINGS
+    .equ GH_SAVE_SETTINGS, 0
+    .endif
     .if GH_PER_STAGE_SAMPLES && (GH_HD_PCM == 0)
     .error "GH_PER_STAGE_SAMPLES requires GH_HD_PCM"
     .endif
 
 /*
  * GH_RELOCATED is not a switch: build.py sets it when the link is relocatable
- * (--optimize, --hd-pcm, --practice, --extra-controls, or the reloc command).
+ * (--optimize, --hd-pcm, --practice, --extra-controls, --save-settings, or the
+ * reloc command).
  * Code that read fixed ROM addresses uses the original ROM's values then.
  */
     .ifndef GH_RELOCATED

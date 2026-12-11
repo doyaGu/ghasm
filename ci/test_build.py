@@ -258,6 +258,39 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("--define=GH_EXTRA_CONTROLS=0", gas)
                 self.assertNotIn(controls.format(0x1FF000), gas)
 
+    def test_save_settings_is_off_by_default_and_sits_below_the_extra_controls(self):
+        def modules(gas):
+            return [gas[i + 1] for i, a in enumerate(gas) if a == "--expansion-module"]
+
+        save = "extra/save/save_settings.s,.rom.save_settings,0x{:X},0x1000"
+        controls = "extra/controls/extra_controls.s,.rom.extra_controls,0x{:X},0x1000"
+        _, gas = self._gas_command("build")
+        self.assertIn("--define=GH_SAVE_SETTINGS=0", gas)
+        self.assertNotIn(save.format(0x1FE000), modules(gas))
+
+        commands, gas = self._gas_command("build", "--save-settings")
+        self.assertIn("--define=GH_SAVE_SETTINGS=1", gas)
+        self.assertEqual(modules(gas), [controls.format(0x1FF000), save.format(0x1FE000)])
+        pack = next(c for c in commands if c[1:2] == ["tools/hd_pcm_pipeline.py"])
+        self.assertEqual(int(pack[pack.index("--bank-size") + 1], 0), 0xFE000)
+
+        _, gas = self._gas_command("build", "--save-settings", "--practice")
+        self.assertEqual(modules(gas), ["extra/practice/practice.s,.rom.extra_code,0x1E0000,0x1E000",
+                                        controls.format(0x1FF000), save.format(0x1FE000)])
+
+        # Alone, it takes the area's last 4 KiB and makes even the vanilla code relocatable.
+        _, gas = self._gas_command("build", "--save-settings", "--no-optimize", "--no-hd-pcm",
+                                   "--no-extra-controls")
+        self.assertIn("--relocatable", gas)
+        self.assertIn("--define=GH_RELOCATED=1", gas)
+        self.assertEqual(modules(gas), [save.format(0x12F000)])
+
+        for arguments in (("build", "--save-settings", "--vanilla"), ("verify", "--save-settings")):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                self.assertIn("--define=GH_SAVE_SETTINGS=0", gas)
+                self.assertEqual(modules(gas), [])
+
     def test_relocated_define_follows_the_link_mode(self):
         for arguments, relocated in ((("build",), 1), (("build", "--vanilla"), 0), (("verify",), 0),
                                      (("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls"), 0),
@@ -328,6 +361,7 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("--no-optimize", builds[1])
         self.assertEqual(listings, ["optimized.nm", "vanilla.nm"])
         self.assertEqual(tool.call_args.args[0], "tools/check_practice.py")
+
     def test_region_free_defaults_on_and_language_follows_the_console(self):
         _, gas = self._gas_command("build")
         self.assertIn("--define=GH_REGION_FREE=1", gas)

@@ -42,7 +42,7 @@ def fix_switch(name: str) -> str:
 LANGUAGES = {"auto": 0, "english": 1, "japanese": 2}
 
 SWITCHES = ("GH_OPTIMIZE", "GH_HD_PCM", "GH_PER_STAGE_SAMPLES", "GH_PRACTICE", "GH_REGION_FREE", "GH_LANGUAGE",
-            "GH_EXTRA_CONTROLS", "GH_RELOCATED",
+            "GH_EXTRA_CONTROLS", "GH_SAVE_SETTINGS", "GH_RELOCATED",
             *map(fix_switch, BUG_FIXES))
 VANILLA = {name: 0 for name in SWITCHES}
 ALL_ENABLED = {name: 1 for name in SWITCHES}

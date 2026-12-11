@@ -53,6 +53,9 @@
     .extern RomHeader_RomEnd
     .extern SoundDriver_Update
     .extern VdpRegisters_ApplyDefault
+    .if GH_SAVE_SETTINGS
+    .extern SaveSettings_Load
+    .endif
 
 #include "../gnu/hardware.inc"
 
@@ -314,6 +317,10 @@ Reset_InitializeRuntime:
 Reset_ClearRuntimeWorkRam:
     move.l  d0, (a0)+
     dbra  d1, Reset_ClearRuntimeWorkRam
+    .if GH_SAVE_SETTINGS
+    /* Saved OPTIONS, extra-control and practice settings over the defaults. */
+    jsr  SaveSettings_Load.l
+    .endif
     jsr  VdpRegisters_ApplyDefault.l
     jsr  IoPorts_Initialize.l
     jsr  FrameAndInputBuffers_Initialize.l

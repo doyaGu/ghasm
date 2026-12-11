@@ -1,7 +1,7 @@
 # ghasm (`enhanced` branch)
 
 A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
-Sega Mega Drive / Genesis, with seven improvements built in as **optional
+Sega Mega Drive / Genesis, with eight improvements built in as **optional
 enhancements**:
 
 - **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
@@ -24,8 +24,11 @@ enhancements**:
   the title menu that starts any stage, checkpoint, boss or Dice Palace
   encounter with chosen settings, plus infinite vitality, quick restart, slow motion, frame
   step, a CPU meter, a stats overlay and hitbox display.
+- **Settings save** (`--save-settings`, off by default): OPTIONS (level, button
+  configuration, the extra-control rows) and the practice menu are kept in a
+  small battery-backed SRAM across power-off.
 
-`python build.py build` enables all of them except `--practice`. Each one can be switched off, and
+`python build.py build` enables all of them except `--practice` and `--save-settings`. Each one can be switched off, and
 with all of them off (`--vanilla`, or `verify`) the build is the original USA
 ROM byte for byte. Every M68K module links natively through GNU `ld` with no
 binary bridges or fixed-address fallbacks. The `main` branch holds the plain
@@ -136,7 +139,8 @@ assembly line endings; automatic CRLF conversion is disabled by `.gitattributes`
 
 ## Optional Enhancements
 
-`build` and `reloc` enable every enhancement except `--practice` by default.
+`build` and `reloc` enable every enhancement except `--practice` and
+`--save-settings` by default.
 Turn one off with its `--no-...` flag, or all of them with `--vanilla`; `verify`
 always builds the original game.
 
@@ -151,6 +155,7 @@ always builds the original game.
 | `--language auto\|english\|japanese` | `GH_LANGUAGE` | `auto` (default) follows the console; the others force the text language | (`auto`) |
 | `--extra-controls` | `GH_EXTRA_CONTROLS` | [6-button X/Y/Z/MODE and in-game shot change](#extra-controls---extra-controls), with OPTIONS rows to turn them off | 3-button reading, shot chosen only at Player Select |
 | `--practice` (off by default) | `GH_PRACTICE` | [practice menu and debug tools](#practice-and-debug-tools---practice) in a relocatable ROM | no practice code |
+| `--save-settings` (off by default) | `GH_SAVE_SETTINGS` | [settings kept in SRAM](#settings-save---save-settings) in a relocatable ROM | settings reset at power-on |
 
 ```text
 python build.py build                           # everything (default)
@@ -179,8 +184,9 @@ What is guaranteed:
   changed routines and the header checksum change.
 - Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
   change the ROM.
-- Without `--practice` no practice code or hook is assembled, and without
-  `--extra-controls` no extra-controls code, hook or OPTIONS row.
+- Without `--practice` no practice code or hook is assembled, without
+  `--extra-controls` no extra-controls code, hook or OPTIONS row, and without
+  `--save-settings` no save code, hook or SRAM header entry.
 
 How it works:
 
@@ -205,18 +211,20 @@ How it works:
   lets the original DPCM sample bank straddle a 32 KiB Z80 window, since the
   HD PCM driver never streams it. That build has about 50 bytes free below the
   bank.
-- `--practice` and `--extra-controls` link their modules into a 128 KiB extra
-  code area pinned above the base ROM (`$1E0000` with `--hd-pcm`; `$110000`
-  without it, leaving room for vanilla code and its 32 KiB-aligned DPCM bank,
-  for a 1.1875 MiB ROM). `extra/practice/practice.s` starts the area and
-  `extra/controls/extra_controls.s` takes its last 4 KiB (`$1FF000` /
-  `$12F000`; practice then has 124 KiB). With `--hd-pcm` the samples get what
-  is left: 896 KiB with practice, 1,020 KiB with only the extra controls. Either
-  module needs the relocatable link, and the base game keeps only short jumps
-  into them.
+- `--practice`, `--extra-controls` and `--save-settings` link their modules
+  into a 128 KiB extra code area pinned above the base ROM (`$1E0000` with
+  `--hd-pcm`; `$110000` without it, leaving room for vanilla code and its
+  32 KiB-aligned DPCM bank, for a 1.1875 MiB ROM). `extra/practice/practice.s`
+  starts the area, `extra/controls/extra_controls.s` takes its last 4 KiB
+  (`$1FF000` / `$12F000`) and `extra/save/save_settings.s` the 4 KiB below
+  that (the last 4 KiB without the extra controls); practice gets the rest.
+  With `--hd-pcm` the samples get what is left: 896 KiB with practice, 1,020
+  KiB with one 4 KiB module, 1,016 KiB with both. Each module needs the
+  relocatable link, and the base game keeps only short jumps into them.
 - A relocatable link moves data away from fixed addresses, so `build.py` also
-  sets `GH_RELOCATED` (not a switch) whenever it links relocatably, including
-  `reloc`. The original code reads three cartridge words by absolute address:
+  sets `GH_RELOCATED` (not a switch) whenever it links relocatably (any of
+  `--optimize`, `--hd-pcm`, `--practice`, `--extra-controls`,
+  `--save-settings`), including `reloc`. The original code reads three cartridge words by absolute address:
   `$AC` and `$F0` sit in the vector table and header, which every layout keeps,
   but `$008000`, which the Final Stage bounce effect (`OrbitBounceEffect_Update`)
   uses as its X velocity fraction, does not. The USA ROM holds 0 there; with
@@ -669,6 +677,45 @@ every VBlank, loads included, and the optimized code loads faster.
 `python tools/check_practice.py --only NAME --mode load|clear|continue
 --layout vanilla|optimized` reruns part of it on the ROMs already built.
 
+## Settings Save (`--save-settings`)
+
+Off by default. The header declares 32 bytes of battery-backed SRAM on the odd
+bytes at `$200001..$20003F` (`"RA"`, `$F820`), above every ROM this project
+builds, and [`extra/save/save_settings.s`](extra/save/save_settings.s) keeps
+one record there:
+
+| Bytes | Contents |
+|---|---|
+| 3 | `G`, `H`, version 1 |
+| 1 | OPTIONS level (`OptionsDifficultySetting`: 0/2/4/6) |
+| 6 | both pads' CONFIG bindings (`Controller1/2_Select/Shot/JumpSourceBit`) |
+| 2 | SHOT CHANGE and 6 BUTTON (`--extra-controls`; 0 otherwise) |
+| 12 | the practice menu rows STAGE..HITBOXES (`--practice`; 0 otherwise) |
+| 1 | checksum: `$5A` plus the 21 bytes above, modulo 256 |
+
+The record is written when OPTIONS finishes its exit and when the practice
+menu starts a game or exits, and read on every reset, right after boot sets
+the defaults. A record with a wrong header, version or checksum is ignored.
+Each value is checked before it replaces a default: the level must be 0, 2, 4
+or 6, a pad's three bindings must be A, B and C once each (otherwise that pad
+keeps A/B/C), and a practice row outside its menu's range goes back to its
+default (`Practice_ClampSettings`; START is checked against the saved stage).
+Fields a build lacks are stored as 0 and ignored on load, so builds with and
+without practice or the extra controls can share a save. SRAM is mapped
+(`$A130F1` bit 0) only while it is read or written.
+
+Checked in MAME (its `genesis` driver saves the SRAM to `nvram/genesis/`):
+settings changed in OPTIONS and in the practice menu came back after a new
+power-on, including an out-of-range practice row reset to its default. A
+record with a bad checksum left every default, one with a pad bound to A
+twice kept that pad's defaults and loaded the rest, and a build without
+practice or extra controls loaded the level and bindings from a practice
+build's save. Not checked on hardware or with other emulators' SRAM handling.
+
+Hooks in the base game, each inside `.if GH_SAVE_SETTINGS`: the boot sequence
+after the work RAM clear, `OptionsMenu_CompleteExit`, the practice menu's fade
+start, and the header's backup RAM field.
+
 ## Directory Layout
 
 ```text
@@ -709,6 +756,7 @@ src/tools/         Python build, asset conversion, tile pre-bake, and verificati
 tools/             CLI entry points invoked by the Makefile
 extra/practice/    The --practice module, linked above the base ROM
 extra/controls/    The --extra-controls module (6-button pads, in-game shot change)
+extra/save/        The --save-settings module (settings kept in SRAM)
 ci/                No-ROM public source checks and their regression tests
 build.py           Cross-platform build entry; Makefile forwards to it
 ```

@@ -129,6 +129,9 @@
     .extern SharedGlyph_S
     .extern SharedGlyph_T
     .extern SharedGlyph_Period
+    .if GH_SAVE_SETTINGS
+    .extern SaveSettings_Store
+    .endif
 
     .equ OptionsMenuPhase_Setup, 0x00
     .equ OptionsMenuPhase_HandleMainInput, 0x04
@@ -937,6 +940,9 @@ OptionsMenu_CompleteExit:
  * Publish title/substate zero after fade-out. Display/scroll teardown belongs
  * to the destination setup; this tail does not disable or reset them.
  */
+    .if GH_SAVE_SETTINGS
+    jsr  SaveSettings_Store.l
+    .endif
     move.w  #GameState_TitleMenu, GameStateTableOffset.w
     clr.w  GameStateSubstate.w
     rts

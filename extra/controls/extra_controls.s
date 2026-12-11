@@ -292,4 +292,4 @@ ExtraControls_ExitText:
     .balign 2
 
 ExtraControls_End:
-    .fill 0x1000 - (ExtraControls_End - ExtraControls_Start), 1, 0xFF   /* build.py EXTRA_CONTROLS_SIZE */
+    .fill 0x1000 - (ExtraControls_End - ExtraControls_Start), 1, 0xFF   /* build.py SMALL_MODULE_SIZE */

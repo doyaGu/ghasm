@@ -995,6 +995,7 @@ _PINNED_EXPANSION_SECTIONS = {
     ".rom.hd_pcm_bank",
     ".rom.extra_code",
     ".rom.extra_controls",
+    ".rom.save_settings",
 }
 
 

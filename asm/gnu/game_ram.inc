@@ -264,6 +264,9 @@
     /* --practice only: settings and state for extra/practice/practice.s. Only
      * boot clears this block; the original game never touches it. */
     .equ Practice_Ram, -0x5D40             /* $FFFFA2C0..$FFFFA2FF */
+    .equ Practice_Magic, Practice_Ram+0x00 /* word: practice settings initialized */
+    .equ Practice_Settings, Practice_Ram+0x02 /* one byte per practice menu row, 16 */
+    .equ Practice_MagicValue, 0x5052       /* "PR" */
     .equ Practice_LagFrames, Practice_Ram+0x1E /* word: VBlanks that skipped game logic */
     /* --extra-controls only: the OPTIONS switches and the 6-button samples
      * of extra/controls/extra_controls.s, in the same boot-cleared block. */
