@@ -30,6 +30,7 @@ BUG_FIXES = {
     "pool-bound": "record pool searches stop at the pool end before probing",
     "sprite-cache-full": "a sprite cut off by a full SAT uploads its tiles on the next frame",
     "sound-test-stop": "B in the sound test also cancels a sound still waiting to start",
+    "pickup-share": "P2 can pick up an item P1 is standing on without picking it up",
 }
 
 

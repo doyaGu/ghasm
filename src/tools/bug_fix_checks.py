@@ -302,6 +302,33 @@ _TITLE = Scenario(
     read=(("u16", "selection", "MenuSelectionOffset"), ("u16", "countdown", "GameStateCountdown")),
     original={"selection": 4, "countdown": 0x1C0}, fixed={"selection": 0, "countdown": 5})
 
+# P1 claimed a settled Chaser at $C800 this frame (collision linked it and
+# marked it taken); P2, Force in its only slot, stands on it and presses
+# Down+B. The phase dispatch after the pickup check is patched to return.
+_ITEM = "0xFFC800"
+_PICKUP = Scenario(
+    "pickup_share", "pickup-share", "bug", "P2 presses Down+B on a Chaser that P1 stands on and claimed",
+    call="PlayerHealthDamage_CheckPickup",
+    patch=(("PlayerHealthDamage_DispatchPhase", 0x4E754E71),),
+    mem=(("u16", f"{_ITEM} + recType", "ObjectSelector_ChaserPickup"),
+         ("u8", f"{_ITEM} + recCollisionPolicy", "1<<CollisionPolicy_LinkOnlyBit | 0x80"),
+         ("u8", f"{_ITEM} + recCollisionStatus", "1<<CollisionStatus_Damage3TargetBit"),
+         ("u16", f"{_ITEM} + recCollisionLink40", f"{P1} & 0xFFFF"),
+         ("u16", f"{_ITEM} + recSecondaryBoundsTop", 0x70), ("u16", f"{_ITEM} + recSecondaryBoundsBottom", 0x90),
+         ("u16", f"{_ITEM} + recSecondaryBoundsLeft", 0xF0), ("u16", f"{_ITEM} + recSecondaryBoundsRight", 0x110),
+         ("u16", f"{P1} + playerEventRecord", 0xC800),
+         ("u8", f"{P2} + recCollisionPolicy", 0x40), ("u8", f"{P2} + recCollisionMembership", 0x80),
+         ("u16", f"{P2} + playerEventRecord", 0),
+         ("u16", f"{P2} + recPrimaryBoundsTop", 0x60), ("u16", f"{P2} + recPrimaryBoundsBottom", 0x90),
+         ("u16", f"{P2} + recPrimaryBoundsLeft", 0xF8), ("u16", f"{P2} + recPrimaryBoundsRight", 0x108),
+         ("u8", f"{P2} + playerHeldInput", "1<<PadButton_DownBit"),
+         ("u8", f"{P2} + playerPressedInput", "1<<PadButton_BBit"),
+         ("u16", f"{P2} + playerPrimaryWeapon", 4), ("u16", f"{P2} + playerSecondaryWeapon", 0),
+         ("u8", f"{P2} + playerWeaponSelectionMode", "1<<PlayerWeaponMode_PrimaryBit")),
+    regs={"A5": f"{P2} | 0xFFFF0000"},
+    read=(("u16", "weapon", f"{P2} + playerPrimaryWeapon"),),
+    original={"weapon": 4}, fixed={"weapon": 0xC})
+
 _PROBE = "PlayerCollisionLinkedHorizontal_ProbeRight"
 
 
@@ -408,6 +435,17 @@ SCENARIOS: tuple[Scenario, ...] = (
                  original={"cached": NONZERO}, fixed={"cached": 0}),
     _sprite_a800("sprite_room_a800", "control", "$A800 cache miss with SAT room", 10,
                  original={"cached": NONZERO}, fixed={"cached": NONZERO}),
+    _PICKUP,
+    _variant(_PICKUP, "pickup_share_apart", "same, with P2's box beside the item",
+             mem=(("u16", f"{P2} + recPrimaryBoundsLeft", 0x200), ("u16", f"{P2} + recPrimaryBoundsRight", 0x210)),
+             weapon=4),
+    _variant(_PICKUP, "pickup_share_taken", "same, after P1 used the item up this frame",
+             mem=(("u8", f"{_ITEM} + recCollisionPolicy", 0x80),), weapon=4),
+    _variant(_PICKUP, "pickup_own_claim", "P2 claimed the item itself (P1 elsewhere)",
+             mem=(("u8", f"{P2} + recCollisionPolicy", "1<<CollisionPolicy_LinkOnlyBit | 0x40"),
+                  ("u16", f"{P2} + playerEventRecord", 0xC800), ("u16", f"{P1} + playerEventRecord", 0),
+                  ("u16", f"{_ITEM} + recCollisionLink40", f"{P2} & 0xFFFF")),
+             weapon=0xC),
     _SOUND,
     _variant(_SOUND, "sound_test_c", "C queues the effect", mem=(("u8", "DeferredSoundCommand", 0),),
              regs={"D7": "1<<PadButton_CBit"}, deferred=0xA0),

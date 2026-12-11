@@ -115,6 +115,9 @@
     .global PlayerTimer7C_UpdateFlags
     .global PlayerHealthDamageAndStateDispatch
     .global PlayerHandlePickupInteraction
+    .if GH_FIX_PICKUP_SHARE
+    .extern PlayerPickup_ClaimOrShare
+    .endif
     .global PlayerLowSlide_LaunchHorizontally
     .global PlayerGroundAttack_HandleContactTimer
     .global PlayerPostStateDispatch
@@ -425,9 +428,21 @@ PlayerHealthDamage_ConsumeEvents:
     bsr.opt  PlayerProcessDamageEventFlags
     bra.opt  PlayerHealthDamage_DispatchPhase
 PlayerHealthDamage_CheckPickup:
+    .if GH_FIX_PICKUP_SHARE
+/* Fix: P1 is the first collision subject, so it claims an item both players
+ * stand on and P2's search skips it; P2 could not pick it up while P1 stood
+ * there, even when P1 never pressed Down+B. PlayerPickup_ClaimOrShare runs
+ * the player's own claim as before, and lets P2 share P1's claim (Z from the
+ * BCLR still says whether this player claimed an item itself). */
+.LFix_PickupShare:
+    bclr  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
+    jsr  PlayerPickup_ClaimOrShare.l
+    fix_pad .LFix_PickupShare, 14
+    .else
     bclr  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a5)
     beq.opt  PlayerHealthDamage_DispatchPhase
     bsr.w  PlayerHandlePickupInteraction
+    .endif
 PlayerHealthDamage_DispatchPhase:
     move.w  playerState(a5), d0
     asr.w  #0x1, d0

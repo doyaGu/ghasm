@@ -53,6 +53,13 @@
 
     .include "../gnu/game_ram.inc"
     .include "../gnu/command_format.inc"
+    .if GH_FIX_PICKUP_SHARE
+    .global PlayerPickup_ClaimOrShare
+    .extern PlayerHandlePickupInteraction
+    .include "../gnu/game/player_fields.inc"
+    .include "../gnu/objects/record_fields.inc"
+    .include "../gnu/objects/collision_fields.inc"
+    .endif
 
     .equ CommandByteTokens_BlockSizeBytes, 0x400
     .equ CommandBitstream_OutputBoundaryOffset, 0x80
@@ -1234,6 +1241,60 @@ CommandDmaQueue_EnqueueChunk:
     move.w  a5, VdpDmaQueue_Cursor.w
     move.w  (a7)+, sr
     rts
+    .if GH_FIX_PICKUP_SHARE
+/*
+ * pickup-share fix (called from PlayerHealthDamage_CheckPickup). It takes the
+ * place of CommandDmaQueue_EnqueueLengthPrefixedTransfer_Unreferenced, which
+ * nothing calls; this build drops it.
+ *
+ * Collision runs before the players read the frame's input, and P1 is the
+ * first list 0 subject: an item both players overlap is linked to P1 and
+ * marked taken, so P2's search skips it. Here, after P1 has had its turn, P2
+ * (no claim of its own) takes over P1's claim when the item is still there
+ * (link-only, not consumed this frame) and P2's own collision box overlaps
+ * it, exactly as the collision pass would have linked P2 without P1. The
+ * usual Down+B handler then decides. If both pressed this frame, P1 got the
+ * item first and P2 gets what P1 left: a dropped weapon, or nothing after a
+ * health pickup.
+ * @input A5 player record; Z set when the player made no claim of its own
+ * @trash D0 A2, and the pickup handler's D1 D2
+ */
+PlayerPickup_ClaimOrShare:
+.LFix_PickupShareClaim:
+    bne.s  .LShare_Take
+    cmpa.w  #Player2Record, a5
+    bne.s  .LShare_None
+    btst  #CollisionList0Bit, recCollisionMembership(a5)
+    beq.s  .LShare_None
+    movea.w  Player1Record+playerEventRecord.w, a2
+    cmpa.w  a2, a5
+    beq.s  .LShare_None
+    cmpi.w  #Player1Record&0xFFFF, recCollisionLink40(a2)
+    bne.s  .LShare_None
+    btst  #CollisionPolicy_LinkOnlyBit, recCollisionPolicy(a2)
+    beq.s  .LShare_None
+    btst  #CollisionStatus_Damage3TargetBit, recCollisionStatus(a2)
+    beq.s  .LShare_None
+    move.w  recPrimaryBoundsRight(a5), d0
+    cmp.w  recSecondaryBoundsLeft(a2), d0
+    blt.s  .LShare_None
+    move.w  recPrimaryBoundsTop(a5), d0
+    cmp.w  recSecondaryBoundsBottom(a2), d0
+    bgt.s  .LShare_None
+    move.w  recPrimaryBoundsLeft(a5), d0
+    cmp.w  recSecondaryBoundsRight(a2), d0
+    bgt.s  .LShare_None
+    move.w  recPrimaryBoundsBottom(a5), d0
+    cmp.w  recSecondaryBoundsTop(a2), d0
+    blt.s  .LShare_None
+    move.w  a2, recCollisionLink42(a5)
+    move.w  a5, recCollisionLink40(a2)
+.LShare_Take:
+    jmp  PlayerHandlePickupInteraction.l
+.LShare_None:
+    rts
+    fix_pad .LFix_PickupShareClaim, 104
+    .else
 /*
  * Unrooted nonblocking alternative; unlike EnqueueChunk it does not mask SR
  * or set the pending latch, and only consumes the source's length header.
@@ -1285,6 +1346,7 @@ CommandDmaQueue_EnqueueLengthPrefixedTransfer_Unreferenced:
     move.w  (a7)+, d0
     move.w  a1, VdpDmaQueue_Cursor.w
     rts
+    .endif
 
 /*
  * Top-level scene reset stages the default VDP cache and selects the fixed

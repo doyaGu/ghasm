@@ -11,7 +11,7 @@ enhancements**:
   replaceable WAVs; `--per-stage-samples` lets each stage use its own.
 - **Graphics replacement** (`--gfx-mod`): edit exported PNGs of sprites, tiles
   and palettes, and the build re-encodes them into the ROM.
-- **Bug fixes** (`--bug-fixes`): 15 original-game bugs fixed, each with its own
+- **Bug fixes** (`--bug-fixes`): 16 original-game bugs fixed, each with its own
   switch; without the other enhancements they keep the original ROM layout.
 - **Region-free and language** (`--region-free`, `--language`): the game also
   plays on Japanese and PAL consoles instead of stopping at the region
@@ -146,7 +146,7 @@ always builds the original game.
 | `--hd-pcm` | `GH_HD_PCM` | [2 MiB ROM with the Z80 HD PCM mixer](#hd-pcm-audio---hd-pcm) | 1 MiB ROM with the original DPCM driver |
 | `--per-stage-samples` | `GH_PER_STAGE_SAMPLES` | [each stage can use its own samples](#per-stage-samples---per-stage-samples) (needs `--hd-pcm`) | one sample set for the whole game |
 | `--gfx-mod` | (build step) | [edited PNGs](#graphics-replacement---gfx-mod) from `assets/source/gfx_mod/` | extracted graphics |
-| `--bug-fixes` | `GH_FIX_*` | [15 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
+| `--bug-fixes` | `GH_FIX_*` | [16 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
 | `--region-free` | `GH_REGION_FREE` | [plays on Japanese and PAL consoles](#region-free-and-language---region-free---language) | region warning on non-US consoles |
 | `--language auto\|english\|japanese` | `GH_LANGUAGE` | `auto` (default) follows the console; the others force the text language | (`auto`) |
 | `--extra-controls` | `GH_EXTRA_CONTROLS` | [6-button X/Y/Z/MODE and in-game shot change](#extra-controls---extra-controls), with OPTIONS rows to turn them off | 3-button reading, shot chosen only at Player Select |
@@ -180,8 +180,10 @@ What is guaranteed:
   change the ROM.
 - Without `--practice` no practice code or hook is assembled, and without
   `--extra-controls` no extra-controls code, hook or OPTIONS row.
-- `--no-extra-controls` gives the ROMs built before that switch existed
-  (default `7c01867d…`, optimized only `7da4fbf5…`, practice `715d1bb6…`).
+- `--skip-fix pickup-share` gives the ROMs built before that fix (default
+  `c340fc26…`, practice `6718838f…`); adding `--no-extra-controls` gives the
+  ROMs built before that switch existed (default `7c01867d…`, optimized only
+  `7da4fbf5…`).
 
 How it works:
 
@@ -416,6 +418,7 @@ kept outside this repository.
 | `pool-bound` | Record pool searches probe the first candidate before checking the pool end, so a search starting at `$E000` claims sprite table RAM and corrupts the first sprite (seen with Seven Force) | The bound is checked first |
 | `sprite-cache-full` | A cached sprite cut off by a full sprite table (80 entries) is still marked uploaded, so it later shows stale tiles | The cached frame is forgotten and uploaded again on the next frame |
 | `sound-test-stop` | B right after C in the sound test stops the driver, then the delayed C request starts the sound anyway | B also cancels the waiting request |
+| `pickup-share` | An item both players stand on is claimed by P1, the first player in the collision pass, so P2 cannot pick it up while P1 stands there, even if P1 never presses Down+B | P2 takes over P1's claim when its own box overlaps the item and P1 has not used it up this frame; Down+B then decides as usual. If both press in the same frame P1 gets the item and P2 gets what P1 left, as it would a frame later |
 
 How it works:
 
@@ -425,8 +428,13 @@ How it works:
   size of the original code it replaces and fails the build if the fix is
   larger, so every address outside the fixed routines stays the same. Room
   comes from word branches that fit in a byte, dead stores, redundant reloads,
-  and in one case (`papaya-score`) the uncalled `LineScroll_IntegrateBuffers`
-  routine that follows.
+  and in two cases uncalled routines: `LineScroll_IntegrateBuffers`, which
+  follows the `papaya-score` code, and
+  `CommandDmaQueue_EnqueueLengthPrefixedTransfer_Unreferenced` (104 bytes at
+  `$002982`), which holds the `pickup-share` check.
+- `pickup-share` changes no collision code: the collision pass runs before the
+  players read the frame's input, so the check runs in P2's own update, after
+  P1's, from `PlayerHealthDamage_CheckPickup`.
 - `sprite-cache-full` is checked inside the two cached-piece emitters in the
   vanilla layout and after their calls in optimized code.
 - `build.py` passes `--modified-fixed-layout` to the fixed-address link when
@@ -443,18 +451,17 @@ registers, calls the fixed routine through a stub in work RAM with interrupts
 masked, and reads the result. A bug scenario passes when the original code
 shows the bug and the fixed code does not; a control scenario (a nearby case
 the fix must leave alone) passes when both agree. Every fix has a bug scenario
-and all but `seven-force-cleanup` have a control; 33 scenarios in all, about two
+and all but `seven-force-cleanup` have a control; 37 scenarios in all, about two
 minutes. `hang-wall-contact` points its two map queries at RAM stubs instead of
 real terrain, and the sprite cases start from attract gameplay. Use
 `python tools/check_bug_fixes.py --fix NAME` to rerun one fix against the ROMs
-already built. These are routine checks, not playthroughs.
+already built. These are routine checks, not playthroughs; `pickup-share` was
+also played in MAME with two players on a dropped Chaser in Ancient Ruins
+(`--practice`), where only P2 tapping B gave P2 the Chaser and left P2's Force
+in its place, and the original code left P2 without it.
 
 Not fixed:
 
-- **P1 standing on an item blocks P2's pickup.** Collision claims the item for
-  the first player in range before this frame's input reaches the player
-  records, so the claim cannot depend on who presses Down+B. A fix would have
-  to move the claim into the players' pickup handling.
 - **The Flying Battleship finale ignores a failed proxy allocation.** There is
   no clear correct fallback.
 - **OPTIONS writes one extra VRAM word** past the end of its 64x28 background
