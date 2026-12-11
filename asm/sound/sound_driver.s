@@ -142,6 +142,9 @@
     .include "../gnu/sound/sound_control.inc"
     .include "../gnu/sound/sound_formats.inc"
     .include "../gnu/sound/sound_modulation.inc"
+    .if GH_PAL_TEMPO
+    .include "../gnu/game_ram.inc"
+    .endif
 
     .equ SoundPitch_SeqIdMask, 0x7F
     .equ SoundPanMode_OneShot, 2
@@ -1220,17 +1223,44 @@ SoundCommand_LoadSong:
     subi.b  #Sound_CommandSongFirst, d7
     lsl.w  #0x2, d7
     movea.l  (a4, d7.w), a4
+    .if GH_PAL_TEMPO
+    /* --pal-tempo: A0 points at the song's multiplier/tempo pair, the header's
+     * own, or on a 50 Hz console the European cartridge's (D7 = 4 * song). */
+    lea.l  SoundSongHeader_TempoMultiplierOffset(a4), a0
+    btst  #IO_Version_PalBit, ConsoleVersion.w
+    beq.s  SoundSong_TempoPairChosen
+    lea.l  SoundSong_PalTempoPairs(pc), a0
+    lsr.w  #0x1, d7
+    adda.w  d7, a0
+SoundSong_TempoPairChosen:
+    .endif
     moveq  #0, d0
     move.w  (a4), d0
     add.l  a4, d0
     .if GH_OPTIMIZE
     move.l  d0, (SoundMusicInstrumentTable+SoundRamW).w
+    .if GH_PAL_TEMPO
+    move.b  0x1(a0), (SoundTempoReload+SoundRamW).w
+    .else
     move.b  SoundSongHeader_TempoOffset(a4), (SoundTempoReload+SoundRamW).w
+    .endif
+    .if GH_PAL_TEMPO
+    move.b  0x1(a0), (SoundTempoCounter+SoundRamW).w
+    .else
     move.b  SoundSongHeader_TempoOffset(a4), (SoundTempoCounter+SoundRamW).w
+    .endif
     .else
     move.l  d0, SoundMusicInstrumentTable.l
+    .if GH_PAL_TEMPO
+    move.b  0x1(a0), SoundTempoReload.l
+    .else
     move.b  SoundSongHeader_TempoOffset(a4), SoundTempoReload.l
+    .endif
+    .if GH_PAL_TEMPO
+    move.b  0x1(a0), SoundTempoCounter.l
+    .else
     move.b  SoundSongHeader_TempoOffset(a4), SoundTempoCounter.l
+    .endif
     .endif
     moveq  #0, d1
     movea.l  a4, a3
@@ -1241,7 +1271,11 @@ SoundCommand_LoadSong:
     subq.b  #0x1, d7
     move.b  #0xC0, d1
     move.b  #0x80, d3
+    .if GH_PAL_TEMPO
+    move.b  (a0), d4
+    .else
     move.b  SoundSongHeader_TempoMultiplierOffset(a3), d4
+    .endif
     moveq  #sndRecordSize, d6
     move.b  #0x1, d5
     .if GH_OPTIMIZE
@@ -2729,3 +2763,17 @@ PsgToneTable_ByNote:
     .2byte  0x0026,0x0024,0x0022,0x0020,0x001F,0x001D /* semitone 54-59 */
     .2byte  0x001B,0x001A,0x0018,0x0017,0x0016,0x0015 /* semitone 60-65 */
     .2byte  0x0013,0x0012,0x0011,0x0000 /* semitone 66-69 */
+
+    .if GH_PAL_TEMPO
+/*
+ * --pal-tempo: multiplier and tempo-reload bytes of songs $81-$9B as the European
+ * cartridge (MK-01077, "E") stores them in its song headers, retuned for 50 Hz.
+ * The rest of the two cartridges' sound data is the same, apart from one PSG
+ * attenuation in song $94 (5 vs 4), which this leaves alone.
+ */
+SoundSong_PalTempoPairs:
+    .byte  2,31, 2,28, 2,5, 1,2, 2,172, 2,5, 2,175, 2,175, 2,175
+    .byte  2,31, 2,6, 2,17, 1,2, 1,2, 2,175, 1,2, 2,18, 1,3
+    .byte  2,36, 2,5, 2,175, 1,2, 1,3, 1,2, 2,28, 2,175, 2,6
+    .even
+    .endif

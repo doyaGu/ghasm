@@ -1,7 +1,7 @@
 # ghasm (`enhanced` branch)
 
 A GNU M68K (`gas`) + SjASM Z80 disassembly of **Gunstar Heroes (USA)** for the
-Sega Mega Drive / Genesis, with eight improvements built in as **optional
+Sega Mega Drive / Genesis, with nine improvements built in as **optional
 enhancements**:
 
 - **Optimized code** (`--optimize`): 68000 CPU and DMA optimizations that
@@ -17,6 +17,8 @@ enhancements**:
   plays on Japanese and PAL consoles instead of stopping at the region
   warning, and the Japanese script that is already in the ROM can be chosen on
   any console.
+- **PAL music tempo** (`--pal-tempo`): on a 50 Hz console the music plays at
+  the tempos of the European cartridge, which retuned every song for 50 Hz.
 - **Extra controls** (`--extra-controls`): on a 6-button pad X/Y/Z pick the
   weapon mode and MODE switches between free and fixed shot; on any pad C
   while paused switches the shot. Two new OPTIONS rows turn them off.
@@ -153,6 +155,7 @@ always builds the original game.
 | `--bug-fixes` | `GH_FIX_*` | [16 original-game bugs fixed](#bug-fixes---bug-fixes); skip one with `--skip-fix NAME` | original behavior |
 | `--region-free` | `GH_REGION_FREE` | [plays on Japanese and PAL consoles](#region-free-and-language---region-free---language) | region warning on non-US consoles |
 | `--language auto\|english\|japanese` | `GH_LANGUAGE` | `auto` (default) follows the console; the others force the text language | (`auto`) |
+| `--pal-tempo` | `GH_PAL_TEMPO` | [European cartridge's song tempos on a 50 Hz console](#pal-music-tempo---pal-tempo) in a relocatable ROM | USA tempos, about 17% slower music at 50 Hz |
 | `--extra-controls` | `GH_EXTRA_CONTROLS` | [6-button X/Y/Z/MODE and in-game shot change](#extra-controls---extra-controls), with OPTIONS rows to turn them off | 3-button reading, shot chosen only at Player Select |
 | `--practice` (off by default) | `GH_PRACTICE` | [practice menu and debug tools](#practice-and-debug-tools---practice) in a relocatable ROM | no practice code |
 | `--save-settings` (off by default) | `GH_SAVE_SETTINGS` | [settings kept in SRAM](#settings-save---save-settings) in a relocatable ROM | settings reset at power-on |
@@ -179,9 +182,9 @@ What is guaranteed:
   `--no-bug-fixes` the former `hd-audio`/`gfx-mod` ROM, except for the one
   instruction of the Flying Battleship finale fix, which moved from
   `--optimize` to `--bug-fixes` (`finale-2p-tracking`).
-- Bug fixes and the region switches without `--optimize`, `--hd-pcm` and
-  `--extra-controls` keep the original fixed addresses and ROM size; only the
-  changed routines and the header checksum change.
+- Bug fixes and the region switches without `--optimize`, `--hd-pcm`,
+  `--extra-controls` and `--pal-tempo` keep the original fixed addresses and
+  ROM size; only the changed routines and the header checksum change.
 - Every combination assembles, links and boots; untouched `gfx_mod` PNGs never
   change the ROM.
 - Without `--practice` no practice code or hook is assembled, without
@@ -224,7 +227,7 @@ How it works:
 - A relocatable link moves data away from fixed addresses, so `build.py` also
   sets `GH_RELOCATED` (not a switch) whenever it links relocatably (any of
   `--optimize`, `--hd-pcm`, `--practice`, `--extra-controls`,
-  `--save-settings`), including `reloc`. The original code reads three cartridge words by absolute address:
+  `--save-settings`, `--pal-tempo`), including `reloc`. The original code reads three cartridge words by absolute address:
   `$AC` and `$F0` sit in the vector table and header, which every layout keeps,
   but `$008000`, which the Final Stage bounce effect (`OrbitBounceEffect_Update`)
   uses as its X velocity fraction, does not. The USA ROM holds 0 there; with
@@ -495,8 +498,9 @@ bottom border.
 
 - `--region-free` skips the check, so every console reaches the SEGA logo.
   A Japanese console then shows the Japanese script; a PAL console runs the
-  game at 50 Hz, about 17% slower, with the game's own PAL DMA timing (the
-  sound driver has no PAL tempo correction, so music slows down too).
+  game at 50 Hz, about 17% slower, with the game's own PAL DMA timing. The
+  USA sound driver has no PAL tempo correction, so without `--pal-tempo` the
+  music slows down too.
 - `--language english|japanese` overwrites bit 7 of the RAM copy
   (`ConsoleVersion`) when the check passes, before anything reads it; every
   text, label and banner choice follows. The PAL bit is kept. `auto` leaves
@@ -521,6 +525,47 @@ frames from power-on through the opening story and title):
 | `--no-region-free --language japanese` | Japanese | region warning | — |
 | `--no-region-free --language english` | — | region warning | — |
 | `--no-hd-pcm` (optimized code) | — | — | English, 50 Hz |
+
+## PAL Music Tempo (`--pal-tempo`)
+
+The music sequencer runs once per VBlank, so at 50 Hz every song plays about
+17% slower. Sega's European cartridge (MK-01077, region `E`) fixed this in the
+data instead of the code. Compared against the USA ROM with the USA build's
+symbols, the European ROM has:
+
+- the region check reversed (it continues on PAL consoles and warns on NTSC
+  ones) and a longer warning text ("...WITH PAL AND FRENCH SECAM..."), which
+  moves the code that follows by 18 bytes. Every other code difference is an
+  address that moved with it;
+- new multiplier and tempo-reload bytes in the headers of 26 of the 27 songs
+  (`$81`-`$9A`; `$9B` is unchanged), retuned for 50 Hz;
+- one PSG attenuation in song `$94` (5 vs 4, one step louder).
+
+Nothing else differs: the sound driver, the song note data and the game code
+are the same.
+
+`--pal-tempo` copies the 27 multiplier/tempo pairs into
+`SoundSong_PalTempoPairs`. When `SoundCommand_LoadSong` installs a song and the
+console's PAL bit (6) is set, it takes the pair from that table instead of the
+song header; on a 60 Hz console nothing changes. The song `$94` attenuation is
+left alone. The extra 72 bytes need the relocatable layout; with the vanilla
+code and no other relocating switch the ROM grows to 1,079,020 bytes because
+the DPCM bank moves to the next 32 KiB Z80 window. `--no-pal-tempo` keeps the
+original layout.
+
+Checked in MAME over 5,000 frames from power-on (title and opening-story
+songs), recording every primary channel's stream position each frame:
+
+| ROM and console | Compared with | Result |
+|---|---|---|
+| `--pal-tempo`, vanilla code, PAL | European cartridge, PAL | all 994 note positions reached on the same frame |
+| default build, PAL | European cartridge, PAL | 951 of 954 on the same frame, 3 off by 1-2 frames, the same jitter the default build shows against the USA ROM on NTSC |
+| `--no-pal-tempo`, PAL | European cartridge, PAL | up to 284 frames late by the end of the title song |
+| `--pal-tempo`, vanilla code, NTSC | USA ROM, NTSC | the same frames throughout; 3 one-frame sampling differences out of 3,746 |
+
+Only the two songs that play without input were recorded; the other songs'
+pairs are copied byte for byte from the European ROM. Not checked on a real
+PAL console.
 
 ## Extra Controls (`--extra-controls`)
 

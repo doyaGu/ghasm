@@ -291,9 +291,22 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("--define=GH_SAVE_SETTINGS=0", gas)
                 self.assertEqual(modules(gas), [])
 
+    def test_pal_tempo_is_on_by_default_and_needs_the_relocatable_layout(self):
+        _, gas = self._gas_command("build")
+        self.assertIn("--define=GH_PAL_TEMPO=1", gas)
+        _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls")
+        self.assertIn("--define=GH_PAL_TEMPO=1", gas)
+        self.assertIn("--relocatable", gas)
+        for arguments in (("build", "--no-pal-tempo"), ("build", "--vanilla"), ("verify",)):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                self.assertIn("--define=GH_PAL_TEMPO=0", gas)
+
     def test_relocated_define_follows_the_link_mode(self):
         for arguments, relocated in ((("build",), 1), (("build", "--vanilla"), 0), (("verify",), 0),
-                                     (("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls"), 0),
+                                     (("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls",
+                                       "--no-pal-tempo"), 0),
+                                     (("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls"), 1),
                                      (("build", "--no-hd-pcm", "--no-extra-controls"), 1),
                                      (("build", "--vanilla", "--practice"), 0),
                                      (("reloc", "--vanilla"), 1)):
@@ -303,7 +316,8 @@ class BuildTest(unittest.TestCase):
                 self.assertEqual("--relocatable" in gas, bool(relocated))
 
     def test_bug_fixes_in_the_vanilla_layout_keep_fixed_addresses(self):
-        _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls")
+        _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls",
+                                   "--no-pal-tempo")
         self.assertNotIn("--relocatable", gas)
         self.assertIn("--modified-fixed-layout", gas)
 
@@ -327,6 +341,7 @@ class BuildTest(unittest.TestCase):
             self.assertIn("--no-gfx-mod", argv)
             self.assertIn("--no-region-free", argv)
             self.assertIn("--no-extra-controls", argv)
+            self.assertIn("--no-pal-tempo", argv)
         outputs = [argv[argv.index("--rom-output") + 1] for argv in builds]
         self.assertEqual([Path(o).name for o in outputs],
                          ["vanilla-original.bin", "vanilla-fixed.bin", "optimized-original.bin", "optimized-fixed.bin"])
@@ -377,7 +392,8 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("--define=GH_LANGUAGE=0", gas)
 
     def test_region_switches_in_the_vanilla_layout_keep_fixed_addresses(self):
-        vanilla_code = ("build", "--no-optimize", "--no-hd-pcm", "--no-bug-fixes", "--no-extra-controls")
+        vanilla_code = ("build", "--no-optimize", "--no-hd-pcm", "--no-bug-fixes", "--no-extra-controls",
+                        "--no-pal-tempo")
         for extra, modified in (((), True), (("--no-region-free",), False),
                                 (("--no-region-free", "--language", "english"), True)):
             with self.subTest(extra=extra):

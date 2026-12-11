@@ -96,7 +96,7 @@ def check_fixes(args: argparse.Namespace, tool_args: list[str]) -> int:
     out.mkdir(parents=True, exist_ok=True)
     nm = _nm_and_mame(args, "check-fixes")
     shared = ["--config", args.config, "--manifest", args.manifest, "--sjasm", args.sjasm, *tool_args,
-              "--no-hd-pcm", "--no-gfx-mod", "--no-region-free", "--no-extra-controls"]
+              "--no-hd-pcm", "--no-gfx-mod", "--no-region-free", "--no-extra-controls", "--no-pal-tempo"]
     for layout, layout_flags in (("vanilla", ["--no-optimize"]), ("optimized", [])):
         for variant, fix_flags in (("original", ["--no-bug-fixes"]), ("fixed", [])):
             name = f"{layout}-{variant}"
@@ -155,6 +155,9 @@ def main(argv: list[str] | None = None) -> int:
     enhancements.add_argument("--language", choices=sorted(LANGUAGES), default="auto",
                               help="text language: auto follows the console (Japanese on a Japanese console), "
                                    "or force english/japanese (GH_LANGUAGE)")
+    enhancements.add_argument("--pal-tempo", action=argparse.BooleanOptionalAction, default=True,
+                              help="on a 50 Hz console, play music at the European cartridge's tempos "
+                                   "(GH_PAL_TEMPO)")
     enhancements.add_argument("--practice", action=argparse.BooleanOptionalAction, default=False,
                               help="practice and debug tools (GH_PRACTICE; off by default)")
     enhancements.add_argument("--extra-controls", action=argparse.BooleanOptionalAction, default=True,
@@ -171,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.vanilla or args.command == "verify":
         args.optimize = args.hd_pcm = args.per_stage_samples = args.gfx_mod = args.bug_fixes = False
-        args.practice = args.region_free = args.extra_controls = args.save_settings = False
+        args.practice = args.region_free = args.extra_controls = args.save_settings = args.pal_tempo = False
         args.language = "auto"
     if not args.hd_pcm:
         args.per_stage_samples = False
@@ -236,16 +239,18 @@ def main(argv: list[str] | None = None) -> int:
 
         python(*symbols)
         # Vanilla code keeps the original fixed addresses; optimized code, HD PCM and the
-        # extra code modules change code size or ROM size and link contiguously instead.
-        relocatable = args.optimize or args.hd_pcm or args.practice or args.extra_controls or args.save_settings
+        # extra code modules change code size or ROM size, and --pal-tempo adds code; these
+        # link contiguously instead.
+        relocatable = (args.optimize or args.hd_pcm or args.practice or args.extra_controls
+                       or args.save_settings or args.pal_tempo)
         defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples,
                    "GH_PRACTICE": args.practice, "GH_REGION_FREE": args.region_free,
                    "GH_LANGUAGE": LANGUAGES[args.language], "GH_EXTRA_CONTROLS": args.extra_controls,
-                   "GH_SAVE_SETTINGS": args.save_settings}
+                   "GH_SAVE_SETTINGS": args.save_settings, "GH_PAL_TEMPO": args.pal_tempo}
         fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
         defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
         defines["GH_RELOCATED"] = relocatable or args.command == "reloc"
-        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:8])
+        print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:9])
               + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
                   "--binary-input", "build/gas/z80_driver.bin,.rom.z80_driver,0x0666B4,0x001F28,Z80Driver_Image",
