@@ -45,6 +45,15 @@
     .endif
 
 /*
+ * GH_RELOCATED is not a switch: build.py sets it when the link is relocatable
+ * (--optimize, --hd-pcm, --practice, --extra-controls, or the reloc command).
+ * Code that read fixed ROM addresses uses the original ROM's values then.
+ */
+    .ifndef GH_RELOCATED
+    .equ GH_RELOCATED, 0
+    .endif
+
+/*
  * Original-game bug fixes. build.py sets every GH_FIX_* switch (--bug-fixes,
  * --skip-fix NAME); a missing one is 0. src/tools/enhancements.py keeps the
  * same list with each fix's description.

@@ -735,8 +735,15 @@ OrbitBounceEffect_IntegrateMotion:
     andi.w  #0x7, d0
     subq.w  #0x4, d0
     move.w  d0, recMotionX(a5)
+    .if GH_RELOCATED
+    /* The original reads the cartridge word at $008000 as the X fraction; the
+     * USA ROM holds 0 there. A relocated link puts other data at $008000, which
+     * would add up to ~0.3 px per update of sideways drift, so use the 0. */
+    clr.w  recMotionXFraction(a5)
+    .else
     /* @numeric: cartridge WORD sampled as motion fraction; absolute LONG read retained. */
     move.w  0x8000.l, recMotionXFraction(a5)
+    .endif
     move.b  RandomState.w, d0
     andi.w  #0x3, d0
     subq.w  #0x6, d0

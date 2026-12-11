@@ -180,10 +180,6 @@ What is guaranteed:
   change the ROM.
 - Without `--practice` no practice code or hook is assembled, and without
   `--extra-controls` no extra-controls code, hook or OPTIONS row.
-- `--skip-fix pickup-share` gives the ROMs built before that fix (default
-  `c340fc26…`, practice `6718838f…`); adding `--no-extra-controls` gives the
-  ROMs built before that switch existed (default `7c01867d…`, optimized only
-  `7da4fbf5…`).
 
 How it works:
 
@@ -217,6 +213,15 @@ How it works:
   is left: 896 KiB with practice, 1,020 KiB with only the extra controls. Either
   module needs the relocatable link, and the base game keeps only short jumps
   into them.
+- A relocatable link moves data away from fixed addresses, so `build.py` also
+  sets `GH_RELOCATED` (not a switch) whenever it links relocatably, including
+  `reloc`. The original code reads three cartridge words by absolute address:
+  `$AC` and `$F0` sit in the vector table and header, which every layout keeps,
+  but `$008000`, which the Final Stage bounce effect (`OrbitBounceEffect_Update`)
+  uses as its X velocity fraction, does not. The USA ROM holds 0 there; with
+  `GH_RELOCATED` the effect uses 0 directly. Before this, relocated builds read
+  whatever landed at `$008000` (`$4EB9` in the default build), adding up to
+  about 8 px of sideways drift over the effect's 27 updates.
 - `check-symbols` reads the sources one build mode at a time
   (`src/tools/enhancements.py`), checking both the vanilla and the all-enabled
   view, so a label defined in both branches of an `.if` is not a duplicate.

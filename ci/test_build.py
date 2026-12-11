@@ -258,6 +258,17 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("--define=GH_EXTRA_CONTROLS=0", gas)
                 self.assertNotIn(controls.format(0x1FF000), gas)
 
+    def test_relocated_define_follows_the_link_mode(self):
+        for arguments, relocated in ((("build",), 1), (("build", "--vanilla"), 0), (("verify",), 0),
+                                     (("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls"), 0),
+                                     (("build", "--no-hd-pcm", "--no-extra-controls"), 1),
+                                     (("build", "--vanilla", "--practice"), 0),
+                                     (("reloc", "--vanilla"), 1)):
+            with self.subTest(arguments=arguments):
+                _, gas = self._gas_command(*arguments)
+                self.assertIn(f"--define=GH_RELOCATED={relocated}", gas)
+                self.assertEqual("--relocatable" in gas, bool(relocated))
+
     def test_bug_fixes_in_the_vanilla_layout_keep_fixed_addresses(self):
         _, gas = self._gas_command("build", "--no-optimize", "--no-hd-pcm", "--no-extra-controls")
         self.assertNotIn("--relocatable", gas)

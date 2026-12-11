@@ -201,11 +201,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         python(*symbols)
+        # Vanilla code keeps the original fixed addresses; optimized code, HD PCM and the
+        # extra code modules change code size or ROM size and link contiguously instead.
+        relocatable = args.optimize or args.hd_pcm or args.practice or args.extra_controls
         defines = {"GH_OPTIMIZE": args.optimize, "GH_HD_PCM": args.hd_pcm, "GH_PER_STAGE_SAMPLES": args.per_stage_samples,
                    "GH_PRACTICE": args.practice, "GH_REGION_FREE": args.region_free,
                    "GH_LANGUAGE": LANGUAGES[args.language], "GH_EXTRA_CONTROLS": args.extra_controls}
         fixes = [name for name in BUG_FIXES if args.bug_fixes and name not in args.skip_fix]
         defines.update({fix_switch(name): name in fixes for name in BUG_FIXES})
+        defines["GH_RELOCATED"] = relocatable or args.command == "reloc"
         print("ENHANCEMENTS: " + ", ".join(f"{name}={int(defines[name])}" for name in list(defines)[:7])
               + f", gfx_mod={int(args.gfx_mod)}, bug fixes={len(fixes)}/{len(BUG_FIXES)}")
         common = ["--accepted-root", "asm", "--direct-binary-resources",
@@ -216,9 +220,6 @@ def main(argv: list[str] | None = None) -> int:
         expansion = (["--expansion-bank", f"assets/generated/hd_pcm/hd_pcm_bank.bin,.rom.hd_pcm_bank,0x100000,0x{bank_size:X}"]
                      if args.hd_pcm else [])
         expansion += extra_modules
-        # Vanilla code keeps the original fixed addresses; optimized code, HD PCM and the
-        # extra code modules change code size or ROM size and link contiguously instead.
-        relocatable = args.optimize or args.hd_pcm or args.practice or args.extra_controls
         if args.hd_pcm and not args.optimize:
             # Vanilla-size code leaves no slack before the main DPCM bank, which
             # ends exactly at a Z80 window boundary. The HD PCM driver never
