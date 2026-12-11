@@ -165,8 +165,9 @@ def check(scenario: Scenario, original: Mapping[str, int], fixed: Mapping[str, i
     return problems
 
 
-def run_mame(mame: str, rom: Path, script: Path, work: Path, timeout: int = 300) -> dict[str, int]:
-    command = [mame, "genesis", "-cart", str(rom), "-window", "-nomaximize", "-video", "none",
+def run_mame(mame: str, rom: Path, script: Path, work: Path, timeout: int = 300,
+             options: Sequence[str] = ()) -> dict[str, int]:
+    command = [mame, "genesis", "-cart", str(rom), *options, "-window", "-nomaximize", "-video", "none",
                "-sound", "none", "-nothrottle", "-skip_gameinfo",
                "-cfg_directory", str(work / "cfg"), "-nvram_directory", str(work / "nvram"),
                "-autoboot_script", str(script)]

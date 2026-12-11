@@ -2,7 +2,8 @@
  * Settings save (build.py --save-settings, GH_SAVE_SETTINGS).
  *
  * The header declares 32 bytes of battery-backed SRAM on the odd bytes at
- * $200001..$20003F, outside every ROM this project builds (at most 2 MiB).
+ * $200001..$20003F, outside every ROM this project builds (at most 2 MiB);
+ * with --practice it declares 32 KiB, the REPLAY recording after these bytes.
  * One record keeps the settings across power-off:
  *
  *   +0  'G' 'H' version          header

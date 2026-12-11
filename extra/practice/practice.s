@@ -26,6 +26,11 @@
  *              velocity, camera X, rank, the RNG, object and sprite counts, and
  *              the number of lag frames since the stage started
  *   HITBOXES   corner marks on every collision box (primary and secondary)
+ *
+ * REPLAY: RECORD keeps both pads' buttons from the start of the game to its end
+ * (back to this menu, or the title after a game over) in battery-backed SRAM;
+ * PLAY starts that game again and feeds it the recorded buttons. See "Recording
+ * and replay" below.
  */
 #include "../../asm/gnu/hardware/vdp.inc"
     .include "../../asm/gnu/game_ram.inc"
@@ -63,6 +68,7 @@
     .extern SaveSettings_Store
     .endif
     .global Practice_AppendHitboxes
+    .global Practice_MoviePoll
 
 /* --- RAM ----------------------------------------------------------------------
  * Practice_Ram, Practice_Magic, Practice_Settings and Practice_LagFrames are in
@@ -80,6 +86,13 @@
     /* Practice_LagFrames is the word at +$1E. */
     .equ Practice_PendingSetup, Practice_Ram+0x20  /* byte: boss start to set up after each stage load, 0 = none */
     .equ Practice_PendingForm, Practice_Ram+0x21   /* byte: Seven Force form to force, 0 = none */
+    .equ Movie_Mode, Practice_Ram+0x22             /* byte: MovieMode_* */
+    .equ Movie_RunLength, Practice_Ram+0x23        /* byte: samples left (play) / taken (record) in this run */
+    .equ Movie_Cursor, Practice_Ram+0x24           /* word: byte offset of the next run in Movie_Runs */
+    .equ Movie_End, Practice_Ram+0x26              /* word: play: offset after the last run */
+    .equ Movie_Sample, Practice_Ram+0x28           /* 3 bytes: pad 1, pad 2, X/Y/Z/MODE of both */
+    .equ Movie_PrevPhysical, Practice_Ram+0x2B     /* byte: play: last physical buttons of both pads */
+    .equ Movie_Previous, Practice_Ram+0x2C         /* 3 bytes (+1 spare): play: last published sample */
     .equ Practice_Ram_End, ExtraControls_Ram      /* the extra controls' settings follow */
 
 /* Menu rows, in screen order; each row's setting is the byte at Practice_Settings+row. */
@@ -95,9 +108,10 @@
     .equ Row_CpuMeter, 9
     .equ Row_Info, 10
     .equ Row_Hitboxes, 11
-    .equ Row_Begin, 12
-    .equ Row_Exit, 13
-    .equ Row_Count, 14
+    .equ Row_Replay, 12
+    .equ Row_Begin, 13
+    .equ Row_Exit, 14
+    .equ Row_Count, 15
 
     .equ Phase_Setup, 0x00
     .equ Phase_Run, 0x04
@@ -373,6 +387,7 @@ Practice_ValueCounts:
     .2byte  2       /* cpu meter */
     .2byte  2       /* info */
     .2byte  2       /* hitboxes */
+    .2byte  3       /* replay */
     .2byte  1
     .2byte  1
 
@@ -395,8 +410,14 @@ Practice_PlayCursorSound:
     jmp     SoundCommandQueue_Enqueue.l
 
 Practice_BeginGame:
+    bsr.w   Practice_MovieBegin
+    bne.s   Practice_NoRecording
     move.w  #Phase_FadeToGame, GameStateSubstate.w
     bra.s   Practice_BeginFade
+Practice_NoRecording:
+    move.b  #Sfx_PlayerStrike, d0           /* REPLAY PLAY without a recording */
+    jsr     SoundCommandQueue_Enqueue.l
+    bra.w   Practice_RenderFrame
 Practice_BeginExit:
     move.w  #Phase_FadeToTitle, GameStateSubstate.w
 Practice_BeginFade:
@@ -522,11 +543,11 @@ Practice_RowValueText:
 Practice_RowLabels:
     .4byte  Text_Stage, Text_Start, Text_Players, Text_Shot, Text_Weapon1, Text_Weapon2
     .4byte  Text_Level, Text_Vitality, Text_Speed, Text_CpuMeter, Text_Info, Text_Hitboxes
-    .4byte  Text_Begin, Text_Exit
+    .4byte  Text_Replay, Text_Begin, Text_Exit
 Practice_RowValueTables:
     .4byte  Values_Stage, 0, Values_Players, Values_Shot, Values_Weapon1, Values_Weapon2
     .4byte  Values_Level, Values_Vitality, Values_Speed, Values_OffOn, Values_OffOn, Values_OffOn
-    .4byte  Values_Empty, Values_Empty
+    .4byte  Values_Replay, Values_Empty, Values_Empty
 Values_Stage:
     .4byte  Text_Ruins, Text_Mine, Text_Battleship, Text_DicePalace, Text_Roadway, Text_Space, Text_Final
 Values_Players:
@@ -545,6 +566,8 @@ Values_Speed:
     .4byte  Text_Normal, Text_Half, Text_Quarter
 Values_OffOn:
     .4byte  Text_Off, Text_On
+Values_Replay:
+    .4byte  Text_Off, Text_Record, Text_Play
 Values_Empty:
     .4byte  Text_Empty
 
@@ -1124,6 +1147,297 @@ Practice_ReturnToMenu:
     rts
 
 /* ==============================================================================
+ * Recording and replay
+ *
+ * The recording is every controller sample from START GAME to the game's end:
+ * VBlankInterrupt polls the pads once per full update, right before the game
+ * logic runs, and Practice_MoviePoll then stores that sample (RECORD) or
+ * replaces it with the recorded one (PLAY). Lag VBlanks neither poll nor run
+ * the game, so samples and game updates stay paired, pauses, single steps and
+ * slow motion included. A sample is both pads' held buttons (after the CONFIG
+ * remap) plus X/Y/Z/MODE; pressed and released edges are derived from the
+ * previous sample, as ControllerPort_ReadButtons does.
+ *
+ * The game follows from its state at START GAME, so that state is stored with
+ * the samples and restored by PLAY: the menu rows STAGE..HITBOXES, the SHOT
+ * CHANGE / 6 BUTTON settings, the RNG and both frame counters. PLAY needs a
+ * recording from the same ROM (the header checksum is compared).
+ *
+ * SRAM (odd bytes; byte n at $200001+2n): bytes 0..31 are the settings save
+ * (extra/save), the recording header starts at byte 32 and its runs at byte 64,
+ * up to byte 32767. Header: "R" "P" version, end offset (2), the state list
+ * below (22), ROM checksum (2). The header's "R" is cleared when recording
+ * starts and written last, so an unfinished recording (reset, power-off) is
+ * never played. A run is: length (1..255 samples), pad 1, pad 2, X/Y/Z/MODE.
+ * When SRAM is full the recording stops there and the game goes on.
+ * In PLAY, START on either pad stops the replay and hands the game to the
+ * pads, as does the end of the recording.
+ * ============================================================================== */
+    .equ Sram_Control, 0xA130F1                    /* bit 0: map SRAM at $200000 */
+    .equ Movie_Header, 0x200001+2*32
+    .equ Movie_Runs, 0x200001+2*64
+    .equ Movie_RunBytes, 32768-64
+    .equ Movie_Version, 1
+    .equ MovieHeader_End, 3                        /* header byte offsets */
+    .equ MovieHeader_State, 5
+    .equ MovieHeader_Checksum, 27
+    .equ MovieMode_Off, 0
+    .equ MovieMode_Record, 1
+    .equ MovieMode_Play, 2
+    .equ Rom_Checksum, 0x18E
+
+/* RAM saved with a recording: address word, byte count word; 0 ends. */
+Practice_MovieState:
+    .2byte  Practice_Settings, Row_Replay
+    .2byte  ExtraControls_Ram, 2
+    .2byte  RandomState, 4
+    .2byte  GameStateFrameCounter, 2
+    .2byte  SceneFrameCounter, 2
+    .2byte  0
+
+/* START GAME: set up RECORD or PLAY. D0.l = 0 to start the game; nonzero
+ * (NZ) refuses: PLAY without a finished recording of this ROM. */
+Practice_MovieBegin:
+    clr.b   Movie_Mode.w
+    moveq   #0, d0
+    move.b  Practice_Settings+Row_Replay.w, d0
+    beq.w   9f
+    move.b  #1, Sram_Control.l
+    lea.l   Movie_Header.l, a1
+    cmpi.b  #MovieMode_Record, d0
+    bne.s   Practice_MovieBeginPlay
+    move.b  #0, (a1)                        /* invalid until finished */
+    moveq   #0, d2
+    bsr.w   Practice_MovieCopyState
+    move.b  (Rom_Checksum).w, (a1)
+    move.b  (Rom_Checksum+1).w, 2(a1)
+    move.b  #0, Sram_Control.l
+    move.b  #MovieMode_Record, Movie_Mode.w
+    bra.s   Practice_MovieStartSamples
+Practice_MovieBeginPlay:
+    cmpi.b  #'R', (a1)
+    bne.w   8f
+    cmpi.b  #'P', 2(a1)
+    bne.w   8f
+    cmpi.b  #Movie_Version, 4(a1)
+    bne.w   8f
+    move.b  2*MovieHeader_Checksum(a1), d0
+    lsl.w   #8, d0
+    move.b  2*MovieHeader_Checksum+2(a1), d0
+    cmp.w   (Rom_Checksum).w, d0
+    bne.w   8f
+    moveq   #0, d0
+    move.b  2*MovieHeader_End(a1), d0
+    lsl.w   #8, d0
+    move.b  2*MovieHeader_End+2(a1), d0
+    move.w  d0, Movie_End.w
+    moveq   #1, d2
+    bsr.w   Practice_MovieCopyState
+    move.b  #0, Sram_Control.l
+    bsr.w   Practice_ClampSettings
+    andi.b  #1, ExtraControls_Ram.w
+    andi.b  #1, ExtraControls_Ram+1.w
+    move.b  #MovieMode_Play, Movie_Mode.w
+/* Both modes start from an all-released pad state, so the first sample's
+ * edges are the same in RECORD and PLAY. */
+Practice_MovieStartSamples:
+    clr.w   Movie_Cursor.w
+    clr.b   Movie_RunLength.w
+    move.b  Controller1_Held.w, d0
+    or.b    Controller2_Held.w, d0
+    move.b  d0, Movie_PrevPhysical.w
+    clr.l   Movie_Previous.w
+    clr.w   Controller1_Held.w              /* and Controller2_Held */
+    clr.l   Controller1_Pressed.w           /* both pads' pressed and released */
+    clr.l   ExtraControls_Ram+2.w           /* X/Y/Z/MODE held and pressed */
+    moveq   #0, d0
+9:  rts
+8:  move.b  #0, Sram_Control.l
+    moveq   #1, d0
+    rts
+
+/* A1 -> recording header, SRAM mapped. Copy the Practice_MovieState RAM to
+ * the header (D2 = 0) or back from it (D2 = 1). Leaves A1 after the state. */
+Practice_MovieCopyState:
+    lea.l   2*MovieHeader_State(a1), a1
+    lea.l   Practice_MovieState(pc), a3
+1:  move.w  (a3)+, d1
+    beq.s   9f
+    movea.w d1, a0
+    move.w  (a3)+, d1
+    subq.w  #1, d1
+2:  tst.b   d2
+    bne.s   3f
+    move.b  (a0)+, (a1)
+    bra.s   4f
+3:  move.b  (a1), (a0)+
+4:  addq.l  #2, a1
+    dbra    d1, 2b
+    bra.s   1b
+9:  rts
+
+/* VBlankInterrupt, right after the pads are polled. */
+Practice_MoviePoll:
+    move.b  Movie_Mode.w, d0
+    beq.s   9f
+    /* The game ends when the state leaves the fade to the game, stage entry,
+     * gameplay, game over/continue and stage complete. */
+    move.w  GameStateTableOffset.w, d1
+    cmpi.w  #GameState_Practice, d1
+    bne.s   1f
+    cmpi.w  #Phase_FadeToGame, GameStateSubstate.w
+    beq.s   2f
+    bra.s   Practice_MovieEnd
+1:  cmpi.w  #GameState_StageEntry, d1
+    blo.s   Practice_MovieEnd
+    cmpi.w  #GameState_StageComplete, d1
+    bhi.s   Practice_MovieEnd
+2:  cmpi.b  #MovieMode_Record, d0
+    beq.s   Practice_MovieRecord
+    bra.w   Practice_MoviePlay
+9:  rts
+
+Practice_MovieEnd:
+    cmpi.b  #MovieMode_Record, Movie_Mode.w
+    bne.w   Practice_MovieStop
+    tst.b   Movie_RunLength.w
+    beq.w   Practice_MovieFinish
+    bsr.w   Practice_MovieFlush
+    tst.b   Movie_Mode.w
+    bne.w   Practice_MovieFinish
+    rts
+
+/* RECORD: extend the current run or write it and start a new one. */
+Practice_MovieRecord:
+    move.b  Controller1_Held.w, d1
+    move.b  Controller2_Held.w, d2
+    move.b  ExtraControls_Ram+3.w, d3       /* X/Y/Z/MODE: pad 2 high, pad 1 low */
+    lsl.b   #4, d3
+    or.b    ExtraControls_Ram+2.w, d3
+    lea.l   Movie_Sample.w, a0
+    move.b  Movie_RunLength.w, d0
+    beq.s   2f
+    cmp.b   (a0), d1
+    bne.s   1f
+    cmp.b   1(a0), d2
+    bne.s   1f
+    cmp.b   2(a0), d3
+    bne.s   1f
+    addq.b  #1, d0
+    bcs.s   1f                              /* 255 samples: start a new run */
+    move.b  d0, Movie_RunLength.w
+    rts
+1:  bsr.s   Practice_MovieFlush
+    tst.b   Movie_Mode.w
+    beq.s   9f                              /* SRAM full */
+2:  move.b  d1, (a0)+
+    move.b  d2, (a0)+
+    move.b  d3, (a0)
+    move.b  #1, Movie_RunLength.w
+9:  rts
+
+/* Write the current run; with no room left, finish the recording instead.
+ * Keeps D1-D3/A0. */
+Practice_MovieFlush:
+    moveq   #0, d0
+    move.w  Movie_Cursor.w, d0
+    cmpi.w  #Movie_RunBytes-4, d0
+    bhi.s   Practice_MovieFinish
+    addq.w  #4, Movie_Cursor.w
+    lea.l   Movie_Runs.l, a1
+    adda.l  d0, a1
+    adda.l  d0, a1
+    move.b  #1, Sram_Control.l
+    move.b  Movie_RunLength.w, (a1)
+    move.b  Movie_Sample.w, 2(a1)
+    move.b  Movie_Sample+1.w, 4(a1)
+    move.b  Movie_Sample+2.w, 6(a1)
+    move.b  #0, Sram_Control.l
+    rts
+
+/* Write the end offset and the header's "RP" + version: the recording is valid. */
+Practice_MovieFinish:
+    move.b  #1, Sram_Control.l
+    lea.l   Movie_Header.l, a1
+    move.w  Movie_Cursor.w, d0
+    move.b  d0, 2*MovieHeader_End+2(a1)
+    lsr.w   #8, d0
+    move.b  d0, 2*MovieHeader_End(a1)
+    move.b  #Movie_Version, 4(a1)
+    move.b  #'P', 2(a1)
+    move.b  #'R', (a1)
+    move.b  #0, Sram_Control.l
+Practice_MovieStop:
+    clr.b   Movie_Mode.w
+    rts
+
+/* PLAY: publish the recorded sample in place of the polled one. */
+Practice_MoviePlay:
+    move.b  Controller1_Held.w, d1          /* the pads, as just polled */
+    or.b    Controller2_Held.w, d1
+    move.b  Movie_PrevPhysical.w, d2
+    move.b  d1, Movie_PrevPhysical.w
+    not.b   d2
+    and.b   d2, d1
+    btst    #PadButton_StartBit, d1
+    bne.s   Practice_MovieStop              /* START: the pads take over */
+    move.b  Movie_RunLength.w, d0
+    bne.s   2f
+    moveq   #0, d0
+    move.w  Movie_Cursor.w, d0
+    cmp.w   Movie_End.w, d0
+    bhs.s   Practice_MovieStop              /* the recording is over */
+    addq.w  #4, Movie_Cursor.w
+    lea.l   Movie_Runs.l, a1
+    adda.l  d0, a1
+    adda.l  d0, a1
+    move.b  #1, Sram_Control.l
+    move.b  (a1), d0
+    move.b  2(a1), Movie_Sample.w
+    move.b  4(a1), Movie_Sample+1.w
+    move.b  6(a1), Movie_Sample+2.w
+    move.b  #0, Sram_Control.l
+2:  subq.b  #1, d0
+    move.b  d0, Movie_RunLength.w
+    lea.l   Movie_Sample.w, a0
+    lea.l   Movie_Previous.w, a2
+    lea.l   Controller1_Held.w, a1
+    bsr.s   Practice_MoviePublishPad
+    lea.l   Controller2_Held.w, a1
+    bsr.s   Practice_MoviePublishPad
+    move.b  (a0), d0                        /* X/Y/Z/MODE */
+    move.b  (a2), d1
+    move.b  d0, (a2)
+    not.b   d1
+    and.b   d0, d1                          /* pressed */
+    move.b  d0, d2
+    andi.b  #0x0F, d2
+    move.b  d2, ExtraControls_Ram+2.w
+    lsr.b   #4, d0
+    move.b  d0, ExtraControls_Ram+3.w
+    move.b  d1, d2
+    andi.b  #0x0F, d2
+    move.b  d2, ExtraControls_Ram+4.w
+    lsr.b   #4, d1
+    move.b  d1, ExtraControls_Ram+5.w
+    rts
+
+/* A0 -> recorded held byte, A2 -> last published one, A1 = ControllerN_Held:
+ * store held, pressed and released as the poll does. Advances A0 and A2. */
+Practice_MoviePublishPad:
+    move.b  (a0)+, d0
+    move.b  (a2), d1
+    move.b  d0, (a2)+
+    move.b  d0, (a1)
+    move.b  d1, d2
+    eor.b   d0, d2
+    and.b   d2, d1
+    move.b  d1, ControllerSample_Released(a1)
+    and.b   d2, d0
+    move.b  d0, ControllerSample_Pressed(a1)
+    rts
+
+/* ==============================================================================
  * Debug displays
  * ============================================================================== */
 
@@ -1458,7 +1772,10 @@ Practice_HelpStream:
     ptext   "PAUSED  C   ONE FRAME", 0xFE
     .balign 2
     .4byte  VDP_Command_DmaWriteVRAM(GameVram_PlaneA+24*128+5*2)
-    ptext   "A.B.C RESTART   B.C MENU", 0xFF
+    ptext   "A.B.C RESTART   B.C MENU", 0xFE
+    .balign 2
+    .4byte  VDP_Command_DmaWriteVRAM(GameVram_PlaneA+25*128+5*2)
+    ptext   "START STOPS A REPLAY", 0xFF
     .balign 2
 
 Text_Empty:      ptext ""
@@ -1474,6 +1791,9 @@ Text_Speed:      ptext "SPEED"
 Text_CpuMeter:   ptext "CPU METER"
 Text_Info:       ptext "INFO"
 Text_Hitboxes:   ptext "HITBOXES"
+Text_Replay:     ptext "REPLAY"
+Text_Record:     ptext "RECORD"
+Text_Play:       ptext "PLAY"
 Text_Half:       ptext "HALF"
 Text_Quarter:    ptext "QUARTER"
 Text_On:         ptext "ON"

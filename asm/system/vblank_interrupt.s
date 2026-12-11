@@ -114,6 +114,9 @@ VBlankInterrupt_FlushVdp:
     bsr.w   VBlank_FlushDmaQueue
     bsr.w   ControllerInput_PollBoth
     .endif
+    .if GH_PRACTICE
+    jsr     Practice_MoviePoll.l       /* record or replay this sample */
+    .endif
     move.w  #InterruptMask_FrameServices,sr
     bsr.w   VBlank_UpdateControlLatch
     bsr.w   VBlank_RunDeferredAndSoundTasks

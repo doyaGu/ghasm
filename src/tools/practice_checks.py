@@ -20,6 +20,14 @@ Start, then plays with scripted input:
 ``continue``  a few boss starts. Normal vitality, P1 is left with 1 vitality
               and walks into the fight; after the game over, CONTINUE must
               bring back the same stage at the same scene step.
+``replay``    REPLAY (see ``REPLAY_RUNS``), in three MAME sessions that share
+              SRAM: PLAY with empty SRAM must be refused; RECORD plays two
+              players on 6-button pads with random buttons, a pause with
+              single steps, then B+C back to the menu; after a reboot, PLAY
+              with other menu rows, SHOT CHANGE / 6 BUTTON off and a scrambled
+              random state must repeat the recorded game exactly: the same
+              number of game updates and the same per-update state (random
+              state, both players' position and vitality, camera, scene step).
 
 Game updates are counted with a MAME write tap on ``SceneFrameCounter``, which
 the gameplay loop advances once per update, so slowdown in the vanilla code
@@ -59,6 +67,15 @@ BOSS_STARTS = {
 CONTINUE_STARTS = (("Practice_StartsMine", "Text_SoldierForce"), ("Practice_StartsBattleship", "Text_SmashDaisaku"),
                    ("Practice_StartsFinal", "Text_PinkLobster"), ("Practice_StartsFinal", "Text_BlackFly"))
 
+# (start list, start text, SPEED row): a stage opening, a boss start at half
+# speed, and a Seven Force form at quarter speed.
+REPLAY_RUNS = (("Practice_StartsRuins", "Text_Opening", 0), ("Practice_StartsRuins", "Text_PapayaDance", 1),
+               ("Practice_StartsMine", "Text_TigerForce", 2))
+REPLAY_FRAMES = 3000
+REPLAY_PASSES = ("refuse", "record", "play")
+# 6-button pads in both ports, for X/Y/Z/MODE.
+REPLAY_OPTIONS = ("-ctrl1", "md6button", "-ctrl2", "md6button")
+
 FINGERPRINT = ("stage", "step", "camx", "camy", "p1x", "p1y", "aux")
 
 
@@ -77,8 +94,9 @@ class Start:
 
 @dataclass(frozen=True)
 class Run:
-    mode: str           # load / clear / continue
+    mode: str           # load / clear / continue / replay
     start: Start
+    speed: int = 0      # SPEED row (replay runs)
 
     @property
     def name(self) -> str:
@@ -108,6 +126,8 @@ def runs(starts: Sequence[Start]) -> list[Run]:
     out += [Run("clear", s) for s in starts if s.text in BOSS_STARTS]
     wanted = set(CONTINUE_STARTS)
     out += [Run("continue", s) for s in starts if (s.stage_list, s.text) in wanted]
+    out += [Run("replay", s, speed) for stage_list, text, speed in REPLAY_RUNS
+            for s in starts if (s.stage_list, s.text) == (stage_list, text)]
     return out
 
 
@@ -212,10 +232,115 @@ end)
 '''
 
 
-def lua_script(run: Run, symbols: Mapping[str, int]) -> str:
+_REPLAY_LUA = r'''
+local mem = manager.machine.devices[":maincpu"].spaces["program"]
+local p1 = manager.machine.ioport.ports[":ctrl1:md6button:PAD"]
+local p2 = manager.machine.ioport.ports[":ctrl2:md6button:PAD"]
+local function key(port, n, v) port.fields[n]:set_value(v) end
+local function r8(a) return mem:read_u8(a) end
+local function r16(a) return mem:read_u16(a) end
+local function w8(a, v) mem:write_u8(a, v) end
+local GS, SUB, SFC, SET, MM = {GameStateTableOffset}, {GameStateSubstate}, {SceneFrameCounter}, {Practice_Settings}, {Movie_Mode}
+local P1, P2, RCF, XC = {Player1Record}, {Player2Record}, {RuntimeControlFlags}, {ExtraControls_Ram}
+local PASS, FRAMES = "@PASS@", @FRAMES@
+local frame, phase, t, n, seed, ticks, hash = 0, "title", 0, 0, 12345, 0, 0
+local BUTTONS = "Up Down Left Right A B C X Y Z Mode Start"
+local function out(k, v) print(string.format("RESULT %s=%X", k, v)) end
+local function finish(code) out("status", code) out("ticks", ticks) out("hash", hash) manager.machine:exit() end
+local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed end
+local function mix(v) hash = (hash * 31 + v) % 4294967296 end
+-- one entry per game update, at the end of the update (SceneFrameCounter write)
+sfc_tap = mem:install_write_tap(SFC, SFC + 1, "practice-replay", function(offset, data, mask)
+  if phase == "game" and r16(GS) == {GameState_Gameplay} then
+    ticks = ticks + 1
+    mix(mem:read_u32({RandomState})); mix(r16({SceneCamera_PlaneA_X})); mix(r16({ScenePrimarySequenceStep}))
+    mix(r16(P1 + {recScreenX})); mix(r16(P1 + {recScreenY})); mix(r16(P1 + {recVitality}))
+    mix(r16(P2 + {recScreenX})); mix(r16(P2 + {recScreenY})); mix(r16(P2 + {recVitality}))
+  end
+end)
+local function release()
+  for b in BUTTONS:gmatch("%S+") do key(p1, "P1 " .. b, 0); key(p2, "P2 " .. b, 0) end
+end
+-- random buttons, never Start; X/Y/Z/MODE rarely, Up a quarter as often
+local function randomize(port, pfx)
+  local r, i = rnd(), 0
+  for b in BUTTONS:gmatch("%S+") do
+    i = i + 1
+    local v = (r >> (i + 3)) & 1
+    if b == "X" or b == "Y" or b == "Z" or b == "Mode" then v = ((r >> (i + 10)) % 8 == 0) and 1 or 0 end
+    if b == "Up" and ((r >> 20) & 3) ~= 0 then v = 0 end
+    if b == "Start" then v = 0 end
+    key(port, pfx .. b, v)
+  end
+end
+emu.register_frame_done(function()
+  frame = frame + 1
+  if frame > FRAMES + 8000 then finish(0xEE) return end
+  if phase == "title" then
+    if r16(GS) == {GameState_TitleMenu} and r16({GameStateAuxiliaryState}) == 4 then
+      t = t + 1; key(p1, "P1 Start", 0)
+      if t == 30 then key(p1, "P1 Up", 1) elseif t == 34 then key(p1, "P1 Up", 0)
+      elseif t == 40 then key(p1, "P1 Start", 1) elseif t == 44 then key(p1, "P1 Start", 0); t = 0; phase = "menu" end
+    else key(p1, "P1 Start", (frame % 30) < 4 and 1 or 0) end
+  elseif phase == "menu" then
+    if t > 0 or (r16(GS) == {GameState_Practice} and r16(SUB) == {Phase_Run}) then
+      t = t + 1
+      if t == 20 then
+        if PASS == "record" then
+          w8(SET + {Row_Stage}, @STAGE@); w8(SET + {Row_Start}, @START@); w8(SET + {Row_Players}, 1)
+          w8(SET + {Row_Shot}, 1); w8(SET + {Row_Weapon1}, 2); w8(SET + {Row_Weapon2}, 3)
+          w8(SET + {Row_Level}, 2); w8(SET + {Row_Vitality}, 1); w8(SET + {Row_Speed}, @SPEED@)
+          w8(SET + {Row_Info}, 1); w8(SET + {Row_Replay}, 1); w8(XC, 0); w8(XC + 1, 0)
+        else
+          w8(SET + {Row_Stage}, 6); w8(SET + {Row_Start}, 0); w8(SET + {Row_Players}, 0)
+          w8(SET + {Row_Shot}, 0); w8(SET + {Row_Weapon1}, 0); w8(SET + {Row_Level}, 0)
+          w8(SET + {Row_Speed}, 0); w8(SET + {Row_Replay}, 2); w8(XC, 1); w8(XC + 1, 1)
+          mem:write_u32({RandomState}, 0x13579BDF)
+        end
+        key(p1, "P1 Start", 1)
+      elseif t == 26 then key(p1, "P1 Start", 0)
+      elseif t == 60 then
+        if PASS == "refuse" then
+          finish((r8(MM) == 0 and r16(GS) == {GameState_Practice}) and 1 or 0xE3) return
+        end
+        if r8(MM) == 0 then finish(0xE4) return end
+        phase = "fade"
+      end
+    end
+  elseif phase == "fade" then
+    if r16(GS) == {GameState_Gameplay} then phase = "game"; n = 0 end
+  elseif phase == "game" then
+    n = n + 1
+    if PASS == "record" then
+      local paused = (r8(RCF) & 0x80) ~= 0
+      if n < FRAMES then
+        if (n >= 900 and n < 904) or (n >= 1000 and n < 1004) then release(); key(p1, "P1 Start", 1)
+        elseif n >= 904 and n < 1000 then release(); key(p1, "P1 C", (n % 12) < 3 and 1 or 0)
+        elseif paused then release()
+        elseif n % 6 == 0 then randomize(p1, "P1 "); randomize(p2, "P2 ") end
+      elseif not paused then release(); key(p1, "P1 Start", (n % 16) < 4 and 1 or 0)
+      else release(); key(p1, "P1 B", 1); key(p1, "P1 C", 1) end
+    end
+    if r16(GS) == {GameState_Practice} then phase = "done"; n = 0 end
+  elseif phase == "done" then
+    -- the next VBlank ends the recording or the replay
+    n = n + 1
+    if n == 30 then out("mode", r8(MM)) finish(1) return end
+  end
+end)
+'''
+
+
+def lua_script(run: Run, symbols: Mapping[str, int], replay_pass: str = "") -> str:
     def address(match: re.Match) -> str:
         value = evaluate(match.group(1), symbols)
         return f"0x{value & 0xFFFFFF:X}" if value & 0xFFFFFFFF >= 0x8000 else str(value)
+
+    if run.mode == "replay":
+        text = (_REPLAY_LUA.replace("@PASS@", replay_pass).replace("@FRAMES@", str(REPLAY_FRAMES))
+                .replace("@STAGE@", str(run.start.stage)).replace("@START@", str(run.start.index))
+                .replace("@SPEED@", str(run.speed)))
+        return re.sub(r"\{([^{}]+)\}", address, text)
 
     limits = {"load": LOAD_UPDATES * 3 + 4000, "clear": CLEAR_FRAMES, "continue": CONTINUE_FRAMES}
     text = (_LUA.replace("@MODE@", run.mode).replace("@LIMIT@", str(limits[run.mode]))
@@ -228,6 +353,8 @@ def lua_script(run: Run, symbols: Mapping[str, int]) -> str:
 
 def check(run: Run, results: Mapping[str, Mapping[str, int]]) -> list[str]:
     """Problems with one run's results per layout (empty when it passed)."""
+    if run.mode == "replay":
+        return _check_replay(results)
     problems = []
     for layout, result in results.items():
         status = result.get("status")
@@ -250,6 +377,31 @@ def check(run: Run, results: Mapping[str, Mapping[str, int]]) -> list[str]:
                 if first.get(key) != results[other].get(key):
                     problems.append(f"{key} differs: {layouts[0]} ${first.get(key, 0):X}, "
                                     f"{other} ${results[other].get(key, 0):X}")
+    return problems
+
+
+_REPLAY_STATUS = {0xEE: "timed out", 0xE3: "PLAY with empty SRAM started a game", 0xE4: "the game did not start"}
+
+
+def _check_replay(results: Mapping[str, Mapping[str, int]]) -> list[str]:
+    """``results`` holds each pass's values with a ``<pass>_`` prefix."""
+    problems = []
+    for layout, result in results.items():
+        failed = [f"{layout}: {p}: {_REPLAY_STATUS.get(result.get(f'{p}_status'), 'no result')}"
+                  for p in REPLAY_PASSES if result.get(f"{p}_status") != 1]
+        if failed:
+            problems += failed
+            continue
+        for replay_pass in ("record", "play"):
+            if result.get(f"{replay_pass}_mode") != 0:
+                problems.append(f"{layout}: {replay_pass} still active back in the menu")
+        recorded, played = result.get("record_ticks", 0), result.get("play_ticks", 0)
+        if recorded < 200:
+            problems.append(f"{layout}: only {recorded} game updates recorded")
+        elif played != recorded:
+            problems.append(f"{layout}: replay ran {played} game updates, recording {recorded}")
+        elif result.get("play_hash") != result.get("record_hash"):
+            problems.append(f"{layout}: replayed game state differs from the recording")
     return problems
 
 

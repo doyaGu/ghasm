@@ -47,12 +47,18 @@ RomHeader_RamStart:
 RomHeader_RamEnd:
     .4byte 0x00FFFFFF
 RomHeader_BackupRamMetadata:
-    .if GH_SAVE_SETTINGS
-    /* Battery-backed SRAM on odd bytes $200001..$20003F (extra/save). */
+    .if GH_SAVE_SETTINGS || GH_PRACTICE
+    /* Battery-backed SRAM on odd bytes: the settings save's 32 bytes
+     * ($200001..$20003F, extra/save), and with --practice the REPLAY
+     * recording after them, 32 KiB in all ($200001..$20FFFF). */
     .ascii "RA"
     .byte 0xF8, 0x20
     .4byte 0x00200001
+    .if GH_PRACTICE
+    .4byte 0x0020FFFF
+    .else
     .4byte 0x0020003F
+    .endif
     .else
     .fill 12,1,0x20
     .endif

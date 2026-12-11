@@ -25,7 +25,8 @@ enhancements**:
 - **Practice and debug tools** (`--practice`, off by default): a PRACTICE item on
   the title menu that starts any stage, checkpoint, boss or Dice Palace
   encounter with chosen settings, plus infinite vitality, quick restart, slow motion, frame
-  step, a CPU meter, a stats overlay and hitbox display.
+  step, a CPU meter, a stats overlay, hitbox display, and recording and replay
+  of a whole game in battery-backed SRAM.
 - **Settings save** (`--save-settings`, off by default): OPTIONS (level, button
   configuration, the extra-control rows) and the practice menu are kept in a
   small battery-backed SRAM across power-off.
@@ -189,7 +190,8 @@ What is guaranteed:
   change the ROM.
 - Without `--practice` no practice code or hook is assembled, without
   `--extra-controls` no extra-controls code, hook or OPTIONS row, and without
-  `--save-settings` no save code, hook or SRAM header entry.
+  `--save-settings` no save code or hook (and, without `--practice` too, no
+  SRAM header entry).
 
 How it works:
 
@@ -637,6 +639,7 @@ Start begins, B leaves) sets:
 | CPU METER | the backdrop turns magenta while game logic runs; the band shows how far into the next frame it reached, and a full screen is a lag frame |
 | INFO | two extra Window rows under the HUD: player 1's screen position and 8.8 velocity, camera X, rank, the RNG state, active objects, sprites, and lag frames since the stage began |
 | HITBOXES | corner marks on every primary and secondary collision box |
+| REPLAY | off, RECORD or PLAY ([recording and replay](#recording-and-replay)) |
 
 Start points:
 
@@ -676,21 +679,73 @@ Notes and limits:
   shuffle and defeat code does the rest. Soldier Force alone ends the fight
   after Soldier.
 - Colonel Orange's Flying Battleship turret has no start of its own.
-- Practice state uses `$FFFFA2C0..$FFFFA2E1` of `$FFFFA2C0..$FFFFA2FF`, a block
+- Practice state uses `$FFFFA2C0..$FFFFA2EF` of `$FFFFA2C0..$FFFFA2FF`, a block
   only boot clears; the extra controls use `$FFFFA2F0..$FFFFA2F5` of it.
-- Hooks in the base game (about 50 bytes): the title menu, the game-state table (state `$54`),
+- Hooks in the base game (about 56 bytes): the title menu, the game-state table (state `$54`),
   `Gameplay_RunPipeline`, `Gameplay_CommitStageCompletion`, the VBlank
-  handler (game-state call and lag count), the end of
+  handler (game-state call, lag count, and the replay call after the pads are
+  polled), the end of
   `SpriteRenderer_BuildFrame` and the stage loader
   (`StageEntry_LoadSelectedStage`), each inside `.if GH_PRACTICE`. A few
   stage routines and command lists the boss starts call are now `.global`;
   that changes no ROM bytes.
 
+### Recording and replay
+
+With REPLAY set to RECORD, START GAME records the game from its first frame to
+its end: back to the practice menu (B+C, or clearing the stage), or to the
+title after a game over without CONTINUE. Both pads are recorded, the
+6-button X/Y/Z/MODE included. PLAY starts the recorded game again with the
+recorded settings and plays the recorded buttons; the game is the same, frame
+for frame. START on either pad ends a replay and hands the game to the pads
+(the same press pauses it); a replay also ends where its recording ended.
+PLAY with no finished recording, or one made by a different ROM, plays the
+menu's error sound and stays in the menu.
+
+The recording is kept in battery-backed SRAM, so it survives power-off: with
+`--practice` the header declares 32 KiB on the odd bytes at
+`$200001..$20FFFF` (the [settings save](#settings-save---save-settings) keeps
+the first 32 bytes). Each run of identical pad samples takes 4 bytes
+(length 1..255, pad 1, pad 2, X/Y/Z/MODE of both), so 8,176 runs fit: about
+2 minutes 15 seconds if the buttons change every frame, much more in normal
+play. A full SRAM ends the recording there and the game goes on.
+
+How it stays exact:
+
+- The VBlank handler reads the pads once per game update, right before the
+  game logic runs; lag frames read neither the pads nor run the game. The
+  replay call sits right after that read (`Practice_MoviePoll`), so RECORD and
+  PLAY handle exactly one sample per game update, through pauses, single
+  steps, slow motion, restarts, game overs and CONTINUE. PLAY replaces the
+  read buttons and derives pressed and released from the previous sample, as
+  the pad reader does; the samples are taken after the CONFIG button mapping.
+- What the game does follows from its state at START GAME, so the recording
+  keeps that state and PLAY restores it: the menu rows STAGE..HITBOXES,
+  SHOT CHANGE and 6 BUTTON, the random state, and both frame counters
+  (`GameStateFrameCounter`, `SceneFrameCounter`). Both modes start from
+  released pads.
+- The header (bytes 32..60) holds `R`, `P`, version 1, the length, that state
+  and the ROM header's checksum. `R` is cleared when recording starts and
+  written last, so a recording cut short by a reset or power-off is never
+  played.
+
+Checked in MAME (`check-practice` below, plus longer runs by hand), not on
+hardware:
+
+- Two-player games on 6-button pads, with random buttons, pauses, single
+  steps, an A+B+C restart, and a game over with CONTINUE, replayed identically
+  after a reboot. Before PLAY the menu rows, the extra-control settings and
+  the random state were changed. Up to 3,911 game updates, at all three
+  speeds and in both code layouts.
+- Taking over with START, both refusals, and a recording that fills SRAM
+  (identical for its first 8,055 updates, then the pads take over).
+- A test ROM that skipped restoring the random state fails the check.
+
 ### Checking the practice tools
 
 `python build.py check-practice` builds two practice ROMs into
 `build/check-practice/`, one with the vanilla code and HD PCM off and one with
-every default enhancement, writes their symbol listings, and runs 70 headless
+every default enhancement, writes their symbol listings, and runs 73 headless
 MAME runs on both (`tools/check_practice.py`, six at a time, about 1 min 40 s).
 The start points are read from the start lists in `extra/practice/practice.s`,
 so a new start is checked without other changes. Each run opens the practice
@@ -712,6 +767,15 @@ menu from the title screen, writes the menu settings into RAM and starts:
   its game-over state and presses Start on CONTINUE; the stage must come back
   at the same scene step. It switches state directly because a player only
   dies from a hit that lands, which a scripted run cannot count on.
+- **REPLAY (3: the Ancient Ruins opening, Papaya Dance at half speed, Tiger
+  Force at quarter speed):** three MAME sessions sharing one SRAM, with
+  6-button pads in both ports. PLAY with empty SRAM must stay in the menu.
+  RECORD plays two players with random buttons for 3,000 frames, with a
+  pause and single steps, then returns to the menu with B+C. After a reboot,
+  PLAY with other menu rows, the extra-control settings off and a scrambled
+  random state must run the same number of game updates with the same state
+  in every one (a hash of the random state, camera, scene step and both
+  players' position and vitality).
 
 Game updates are counted with a MAME write tap on `SceneFrameCounter`, which
 the gameplay loop advances at the end of each update, and the state is read
@@ -719,14 +783,15 @@ there. Reading it at the end of a video frame instead gives different values
 for the two layouts, because a heavy update can still be running then. Only
 the start state is compared between layouts: the random state advances on
 every VBlank, loads included, and the optimized code loads faster.
-`python tools/check_practice.py --only NAME --mode load|clear|continue
+`python tools/check_practice.py --only NAME --mode load|clear|continue|replay
 --layout vanilla|optimized` reruns part of it on the ROMs already built.
 
 ## Settings Save (`--save-settings`)
 
 Off by default. The header declares 32 bytes of battery-backed SRAM on the odd
-bytes at `$200001..$20003F` (`"RA"`, `$F820`), above every ROM this project
-builds, and [`extra/save/save_settings.s`](extra/save/save_settings.s) keeps
+bytes at `$200001..$20003F` (`"RA"`, `$F820`; with `--practice`, 32 KiB up to
+`$20FFFF` for [recording and replay](#recording-and-replay)), above every ROM
+this project builds, and [`extra/save/save_settings.s`](extra/save/save_settings.s) keeps
 one record there:
 
 | Bytes | Contents |

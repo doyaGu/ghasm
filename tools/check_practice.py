@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import shutil
 import sys
 
 from _bootstrap import add_src_to_path
@@ -18,11 +19,13 @@ from _bootstrap import add_src_to_path
 add_src_to_path()
 
 from tools.bug_fix_checks import load_nm_symbols, run_mame  # noqa: E402
-from tools.practice_checks import check, load_starts, lua_script, runs, same_as_opening  # noqa: E402
+from tools.practice_checks import (  # noqa: E402
+    REPLAY_OPTIONS, REPLAY_PASSES, check, load_starts, lua_script, runs, same_as_opening,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYOUTS = ("vanilla", "optimized")
-MODES = ("load", "clear", "continue")
+MODES = ("load", "clear", "continue", "replay")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -48,9 +51,31 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         builds[layout] = (rom, load_nm_symbols(nm.read_text()))
 
+    def replay(practice_run, layout):
+        """Three sessions sharing one SRAM: refuse, record, play."""
+        rom, symbols = builds[layout]
+        own = work / f"{layout}-{practice_run.name}"
+        shutil.rmtree(own / "nvram", ignore_errors=True)
+        own.mkdir(parents=True, exist_ok=True)
+        merged = {}
+        for replay_pass in REPLAY_PASSES:
+            script = own / f"{replay_pass}.lua"
+            script.write_text(lua_script(practice_run, symbols, replay_pass))
+            result = run_mame(args.mame, rom, script, own, timeout=1200, options=REPLAY_OPTIONS)
+            merged.update({f"{replay_pass}_{key}": value for key, value in result.items()})
+            if result.get("status") != 1:
+                break
+        return merged
+
     def run(job):
         practice_run, layout = job
         rom, symbols = builds[layout]
+        if practice_run.mode == "replay":
+            try:
+                return (practice_run.name, layout), replay(practice_run, layout)
+            except Exception as error:  # noqa: BLE001 - a hung or crashed MAME is a failed run
+                print(f"check_practice: {layout} {practice_run.name}: {error}", file=sys.stderr)
+                return (practice_run.name, layout), {}
         script = work / f"{layout}-{practice_run.name}.lua"
         script.write_text(lua_script(practice_run, symbols))
         try:
@@ -80,7 +105,8 @@ def main(argv: list[str] | None = None) -> int:
         failures += bool(problems)
     counts = {mode: sum(r.mode == mode for r in selected) for mode in MODES}
     print(f"{len(selected) - failures}/{len(selected)} runs passed "
-          f"({counts['load']} loads, {counts['clear']} boss clears, {counts['continue']} continues; "
+          f"({counts['load']} loads, {counts['clear']} boss clears, {counts['continue']} continues, "
+          f"{counts['replay']} replays; "
           f"{' and '.join(layouts)} code)")
     return 1 if failures else 0
 
